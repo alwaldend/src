@@ -29,8 +29,8 @@ docs_filegroup(
 )
 
 filegroup(
-    name = "reimu_fumo_change",
-    srcs = glob(["changes/reimu-fumo-finish/**"]),
+    name = "reimu_fumo_spec",
+    srcs = ["specs/project-renders/spec.md"],
     visibility = ["//projects/media/reimu_fumo:__pkg__"],
 )
 

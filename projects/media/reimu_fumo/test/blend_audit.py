@@ -1,4 +1,4 @@
-"""Fail closed when the sanitized A202 Blender donor leaks local paths."""
+"""Check the saved Reimu scene and donor for invalid cameras and private paths."""
 
 from collections import abc as collections_abc
 import hashlib
@@ -165,6 +165,42 @@ def rna_identity(owner):
         return type(owner).__name__, id(owner)
 
 
+def _numeric_mesh_collection(definition: bpy.types.CollectionProperty) -> bool:
+    """Avoid walking millions of numeric samples that cannot store strings.
+
+    These fixed mesh elements have no ID properties. Fall back to the full
+    walk if Blender adds an RNA string or reference to any of them.
+    """
+    element: bpy.types.Struct | None = definition.fixed_type
+    if element is None or element.identifier not in {
+        "MeshCorner",
+        "MeshEdge",
+        "MeshLoop",
+        "MeshLoopTriangle",
+        "MeshNormalValue",
+        "MeshPolygon",
+        "MeshVertex",
+        "VertexGroupElement",
+        "BoolAttributeValue",
+        "FloatAttributeValue",
+        "FloatVectorAttributeValue",
+        "IntAttributeValue",
+    }:
+        return False
+    for field in element.properties:
+        if field.identifier == "rna_type":
+            continue
+        if field.type in {"STRING", "POINTER"}:
+            return False
+        if field.type == "COLLECTION" and not (
+            element.identifier == "MeshVertex"
+            and field.identifier == "groups"
+            and _numeric_mesh_collection(field)
+        ):
+            return False
+    return True
+
+
 def inspect_rna(owner, location):
     if owner is None or not hasattr(owner, "bl_rna"):
         return
@@ -197,6 +233,8 @@ def inspect_rna(owner, location):
         elif definition.type == "POINTER":
             inspect_rna(value, child_location)
         elif definition.type == "COLLECTION":
+            if _numeric_mesh_collection(definition):
+                continue
             try:
                 for index, child in enumerate(value):
                     inspect_rna(child, f"{child_location}[{index}]")
@@ -489,7 +527,7 @@ def main():
         for failure in failures:
             print(f"AUDIT FAILURE: {failure}", file=sys.stderr)
         raise RuntimeError(
-            f"A202 blend audit failed with {len(failures)} errors"
+            f"Reimu blend audit failed with {len(failures)} errors"
         )
 
     print(

@@ -33,7 +33,7 @@ The historical goal tree was migrated without changing report bytes to
 The [snapshot manifest][manifest]
 records the original source paths and SHA-256 digests. Git tree and
 blob identities above describe the original delivered snapshot; the active
-[OpenSpec change](../../openspec/changes/reimu-fumo-finish/proposal.md)
+[OpenSpec change](../../openspec/changes/archive/2026-12-27-reimu-fumo-finish/proposal.md)
 owns subsequent continuation.
 
 ## Unavailable historical inputs

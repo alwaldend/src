@@ -13,8 +13,9 @@ Open an episode for its source, credits and rendering commands.
 | [`2026_w50`](2026_w50/) | December 7  | Both the short and album cuts render silently. Add _Baryogenesis_ for sound. |
 | [`2026_w51`](2026_w51/) | December 14 | The Blender synth performance and _re:con[figurar]_ use the bucket.          |
 | [`2026_w52`](2026_w52/) | December 21 | _Sunrise_ includes the Blender scene, movie, city image and music cut.       |
+| [`2026_w53`](2026_w53/) | December 28 | _Highpass · Circuit_ builds from the bucket scene and recording.             |
 
 Bazel fetches uncached binary layers through [rclone](../../../tools/rclone/README.md).
 Run the episode commands from the
 repository root. Weeks 45–50 use [HyperFrames](../../../tools/hyperframes/README.md).
-Weeks 51 and 52 use Blender and FFmpeg.
+Weeks 51 and 52 use Blender and FFmpeg. Week 53 uses Blender, HyperFrames and FFmpeg.

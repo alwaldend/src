@@ -69,8 +69,8 @@ instructions neither expand user authority nor introduce an approval gate.
 owner-local changes. It records a repository workflow migration; the actual
 history and work state live with Agents, MCP Cordis and Media. Original
 history and checksums for Reimu Fumo are available through the inventory’s Git link. The imported acceptance states remain in OpenSpec. Historical deltas
-were archived without applying them to current specs. Reimu Fumo remains
-open and blocked.
+were archived without applying them to current specs. Reimu Fumo was open and blocked
+at migration. Media later accepted the model and archived the change.
 
 The legacy goal tool, its skill, and its store have been removed. New
 maintained work uses the owning OpenSpec workspace; the migration record above
