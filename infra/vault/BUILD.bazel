@@ -63,7 +63,10 @@ vault_tf_backend(
     extends = ":tf_backend_setup",
     labels = {"tf": "main"},
     path = "alwaldend.com/vault1/approles/src_infra_dc1_vault/tf_backend/main",
-    visibility = ["//infra/vault:approle_state_projects"],
+    visibility = [
+        "//infra/vault:approle_state_projects",
+        "//infra/vault/ssh_molecule:__pkg__",
+    ],
 )
 
 infra_yc_auth(
