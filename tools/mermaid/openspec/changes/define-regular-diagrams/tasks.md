@@ -16,3 +16,8 @@
 ## 4. Conversation preview
 
 - [x] 4.1 Document the dark WebP default for inline previews and validate the added evaluation case.
+- [x] 4.2 Require an inline render after a requested diagram edit and validate the skill.
+
+## 5. Layout preservation
+
+- [x] 5.1 Require user approval for additional layout changes and validate the skill.

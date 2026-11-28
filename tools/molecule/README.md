@@ -9,6 +9,10 @@ local QEMU guest. The test uses `//tools/ansible:molecule` and native
 actions. It verifies SSH connectivity, the Fedora version, and a file
 written by Ansible.
 
+![Molecule QEMU test flow](assets/architecture.svg)
+
+[Diagram source](architecture.mmd)
+
 The smoke target requires Linux x86-64 with QEMU and OpenSSH. Bazel builds
 the read-only cloud-init seed ISO from fixed metadata and the [Molecule CA
 public snapshot](../../data/ssh/README.md#ca_molecule) using the shared

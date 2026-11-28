@@ -1,6 +1,7 @@
 load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/rules_iso/rules:iso_image.bzl", "iso_image")
 load("//tools/rules_template/rules:template_run_binary.bzl", "template_run_binary")
@@ -12,8 +13,24 @@ package(transitive_visibility = "//tools:transitive_consumers")
 
 docs_filegroup(
     name = "docs",
-    srcs = ["README.md"],
+    srcs = [
+        "README.md",
+        "architecture.mmd",
+    ],
     visibility = ["//tools:__pkg__"],
+    deps = [":docs_assets"],
+)
+
+mermaid_diagram(
+    name = "architecture",
+    src = "architecture.mmd",
+    out = "rendered/architecture",
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [":architecture_svg"],
+    prefix = "content/docs/tools/molecule/assets",
 )
 
 py_binary(

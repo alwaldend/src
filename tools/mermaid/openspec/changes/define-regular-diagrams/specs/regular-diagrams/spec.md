@@ -11,6 +11,12 @@ technical diagram and state the repository's conventions directly.
 - **THEN** infrastructure diagrams use the shared site renderer and theme, curved connectors, and light and dark variants
 - **AND** the definition specifies left-to-right layout, semantic shapes, and concise labels
 
+#### Scenario: Preserve an existing layout
+
+- **WHEN** the user requests an edit to an existing diagram
+- **THEN** the skill preserves the existing layout outside the requested changes
+- **AND** it requires explicit user approval for any additional layout changes
+
 ### Requirement: Shared diagram declaration
 
 The repository SHALL provide a `mermaid_diagram` macro as the standard
@@ -27,6 +33,11 @@ light and dark SVG and WebP variants from one source and theme.
 
 - **WHEN** an author shows a maintained diagram in conversation without a requested format or color scheme
 - **THEN** the skill uses the macro's dark WebP output for the inline preview.
+
+#### Scenario: Show a requested diagram edit
+
+- **WHEN** the user asks for a change to an existing diagram
+- **THEN** the skill directs the author to show the updated render inline in the same turn.
 
 #### Scenario: Publish Host Bot documentation diagrams
 
