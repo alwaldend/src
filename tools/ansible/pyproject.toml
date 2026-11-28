@@ -9,6 +9,7 @@ dependencies = [
   "cryptography>=50.0.2",
   "molecule==26.11.1",
   "proxmoxer",
+  "pycdlib==1.21.0",
 ]
 
 [tool.uv]

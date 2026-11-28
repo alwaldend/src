@@ -1,0 +1,11 @@
+load("@rules_python//python:defs.bzl", "py_binary")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+py_binary(
+    name = "iso_image",
+    srcs = ["main.py"],  # keep
+    main = "main.py",
+    visibility = ["//tools/rules_iso/rules:__pkg__"],
+    deps = ["@com_alwaldend_src_bzl_rules_ansible_pip//pycdlib:pkg"],  # keep
+)

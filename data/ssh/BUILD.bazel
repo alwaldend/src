@@ -16,6 +16,7 @@ filegroup(
     name = "ssh",
     srcs = [
         ":ca_clients",
+        ":ca_molecule",
         ":ca_servers",
         ":simeonwarren",
     ],
@@ -25,6 +26,12 @@ filegroup(
     name = "ca_clients",
     srcs = ["ca_clients.pub"],
     visibility = ["//:__subpackages__"],
+)
+
+filegroup(
+    name = "ca_molecule",
+    srcs = ["ca_molecule.pub"],
+    visibility = ["//tools/molecule:__pkg__"],
 )
 
 filegroup(
