@@ -115,6 +115,27 @@ resource "threexui_inbound" "http_proxy" {
   }
 }
 
+resource "threexui_inbound" "balanced_http_proxy" {
+  count               = var.balanced_http_proxy == null ? 0 : 1
+  port                = var.balanced_http_proxy.port
+  listen              = "127.0.0.1"
+  protocol            = "http"
+  enable              = true
+  remark              = "http_proxy | mullvad_lb"
+  share_addr_strategy = "node"
+  http_settings {
+    allow_transparent = false
+    account {
+      user = var.balanced_http_proxy.user
+      pass = var.http_proxies[var.balanced_http_proxy.user]
+    }
+  }
+  sniffing {
+    enabled       = true
+    dest_override = ["http", "tls", "quic", "fakedns"]
+  }
+}
+
 resource "threexui_inbound" "mullvad_min_lb" {
   port                = 40050
   listen              = "127.0.0.1"

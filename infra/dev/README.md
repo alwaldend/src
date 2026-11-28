@@ -49,7 +49,8 @@ Secure1 jobs use the existing Vault-owned T3 Code HTTP proxy for external
 downloads. Ansible injects the selected password into the restricted runner
 configuration, without logging it. A loopback socket on port 18080 forwards
 HTTP proxy traffic over certificate-verified TLS to
-`yc1.nodes.threexui.alwaldend.com:40201`, supporting Bazel's Java downloader.
+`yc1.nodes.threexui.alwaldend.com:40250`, supporting Bazel's Java downloader.
+That endpoint uses the yc1 Mullvad balancer.
 Both cases of `NO_PROXY` bypass localhost, `alwaldend.com` and its subdomains;
 private CIDR entries also apply to clients that support them. The proxy is
 scoped to jobs; the runner daemon continues contacting the local forge directly.
