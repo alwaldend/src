@@ -49,7 +49,7 @@ Ansible community bundle is 15.0.0rc1, selected because the stable community
 bundle still requires an older core. The [compatibility change](openspec/changes/support-python-315-targets/design.md)
 records that release-candidate constraint and deployment validation.
 
-Molecule is not integrated yet. The likely path is to add Molecule to
-these Python requirements and invoke it through a Bazel-native Go runner,
-but practical scenarios require choosing and provisioning a Molecule
-driver before any scenarios can run.
+`bazel run //tools/ansible:molecule -- --version` runs the locked Molecule
+CLI using the same Python dependency set as Ansible. The disposable QEMU
+guest runner and collection scenarios are tracked in the
+[Molecule runner change](../molecule/openspec/changes/add-qemu-molecule-runner/proposal.md).
