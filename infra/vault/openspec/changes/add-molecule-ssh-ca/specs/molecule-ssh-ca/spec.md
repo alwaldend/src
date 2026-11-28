@@ -1,0 +1,13 @@
+## ADDED Requirements
+
+### Requirement: Dedicated Molecule SSH issuer
+
+Vault Terraform SHALL declare a dedicated Ed25519 SSH CA and a signing role
+limited to Ed25519 user certificates for the `fedora` principal with a
+default lifetime of 15 minutes and a maximum lifetime of one hour.
+
+#### Scenario: Inspect the declared signing role
+
+- **WHEN** an operator reviews the Molecule SSH signing configuration
+- **THEN** it uses its own Terraform state, SSH mount, and CA
+- **AND** the signing policy permits updates only at `ssh/molecule/sign/smoke`

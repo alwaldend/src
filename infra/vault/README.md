@@ -27,6 +27,9 @@ bazel run //infra/vault/ansible # Set up hosts (BM and VMs)
 bazel run //infra/vault/tf:tf.apply # Configure vault
 ```
 
+The [Molecule SSH issuer](ssh_molecule/README.md) has a separate Terraform
+stage and state.
+
 ## Backup
 
 ```sh
