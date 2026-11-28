@@ -38,7 +38,10 @@ resource "threexui_xray_routing" "config" {
   }
 
   rule {
-    inbound_tag  = [threexui_inbound.mullvad_min_lb.tag]
+    inbound_tag = concat(
+      [threexui_inbound.mullvad_min_lb.tag],
+      threexui_inbound.balanced_http_proxy[*].tag,
+    )
     balancer_tag = "out-mullvad-min-lb"
   }
 

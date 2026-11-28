@@ -17,7 +17,7 @@ flowchart LR
     forgejo ~~~ worker
     worker -->|"Jobs / results · HTTPS :443"| forgejo
     worker -->|"Checked-out action"| ci
-    secure1 -->|"HTTPS proxy · TLS :40201"| vpn
+    secure1 -->|"HTTPS proxy · TLS :40250"| vpn
     vpn -->|"Downloads"| external
     worker -->|"Bazel disk cache"| cache
     cache -->|"XCP-ng VDI · encrypted SMB3"| nas

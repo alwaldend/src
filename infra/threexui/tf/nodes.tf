@@ -65,6 +65,10 @@ module "node_yc1" {
   mullvad_key   = var.mullvad_keys["yc1"]
   mullvad_min   = local.nodes.yc1.mullvad_min
   http_proxies  = var.http_proxies
+  balanced_http_proxy = {
+    port = 40250
+    user = "t3code"
+  }
 }
 
 resource "threexui_node" "nodes" {

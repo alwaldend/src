@@ -31,6 +31,15 @@ variable "http_proxies" {
   description = "HTTP proxy accounts (username -> password)"
 }
 
+variable "balanced_http_proxy" {
+  type = object({
+    port = number
+    user = string
+  })
+  default     = null
+  description = "Optional HTTP listener using the Mullvad balancer"
+}
+
 variable "xui_address" {
   type = string
 }
