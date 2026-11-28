@@ -194,6 +194,7 @@ dependencies = [
     { name = "cryptography" },
     { name = "molecule" },
     { name = "proxmoxer" },
+    { name = "pycdlib" },
 ]
 
 [package.metadata]
@@ -204,6 +205,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=50.0.2" },
     { name = "molecule", specifier = "==26.11.1" },
     { name = "proxmoxer" },
+    { name = "pycdlib", specifier = "==1.21.0" },
 ]
 
 [[package]]
@@ -461,6 +463,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/6a/54/dc2919eed681ca31220a9021e35935a3995335069b520279b4d55b9df822/proxmoxer-2.2.0.tar.gz", hash = "sha256:3ed63a58e5c0822841afdb3801f9d913a4996955c1c54f7319b5842ba2615006", size = 29666, upload-time = "2024-12-15T02:08:36.351Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2c/9a/0c3570e2ccce07d304c8a25f7238accc5174c234f5eddb3b666e20777898/proxmoxer-2.2.0-py3-none-any.whl", hash = "sha256:7e4431fd38e1a9321eedf6d860ddc373fc2b29ce1845fa8b072d7580d99f6b90", size = 19217, upload-time = "2024-12-15T02:08:34.047Z" },
+]
+
+[[package]]
+name = "pycdlib"
+version = "1.21.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/35/5bf537a4d81f53f9fbe8031a81a67a858f639ab5c4c48058d85b84ca2631/pycdlib-1.21.0.tar.gz", hash = "sha256:a5758ad00f0e1bbd60dc5a579a50259bff2e267e8e925d485351bf2bc683a329", size = 361012, upload-time = "2026-09-25T14:15:15.745Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d9/1d/04c8489b2ffc95c213b42314bc05186436a5f44872f1a97a946ab3ba913e/pycdlib-1.21.0-py3-none-any.whl", hash = "sha256:1a82cd735542921d0dd7bc40381e7b7b9cbc70bd4c03e4f67a0531d59d2f518e", size = 237343, upload-time = "2026-09-25T14:15:14.48Z" },
 ]
 
 [[package]]

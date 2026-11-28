@@ -1,0 +1,8 @@
+---
+- name: Wait for the Fedora guest to accept SSH
+  hosts: smoke
+  gather_facts: false
+  tasks:
+    - name: Wait for Ansible connectivity
+      ansible.builtin.wait_for_connection:
+        timeout: 360

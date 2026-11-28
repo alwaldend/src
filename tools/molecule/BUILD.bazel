@@ -1,0 +1,129 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_test")
+load("@rules_python//python:defs.bzl", "py_binary")
+load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_iso/rules:iso_image.bzl", "iso_image")
+load("//tools/rules_template/rules:template_run_binary.bzl", "template_run_binary")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+# gazelle:exclude internal
+# gazelle:exclude test
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//tools:__pkg__"],
+)
+
+py_binary(
+    name = "qmp",
+    srcs = ["internal/guest.py"],  # keep
+    main = "internal/guest.py",
+)
+
+template_run_binary(
+    name = "seed_user_data",
+    srcs = ["test/smoke/user-data.yaml.tpl"],
+    outs = ["user-data"],
+    args = ["--extension=.txt"],
+    data = ["//data/ssh:ca_molecule"],
+)
+
+iso_image(
+    name = "seed_iso",
+    out = "seed.iso",
+    files = {
+        ":seed_user_data": "user-data",
+        "test/smoke/meta-data": "meta-data",
+    },
+    volume_id = "cidata",
+)
+
+al_vault_auth(
+    name = "signing_auth",
+    approle = "src_tools_molecule",
+    config_name = "molecule",
+    extends = "//tools/al:auth",
+)
+
+al_inject(
+    name = "signing_key",
+    labels = {"molecule_ssh": "smoke"},
+    res_env = {"MOLECULE_SSH_PRIVATE_KEY_FILE": {
+        "value": "{{ .Last.Data.private_key }}",
+        "deps": ["smoke_key"],
+    }},
+    res_vault_ssh = {"smoke_key": {
+        "backend": "ssh/molecule/sign/smoke",
+        "vault_auth": "molecule",
+    }},
+)
+
+al_config(
+    name = "signing",
+    configs = [
+        ":signing_auth",
+        ":signing_key",
+        "//tools/al:config",
+    ],
+)
+
+py_binary(
+    name = "smoke_runner",
+    testonly = True,
+    srcs = ["test/smoke_test.py"],  # keep
+    data = [
+        ":qmp",
+        ":seed_iso",
+        "//third_party/org_fedora_cloud",
+        "//tools/ansible:molecule",
+    ] + glob([
+        "internal/*.yml",
+        "test/smoke/*.yml",
+    ]),
+    main = "test/smoke_test.py",
+    deps = ["@rules_python//python/runfiles"],
+)
+
+[
+    native_test(
+        name = name,
+        size = "large",
+        timeout = "long",
+        src = "//projects/al",
+        args = [
+            "run",
+            "--config",
+            "$(rootpath :signing)",
+            "--plugin_label",
+            "molecule_ssh=smoke",
+            "--",
+            "$(rootpath :smoke_runner)",
+            "$(rlocationpath //third_party/org_fedora_cloud)",
+            "$(rlocationpath :seed_iso)",
+            mode,
+        ],
+        data = [
+            ":seed_iso",
+            ":signing",
+            ":smoke_runner",
+            "//third_party/org_fedora_cloud",
+        ],
+        tags = [
+            "external",
+            "manual",
+            "no-remote",
+            "requires-network",
+        ],
+        target_compatible_with = [
+            "@platforms//cpu:x86_64",
+            "@platforms//os:linux",
+        ],
+    )
+    for name, mode in [
+        ("smoke_test", "success"),
+        ("failure_test", "failure"),
+        ("cancellation_test", "cancellation"),
+    ]
+]

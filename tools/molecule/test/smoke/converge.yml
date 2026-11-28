@@ -1,0 +1,10 @@
+---
+- name: Converge the Fedora smoke guest
+  hosts: smoke
+  become: true
+  tasks:
+    - name: Write the smoke marker
+      ansible.builtin.copy:
+        dest: /var/lib/molecule-smoke
+        content: "molecule smoke\n"
+        mode: "0644"

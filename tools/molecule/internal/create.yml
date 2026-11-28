@@ -1,0 +1,87 @@
+---
+- name: Create a disposable Fedora guest
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    work_directory: "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_WORK_DIRECTORY', default=undef()) }}"
+    guest_directory: "{{ work_directory }}/guest"
+    ansible_remote_tmp: "{{ work_directory }}/ansible-tmp"
+  tasks:
+    - name: Create the private guest directory
+      ansible.builtin.file:
+        path: "{{ guest_directory }}"
+        state: directory
+        mode: "0700"
+
+    - name: Create the writable guest disk overlay
+      ansible.builtin.command:
+        argv:
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_IMG') }}"
+          - create
+          - -f
+          - qcow2
+          - -F
+          - qcow2
+          - -b
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_IMAGE') }}"
+          - guest.qcow2
+        chdir: "{{ guest_directory }}"
+        creates: "{{ guest_directory }}/guest.qcow2"
+
+    - name: Start QEMU with a private monitor and an allocated SSH port
+      ansible.builtin.command:
+        argv:
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_SYSTEM') }}"
+          - -daemonize
+          - -display
+          - none
+          - -monitor
+          - none
+          - -qmp
+          - unix:qmp.sock,server=on,wait=off
+          - -pidfile
+          - qemu.pid
+          - -serial
+          - file:serial.log
+          - -machine
+          - "q35,accel={{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_ACCELERATOR') }}"
+          - -m
+          - "2048"
+          - -smp
+          - "2"
+          - -drive
+          - file=guest.qcow2,if=virtio,format=qcow2
+          - -drive
+          - "file={{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_SEED_ISO', default=undef()) | replace(',', ',,') }},media=cdrom,format=raw,readonly=on"
+          - -nic
+          - user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:0-:22
+        chdir: "{{ guest_directory }}"
+        creates: "{{ guest_directory }}/qmp.sock"
+
+    - name: Read the forwarded SSH port
+      ansible.builtin.command:
+        argv:
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_TOOLS') }}"
+          - ssh-port
+        chdir: "{{ guest_directory }}"
+      register: smoke_ssh_port
+      changed_when: false
+
+    - name: Write the guest inventory
+      ansible.builtin.copy:
+        dest: "{{ work_directory }}/inventory.yml"
+        mode: "0600"
+        content: |
+          all:
+            hosts:
+              smoke:
+                ansible_host: 127.0.0.1
+                ansible_port: {{ smoke_ssh_port.stdout }}
+                ansible_user: fedora
+                ansible_ssh_private_key_file: {{ lookup('ansible.builtin.env', 'MOLECULE_SSH_PRIVATE_KEY_FILE', default=undef()) | to_json }}
+                ansible_ssh_common_args: >-
+                  -o IdentitiesOnly=yes -o IdentityAgent=none
+                  -o CertificateFile={{ (lookup('ansible.builtin.env', 'MOLECULE_SSH_PRIVATE_KEY_FILE') ~ '-cert.pub') | quote }}
+                  -o StrictHostKeyChecking=accept-new
+                  -o UserKnownHostsFile={{ (guest_directory ~ '/known_hosts') | quote }}

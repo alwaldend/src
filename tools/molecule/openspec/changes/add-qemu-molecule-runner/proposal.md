@@ -7,9 +7,10 @@ consumer can share.
 
 ## What Changes
 
-- Add repository-internal Molecule rules and a Go runner under `tools/molecule`.
-- Reuse `tools/ansible` executables and package mappings; add Molecule through
-  the existing Python dependency workflow rather than a second Ansible pin.
+- Add a Bazel smoke target and shared Ansible-native lifecycle playbooks under
+  `tools/molecule`. Use the packaged `//tools/ansible:molecule` executable.
+- Test cleanup under failure and cancellation with Molecule's own lifecycle
+  before deciding whether additional process supervision is required.
 - Provide independent local QEMU lifecycles with pinned images, writable
   overlays, explicit runtime prerequisites, and failure/cancellation cleanup.
 - Isolate inventory and credentials and retain sanitized Bazel test artifacts.

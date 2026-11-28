@@ -28,6 +28,13 @@ endpoint. Project builds use these local files without contacting Vault or
 depending on infrastructure targets. Infrastructure Terraform manages the
 issuers but does not update these snapshots.
 
+## ca_molecule
+
+[ca_molecule.pub](ca_molecule.pub) is the public trust anchor for disposable
+Molecule guests. Its source is the standalone issuer’s public endpoint
+`/v1/ssh/molecule/public_key`. Refresh the snapshot over verified TLS and
+confirm its Ed25519 fingerprint before committing a replacement.
+
 ## simeonwarren
 
 Source [./simeonwarren@alwaldend.com-2026-03-22-openpgp.pub](./simeonwarren@alwaldend.com-2026-03-22-openpgp.pub)

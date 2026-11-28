@@ -18,12 +18,11 @@ inventories, or persistent developer-host provisioning.
 
 ### 1. Shared runner with collection-owned scenarios
 
-Add a repository-internal `tools/molecule` package containing a small Starlark
-test rule, a Go entry point under `cmd/`, and lifecycle implementation under
-`internal/`. Reuse the existing Ansible executables and dependency workflow;
-do not maintain a second Ansible environment or install tools with host pip.
-Use Molecule's Ansible-native scenario lifecycle rather than introducing an
-unverified QEMU driver plugin dependency.
+Add a smoke target under `tools/molecule` that invokes the packaged Molecule
+CLI. Run cloud-init setup, QEMU startup, and teardown from shared
+Ansible-native lifecycle playbooks. Use a small QMP client for the forwarded
+SSH port and for teardown through the run's private monitor socket.
+Evaluate failure and cancellation before adding process supervision.
 
 The alternative of copying lifecycle commands into consumers would duplicate
 cleanup, environment, and artifact handling. A published standalone Bazel
@@ -37,8 +36,16 @@ inputs; verify compatibility before selecting exact new versions. Tool and
 image dependency definitions belong with their existing owner or in
 `third_party/`, while the test behavior belongs in `tools/molecule`.
 
-Each run gets a fresh qcow2 overlay, cloud-init seed, and optional blank
-virtual data disks. Use headless QEMU, run-specific control sockets, and
+The first smoke target uses the development host's existing QEMU executables
+with TCG. Bazel packages the existing Fedora image and Molecule alongside
+the pinned `pycdlib` seed writer. Validate the native lifecycle before
+packaging QEMU and adding the reusable collection test interface.
+
+Each run gets a fresh qcow2 overlay and optional blank virtual data disks.
+Bazel builds the read-only cloud-init seed from fixed metadata and the Molecule
+SSH CA public snapshot. The shared template rule prepares the user-data input
+for the workspace ISO build rule. The AL test wrapper requests a fresh signed key using
+the dedicated Vault AppRole at runtime. Use headless QEMU, run-specific control sockets, and
 user-mode networking with forwarded ports bound to loopback. Do not use
 host bridges, tap setup, physical disks, or a privileged shared daemon.
 Enable KVM when accessible; otherwise use an explicit, reported TCG fallback
@@ -57,11 +64,13 @@ shared state across Bazel test targets is excluded.
 
 ### 3. One lifecycle owner and bounded cleanup
 
-Checked-in shared create/destroy playbooks call the runner's lifecycle
-commands using the declared VM fixture. The runner owns the resource manifest
-and supervises Molecule; its finalizer uses that same manifest to clean up
-after failed phases or signals. Do not introduce a second provisioning state
-database or duplicate cleanup logic in individual scenarios.
+Shared create/destroy playbooks own lifecycle state. Use QEMU's private monitor
+socket in the run directory to address the guest. The smoke experiment found
+that Molecule 26.11.1 ran the destroy action after an assertion failure but
+exited before teardown when interrupted during verification. The cancellation
+test invokes the same destroy action with a bounded timeout when the guest
+directory is still present. The Bazel sandbox isolates the processes when the
+entire Bazel invocation is cancelled.
 
 The normal sequence is create, prepare, converge, idempotence, verify, and
 destroy. Configuration-update and persistence checks extend verification
@@ -126,9 +135,8 @@ two simultaneous runs establish resource isolation.
 ## Migration Plan
 
 Implement tooling and a minimal VM smoke scenario before enabling the linked
-collection tests. Add this owner's README, Bazel declarations, and OpenSpec
-validation registration during implementation; this planning revision adds
-only OpenSpec metadata and artifacts. Run lifecycle, failure, cancellation,
+collection tests. Document the Bazel targets and use this owner's OpenSpec
+validation registration. Run lifecycle, failure, cancellation,
 and concurrency acceptance, then validate the three consumer scenarios in
 their owning change. Rollback removes the tooling without migrating production
 resources. Archive this owner when its acceptance passes and update consumer

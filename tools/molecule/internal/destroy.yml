@@ -1,0 +1,34 @@
+---
+- name: Destroy the disposable guest
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    work_directory: "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_WORK_DIRECTORY', default=undef()) }}"
+    guest_directory: "{{ work_directory }}/guest"
+    ansible_remote_tmp: "{{ work_directory }}/ansible-tmp"
+  tasks:
+    - name: Check the guest directory
+      ansible.builtin.stat:
+        path: "{{ guest_directory }}"
+      register: smoke_guest_directory
+
+    - name: Shut down the guest through its private QMP socket
+      ansible.builtin.command:
+        argv:
+          - "{{ lookup('ansible.builtin.env', 'MOLECULE_QEMU_TOOLS') }}"
+          - quit
+        chdir: "{{ guest_directory }}"
+      register: smoke_termination
+      changed_when: smoke_termination.stdout == 'stopped'
+      when: smoke_guest_directory.stat.isdir | default(false)
+
+    - name: Remove the private guest files
+      ansible.builtin.file:
+        path: "{{ guest_directory }}"
+        state: absent
+
+    - name: Remove the generated inventory
+      ansible.builtin.file:
+        path: "{{ work_directory }}/inventory.yml"
+        state: absent

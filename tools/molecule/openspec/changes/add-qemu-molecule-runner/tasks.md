@@ -10,7 +10,7 @@
 
 ## 2. Implement shared Molecule and QEMU integration
 
-- [ ] 2.1 Add the shared rule and Go runner using declared package mappings,
+- [ ] 2.1 Add the shared Bazel test integration using declared package mappings,
       tools, scenarios, and guest inputs. Verify the staged collection preserves
       executable binaries and loads the exact candidate with isolated Ansible
       configuration and no inherited infrastructure credentials.
@@ -18,8 +18,8 @@
       commands with fresh overlays, seed material, virtual disks, and loopback
       ports. Verify successful teardown, repeatable destroy, bounded boot
       failures, and distinct resources for two concurrent smoke runs.
-- [ ] 2.3 Add supervision, handled-signal cleanup, restricted manifests, and
-      sanitized artifact collection. Inject a verification failure and a
+- [ ] 2.3 Test Molecule's native teardown and add only the supervision needed
+      for handled-signal cleanup. Inject a verification failure and a
       cancellation; verify non-success status, retained diagnostics, no surviving
       owned process, no leaked test credentials, and documented abrupt-exit
       recovery.

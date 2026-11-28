@@ -1,0 +1,25 @@
+---
+- name: Verify the Fedora smoke guest
+  hosts: smoke
+  tasks:
+    - name: Read the smoke marker
+      ansible.builtin.slurp:
+        src: /var/lib/molecule-smoke
+      register: smoke_marker
+
+    - name: Assert the smoke marker and guest distribution
+      ansible.builtin.assert:
+        that:
+          - smoke_marker.content | b64decode == 'molecule smoke\n'
+          - ansible_facts.distribution == 'Fedora'
+          - ansible_facts.distribution_major_version == '44'
+
+    - name: Inject a verification failure
+      ansible.builtin.fail:
+        msg: Smoke acceptance failure
+      when: lookup('ansible.builtin.env', 'MOLECULE_SMOKE_MODE') == 'failure'
+
+    - name: Wait for cancellation
+      ansible.builtin.pause:
+        seconds: 120
+      when: lookup('ansible.builtin.env', 'MOLECULE_SMOKE_MODE') == 'cancellation'
