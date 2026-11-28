@@ -15,16 +15,17 @@
 - [x] 2.1 Move the AppRole declarations into the issuer root and use the
       `global_admins` group as the bootstrap group's member.
 - [x] 2.2 Validate the consolidated package offline.
-- [ ] 2.3 Transfer the three deployed resources to the issuer backend in a
-      separately authorized migration. Preserve all three resource addresses,
-      object IDs, and the destination state lineage. Use the former stage at
-      commit `682dfb3024a7b84edf0ff5c654ea49120f87f087` for its backend entry
-      points. Confirm that the transfer leaves each object tracked by one state,
-      then review a normal text plan before applying the group membership change.
+- [x] 2.3 Import the three deployed objects at their existing addresses into
+      the issuer backend. Verify the imports, then retire the former state's
+      entries with the launcher from `682dfb3024a7b84edf0ff5c654ea49120f87f087`.
+- [x] 2.4 Apply the `global_admins` membership change. The reviewed plan and
+      apply changed only the operator group in place.
+- [x] 2.5 Verify the retired state is empty, the issuer plan has no drift,
+      and the live signed smoke test succeeds.
 
 The source state is `tf_backend/approles/src_tools_molecule`. The destination
-is `tf_backend/ssh_molecule` in the same Vault deployment namespace. Transfer
+is `tf_backend/ssh_molecule` in the same Vault deployment namespace. The transfer moved
 `vault_approle_auth_backend_role.molecule`, `vault_policy.bootstrap`, and
-`vault_identity_group.operators` before applying the consolidated root. The
-expected resource change after transfer is an in-place membership update to
-the operator group.
+`vault_identity_group.operators` before the group update. The retired backend
+contains no managed objects. Vault's provider reads SSH certificate lifetimes
+as numeric strings in seconds, which the configuration now uses directly.

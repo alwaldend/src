@@ -42,9 +42,10 @@ dark WebP. Reference the light SVG in Markdown or the SVG shortcode so the
 site can select its `.dark.svg` sibling in dark mode. For README documentation,
 point the image at the path `docs_filegroup` publishes.
 
-When showing a diagram in conversation, use the dark WebP from the
-`_dark_webp` target as the inline preview by default. Follow explicit requests
-for a different image format or color scheme.
+After making a requested change to a diagram, show the updated render inline
+in the same turn. When showing a diagram in conversation, use the dark WebP
+from the `_dark_webp` target by default. Follow explicit requests for a
+different image format or color scheme.
 
 Blog posts use individual render rules and keep generated images beside
 `index.md`. Use `write_source_files` to copy the selected render into
@@ -97,6 +98,11 @@ The shared theme selects Dagre. Write `flowchart LR` for left-to-right flow
 unless the diagram or the user calls for another direction. Direction is
 declared in the source, not forced by the theme. Dagre's `nodeSpacing` and
 `rankSpacing` adjust spacing, but do not guarantee a maximum canvas width.
+
+When editing an existing diagram, preserve its layout engine, direction,
+grouping, and node arrangement outside the requested changes. Get explicit
+user approval before making any additional layout change. Compare the new
+render with the previous one to check the arrangement.
 
 Subgraph directions are ignored when internal nodes connect outside the group;
 switching between Dagre and ELK does not fix that case. Verify the actual

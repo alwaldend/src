@@ -37,8 +37,8 @@ resource "vault_ssh_secret_backend_role" "molecule_smoke" {
   allow_empty_principals  = false
   default_user            = "fedora"
   allowed_users           = "fedora"
-  ttl                     = "${local.molecule_ssh_default_ttl_seconds}s"
-  max_ttl                 = "${local.molecule_ssh_max_ttl_seconds}s"
+  ttl                     = tostring(local.molecule_ssh_default_ttl_seconds)
+  max_ttl                 = tostring(local.molecule_ssh_max_ttl_seconds)
 
   allowed_user_key_config {
     type    = "ed25519"

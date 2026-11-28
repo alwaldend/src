@@ -1,0 +1,24 @@
+flowchart LR
+    subgraph build[Offline Bazel build]
+        metadata[Cloud-init metadata]
+        ca[CA public key]
+        cloud_init[Cloud-init image]
+        fedora[Fedora cloud image]
+        metadata --> cloud_init
+        ca --> cloud_init
+    end
+
+    subgraph test[Live test]
+        al[AL test launcher]
+        molecule[Molecule]
+        qemu[QEMU]
+        al -->|Launch with temporary SSH credential| molecule
+        molecule -->|Run test over SSH| qemu
+        molecule -->|Create/Destroy VM| qemu
+    end
+
+    vault["Vault vault.alwaldend.com"]
+    al -->|AppRole login and sign request| vault
+    vault -->|SSH certificate| al
+    qemu -->|Boot from| fedora
+    qemu -->|Read-only disk| cloud_init

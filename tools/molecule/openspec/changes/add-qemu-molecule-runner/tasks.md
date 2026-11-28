@@ -30,6 +30,11 @@
 
 ## 3. Integrate and deliver the tooling contract
 
+- [x] Document the offline ISO build and live signed SSH flow with a diagram.
+- [x] Restore the Dagre layout and verify the two Molecule-to-QEMU labels and
+      the simplified Vault label in the rendered diagram.
+- [x] Place the Bazel group above the live test in the rendered diagram while
+      retaining Dagre and the left-to-right flow.
 - [ ] 3.1 Add the owning README, Bazel packages, and OpenSpec validation
       registration. Verify the tool and its specs are discoverable, and that
       the public test interface and runtime exceptions are documented.
