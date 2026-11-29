@@ -93,6 +93,7 @@ local filenames(profile, kinds=std.objectFields(defaults[profile])) = {
 };
 local families = {
   danbooru: import 'danbooru/workflows.libsonnet',
+  'krea-2': (import 'krea-2/workflows.libsonnet')(filenames('krea-2', ['checkpoint', 'text_encoder', 'vae', 'lora'])),
   'minimax-h3-video': (import 'minimax-h3-video/workflows.libsonnet')(filenames('minimax-h3-video', ['checkpoint', 'text_encoder', 'vae', 'audio_vae'])),
   'moss-image': (import 'moss-image/workflows.libsonnet')(filenames('moss-image')),
   'moss-image-heal': (import 'moss-image-heal/workflows.libsonnet')(filenames('moss-image-heal')),

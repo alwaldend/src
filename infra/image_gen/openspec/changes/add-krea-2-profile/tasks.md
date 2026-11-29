@@ -1,0 +1,4 @@
+## 1. Implementation
+
+- [x] 1.1 Register the shared profile and document its selector.
+- [x] 1.2 Verify packaging through the offline profile installation test.

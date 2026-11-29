@@ -32,6 +32,8 @@ MOSS-Image SFT/Base INT8, full Chroma1-HD, FLUX.2 dev 32B FP8, Juggernaut XL v9,
 HiDream-I1 Full 17B, Illustrious XL v2.0-STABLE, FLUX.2 klein Base 9B FP8,
 NoobAI XL 1.1 and Qwen-Image-Edit-2511 remain selectable profiles;
 see [model configuration](tf_setup/README.md#download-models).
+Select the [Krea 2 Turbo profile](tf_setup/README.md#krea-2-turbo) for native
+text-to-image and style-reference generation with a shared INT8 checkpoint.
 Choose `moss-image-heal` with the [Ansible model profile selector](ansible/README.md)
 to install the pinned INT8 ConvRot checkpoint, the shared MOSS encoder and VAE,
 and the [Heal workflows and Apps](../../projects/comfyui_tools/README.md#moss-image-heal).
