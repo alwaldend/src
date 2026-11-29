@@ -1,5 +1,7 @@
 ---
 title: VictoriaMetrics
+date: 2026-11-20
+description: Single-node metrics storage and scraping for DC1 services
 ---
 
 ## Architecture

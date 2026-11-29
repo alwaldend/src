@@ -1,7 +1,7 @@
 ---
 title: Mikrotik
 date: 2025-08-30
-description: Mikrotik setup for dc1.alwaldend.com
+description: DC1 RouterOS configuration, router DNS, and service accounts
 languages:
   - rsc
 tags:

@@ -1,5 +1,6 @@
 ---
 title: F-Droid
+date: 2026-11-29
 description: Android apps distributed through the Alwaldend F-Droid repository
 ---
 

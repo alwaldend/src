@@ -1,6 +1,7 @@
 ---
 title: Grafana
 date: 2026-11-21
+description: DC1 monitoring dashboards backed by VictoriaMetrics with Vault sign-in
 ---
 
 ## Architecture

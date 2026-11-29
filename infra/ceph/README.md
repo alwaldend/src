@@ -1,7 +1,7 @@
 ---
 title: Ceph
 date: 2026-07-03
-description: Ceph
+description: Ceph storage configuration and CRUSH map maintenance for Proxmox
 tags:
   - ceph
 ---

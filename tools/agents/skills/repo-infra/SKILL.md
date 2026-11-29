@@ -32,6 +32,16 @@ for that exact operation and scope.
 4. Load `repo-secrets` for secret-valued work and `al-openspec` when the change
    needs durable requirements or continuation state.
 
+## Record project metadata
+
+When adding a top-level infrastructure project, follow the
+[Infra README](../../../../infra/README.md) and require both `date` and
+`description` in the project's README front matter. Set `date` to the creation
+date in `YYYY-MM-DD` format and preserve it during routine edits. Recover a
+missing date for an existing project from its first tracked README revision,
+following renames. Write a concise description of what the project does.
+Verify the project's position and description in the rendered Infra index.
+
 ## Keep the shared flow intact
 
 Terraform packages declare `.tf` files and module inputs in `data`, select

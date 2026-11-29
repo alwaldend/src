@@ -1,7 +1,7 @@
 ---
 title: harbor
 date: 2026-06-26
-description: Harbor deployment
+description: Harbor container registry configuration on Proxmox and K3s
 tags:
   - harbor
   - ansible

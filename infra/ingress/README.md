@@ -1,7 +1,7 @@
 ---
 title: ingress
 date: 2026-07-25
-description: ingress
+description: Traefik ingress and backend routing for public services
 tags:
   - ingress
   - public

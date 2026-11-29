@@ -1,7 +1,7 @@
 ---
 title: Vault
 date: 2026-03-23
-description: Setup for vault.dc1.alwaldend.com
+description: Vault deployment, secrets management, and certificate issuance
 tags:
   - ansible
   - terraform

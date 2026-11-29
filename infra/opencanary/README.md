@@ -1,6 +1,7 @@
 ---
 title: OpenCanary
 date: 2026-11-18
+description: Network honeypot on XCP-ng with protocol decoys and SMB auditing
 ---
 
 One Fedora VM on XCP-ng runs Thinkst OpenCanary natively under systemd.
