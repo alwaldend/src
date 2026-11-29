@@ -41,7 +41,7 @@ record.
 
 For a destination managed outside the catalog, set `url_from_vault` and
 store its HTTPS clone URL as `remote_url` beside `token`. Apply the
-[Module 3 GitLab root](../../../projects/mlops_2026/tf/gitlab/README.md)
+[Module 3 GitLab root](../../../projects/mlops_2026/gitlab/README.md)
 first to populate that record for the course mirror. The preflight
 authenticates to the destination and allows a fast-forward of its default
 branch after Forgejo verifies the ancestry. Each other destination ref

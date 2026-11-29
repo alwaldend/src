@@ -1,0 +1,10 @@
+load("@rules_python//python:defs.bzl", "py_library")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+py_library(
+    name = "recommender_lib",
+    srcs = ["__init__.py"],
+    visibility = ["//projects/mlops_2026/module_0:__subpackages__"],
+    deps = ["//projects/mlops_2026/module_0/internal/recommender/service:service_lib"],
+)

@@ -4,7 +4,7 @@ The repository already pins the GitLab provider and packages Terraform through A
 
 ## Decisions
 
-Place the root at `tf/gitlab`. Set the API endpoint explicitly in the provider
+Place the root at `gitlab`. Set the API endpoint explicitly in the provider
 configuration so an inherited environment cannot redirect the token. Inject
 the token and HTTP state backend through AL using the Vault-managed course identity.
 

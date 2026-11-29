@@ -4,19 +4,19 @@
         "import pathlib as paths",
         "from python.runfiles import runfiles",
         "from collections import abc as collections_abc",
-        "from projects.mlops_2026.internal.models import recommender as models",
+        "from projects.mlops_2026.module_0.internal.models import recommender as models",
         "from autoscroll.internal import support",
         "# from pydantic import BaseModel",
         "text = 'from pydantic import BaseModel'"
     ],
     "invalid": [
-        "import projects.mlops_2026.internal.models.recommender as models",
+        "import projects.mlops_2026.module_0.internal.models.recommender as models",
         "from pydantic import BaseModel",
         "from fastapi import Query as Q",
         "from typing import (\n    Literal,\n)",
         "from . import support",
-        "from projects.mlops_2026.internal.models.recommender import RecommenderSong",
-        "from projects.mlops_2026.internal.recommender.application.app import create_app",
+        "from projects.mlops_2026.module_0.internal.models.recommender import RecommenderSong",
+        "from projects.mlops_2026.module_0.internal.recommender.application.app import create_app",
         "from package import *"
     ],
     "valid_exports": [

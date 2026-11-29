@@ -1,0 +1,14 @@
+load("@rules_python//python:defs.bzl", "py_library")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+py_library(
+    name = "models_lib",
+    srcs = [
+        "__init__.py",
+        "health.py",
+        "recommender.py",
+    ],
+    visibility = ["//projects/mlops_2026/module_0:__subpackages__"],
+    deps = ["@com_alwaldend_src_pip//pydantic"],
+)
