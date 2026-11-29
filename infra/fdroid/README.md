@@ -26,35 +26,38 @@ signing certificate.
 Build and sign Android Launcher and ActivityWatch Ingester through their
 project-owned [launcher](../../projects/android_launcher/README.md#release-apk)
 and [ingester](../../projects/activitywatch_ingester_android/README.md#release-apk)
-targets. The signed APK manifests and project metadata supply the `packages`
-entries in the generated F-Droid index.
+targets. The `apps` attribute of the Bazel repository rule selects app metadata
+targets. Their package names and the selected signed APKs supply the
+`packages` entries in the generated index.
 
 ## Sign a repository update
 
-Pass a directory of signed release APKs and a new output directory. Use a JDK
-and Android SDK Build Tools as required by the
+Pass a signed APK for each app being updated and a new output directory.
+Use a JDK and Android SDK Build Tools as required by the
 [pinned F-Droid wrapper](../../tools/fdroid/README.md).
 
 ```sh
 bazel run //infra/fdroid:sign -- \
-  --apk-directory out/release-apks \
+  --redeploy com.alwaldend.src.projects.android_launcher=out/release-apks/android_launcher.apk \
   --output-directory out/fdroid-release
 ```
 
-The target stages the configuration, app metadata, and generated icon, then
-signs the index with the Vault key. It writes the public files to
-`out/fdroid-release/repo/` and leaves the input APKs in place.
+Repeat `--redeploy` to update more apps. The target fetches the deployed index
+from `repo_url` in [config.yml](config.yml) and verifies it with the Vault-backed
+repository identity. It downloads and verifies the published APKs for apps
+without a local replacement. A replacement must use the app's existing
+signing key and a higher version code, or be the exact APK published for
+that code. Identical versions and metadata leave the output directory absent.
 
-## Commit the index and publish the public tree
+Use `--previous-repo` to override the URL, or pass `--no-previous-repo` to build
+entirely from local artifacts. Supply a `--redeploy` for every app in local-only
+mode.
 
-Commit [repo/index-v2.json](repo/index-v2.json) for each release. This file is
-the public JSON index. The signing command produces a separate `entry.jar`
-that authenticates the index hash. Keep the signed JAR with the release
-artifacts on the download server and copy the exact JSON bytes into Git.
+## Publish the public tree
 
-```sh
-cp out/fdroid-release/repo/index-v2.json infra/fdroid/repo/index-v2.json
-```
+The signing target generates `index-v2.json` and its signed `entry.jar`
+in `out/fdroid-release/repo/`. The repository configuration, selected app
+targets, and app metadata are tracked in Git.
 
 The [app catalog](https://alwaldend.com/fdroid/)
 is built from [Hugo Markdown](site/index.md) and links to the existing project
@@ -66,6 +69,9 @@ build output and is included in the signed repository under `repo/icons/`.
 
 Publish the output directory to `/srv/download/infra/fdroid/` under the
 [download host's infrastructure publication root](../download/README.md#content-and-publication).
+When the target reports a previous index SHA-256, compare it with the live
+index on the destination under the publication lock before replacing the
+tree. If the digests differ, regenerate from the current published index.
 Clients add `https://download.alwaldend.com/infra/fdroid/repo/`. Keep the
 APKs, signed entry points, and referenced files from the same signing run
 together.

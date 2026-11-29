@@ -1,6 +1,7 @@
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
+load("//tools/fdroid:defs.bzl", "fdroid_repository")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -77,11 +78,6 @@ al_binary_run(
     plugin_labels = {"vault_env": "default_default"},
 )
 
-_METADATA = [
-    "//projects/activitywatch_ingester_android:fdroid_metadata",
-    "//projects/android_launcher:fdroid_metadata",
-]
-
 run_binary(
     name = "repository_icon",
     srcs = ["//internal/assets:monogram"],
@@ -97,21 +93,15 @@ run_binary(
     tool = "@com_google_chrome_headless_shell//:chrome_headless_shell_binary",
 )
 
-al_binary_run(
+fdroid_repository(
     name = "sign",
-    args = [
-        "$(rootpath //tools/fdroid:fdroid_wrapper)",
-        "sign-repository",
-        "--config=$(rootpath :config.yml)",
-        "--icon=$(rootpath :repo/icons/icon.png)",
-    ] + ["--metadata=$(rootpath " + metadata + ")" for metadata in _METADATA],
+    apps = [
+        "//projects/activitywatch_ingester_android:fdroid_metadata",
+        "//projects/android_launcher:fdroid_metadata",
+    ],
+    config = ":config.yml",
     configs = [":al"],
-    data = [
-        ":config.yml",
-        ":repo/icons/icon.png",
-        "//tools/fdroid:fdroid_wrapper",
-    ] + _METADATA,
-    plugin_labels = {"fdroid": "sign"},
+    icon = ":repo/icons/icon.png",
 )
 
 docs_filegroup(
@@ -119,10 +109,4 @@ docs_filegroup(
     srcs = ["README.md"],
     visibility = ["//infra:__pkg__"],
     deps = ["//infra/fdroid/openspec:docs"],
-)
-
-filegroup(
-    name = "repo",
-    srcs = glob(["repo/**"]) + [":repo/icons/icon.png"],
-    visibility = ["//infra:__subpackages__"],
 )
