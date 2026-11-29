@@ -46,16 +46,15 @@ bazel run //projects/mlops_2026/tf/gitlab:tf.plan
 
 ## Module 3 repository
 
-The `module_3` project uses the token account's namespace and imports
-[`alwaldend/src`](https://github.com/alwaldend/src) once, retaining its
-`master` default branch. Internal visibility lets authenticated non-external users
-clone the project. The project is shared with `mlops-yandex-practicum` at
-a maximum role of Reporter. Members with a lower role in the invited group
-retain that lower role through the share.
+The `module_3` project starts empty in the token account's namespace. Push
+`master` as the first branch. Internal visibility lets authenticated non-external users
+clone the project. Terraform grants direct Reporter membership to active
+Maintainers and Owners of `mlops-yandex-practicum`. Each plan refreshes the
+group roles. Review any resulting membership additions or removals before apply.
 
-The `master` branch permits Maintainers and Owners to push and merge, with force
-pushes disabled. If the project already exists, adopt its project and branch
-protection through Terraform imports before applying.
+The `master` branch protection permits Maintainers and Owners to push and
+merge, with force pushes disabled. Adopt any protection GitLab creates on the
+first push through a Terraform import before applying the rule.
 
 GitLab looks for `projects/mlops_2026/module_3/.gitlab-ci.yaml` relative to the
 root of the repository. The course branch must include that file to run the

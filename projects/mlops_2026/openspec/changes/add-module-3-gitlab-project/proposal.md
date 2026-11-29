@@ -5,9 +5,9 @@ Module 3 needs an internal repository on the course GitLab instance.
 ## What Changes
 
 - Declare the project, its CI configuration path, and its default branch protection.
-- Import repository history from `alwaldend/src` on GitHub.
+- Create an empty repository for a later initial push.
 - Use internal visibility for signed-in course users to read the repository.
-- Share the project with the `mlops-yandex-practicum` group at Reporter.
+- Grant Reporter access to active Maintainers and Owners of `mlops-yandex-practicum`.
 
 ## Capabilities
 
