@@ -42,7 +42,7 @@ al_release_binary(
                 "goal",
                 "icon_generator",
                 "useless_qt_gui",
-                "renders",
+                "media",
                 "rules_bend",
                 "rules_trufflehog",
                 "x_article_uploader",

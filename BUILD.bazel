@@ -225,7 +225,7 @@ test_suite(
 # subpackages, breaking the globs and labels in their parent packages. The
 # Blender audit script additionally imports bpy, which exists only inside
 # Blender.
-# gazelle:exclude projects/renders/test/reimu_fumo
+# gazelle:exclude projects/media/reimu_fumo/test
 # gazelle:exclude infra/xcp_ng/ansible/files
 # gazelle:exclude tools/bazel_contracts/worker_protocol
 
