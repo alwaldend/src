@@ -19,8 +19,8 @@ those membership lists keep one Terraform owner.
 
 `src_infra_download` receives its own KV subtree and Yandex folder integration.
 SSH host signing covers `download.alwaldend.com` and its descendants. The
-internal ACME role permits only `alwaldend.com`, `download.alwaldend.com`, and
-`www.alwaldend.com`, with no descendant names and a seven-day maximum TTL.
+internal ACME role permits only `alwaldend.com`, `download.alwaldend.com`,
+`fdroid.alwaldend.com`, and `www.alwaldend.com`, with a seven-day maximum TTL.
 The AppRole group can request EAB credentials for this role.
 
 ## Bootstrap order

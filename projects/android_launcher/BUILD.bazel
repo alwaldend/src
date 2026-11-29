@@ -42,5 +42,4 @@ filegroup(
 
 android_apk_signing(
     approle = "src_projects_android_launcher",
-    certificate_subject = "CN=Android Launcher",
 )

@@ -51,6 +51,20 @@ http {
         location / { return 404; }
     }
 
+    server {
+        listen 127.0.0.1:{{ download_nginx_port }};
+        server_name fdroid.alwaldend.com;
+        root {{ download_root }}/infra/fdroid;
+        location / {
+            index __download_listing_has_no_index__;
+            try_files $uri $uri/ =404;
+            autoindex on;
+            autoindex_format json;
+            disable_symlinks on;
+            limit_except GET { deny all; }
+        }
+    }
+
 {% if download_git_redirect_enabled %}
     server {
         listen 127.0.0.1:{{ download_nginx_port }};

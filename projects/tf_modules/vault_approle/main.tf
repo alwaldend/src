@@ -36,6 +36,16 @@ variable "policies" {
   description = "Extra policies for the approle"
 }
 
+variable "transit_signing" {
+  type = object({
+    mount           = string
+    certificate_key = string
+    hash_algorithms = set(string)
+  })
+  default     = null
+  description = "Optional role-scoped Transit signing using a key named after the AppRole and a public certificate in its KV subtree."
+}
+
 variable "backend" {
   type        = string
   description = "Backend for the approle"
@@ -150,6 +160,22 @@ resource "vault_policy" "approle_secrets" {
 EOT
 }
 
+resource "vault_policy" "transit_signing" {
+  count = var.transit_signing == null ? 0 : 1
+  name  = "${var.name}_transit_signing"
+
+  policy = <<-EOT
+    %{for algorithm in var.transit_signing.hash_algorithms~}
+    path "${var.transit_signing.mount}/sign/${var.name}/${algorithm}" {
+      capabilities = ["update"]
+    }
+    %{endfor~}
+    path "${var.secrets}/data/${local.secret_path}/${var.transit_signing.certificate_key}" {
+      capabilities = ["read"]
+    }
+  EOT
+}
+
 resource "vault_policy" "shared" {
   name   = "${var.name}_shared"
   policy = <<EOT
@@ -172,11 +198,10 @@ resource "vault_approle_auth_backend_role" "role" {
   token_ttl          = var.token_ttl
   token_max_ttl      = var.token_max_ttl
   token_policies = concat(
-    [
-      vault_policy.shared.name,
-      vault_policy.approle_secrets.name,
-    ],
+    [vault_policy.shared.name],
+    var.transit_signing == null ? [vault_policy.approle_secrets.name] : [],
     var.policies,
+    vault_policy.transit_signing[*].name,
     var.disable_yc_folder_policy ? [] : [vault_policy.yc_folder.name],
   )
 }

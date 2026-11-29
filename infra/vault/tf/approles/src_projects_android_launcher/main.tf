@@ -28,6 +28,11 @@ module "approle" {
   member_entity_ids        = var.context.member_entity_ids
   disable_yc_folder_policy = true
   policies                 = [module.dns.policy_name]
+  transit_signing = {
+    mount           = "transit/default"
+    certificate_key = "apk_signing_certificate"
+    hash_algorithms = ["sha2-256", "sha2-512"]
+  }
 }
 
 output "entity_id" {

@@ -89,6 +89,5 @@ bazel run //projects/activitywatch_ingester_android:sign_apk -- \
   --output out/release-apks/activitywatch_ingester_android.apk
 ```
 
-The signing target uses the app's existing Vault key. The
-`//projects/activitywatch_ingester_android:initialize_apk_key` target creates that identity
-once when provisioning a new app.
+The signing target uses the app's existing certificate and
+[Vault Transit key](../../tools/android/README.md#apk-signing-identities).

@@ -10,6 +10,17 @@ alias(
 )
 
 jdk_tool(
+    name = "java",
+    runtime = ":runtime",
+    tool = "java",
+    visibility = [
+        "//infra/fdroid:__pkg__",
+        "//projects/activitywatch_ingester_android:__pkg__",
+        "//projects/android_launcher:__pkg__",
+    ],
+)
+
+jdk_tool(
     name = "keytool",
     runtime = ":runtime",
     tool = "keytool",

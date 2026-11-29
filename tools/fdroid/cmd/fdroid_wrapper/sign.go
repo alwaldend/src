@@ -3,11 +3,14 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/x509"
 	"encoding/hex"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -29,8 +32,14 @@ type signingOptions struct {
 	previousRepo string
 	// noPreviousRepo builds using local APKs only.
 	noPreviousRepo bool
-	// jarsigner verifies the deployed index using the repository key.
-	jarsigner string
+	// java is the packaged JVM for repository index signing.
+	java string
+	// indexSigner is the executable JAR for signing and verification.
+	indexSigner string
+	// vault is the Vault command used by the remote signer.
+	vault string
+	// transitPath names the repository key's Transit signing endpoint.
+	transitPath string
 	// outputDirectory is the new directory that will contain the public repo.
 	outputDirectory string
 }
@@ -52,9 +61,12 @@ func executeSigning(ctx context.Context, args []string) error {
 	flags.StringVar(&options.previousRepo, "previous-repo", "", "override the deployed repository HTTPS URL (defaults to repo_url)")
 	flags.BoolVar(&options.noPreviousRepo, "no-previous-repo", false, "use local APKs without fetching the deployed repository")
 	command.MarkFlagsMutuallyExclusive("previous-repo", "no-previous-repo")
-	flags.StringVar(&options.jarsigner, "jarsigner", "", "packaged JDK jarsigner")
+	flags.StringVar(&options.java, "java", "", "packaged JVM for index signing")
+	flags.StringVar(&options.indexSigner, "index-signer", "", "packaged repository index signer JAR")
+	flags.StringVar(&options.vault, "vault", "", "packaged Vault command")
+	flags.StringVar(&options.transitPath, "transit-path", "", "Vault Transit signing endpoint")
 	flags.StringVar(&options.outputDirectory, "output-directory", "", "new release output directory")
-	for _, name := range []string{"config", "icon", "output-directory"} {
+	for _, name := range []string{"config", "icon", "java", "index-signer", "vault", "transit-path", "output-directory"} {
 		if err := command.MarkFlagRequired(name); err != nil {
 			return fmt.Errorf("require --%s: %w", name, err)
 		}
@@ -83,6 +95,10 @@ func signRepository(ctx context.Context, options signingOptions) (resultErr erro
 	if err != nil {
 		return fmt.Errorf("resolve deployed repository: %w", err)
 	}
+	certificate := os.Getenv("FDROID_REPO_CERTIFICATE")
+	if certificate == "" {
+		return errors.New("FDROID_REPO_CERTIFICATE must name the repository's public certificate")
+	}
 
 	parent := filepath.Dir(output)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -105,7 +121,7 @@ func signRepository(ctx context.Context, options signingOptions) (resultErr erro
 			return fmt.Errorf("create staging subdirectory %q: %w", directory, err)
 		}
 	}
-	if _, err := copyFile(options.config, filepath.Join(staging, "config.yml"), 0o600); err != nil {
+	if err := stageRepositoryConfig(options.config, certificate, filepath.Join(staging, "config.yml")); err != nil {
 		return fmt.Errorf("stage repository configuration: %w", err)
 	}
 	if _, err := copyFile(options.icon, filepath.Join(staging, "icon.png"), 0o644); err != nil {
@@ -119,7 +135,7 @@ func signRepository(ctx context.Context, options signingOptions) (resultErr erro
 
 	var previous *publishedIndex
 	if previousURL != "" {
-		previous, err = fetchPublishedIndex(ctx, staging, previousURL, options.jarsigner)
+		previous, err = fetchPublishedIndex(ctx, staging, previousURL, options.java, options.indexSigner, certificate)
 		if err != nil {
 			return fmt.Errorf("load deployed repository: %w", err)
 		}
@@ -129,16 +145,20 @@ func signRepository(ctx context.Context, options signingOptions) (resultErr erro
 	if err != nil {
 		return fmt.Errorf("stage repository APKs: %w", err)
 	}
-	if err := run(ctx, staging, []string{"update", "--pretty", "--rename-apks"}); err != nil {
-		return fmt.Errorf("sign repository: %w", err)
+	if err := run(ctx, staging, []string{"update", "--nosign", "--pretty", "--rename-apks"}); err != nil {
+		return fmt.Errorf("generate unsigned repository indexes: %w", err)
 	}
 	unchanged, err := verifyRepository(repo, expected, previous)
 	if err != nil {
-		return fmt.Errorf("verify signed repository: %w", err)
+		return fmt.Errorf("verify generated repository index: %w", err)
 	}
 	if unchanged {
 		fmt.Println("Repository releases and metadata are unchanged.")
 		return nil
+	}
+	signer := exec.CommandContext(ctx, options.java, "-jar", options.indexSigner, "sign", certificate, options.vault, options.transitPath, repo)
+	if output, err := signer.CombinedOutput(); err != nil {
+		return fmt.Errorf("sign repository indexes with Vault Transit: %w: %s", err, strings.TrimSpace(string(output)))
 	}
 
 	if err := os.Mkdir(output, 0o755); err != nil {
@@ -151,6 +171,42 @@ func signRepository(ctx context.Context, options signingOptions) (resultErr erro
 		return fmt.Errorf("write signed repository to %q: %w", output, err)
 	}
 	fmt.Printf("Signed F-Droid repository: %s\n", filepath.Join(output, "repo"))
+	return nil
+}
+
+// stageRepositoryConfig supplies the public certificate for unsigned F-Droid index generation.
+func stageRepositoryConfig(source, certificate, destination string) error {
+	content, err := os.ReadFile(source)
+	if err != nil {
+		return fmt.Errorf("read repository configuration %q: %w", source, err)
+	}
+	var configuration map[string]any
+	if err := yaml.Unmarshal(content, &configuration); err != nil {
+		return fmt.Errorf("decode repository configuration %q: %w", source, err)
+	}
+	if configuration == nil {
+		return errors.New("repository configuration is empty")
+	}
+	certificatePEM, err := os.ReadFile(certificate)
+	if err != nil {
+		return fmt.Errorf("read repository certificate %q: %w", certificate, err)
+	}
+	block, _ := pem.Decode(certificatePEM)
+	if block == nil || block.Type != "CERTIFICATE" {
+		return errors.New("repository certificate must be a PEM certificate")
+	}
+	parsed, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return fmt.Errorf("parse repository certificate: %w", err)
+	}
+	configuration["repo_pubkey"] = hex.EncodeToString(parsed.Raw)
+	staged, err := yaml.Marshal(configuration)
+	if err != nil {
+		return fmt.Errorf("encode unsigned repository configuration: %w", err)
+	}
+	if err := os.WriteFile(destination, staged, 0o600); err != nil {
+		return fmt.Errorf("write unsigned repository configuration %q: %w", destination, err)
+	}
 	return nil
 }
 

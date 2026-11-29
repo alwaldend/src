@@ -32,20 +32,20 @@ func callerPath(base, path string) string {
 	return filepath.Join(base, path)
 }
 
-// executeAPKSigning signs one APK with the selected app's injected Vault key.
+// executeAPKSigning signs one APK through the selected app's Vault Transit endpoint.
 func executeAPKSigning(ctx context.Context, args []string) error {
-	var apksigner, input, output string
+	var java, signerJAR, vault, transitPath, input, output string
 	command := &cobra.Command{
 		Use: "sign-apk", Args: cobra.NoArgs, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			keystore := os.Getenv("ANDROID_APK_KEYSTORE")
-			if keystore == "" || os.Getenv("ANDROID_APK_KEY_PASSWORD") == "" {
-				return errors.New("the app signing key was not injected")
+			certificate := os.Getenv("ANDROID_APK_CERTIFICATE")
+			if certificate == "" {
+				return errors.New("the app signing certificate was not injected")
 			}
 			base := os.Getenv("BUILD_WORKING_DIRECTORY")
-			signer := exec.CommandContext(cmd.Context(), apksigner, "sign", "--ks", keystore,
-				"--ks-pass", "env:ANDROID_APK_KEY_PASSWORD", "--ks-key-alias", "release",
-				"--out", callerPath(base, output), callerPath(base, input))
+			signer := exec.CommandContext(cmd.Context(), java, "-jar", signerJAR, certificate,
+				transitPath, callerPath(base, input), callerPath(base, output))
+			signer.Env = append(os.Environ(), "ANDROID_APK_VAULT_COMMAND="+vault)
 			signer.Stdout = cmd.OutOrStdout()
 			signer.Stderr = cmd.ErrOrStderr()
 			if err := signer.Run(); err != nil {
@@ -55,10 +55,13 @@ func executeAPKSigning(ctx context.Context, args []string) error {
 		},
 	}
 	flags := command.Flags()
-	flags.StringVar(&apksigner, "apksigner", "", "packaged Android SDK signer")
+	flags.StringVar(&java, "java", "", "packaged JVM for APK signing")
+	flags.StringVar(&signerJAR, "signer", "", "packaged APK signer JAR")
+	flags.StringVar(&vault, "vault", "", "packaged Vault command")
+	flags.StringVar(&transitPath, "transit-path", "", "Vault Transit signing endpoint")
 	flags.StringVar(&input, "input", "", "unsigned APK")
 	flags.StringVar(&output, "output", "", "signed APK output")
-	for _, name := range []string{"apksigner", "input", "output"} {
+	for _, name := range []string{"java", "signer", "vault", "transit-path", "input", "output"} {
 		if err := command.MarkFlagRequired(name); err != nil {
 			return fmt.Errorf("require --%s: %w", name, err)
 		}

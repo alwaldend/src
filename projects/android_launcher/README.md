@@ -39,6 +39,5 @@ bazel run //projects/android_launcher:sign_apk -- \
   --output out/release-apks/android_launcher.apk
 ```
 
-The signing target uses the app's existing Vault key. The
-`//projects/android_launcher:initialize_apk_key` target creates that identity
-once when provisioning a new app.
+The signing target uses the app's existing certificate and
+[Vault Transit key](../../tools/android/README.md#apk-signing-identities).

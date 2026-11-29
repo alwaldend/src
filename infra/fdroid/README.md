@@ -15,24 +15,40 @@ or enter the repository address.
 
 ## Repository signing
 
-The F-Droid repository is generated and signed on a trusted publishing
-machine. Vault holds the index signing identity. The resulting files can be
-served over HTTPS by the download server.
+The publishing machine generates the F-Droid repository and builds the signed
+index JARs. Vault Transit holds the private key and signs the index digests.
+The download server serves the resulting files over HTTPS.
 
-## Initialize the repository key
+![F-Droid signing, publication, and HTTPS serving architecture](assets/architecture.svg)
 
-After the F-Droid AppRole at `//infra/fdroid/approle:tf` is provisioned, run
-this once on a trusted machine. Bazel supplies `keytool` from the pinned JDK.
+## Provision the Transit signing identity
+
+For the existing repository, an authorized Vault operator imports the original
+RSA-4096 private key into `transit/default/keys/src_infra_fdroid` and retains
+the original X.509 certificate. The certificate fingerprint must match the
+repository setup link and the previously published index. The original
+PKCS#12 keystore is in the existing `repository_signing` KV entry.
+
+Use restricted, temporary storage on a trusted publishing machine for the
+one-time extraction. Export the original leaf certificate and convert the
+private key to unencrypted PKCS#8 DER, then base64-encode the DER for
+[Vault's wrapped import](https://developer.hashicorp.com/vault/docs/commands/transit/import).
+From an authorized Vault session, pass the files by absolute path.
 
 ```sh
-bazel run //infra/fdroid:initialize_key
+bazel run //:vault -- transit import transit/default/keys/src_infra_fdroid \
+  "@$key_base64_file" type=rsa-4096 exportable=false allow_plaintext_backup=false
+bazel run //:vault -- kv put -mount=secrets -cas=0 \
+  alwaldend.com/vault1/approles/src_infra_fdroid/repository_signing_certificate \
+  "certificate=@$certificate_pem_file"
 ```
 
-The command creates a password-protected PKCS#12 keystore and stores it at
-`secrets/alwaldend.com/vault1/approles/src_infra_fdroid/repository_signing`.
-Vault rejects this write if the entry already has a version. Preserve the key
-across releases because the F-Droid client identifies the repository by its
-signing certificate.
+Apply the F-Droid AppRole policy through `//infra/fdroid/approle:tf` after
+the key and public certificate are available. The release AppRole can sign
+with the Transit key and read the public certificate. Access to the former
+private-key entry is denied to that role. Remove the temporary import files
+after verifying the imported identity and keep the repository certificate
+stable across releases.
 
 ## Collect signed APKs
 
@@ -62,8 +78,8 @@ bazel run //infra/fdroid:sign -- \
 ```
 
 Repeat `--redeploy` to update more apps. The target fetches the deployed index
-from `repo_url` in [config.yml](config.yml) and verifies it with the Vault-backed
-repository identity. It downloads and verifies the published APKs for apps
+from `repo_url` in [config.yml](config.yml) and verifies it with the repository's
+public certificate. It downloads and verifies the published APKs for apps
 without a local replacement. A replacement must use the app's existing
 signing key and a higher version code, or be the exact APK published for
 that code. Identical versions and metadata leave the output directory absent.
@@ -74,7 +90,7 @@ mode.
 
 ## Publish the public tree
 
-The signing target generates `index-v2.json` and its signed `entry.jar`
+The signing target publishes the v2 index format. It generates `index-v2.json` and its signed `entry.jar`
 in `out/fdroid-release/repo/`. The repository configuration, selected app
 targets, and app metadata are tracked in Git.
 
@@ -84,11 +100,13 @@ Bazel renders the repository PNG from the
 [shared monogram SVG](../../internal/assets/monogram_s8.svg). The PNG is a
 build output and is included in the signed repository under `repo/icons/`.
 
-Publish the output directory to `/srv/download/infra/fdroid/` under the
-[download host's infrastructure publication root](../download/README.md#content-and-publication).
-When the target reports a previous index SHA-256, compare it with the live
-index on the destination under the publication lock before replacing the
-tree. If the digests differ, regenerate from the current published index.
-Clients add `https://download.alwaldend.com/infra/fdroid/repo/`. Keep the
-APKs, signed entry points, and referenced files from the same signing run
-together.
+Publish the output directory to `/srv/download/infra/fdroid/alwaldend/` on both
+download hosts under the [infrastructure publication root](../download/README.md#content-and-publication).
+Before replacing a published tree, compare any previous index SHA-256 reported
+by the target with the destination's index under the publication lock. If the
+digests differ, regenerate from the current published index.
+Clients add `https://fdroid.alwaldend.com/alwaldend/repo/`.
+To host another repository, publish its output in
+`/srv/download/infra/fdroid/<name>/` and configure its client URL as
+`https://fdroid.alwaldend.com/<name>/repo/`. Keep the APKs, signed entry points,
+and referenced files from the same signing run together.

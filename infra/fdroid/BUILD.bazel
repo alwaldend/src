@@ -1,7 +1,6 @@
-load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
-load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
+load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
 load("//tools/fdroid:defs.bzl", "fdroid_repository")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -9,9 +8,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _VAULT_MOUNT = "secrets"
 
-_VAULT_KEY_PATH = "alwaldend.com/vault1/approles/src_infra_fdroid/repository_signing"
-
-_KEY_ALIAS = "repository"
+_VAULT_CERTIFICATE_PATH = "alwaldend.com/vault1/approles/src_infra_fdroid/repository_signing_certificate"
 
 al_vault_auth(
     name = "auth",
@@ -20,32 +17,24 @@ al_vault_auth(
 )
 
 al_inject(
-    name = "signing_key",
+    name = "signing_certificate",
     labels = {"fdroid": "sign"},
     res_env = {
-        "FDROID_REPO_KEYSTORE": {
-            "deps": ["keystore"],
+        "FDROID_REPO_CERTIFICATE": {
+            "deps": ["certificate_file"],
             "value": "{{ index .Last.Files 0 }}",
-        },
-        "FDROID_REPO_KEY_ALIAS": {
-            "data": {"alias": _KEY_ALIAS},
-            "value": "{{ .Data.alias }}",
-        },
-        "FDROID_REPO_KEY_PASSWORD": {
-            "deps": ["repository_signing"],
-            "value": "{{ .Last.Data.password }}",
         },
     },
     res_file = {
-        "keystore": {
-            "deps": ["repository_signing"],
-            "value": "{{ b64decode .Last.Data.keystore_base64 }}",
+        "certificate_file": {
+            "deps": ["repository_certificate"],
+            "value": "{{ .Last.Data.certificate }}",
         },
     },
     res_kv = {
-        "repository_signing": {
+        "repository_certificate": {
             "mount": _VAULT_MOUNT,
-            "path": _VAULT_KEY_PATH,
+            "path": _VAULT_CERTIFICATE_PATH,
         },
     },
 )
@@ -54,29 +43,9 @@ al_config(
     name = "al",
     configs = [
         ":auth",
-        ":signing_key",
+        ":signing_certificate",
         "//infra:al",
     ],
-)
-
-al_binary_run(
-    name = "initialize_key",
-    args = [
-        "$(rootpath //tools/fdroid/cmd/initialize_key)",
-        "--keytool=$(rootpath //tools/java:keytool)",
-        "--vault=$(rootpath //tools/vault)",
-        "--vault-mount=" + _VAULT_MOUNT,
-        "--secret-path=" + _VAULT_KEY_PATH,
-        "--key-alias=" + _KEY_ALIAS,
-        shell.quote("--certificate-subject=CN=Alwaldend F-Droid Repository"),
-    ],
-    configs = [":al"],
-    data = [
-        "//tools/fdroid/cmd/initialize_key",
-        "//tools/java:keytool",
-        "//tools/vault",
-    ],
-    plugin_labels = {"vault_env": "default_default"},
 )
 
 run_binary(
@@ -103,6 +72,7 @@ fdroid_repository(
     config = ":config.yml",
     configs = [":al"],
     icon = ":repo/icons/icon.png",
+    transit_path = "transit/default/sign/src_infra_fdroid",
 )
 
 pkg_files(
@@ -130,5 +100,8 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra:__pkg__"],
-    deps = ["//infra/fdroid/openspec:docs"],
+    deps = [
+        "//infra/fdroid/docs",
+        "//infra/fdroid/openspec:docs",
+    ],
 )

@@ -47,7 +47,7 @@ module "pki_server" {
   source                   = "../../../../projects/tf_modules/vault_pki_server"
   backend                  = "pki/ica_servers"
   name                     = "src_infra_download_pki_server"
-  allowed_domains          = ["alwaldend.com", "download.alwaldend.com", "www.alwaldend.com"]
+  allowed_domains          = ["alwaldend.com", "download.alwaldend.com", "fdroid.alwaldend.com", "www.alwaldend.com"]
   allow_subdomains         = false
   max_ttl                  = 7 * 24 * 60 * 60
   eab_new_member_group_ids = [module.approle.group_id]

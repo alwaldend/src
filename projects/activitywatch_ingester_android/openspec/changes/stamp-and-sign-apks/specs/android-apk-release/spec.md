@@ -9,7 +9,7 @@ identity for the release APK.
 
 - **WHEN** a release build receives a publishable workspace version
 - **THEN** the APK manifest reports that version and its derived release version code
-- **AND** the app signing target uses the existing app signing key
+- **AND** the app signing target uses the existing app certificate and signs through Vault Transit
 
 #### Scenario: Install a nightly and weekly build side by side
 

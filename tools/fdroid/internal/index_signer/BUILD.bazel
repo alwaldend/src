@@ -1,0 +1,11 @@
+load("@rules_java//java:defs.bzl", "java_binary")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+java_binary(
+    name = "index_signer",
+    srcs = ["IndexSigner.java"],
+    main_class = "fdroid.IndexSigner",
+    visibility = ["//infra/fdroid:__pkg__"],
+    deps = ["//tools/java/pkg/transit_signer"],
+)

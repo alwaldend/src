@@ -1,0 +1,12 @@
+load("@rules_java//java:defs.bzl", "java_library")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+java_library(
+    name = "transit_signer",
+    srcs = ["TransitSigner.java"],
+    visibility = [
+        "//tools/android/internal/apk_signer:__pkg__",
+        "//tools/fdroid/internal/index_signer:__pkg__",
+    ],
+)

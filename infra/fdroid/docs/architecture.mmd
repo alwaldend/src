@@ -1,0 +1,8 @@
+flowchart LR
+    client("F-Droid client") -->|"/alwaldend/repo/"| fdroid["F-Droid repo<br/>fdroid.alwaldend.com"]
+    fdroid -->|"/infra/fdroid/alwaldend/repo/"| download["Download<br/>download.alwaldend.com"]
+    bazel[Bazel] -->|Download index| fdroid
+    bazel -.->|Upload index| download
+    bazel -.->|Upload apps| download
+    bazel -->|Sign index| vault["Vault Transport<br/>vault.alwaldend.com"]
+    bazel -->|Sign apps| vault

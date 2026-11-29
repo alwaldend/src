@@ -93,16 +93,12 @@ func (p *publishedIndex) readIndexFile(ctx context.Context, name string) ([]byte
 	return data, nil
 }
 
-// fetchPublishedIndex verifies the entry JAR against the injected repository key before reading its index.
-func fetchPublishedIndex(ctx context.Context, staging, address, jarsigner string) (*publishedIndex, error) {
+// fetchPublishedIndex verifies the entry JAR against the repository certificate before reading its index.
+func fetchPublishedIndex(ctx context.Context, staging, address, java, signer, certificate string) (*publishedIndex, error) {
 	base, err := url.Parse(address)
 	if err != nil || base.Scheme != "https" || base.Hostname() == "" ||
 		base.User != nil || base.RawQuery != "" || base.Fragment != "" {
 		return nil, errors.New("previous repository must be an HTTPS URL without credentials, query, or fragment")
-	}
-	keystore, alias := os.Getenv("FDROID_REPO_KEYSTORE"), os.Getenv("FDROID_REPO_KEY_ALIAS")
-	if jarsigner == "" || keystore == "" || alias == "" || os.Getenv("FDROID_REPO_KEY_PASSWORD") == "" {
-		return nil, errors.New("deployed index verification requires the repository key and JDK jarsigner")
 	}
 	previous := &publishedIndex{base: base, client: &http.Client{
 		Timeout: 2 * time.Minute,
@@ -118,8 +114,7 @@ func fetchPublishedIndex(ctx context.Context, staging, address, jarsigner string
 	if err := os.WriteFile(entryPath, entry, 0o600); err != nil {
 		return nil, fmt.Errorf("stage deployed entry point: %w", err)
 	}
-	verify := exec.CommandContext(ctx, jarsigner, "-verify", "-strict", "-keystore", keystore,
-		"-storepass:env", "FDROID_REPO_KEY_PASSWORD", entryPath, alias)
+	verify := exec.CommandContext(ctx, java, "-jar", signer, "verify", certificate, entryPath)
 	if output, err := verify.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("verify deployed entry.jar with the repository signer: %w: %s", err, strings.TrimSpace(string(output)))
 	}
@@ -230,13 +225,6 @@ func (p *publishedIndex) stageAPK(ctx context.Context, repo string, file apkFile
 
 // verifyRepository requires that the generator indexed exactly the selected package names and APK hashes.
 func verifyRepository(repo string, expected map[string]stagedApp, previous *publishedIndex) (bool, error) {
-	entry, err := os.Stat(filepath.Join(repo, "entry.jar"))
-	if err != nil {
-		return false, fmt.Errorf("inspect signed entry.jar: %w", err)
-	}
-	if entry.Size() == 0 {
-		return false, errors.New("signed entry.jar is empty")
-	}
 	data, err := os.ReadFile(filepath.Join(repo, "index-v2.json"))
 	if err != nil {
 		return false, fmt.Errorf("read generated index: %w", err)
