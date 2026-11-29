@@ -23,6 +23,7 @@
 - [x] Document the service, GitLab jobs, local verification, and VM checks.
 - [x] Capture the successful GitLab API job statuses, the VM service and journal, and the live JSON prediction.
 - [x] Verify that the deploy checks print the Module 3 unit state and the prediction response.
+- [x] Verify the live `jobs` pipeline and refresh the README evidence for release #12023.
 
 The locked CI command passed Flake8, Black, Ruff, and nine pytest cases,
 including the independent app instances. GitLab CI Lint resolved all four
