@@ -43,3 +43,20 @@ replaces that entry with the new token. Terraform receives it as `GITLAB_TOKEN`.
 ```sh
 bazel run //projects/mlops_2026/tf/gitlab:tf.plan
 ```
+
+## Module 3 repository
+
+The `module_3` project uses the token account's namespace and imports
+[`alwaldend/src`](https://github.com/alwaldend/src) once, retaining its
+`master` default branch. Internal visibility lets authenticated non-external users
+clone the project. The project is shared with `mlops-yandex-practicum` at
+a maximum role of Reporter. Members with a lower role in the invited group
+retain that lower role through the share.
+
+The `master` branch permits Maintainers and Owners to push and merge, with force
+pushes disabled. If the project already exists, adopt its project and branch
+protection through Terraform imports before applying.
+
+GitLab looks for `projects/mlops_2026/module_3/.gitlab-ci.yaml` relative to the
+root of the repository. The course branch must include that file to run the
+custom pipeline.
