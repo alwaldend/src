@@ -5,7 +5,11 @@ package(transitive_visibility = "//tools:transitive_consumers")
 go_binary(
     name = "initialize_key",
     embed = [":initialize_key_lib"],
-    visibility = ["//infra/fdroid:__pkg__"],
+    visibility = [
+        "//infra/fdroid:__pkg__",
+        "//projects/activitywatch_ingester_android:__pkg__",
+        "//projects/android_launcher:__pkg__",
+    ],
 )
 
 go_library(
