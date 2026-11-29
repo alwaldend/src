@@ -40,3 +40,11 @@ required update access to the same record's metadata endpoint. After the
 mirror was recreated with the replacement, Terraform revoked the old token.
 The GitLab API verified the replacement was active and the previous token
 was revoked.
+
+## S3 CI/CD variables
+
+- [x] Declare the Vault-backed S3 variables with masking and protected scope.
+- [x] Apply the variables and verify their metadata on the Module 3 project.
+
+The GitLab API confirmed five masked, hidden, and protected environment
+variables with the AWS names. A follow-up Terraform plan reported no changes.

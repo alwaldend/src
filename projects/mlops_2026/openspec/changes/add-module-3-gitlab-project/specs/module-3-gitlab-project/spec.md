@@ -31,3 +31,14 @@ URL SHALL be handed off through Vault without exposing them in plan output.
 
 - **WHEN** the GitLab token resource is explicitly replaced
 - **THEN** Terraform issues a replacement and writes it to the existing Forgejo Vault record
+
+### Requirement: Module 3 S3 variables
+
+Terraform SHALL map the S3 endpoint, region, bucket and credential pair from
+the project Vault record to sensitive GitLab CI/CD environment variables.
+
+#### Scenario: Supply S3 configuration to a protected pipeline
+
+- **WHEN** GitLab runs jobs for a protected ref on the Module 3 project
+- **THEN** the S3 variables are available as literal environment values
+- **AND** GitLab masks the values in job logs and hides them in the CI/CD settings UI

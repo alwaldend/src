@@ -19,3 +19,8 @@ issue equivalent tokens. The Vault provider uses a write-only handoff.
 Create the replacement token through the GitLab provider before revoking the
 previous token. Write each new token to the existing Vault path using the
 token ID as the write version. Recreate the Forgejo mirror after the write.
+
+Map the project AppRole's Module 3 S3 record to project-level GitLab CI/CD
+environment variables. Mask and hide all five values, make them available to
+protected refs, and disable expansion. Terraform treats the values as
+sensitive and keeps its state in the existing administrator-only backend.

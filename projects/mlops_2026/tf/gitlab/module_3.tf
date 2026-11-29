@@ -63,3 +63,27 @@ resource "vault_kv_secret_v2" "module_3_mirror" {
   })
   data_json_wo_version = tonumber(split(":", gitlab_project_access_token.module_3_mirror.id)[1])
 }
+
+data "vault_kv_secret_v2" "module_3_s3" {
+  mount = "secrets"
+  name  = "alwaldend.com/vault1/approles/src_projects_mlops_2026_gitlab/module_3/s3"
+}
+
+resource "gitlab_project_variable" "module_3_s3" {
+  for_each = {
+    AWS_ENDPOINT_URL      = "endpoint_url"
+    AWS_DEFAULT_REGION    = "region"
+    AWS_S3_BUCKET         = "bucket"
+    AWS_ACCESS_KEY_ID     = "access_key_id"
+    AWS_SECRET_ACCESS_KEY = "secret_access_key"
+  }
+
+  project       = gitlab_project.module_3.id
+  key           = each.key
+  value         = sensitive(data.vault_kv_secret_v2.module_3_s3.data[each.value])
+  variable_type = "env_var"
+  raw           = true
+  masked        = true
+  hidden        = true
+  protected     = true
+}
