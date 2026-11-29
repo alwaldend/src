@@ -1,0 +1,7 @@
+{{- $repository := hugo.Data.fdroid.config.repo_url -}}
+{{- $address := printf "%s/" (strings.TrimSuffix "/" $repository) -}}
+{{- $fingerprint := .Get "fingerprint" -}}
+{{- $link := printf "%s?fingerprint=%s" $address $fingerprint -}}
+{{- $qr := images.QR $link -}}
+<p><a href="{{ $link }}">{{ $address }}</a></p>
+<p><img src="{{ $qr.RelPermalink }}" alt="Scan to add the Alwaldend F-Droid repository" width="{{ $qr.Width }}" height="{{ $qr.Height }}"></p>

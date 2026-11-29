@@ -73,8 +73,9 @@ always uses light. Historical blog diagrams retain their original files and
 presentation. Select a diagram's `_webp` or `_dark_webp` target for syndication
 and social previews.
 
-The homepage groups links into four sections in one panel. Site links to Blog
-and Docs, and External links to GitHub, GitLab, Docker Hub, and Hugging Face.
+The homepage groups links into four sections in one panel. Site follows the
+shared header order of Projects, Infra, Blog, and Docs. External links to
+GitHub, GitLab, Docker Hub, and Hugging Face.
 Projects and Infra link to their indexes and list their entries by creation
 date, newest first. The sections form two columns on wider screens and stack on
 narrower screens. Each link shows its destination beside its title, or below

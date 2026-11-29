@@ -10,7 +10,7 @@ import (
 
 func TestBuildReleaseRefPlanNightly(t *testing.T) {
 	plan, err := BuildReleaseRefPlan(State{
-		Version:   "2026.35.0-nightly.20260830",
+		Version:   "2026.8.30-nightly",
 		Channel:   "nightly",
 		Branch:    "master",
 		Commit:    abc123(),
@@ -19,7 +19,7 @@ func TestBuildReleaseRefPlanNightly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plan.Refs) != 1 || plan.Refs[0].Ref != "refs/tags/v2026.35.0-nightly.20260830" ||
+	if len(plan.Refs) != 1 || plan.Refs[0].Ref != "refs/tags/v2026.8.30-nightly" ||
 		plan.Refs[0].Operation != "create" {
 		t.Fatalf("unexpected nightly plan: %+v", plan.Refs)
 	}

@@ -5,12 +5,16 @@ import (
 	"encoding/xml"
 	"fmt"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 )
+
+// manifestAttribute matches complete quoted attributes in a manifest start tag.
+var manifestAttribute = regexp.MustCompile(`\s+([^\s=]+)\s*=\s*(?:"[^"]*"|'[^']*')`)
 
 // main reads the declared action arguments and reports stamping errors.
 func main() {
@@ -31,21 +35,18 @@ func main() {
 	}
 }
 
-// stamp sets the version attributes on the root manifest element.
+// stamp sets the version and nightly application ID on the root manifest element.
 func stamp(manifest, output, status string) error {
 	if manifest == "" || output == "" {
 		return fmt.Errorf("--manifest and --output are required")
 	}
 	version, code := "0.0.0-dev", 1
+	nightly := false
 	if status != "" {
-		stampedVersion, err := releaseVersion(status)
+		var err error
+		version, code, nightly, err = releaseStamp(status)
 		if err != nil {
-			return fmt.Errorf("get release version: %w", err)
-		}
-		version = stampedVersion
-		code, err = releaseCode(version)
-		if err != nil {
-			return fmt.Errorf("derive Android version code: %w", err)
+			return fmt.Errorf("read Android release stamp: %w", err)
 		}
 	}
 
@@ -55,6 +56,7 @@ func stamp(manifest, output, status string) error {
 	}
 	decoder := xml.NewDecoder(bytes.NewReader(source))
 	for {
+		start := int(decoder.InputOffset())
 		token, err := decoder.Token()
 		if err != nil {
 			return fmt.Errorf("read root element in %q: %w", manifest, err)
@@ -77,7 +79,18 @@ func stamp(manifest, output, status string) error {
 			end--
 		}
 		var result bytes.Buffer
-		result.Write(source[:end])
+		if nightly {
+			position, err := packageValueEnd(source[start:end])
+			if err != nil {
+				return fmt.Errorf("set nightly application ID in %q: %w", manifest, err)
+			}
+			position += start
+			result.Write(source[:position])
+			result.WriteString(".nightly")
+			result.Write(source[position:end])
+		} else {
+			result.Write(source[:end])
+		}
 		fmt.Fprintf(&result, " android:versionCode=\"%d\" android:versionName=\"", code)
 		if err := xml.EscapeText(&result, []byte(version)); err != nil {
 			return fmt.Errorf("escape version name: %w", err)
@@ -91,34 +104,65 @@ func stamp(manifest, output, status string) error {
 	}
 }
 
-// releaseVersion reads the stable version emitted by the repository workspace-status command.
-func releaseVersion(path string) (string, error) {
-	status, err := os.ReadFile(path)
-	if err != nil {
-		return "", fmt.Errorf("read workspace status %q: %w", path, err)
-	}
-	for line := range strings.SplitSeq(string(status), "\n") {
-		if version, found := strings.CutPrefix(line, "STABLE_VERSION "); found {
-			version = strings.TrimSpace(version)
-			if version != "" && version != "0.0.0-dev" {
-				return version, nil
-			}
-			break
+// packageValueEnd finds the insertion point before the package attribute's closing quote.
+func packageValueEnd(tag []byte) (int, error) {
+	for _, match := range manifestAttribute.FindAllSubmatchIndex(tag, -1) {
+		if string(tag[match[2]:match[3]]) == "package" {
+			return match[1] - 1, nil
 		}
 	}
-	return "", fmt.Errorf("stamped APK requires a publishable STABLE_VERSION in %q", path)
+	return 0, fmt.Errorf("manifest lacks a package attribute")
 }
 
-// releaseCode orders ISO weeks, daily nightlies, and weekly patches in
-// separate slots. Code 1 belongs to development builds.
+// releaseStamp derives the manifest version and code from AL's workspace status.
+func releaseStamp(path string) (string, int, bool, error) {
+	status, err := os.ReadFile(path)
+	if err != nil {
+		return "", 0, false, fmt.Errorf("read workspace status %q: %w", path, err)
+	}
+	var version, channel, nightlyDate string
+	for line := range strings.SplitSeq(string(status), "\n") {
+		key, value, _ := strings.Cut(line, " ")
+		switch key {
+		case "STABLE_VERSION":
+			version = strings.TrimSpace(value)
+		case "STABLE_VERSION_CHANNEL":
+			channel = strings.TrimSpace(value)
+		case "STABLE_NIGHTLY_DATE":
+			nightlyDate = strings.TrimSpace(value)
+		}
+	}
+	if version == "" || version == "0.0.0-dev" {
+		return "", 0, false, fmt.Errorf("stamped APK requires a publishable STABLE_VERSION in %q", path)
+	}
+	switch channel {
+	case "nightly":
+		date, err := time.Parse("20060102", nightlyDate)
+		if err != nil {
+			return "", 0, false, fmt.Errorf("parse STABLE_NIGHTLY_DATE in %q: %w", path, err)
+		}
+		code := date.Year()*10000 + int(date.Month())*100 + date.Day()
+		return version, code, true, nil
+	case "release", "":
+		code, err := releaseCode(version)
+		if err != nil {
+			return "", 0, false, fmt.Errorf("derive weekly Android version code: %w", err)
+		}
+		return version, code, false, nil
+	default:
+		return "", 0, false, fmt.Errorf("invalid version channel %q in %q", channel, path)
+	}
+}
+
+// releaseCode orders weekly updates and preserves existing release codes.
 func releaseCode(version string) (int, error) {
 	const (
 		weeksPerYear = 53
 		codesPerWeek = 10000
-		nightlySlots = 7
+		// Preserve the weekly version codes assigned when both channels shared an application ID.
+		weeklyPatchStart = 7
 	)
-	number, date, nightly := strings.Cut(version, "-nightly.")
-	parts := strings.Split(number, ".")
+	parts := strings.Split(version, ".")
 	if len(parts) != 3 {
 		return 0, fmt.Errorf("invalid repository version %q", version)
 	}
@@ -126,26 +170,14 @@ func releaseCode(version string) (int, error) {
 	week, weekErr := strconv.Atoi(parts[1])
 	patch, patchErr := strconv.Atoi(parts[2])
 	if yearErr != nil || weekErr != nil || patchErr != nil || year < 2000 ||
-		year > 9999 || week < 1 || patch < 0 || patch >= codesPerWeek-nightlySlots {
+		year > 9999 || week < 1 || patch < 0 || patch >= codesPerWeek-weeklyPatchStart {
 		return 0, fmt.Errorf("repository version %q is outside the Android version range", version)
 	}
 	_, lastWeek := time.Date(year, time.December, 28, 0, 0, 0, 0, time.UTC).ISOWeek()
 	if week > lastWeek {
 		return 0, fmt.Errorf("invalid ISO week in %q", version)
 	}
-	offset := nightlySlots + patch
-	if nightly {
-		day, err := time.Parse("20060102", date)
-		if err != nil {
-			return 0, fmt.Errorf("parse nightly date in %q: %w", version, err)
-		}
-		isoYear, isoWeek := day.ISOWeek()
-		if isoYear != year || isoWeek != week || patch != 0 {
-			return 0, fmt.Errorf("nightly date and version line disagree in %q", version)
-		}
-		offset = (int(day.Weekday()) + 6) % nightlySlots
-	}
-	code := 2 + int64((year-2000)*weeksPerYear+week-1)*codesPerWeek + int64(offset)
+	code := 2 + int64((year-2000)*weeksPerYear+week-1)*codesPerWeek + int64(weeklyPatchStart+patch)
 	if code > 2100000000 {
 		return 0, fmt.Errorf("Android version code exceeds the maximum for %q", version)
 	}

@@ -49,9 +49,6 @@ android_release_manifest(
 android_binary(
     name = "ingester_binary",
     manifest = ":release_manifest",
-    manifest_values = {
-        "applicationId": _PACKAGE,
-    },
     visibility = ["//visibility:public"],
     deps = [":ingester_lib"],
 )

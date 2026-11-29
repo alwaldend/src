@@ -77,9 +77,9 @@ is built from the project’s `site/content/_index.md`.
 
 ## Release APK
 
-Assemble the APK from a checkout with a publishable repository version. Bazel
-writes the stamped version name and derives an increasing Android version code
-from the repository release version before packaging.
+Build from the selected `releases/YYYY.W` branch using the
+[weekly release workflow](../al/README.md#prepare-source). Bazel stamps the
+release version and derives its Android version code before packaging.
 
 ```sh
 bazel build --config=release //projects/activitywatch_ingester_android/cmd/ingester:ingester_binary

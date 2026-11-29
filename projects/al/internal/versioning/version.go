@@ -9,11 +9,14 @@ import (
 
 const DevelopmentVersion = "0.0.0-dev"
 
+// nightlyDateLayout encodes a calendar date as unpadded SemVer components.
+const nightlyDateLayout = "2006.1.2"
+
 var (
 	releaseNamePattern     = regexp.MustCompile(`^([1-9][0-9]{3})\.([1-9]|[1-4][0-9]|5[0-3])$`)
 	releaseTagPattern      = regexp.MustCompile(`^v([1-9][0-9]{3})\.([1-9]|[1-4][0-9]|5[0-3])\.(0|[1-9][0-9]*)$`)
-	nightlyTagPattern      = regexp.MustCompile(`^v([1-9][0-9]{3})\.([1-9]|[1-4][0-9]|5[0-3])\.0-nightly\.([1-9][0-9]{7})$`)
-	ownedVersionTagPattern = regexp.MustCompile(`^v[0-9]{4}\.`)
+	nightlyTagPattern      = regexp.MustCompile(`^v([1-9][0-9]{3}\.[1-9][0-9]?\.[1-9][0-9]?)-nightly$`)
+	ownedVersionTagPattern = regexp.MustCompile(`^v[0-9]{4}\.[^-]*(?:-nightly)?$`)
 )
 
 type Calendar struct {
@@ -65,15 +68,15 @@ func ParseCalendar(value string) (Calendar, error) {
 type Version struct {
 	Calendar Calendar
 	Patch    int
-	Nightly  string
+	// Nightly is the UTC date for a nightly version and zero for a release.
+	Nightly time.Time
 }
 
 func (v Version) String() string {
-	base := fmt.Sprintf("%s.%d", v.Calendar.String(), v.Patch)
-	if v.Nightly != "" {
-		return base + "-nightly." + v.Nightly
+	if !v.Nightly.IsZero() {
+		return v.Nightly.Format(nightlyDateLayout) + "-nightly"
 	}
-	return base
+	return fmt.Sprintf("%s.%d", v.Calendar.String(), v.Patch)
 }
 
 func (v Version) Tag() string {
@@ -85,12 +88,7 @@ func ReleaseVersion(calendar Calendar, patch int) Version {
 }
 
 func NightlyVersion(date time.Time) Version {
-	date = date.UTC()
-	return Version{
-		Calendar: CalendarForDate(date),
-		Patch:    0,
-		Nightly:  date.Format("20060102"),
-	}
+	return Version{Nightly: date.UTC().Truncate(24 * time.Hour)}
 }
 
 func ParseVersionTag(value string) (Version, error) {
@@ -112,18 +110,11 @@ func ParseVersionTag(value string) (Version, error) {
 	if match == nil {
 		return Version{}, fmt.Errorf("invalid version tag %q", value)
 	}
-	date, err := time.Parse("20060102", match[3])
+	date, err := time.Parse(nightlyDateLayout, match[1])
 	if err != nil {
 		return Version{}, fmt.Errorf("invalid nightly date in tag %q: %w", value, err)
 	}
-	calendar, err := parseCalendarParts("nightly", match[1], match[2])
-	if err != nil {
-		return Version{}, fmt.Errorf("invalid version tag %q: %w", value, err)
-	}
-	if CalendarForDate(date) != calendar {
-		return Version{}, fmt.Errorf("nightly tag %q does not match its ISO week", value)
-	}
-	return Version{Calendar: calendar, Patch: 0, Nightly: match[3]}, nil
+	return NightlyVersion(date), nil
 }
 
 func parseCalendarParts(name string, yearValue string, weekValue string) (Calendar, error) {

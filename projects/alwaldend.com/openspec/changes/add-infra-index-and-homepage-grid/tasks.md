@@ -4,6 +4,7 @@
 - [x] 1.2 Group homepage links into four responsive sections in one panel.
 - [x] 1.3 Build the site, verify the rendered links and responsive layout,
       and capture screenshots.
+- [x] 1.4 Verify the shared menu order in the header and the homepage Site section.
 
 ## Verification
 

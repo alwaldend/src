@@ -181,6 +181,8 @@ type State struct {
 	Branch    string `json:"branch"`
 	Commit    string `json:"commit"`
 	TreeState string `json:"treeState"`
+	// nightlyDate is the UTC date of the resolved nightly tag.
+	nightlyDate time.Time
 }
 
 func (r Repository) Inspect() (State, error) {
@@ -278,6 +280,7 @@ func (r Repository) Inspect() (State, error) {
 		}
 		state.Version = nightly.String()
 		state.Channel = "nightly"
+		state.nightlyDate = nightly.Nightly
 		return r.finishInspect(state, commit)
 	}
 	if stable != nil && nightly != nil && branch != r.TrunkBranch {
@@ -290,6 +293,7 @@ func (r Repository) Inspect() (State, error) {
 	if nightly != nil && branch == r.TrunkBranch {
 		state.Version = nightly.String()
 		state.Channel = "nightly"
+		state.nightlyDate = nightly.Nightly
 		return r.finishInspect(state, commit)
 	}
 	if stable != nil {
@@ -303,6 +307,7 @@ func (r Repository) Inspect() (State, error) {
 		}
 		state.Version = nightly.String()
 		state.Channel = "nightly"
+		state.nightlyDate = nightly.Nightly
 	}
 	return r.finishInspect(state, commit)
 }
@@ -343,11 +348,15 @@ func (r Repository) inspectRelease(
 		return State{}, err
 	}
 	for _, tagName := range strings.Fields(lineTags) {
+		// The release line accounts only for stable tags.
+		if strings.Contains(tagName, "-") {
+			continue
+		}
 		version, err := ParseVersionTag(tagName)
 		if err != nil {
 			return State{}, fmt.Errorf("validate release-line tag %q: %w", tagName, err)
 		}
-		if version.Nightly != "" || version.Calendar != calendar {
+		if version.Calendar != calendar {
 			continue
 		}
 		if version.Patch == 0 {
@@ -566,7 +575,7 @@ func (r Repository) BazelStatus() (string, error) {
 		commitKey = "GIT_COMMIT"
 		treeStateKey = "GIT_TREE_STATE"
 	}
-	return fmt.Sprintf(
+	status := fmt.Sprintf(
 		"STABLE_VERSION %s\nSTABLE_VERSION_CHANNEL %s\n%s %s\n%s %s\n",
 		state.Version,
 		state.Channel,
@@ -574,7 +583,11 @@ func (r Repository) BazelStatus() (string, error) {
 		state.Commit,
 		treeStateKey,
 		state.TreeState,
-	), nil
+	)
+	if !state.nightlyDate.IsZero() {
+		status += "STABLE_NIGHTLY_DATE " + state.nightlyDate.Format("20060102") + "\n"
+	}
+	return status, nil
 }
 
 func (r Repository) requireCleanBranch(expected string) (string, string, error) {
@@ -738,7 +751,7 @@ func classifyTags(tags []string) (*Version, *Version, error) {
 			continue
 		}
 		selected := &stable
-		if version.Nightly != "" {
+		if !version.Nightly.IsZero() {
 			selected = &nightly
 		}
 		if *selected != nil && (*selected).String() != version.String() {

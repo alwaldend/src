@@ -115,13 +115,13 @@ Consumers supply their own history and page-template inputs to the module API.
 The calendar-version contract remains:
 
 - development: `0.0.0-dev`;
-- nightly trunk tag: `vYYYY.W.0-nightly.YYYYMMDD`;
+- nightly trunk tag: `vYYYY.M.D-nightly`, using the UTC date once per day;
 - weekly branch: `releases/YYYY.W`;
 - release tag: `vYYYY.W.PATCH`, with patch zero at the branch point and one
   increment for every subsequent first-parent commit.
 
-The year and week use the ISO calendar; the week is not zero-padded. Inspect
-source with `al version show --format json`.
+Weekly releases use the ISO week-year and week. The week, nightly month,
+and nightly day are unpadded. Inspect source with `al version show --format json`.
 Version operations use native Cobra subcommands: `al help version show` describes
 their flags, and shared flags work before or after the subcommand. Select another
 checkout with `--repository PATH`.

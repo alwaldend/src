@@ -238,6 +238,8 @@ pkg_filegroup(
     srcs = [
         ":repo_docs",
         ":site_config",
+        "//infra/fdroid:site_data",
+        "//infra/fdroid:site_icons",
         "//projects/alwaldend.com/assets",
         "//projects/alwaldend.com/content:docs",
         "//projects/alwaldend.com/i18n",

@@ -1,0 +1,9 @@
+{{- $app := site.GetPage (.Get "page") -}}
+{{- $icon := printf "icons/fdroid/%s" (.Get "icon") -}}
+<a class="d-inline-flex align-items-center gap-2 my-1" href="{{ $app.RelPermalink }}">
+  <img src="{{ $icon | relURL }}" width="48" height="48" alt="">
+  <span>
+    <strong class="d-block">{{ $app.LinkTitle }}</strong>
+    <span class="text-body">{{ $app.Description }}</span>
+  </span>
+</a>

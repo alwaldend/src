@@ -10,3 +10,9 @@ identity for the release APK.
 - **WHEN** a release build receives a publishable workspace version
 - **THEN** the APK manifest reports that version and its derived release version code
 - **AND** the app signing target uses the existing app signing key
+
+#### Scenario: Install a nightly and weekly build side by side
+
+- **WHEN** the workspace version identifies a nightly
+- **THEN** its APK SHALL use the release application ID with a `.nightly` suffix
+- **AND** its activity and service SHALL resolve to the compiled ingester classes
