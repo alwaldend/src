@@ -38,3 +38,13 @@ reject a different existing private key instead of rotating it implicitly.
 
 - **WHEN** the same pair and configuration are deployed again
 - **THEN** private content remains unchanged and no key rotation is performed
+
+### Requirement: Publish a public-only sibling record
+
+Forgejo setup SHALL publish the validated signing key and fingerprint to
+a separate KV record in its AppRole namespace.
+
+#### Scenario: Backfill publication for an existing installation
+
+- **WHEN** the signing pair already exists and the public record is absent
+- **THEN** setup publishes only the public key and fingerprint from the existing pair

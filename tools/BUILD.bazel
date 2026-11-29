@@ -13,6 +13,7 @@ package_group(
 package_group(
     name = "transitive_consumers",
     includes = [
+        "//projects/mlops_2026:credential_consumers",
         "//projects/vastai_terraform_provider:credential_consumers",
         "//projects/x_profile_cleaner:credential_consumers",
     ],

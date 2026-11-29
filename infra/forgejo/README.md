@@ -56,6 +56,11 @@ attributes. Normal applies preserve the pair; an explicit bootstrap resource
 replacement validates and reuses the Vault record. Deletion or corruption of
 the cache requires restoration, not automatic regeneration.
 
+Setup also publishes a sibling `commit_signing_public` entry with the public
+key and fingerprint. Its bootstrap runs after the private pair is available,
+so existing installations can publish it without rotating their key.
+Consumers can receive exact-path read access to this public-only entry.
+
 Ansible reads that record through AL and installs the pair under
 `/opt/forgejo/signing/`, with mode `0600` on the private file and a service-owned
 `0700` directory. The existing recovery archive includes this directory.

@@ -22,3 +22,13 @@ arguments, output, local files, and Terraform attributes.
 
 - **WHEN** the record is corrupt, inaccessible, deleted, or concurrently created
 - **THEN** the command fails instead of overwriting it
+
+### Requirement: Public-only key publication
+
+The command SHALL publish a validated cached public key and fingerprint to a
+separate sibling KV entry using create-only semantics.
+
+#### Scenario: Backfill a cached key
+
+- **WHEN** publication runs with a valid cached pair and an unused public path
+- **THEN** the sibling entry contains the public key and fingerprint

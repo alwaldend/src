@@ -53,7 +53,7 @@ func validRecord(data map[string]any) error {
 }
 
 // ensure reuses an intact SSH key record or creates a new pair exactly once.
-func ensure(ctx context.Context) (bool, error) {
+func ensure(ctx context.Context, publishOnly bool) (bool, error) {
 	mount, path := os.Getenv("VAULT_SSH_KEY_MOUNT"), os.Getenv("VAULT_SSH_KEY_PATH")
 	pattern := regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$`)
 	if !pattern.MatchString(mount) || strings.Contains(mount, "/") || !pattern.MatchString(path) {
@@ -86,10 +86,18 @@ func ensure(ctx context.Context) (bool, error) {
 		if err := validRecord(stored.Data); err != nil {
 			return false, fmt.Errorf("validate cached SSH identity: %w", err)
 		}
+		if publishOnly {
+			if err := publishPublic(ctx, kv, path+"_public", stored.Data); err != nil {
+				return false, fmt.Errorf("publish cached SSH public key: %w", err)
+			}
+		}
 		return true, nil
 	}
 	if !errors.Is(err, vault.ErrSecretNotFound) {
 		return false, sensitiveerr.WithContext("read SSH key cache", err)
+	}
+	if publishOnly {
+		return false, errors.New("the original SSH key record must exist before public-key publication")
 	}
 	metadata, err := client.Logical().ReadWithContext(ctx, mount+"/metadata/"+path)
 	if err != nil {
@@ -117,18 +125,48 @@ func ensure(ctx context.Context) (bool, error) {
 	return false, nil
 }
 
+// publishPublic creates a public-only sibling or accepts an exact existing copy.
+func publishPublic(ctx context.Context, kv *vault.KVv2, path string, pair map[string]any) error {
+	data := map[string]any{"public_key": pair["public_key"], "fingerprint": pair["fingerprint"]}
+	stored, err := kv.Get(ctx, path)
+	if err == nil {
+		public, _ := stored.Data["public_key"].(string)
+		fingerprint, _ := stored.Data["fingerprint"].(string)
+		if len(stored.Data) != len(data) || public != data["public_key"] ||
+			fingerprint != data["fingerprint"] {
+			return errors.New("existing SSH public record does not match the cached identity")
+		}
+		return nil
+	}
+	if !errors.Is(err, vault.ErrSecretNotFound) {
+		return sensitiveerr.WithContext("read SSH public record", err)
+	}
+	if _, err := kv.Put(ctx, path, data, vault.WithCheckAndSet(0)); err != nil {
+		return sensitiveerr.WithContext("store SSH public record with CAS=0", err)
+	}
+	return nil
+}
+
 // command supplies a bounded, cancellation-aware IaC bootstrap entry point.
 func command() *cobra.Command {
 	root := &cobra.Command{Use: "ssh_key", Short: "Create or reuse an Ed25519 SSH key pair in Vault", SilenceErrors: true, SilenceUsage: true}
 	root.AddCommand(&cobra.Command{Use: "ensure", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		ctx, cancel := context.WithTimeout(cmd.Context(), time.Minute)
 		defer cancel()
-		cached, err := ensure(ctx)
+		cached, err := ensure(ctx, false)
 		if err != nil {
 			return fmt.Errorf("ensure SSH key pair: %w", err)
 		}
 		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "SSH key pair stored in Vault (cached=%t).\n", cached); err != nil {
 			return fmt.Errorf("write completion: %w", err)
+		}
+		return nil
+	}})
+	root.AddCommand(&cobra.Command{Use: "publish", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		ctx, cancel := context.WithTimeout(cmd.Context(), time.Minute)
+		defer cancel()
+		if _, err := ensure(ctx, true); err != nil {
+			return fmt.Errorf("publish SSH public key: %w", err)
 		}
 		return nil
 	}})

@@ -8,6 +8,7 @@ package_group(
     name = "transitive_consumers",
     includes = [
         "//infra/image_gen:configuration_acceptance_consumers",
+        "//projects/mlops_2026:credential_consumers",
         "//projects/vastai_terraform_provider:credential_consumers",
         "//projects/x_profile_cleaner:credential_consumers",
     ],

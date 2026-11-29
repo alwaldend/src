@@ -11,3 +11,7 @@
 ## 3. Correct command ownership
 
 - [x] 3.1 Consume the neutral Vault SSH key tool and keep the provisioner acceptance fixture under infra; verify its actual Terraform execution and packaged runfiles, then refresh documentation and candidate checks.
+
+## 4. Publish the public signing key
+
+- [x] 4.1 Declare public-only publication alongside the private key bootstrap, including backfill for existing installations.

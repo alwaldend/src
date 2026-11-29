@@ -105,6 +105,12 @@ If none exists, follow the missing-target procedure in the diagnostics reference
 Read [references/diagnostics.md](references/diagnostics.md) for the read-only
 audit procedure and the evidence a finding must carry.
 
+## SSH keys
+
+Read [references/ssh.md](references/ssh.md) to identify Vault entity public
+keys, retrieve Forgejo's public signing key, choose authentication or signing
+scope, and publish a public key to Vault with read-only consumer access.
+
 ## Validate without mutating
 
 | Change         | Non-mutating check                                                                     |

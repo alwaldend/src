@@ -1,0 +1,95 @@
+load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault:defs.bzl", "vault_binary_map")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+_SECRET_ROOT = "alwaldend.com/vault1/approles/src_projects_mlops_2026_gitlab"
+
+al_vault_auth(
+    name = "auth",
+    approle = "src_projects_mlops_2026_gitlab",
+    extends = "//tools/al:auth",
+)
+
+vault_tf_backend(
+    name = "tf_backend",
+    labels = {"tf": "main"},
+    path = _SECRET_ROOT + "/tf_backend/tf",
+)
+
+al_inject(
+    name = "gitlab_token",
+    labels = {"tf": "main"},
+    res_env = {"GITLAB_TOKEN": {
+        "value": "{{ .Last.Data.gitlab_token }}",
+        "deps": ["gitlab"],
+    }},
+    res_kv = {"gitlab": {
+        "mount": "secrets",
+        "path": _SECRET_ROOT + "/gitlab",
+    }},
+)
+
+al_inject(
+    name = "forgejo_signing_key",
+    labels = {"tf": "main"},
+    res_env = {"TF_VAR_forgejo_signing_public_key": {
+        "value": "{{ .Last.Data.public_key }}",
+        "deps": ["forgejo_signing_key"],
+    }},
+    res_kv = {"forgejo_signing_key": {
+        "mount": "secrets",
+        "path": "alwaldend.com/vault1/approles/src_infra_dc1_forgejo1/commit_signing_public",
+    }},
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":auth",
+        ":forgejo_signing_key",
+        ":gitlab_token",
+        ":tf_backend",
+        "//tools/al:config",
+    ],
+)
+
+vault_binary_map(
+    name = "vault",
+    configs = [":al"],
+)
+
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+)
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _CONFIG + [
+        "backend.tf",
+        "//tools/gitlab/cmd/signing_key",
+    ],
+    plugin_labels = {
+        "tf": "main",
+        "vault_env": "default_default",
+    },
+    providers = [
+        "@terraform_provider_gitlabhq_gitlab//:provider",
+        "@terraform_provider_hashicorp_vault//:provider",
+    ],
+    test_kwargs = {
+        "data": _CONFIG,
+        "validate": True,
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/mlops_2026:__pkg__"],
+)

@@ -33,3 +33,8 @@ or rotate the identity.
 The [Forgejo consumer acceptance fixture](../../../../infra/forgejo/test/signing_key/README.md)
 executes this binary and its actual Terraform provisioner against isolated TLS
 Vault services. The tool itself has no infrastructure source dependency.
+
+`ssh_key publish` validates the existing pair and writes only its public
+key and fingerprint into the sibling path formed by appending `_public`.
+It accepts a matching existing copy and fails if the source pair is absent
+or the destination differs. The command uses CAS=0 for initial publication.

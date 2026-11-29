@@ -26,3 +26,7 @@ The executable runfiles path and environment names must change together.
 Verify the new tool path in the packaged setup target and execute the actual
 Terraform declaration in the isolated fixture. Existing cached records remain
 valid because validation does not depend on the private-key comment.
+
+The publication command validates the cached pair and creates a public-key and
+fingerprint record at its sibling path. It accepts an identical record on
+retry and rejects conflicts without overwriting either record.
