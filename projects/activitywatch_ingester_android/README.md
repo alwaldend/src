@@ -74,3 +74,21 @@ Internet, Opera, and Edge do not use that view ID yet.
 
 The [project page](https://alwaldend.com/projects/activitywatch_ingester_android/)
 is built from the project’s `site/content/_index.md`.
+
+## Release APK
+
+Assemble the APK from a checkout with a publishable repository version. Bazel
+writes the stamped version name and derives an increasing Android version code
+from the repository release version before packaging.
+
+```sh
+bazel build --config=release //projects/activitywatch_ingester_android/cmd/ingester:ingester_binary
+mkdir -p out/release-apks
+bazel run //projects/activitywatch_ingester_android:sign_apk -- \
+  --input bazel-bin/projects/activitywatch_ingester_android/cmd/ingester/ingester_binary_unsigned.apk \
+  --output out/release-apks/activitywatch_ingester_android.apk
+```
+
+The signing target uses the app's existing Vault key. The
+`//projects/activitywatch_ingester_android:initialize_apk_key` target creates that identity
+once when provisioning a new app.

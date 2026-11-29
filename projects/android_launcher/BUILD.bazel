@@ -1,5 +1,6 @@
 # gazelle:java_extension disabled
 
+load("//tools/android:signing.bzl", "android_apk_signing")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
@@ -37,4 +38,9 @@ filegroup(
     name = "fdroid_metadata",
     srcs = ["fdroid/com.alwaldend.src.projects.android_launcher.yml"],
     visibility = ["//infra/fdroid:__pkg__"],
+)
+
+android_apk_signing(
+    approle = "src_projects_android_launcher",
+    certificate_subject = "CN=Android Launcher",
 )

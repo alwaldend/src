@@ -21,6 +21,14 @@ Vault rejects this write if the entry already has a version. Preserve the key
 across releases because the F-Droid client identifies the repository by its
 signing certificate.
 
+## Collect signed APKs
+
+Build and sign Android Launcher and ActivityWatch Ingester through their
+project-owned [launcher](../../projects/android_launcher/README.md#release-apk)
+and [ingester](../../projects/activitywatch_ingester_android/README.md#release-apk)
+targets. The signed APK manifests and project metadata supply the `packages`
+entries in the generated F-Droid index.
+
 ## Sign a repository update
 
 Pass a directory of signed release APKs and a new output directory. Use a JDK
@@ -48,7 +56,7 @@ artifacts on the download server and copy the exact JSON bytes into Git.
 cp out/fdroid-release/repo/index-v2.json infra/fdroid/repo/index-v2.json
 ```
 
-The initial index has no release entries. The [app catalog](https://alwaldend.com/fdroid/)
+The [app catalog](https://alwaldend.com/fdroid/)
 is built from [Hugo Markdown](site/index.md) and links to the existing project
 pages. Each app owns its F-Droid metadata in the project’s `fdroid/` directory.
 

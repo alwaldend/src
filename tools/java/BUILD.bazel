@@ -13,7 +13,11 @@ jdk_tool(
     name = "keytool",
     runtime = ":runtime",
     tool = "keytool",
-    visibility = ["//infra/fdroid:__pkg__"],
+    visibility = [
+        "//infra/fdroid:__pkg__",
+        "//projects/activitywatch_ingester_android:__pkg__",
+        "//projects/android_launcher:__pkg__",
+    ],
 )
 
 docs_filegroup(

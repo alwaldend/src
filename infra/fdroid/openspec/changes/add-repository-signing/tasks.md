@@ -8,3 +8,7 @@
 - [x] 1.6 Build the shared monogram as a PNG and make the Bazel signing target stage and sign a full release in one invocation.
 - [x] 1.7 Stage project-owned app metadata with canonical Git source links.
 - [x] 1.8 Use named signing and key initialization options and render the icon directly with pinned Chrome.
+- [x] 1.9 Verify the generated key initialization launcher passes the certificate subject as one argument.
+- [x] 1.10 Initialize a distinct release APK key in each app AppRole namespace.
+- [x] 1.11 Sign both Bazel APKs, verify their distinct certificates, and commit the signed index data.
+- [x] 1.12 Keep app versioning and APK signing with the apps and build the index from their signed packages.

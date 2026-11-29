@@ -30,9 +30,9 @@ func main() {
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := initialize(cmd.Context(), options); err != nil {
-				return fmt.Errorf("initialize repository signing key: %w", err)
+				return fmt.Errorf("initialize signing key: %w", err)
 			}
-			fmt.Fprintln(cmd.OutOrStdout(), "Initialized the F-Droid repository signing key in Vault.")
+			fmt.Fprintln(cmd.OutOrStdout(), "Initialized the signing key in Vault.")
 			return nil
 		},
 	}

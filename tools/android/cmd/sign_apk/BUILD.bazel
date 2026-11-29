@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+go_binary(
+    name = "sign_apk",
+    embed = [":sign_apk_lib"],
+    visibility = [
+        "//projects/activitywatch_ingester_android:__pkg__",
+        "//projects/android_launcher:__pkg__",
+    ],
+)
+
+go_library(
+    name = "sign_apk_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/android/cmd/sign_apk",
+    deps = ["@com_github_spf13_cobra//:cobra"],
+)

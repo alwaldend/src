@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+go_binary(
+    name = "stamp_manifest",
+    embed = [":stamp_manifest_lib"],
+    visibility = ["//tools/android:__pkg__"],
+)
+
+go_library(
+    name = "stamp_manifest_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/android/cmd/stamp_manifest",
+    deps = ["@com_github_spf13_cobra//:cobra"],
+)
