@@ -68,3 +68,11 @@ each job with the shared uv command. All three linters reported violations
 for a disposable Python fixture, and the lint job exited with status 1.
 The four jobs logged to stderr, and the linters discovered source in a
 nested directory while skipping the virtual environment.
+
+- [x] Scope workflow rules to Module 3 changes and verify pipeline eligibility for merge requests, existing branch pushes, and new branches.
+
+The local workflow check evaluated 14 cases using the parsed YAML and
+representative Git diffs. It covered Module 3 and unrelated changes, new
+branches, merge-request deduplication, and sources without a branch push.
+The job definitions matched the previous configuration. GitLab CI Lint
+requires authenticated project access for server-side validation.

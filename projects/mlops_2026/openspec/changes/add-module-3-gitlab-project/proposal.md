@@ -11,6 +11,7 @@ Module 3 needs an internal repository on the course GitLab instance.
 - Issue a project-scoped GitLab credential for the Forgejo push mirror.
 - Supply the course pipeline's S3 settings and credentials from Vault.
 - Add GitLab jobs for lint, test, train, and deploy. Run Flake8, Black, and Ruff in lint.
+- Limit pipeline creation to changes under the Module 3 directory.
 
 ## Capabilities
 
