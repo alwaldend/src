@@ -71,6 +71,14 @@ local ports = {
   LoraLoaderModelOnly: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
   ModelPatchLoader: { inputs: [], outputs: [{ name: 'MODEL_PATCH', type: 'MODEL_PATCH' }] },
   ModelSamplingAuraFlow: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
+  ModelSamplingFlux: {
+    inputs: [
+      { name: 'model', type: 'MODEL' },
+      { name: 'width', type: 'INT', widget: { name: 'width' } },
+      { name: 'height', type: 'INT', widget: { name: 'height' } },
+    ],
+    outputs: [{ name: 'MODEL', type: 'MODEL' }],
+  },
   ModelSamplingSD3: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
   QuadrupleCLIPLoader: { inputs: [], outputs: [{ name: 'CLIP', type: 'CLIP' }] },
   ReHiDreamPatcher: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'model', type: 'MODEL' }] },

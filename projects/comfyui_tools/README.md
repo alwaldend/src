@@ -153,6 +153,20 @@ Use the standalone [Danbooru Tag Search App](nodes/danbooru_tag_search/README.md
 to look up prompt tags. The optional installation bundle includes the search
 node and the repository-pinned vocabulary.
 
+## Krea 2 Turbo
+
+- `krea-2-text-to-image.json` and `krea-2-text-to-image.app.json` generate an
+  image from a prompt. The App exposes the prompt, output size and seed.
+- `krea-2-style-reference.json` generates a new scene guided by an uploaded
+  image. Select the image in **Style reference**, describe the new scene in
+  **Prompt and style conditioning**, and set the output width and height.
+
+Both workflows share the Turbo INT8 ConvRot checkpoint and start at 1024 × 1024
+with eight Euler steps, the simple scheduler and CFG 1. The style graph uses the
+Krea 2 style-reference LoRA at strength 1. Both graphs encode the prompt
+directly. See the [ComfyUI model card and templates](https://huggingface.co/Comfy-Org/Krea-2/tree/588feaf955b08b9ac4723eeb751752ab045dba71)
+and the [rental profile](../../infra/image_gen/tf_setup/README.md#krea-2-turbo).
+
 ## MOSS-Image examples
 
 The `moss-image` family supplies native examples and prompt-sequence variants, adapted from the
