@@ -7,3 +7,4 @@
 ## 2. Verification
 
 - [x] 2.1 Validate the project OpenSpec workspace and run the repository checks for the affected targets.
+- [x] 2.2 Keep the wheel's Python source subtree under its hand-maintained Bazel package and verify workspace CI.

@@ -100,7 +100,7 @@ py_binary(
         "test/smoke/*.yml",
     ]),
     main = "test/smoke_test.py",
-    deps = ["@rules_python//python/runfiles"],
+    deps = ["@rules_python//python/runfiles"],  # keep
 )
 
 [

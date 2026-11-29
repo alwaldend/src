@@ -30,3 +30,4 @@ spaced results using popularity sorting. The generated App exposes both options.
 
 - [x] 5.1 Expose the pinned vocabulary and shared ranking as a local CLI.
 - [x] 5.2 Verify prompt spacing, raw output and limits through the packaged CLI.
+- [x] 5.3 Keep the hand-maintained CLI targets out of Python rule generation and verify workspace CI.

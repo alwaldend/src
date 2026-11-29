@@ -9,3 +9,7 @@
 
 - [x] 2.1 Run the relevant CI, formatting and OpenSpec checks; record the candidate and any live validation limits.
 - [x] 2.2 Commit and push task-owned changes and create the Forgejo pull request.
+
+## 3. Workspace BUILD generation
+
+- [x] 3.1 Resolve the workspace Gazelle failures while preserving manually defined runtime, test, and protobuf targets.

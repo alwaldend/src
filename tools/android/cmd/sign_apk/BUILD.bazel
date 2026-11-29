@@ -18,5 +18,6 @@ go_library(
         "main.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/android/cmd/sign_apk",
+    visibility = ["//visibility:private"],
     deps = ["@com_github_spf13_cobra//:cobra"],
 )
