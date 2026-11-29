@@ -1,0 +1,14 @@
+- description: Uses the pinned CLI for a simple composition check
+  vars:
+    request: How do I lint the HyperFrames composition at /work/video?
+  assert:
+    - type: contains
+      value: bazel run //tools/hyperframes -- lint /work/video
+- description: Finds the upstream guide for a Remotion migration
+  vars:
+    request: Where can I find the instructions for migrating a Remotion video to HyperFrames?
+  assert:
+    - type: contains
+      value: bazel run //.agents:write_hyperframes_skills
+    - type: contains
+      value: out/hyperframes/skills/remotion-to-hyperframes/SKILL.md

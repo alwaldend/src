@@ -1,0 +1,9 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "com_github_heygen_com_hyperframes",
+    build_file = "//third_party/com_github_heygen_com_hyperframes:hyperframes.BUILD.bazel",
+    integrity = "sha256-ZyecjdOngNqBzqcIM91UGalPG6E5ndebPJmTvj1lMBU=",
+    strip_prefix = "hyperframes",
+    urls = ["https://github.com/heygen-com/hyperframes/releases/download/v0.9.107/hyperframes-agent-plugin.zip"],
+)
