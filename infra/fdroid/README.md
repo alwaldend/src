@@ -1,6 +1,19 @@
 ---
-title: F-Droid repository signing
+title: F-Droid
+description: Android apps distributed through the Alwaldend F-Droid repository
 ---
+
+In F-Droid, open **Settings → Repositories**, tap **+**, and scan the QR code
+or enter the repository address.
+
+{{< alwaldend/fdroid_repository fingerprint="A80B9E6D1DDA2F879F9F9BE5D4BFB51604C6C2B64FA5389D47FFE0F8391D0E73" >}}
+
+## Apps
+
+- {{< alwaldend/fdroid_app page="/projects/android_launcher/" icon="android-launcher.png" >}}
+- {{< alwaldend/fdroid_app page="/projects/activitywatch_ingester_android/" icon="activitywatch-ingester.png" >}}
+
+## Repository signing
 
 The F-Droid repository is generated and signed on a trusted publishing
 machine. Vault holds the index signing identity. The resulting files can be
@@ -22,6 +35,12 @@ across releases because the F-Droid client identifies the repository by its
 signing certificate.
 
 ## Collect signed APKs
+
+For a production deployment, select the weekly `releases/YYYY.W` branch
+using the [repository release workflow](../../projects/al/README.md#prepare-source).
+Run `al version show --format json` to confirm the release channel and version
+before building. For a follow-up update in the same week, use the next patch
+on that release branch.
 
 Build and sign Android Launcher and ActivityWatch Ingester through their
 project-owned [launcher](../../projects/android_launcher/README.md#release-apk)
@@ -59,9 +78,7 @@ The signing target generates `index-v2.json` and its signed `entry.jar`
 in `out/fdroid-release/repo/`. The repository configuration, selected app
 targets, and app metadata are tracked in Git.
 
-The [app catalog](https://alwaldend.com/fdroid/)
-is built from [Hugo Markdown](site/index.md) and links to the existing project
-pages. Each app owns its F-Droid metadata in the project’s `fdroid/` directory.
+Each app owns its F-Droid metadata in the project’s `fdroid/` directory.
 
 Bazel renders the repository PNG from the
 [shared monogram SVG](../../internal/assets/monogram_s8.svg). The PNG is a

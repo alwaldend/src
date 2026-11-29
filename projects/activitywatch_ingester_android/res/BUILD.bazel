@@ -1,6 +1,13 @@
+load("//tools/android:icon.bzl", "android_launcher_icon")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+android_launcher_icon(
+    name = "launcher_icon",
+    src = "launcher.svg",
+    visibility = ["//infra/fdroid:__pkg__"],
+)
 
 filegroup(
     name = "res",
@@ -9,8 +16,9 @@ filegroup(
         exclude = [
             "BUILD.bazel",
             "README.md",
+            "launcher.svg",
         ],
-    ),
+    ) + [":launcher_icon"],
     visibility = ["//:__subpackages__"],
 )
 

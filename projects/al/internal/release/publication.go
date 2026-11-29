@@ -52,7 +52,7 @@ func validateReleaseSource(release *contracts.Release) error {
 	if err != nil {
 		return fmt.Errorf("release version: %w", err)
 	}
-	if (tag.Nightly != "") != (release.Channel == "nightly") {
+	if !tag.Nightly.IsZero() != (release.Channel == "nightly") {
 		return fmt.Errorf("release version and channel disagree")
 	}
 	if release.TreeState != "clean" {

@@ -19,12 +19,12 @@ dependency pins and upgrades to their owning dependency workflow.
 
 - Ordinary development is always `0.0.0-dev`. Default unstamped builds must
   not derive a version from the clock or current commit.
-- Nightlies are exact tags on clean trunk commits:
-  `vYYYY.W.0-nightly.YYYYMMDD`.
+- Nightlies are exact tags on clean trunk commits, one per UTC date:
+  `vYYYY.M.D-nightly`. The month and day are unpadded.
 - Weekly release branches are `releases/YYYY.W`. Release patch zero is the
   immutable branch-point tag `vYYYY.W.0`; each later first-parent branch
   commit increments the calculated patch.
-- `YYYY` and `W` are the ISO week-year and week. Never zero-pad `W`: leading
+- Weekly releases use the ISO week-year and week. Never zero-pad `W`: leading
   zeroes are invalid in SemVer numeric identifiers.
 - The configured trunk defaults to `master`. Pass `--trunk NAME` to the
   selected command when the repository's actual trunk name differs.
@@ -146,7 +146,8 @@ bazel build --config=release \
 
 The stable keys are `STABLE_VERSION` and `STABLE_VERSION_CHANNEL`. Nightly and
 release builds also emit `STABLE_GIT_COMMIT` and
-`STABLE_GIT_TREE_STATE`. Development emits those dynamic values as volatile
+`STABLE_GIT_TREE_STATE`. Nightlies supply `STABLE_NIGHTLY_DATE` as
+`YYYYMMDD`. Development emits the Git values as volatile
 `GIT_COMMIT` and `GIT_TREE_STATE`, so changing a development commit does not
 invalidate Bazel's stable-status cache inputs. Nightly and release stamping
 refuses dirty trees.

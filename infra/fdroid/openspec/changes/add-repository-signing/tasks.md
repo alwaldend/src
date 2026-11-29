@@ -15,3 +15,5 @@
 - [x] 1.13 Generate releases from Bazel app targets, optional deployed APKs, and explicit local updates. Verify unchanged and conflicting versions.
 - [x] 1.14 Move the Bazel API and wrapper command to their standard paths. Verify the existing Bazel entry points.
 - [x] 1.15 Fetch the deployed index by default and verify the explicit local-only mode.
+- [x] 1.16 Supply the configured repository URL to the public catalog.
+- [x] 1.17 Document the weekly release workflow for production APKs and verify that its version code can upgrade the deployed nightly.

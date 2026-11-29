@@ -228,6 +228,7 @@ func TestReleaseCreationAndWorkspaceStatus(t *testing.T) {
 	if createdHEAD != "refs/heads/master" {
 		t.Fatalf("release creation changed HEAD: %s", createdHEAD)
 	}
+	runTestGit(t, repository, "tag", "v2026.35.0-nightly.20260830")
 	refsCreated := runTestGit(t, repository, "show-ref")
 	runTestGit(t, repository, "checkout", "releases/2026.35")
 	runStatus := func() ([]byte, error) {
@@ -303,7 +304,7 @@ func TestReleasePlanWritesReviewedJSON(t *testing.T) {
 	runTestGit(t, directory, "config", "user.name", "Versioning Test")
 	runTestGit(t, directory, "config", "user.email", "versioning@example.invalid")
 	runTestGit(t, directory, "commit", "--allow-empty", "-m", "base")
-	runTestGit(t, directory, "tag", "v2026.35.0-nightly.20260830")
+	runTestGit(t, directory, "tag", "v2026.8.30-nightly")
 	var output bytes.Buffer
 	if err := execute([]string{
 		"--repository", directory,

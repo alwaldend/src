@@ -38,8 +38,9 @@ client index as a deployment output.
 
 #### Scenario: Repository release
 
-- **WHEN** a new index is generated and signed for publication
-- **THEN** the published v2 index SHALL be authenticated by the published signed entry point
+- **WHEN** the publisher prepares a production APK update
+- **THEN** new APKs SHALL use the selected weekly release branch version
+- **AND** the published v2 index SHALL be authenticated by the published signed entry point
 
 ### Requirement: Prepare and sign a repository in one command
 

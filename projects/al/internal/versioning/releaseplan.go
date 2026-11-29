@@ -102,6 +102,13 @@ func (p ReleaseRefPlan) Validate() error {
 	if !oneOf(p.Channel, "nightly", "release") {
 		return fmt.Errorf("release ref plan has unknown channel %q", p.Channel)
 	}
+	version, err := ParseVersionTag("v" + p.Version)
+	if err != nil {
+		return fmt.Errorf("parse release ref plan version: %w", err)
+	}
+	if !version.Nightly.IsZero() != (p.Channel == "nightly") {
+		return fmt.Errorf("release ref plan version and channel disagree")
+	}
 	if !validObjectID(p.Commit) {
 		return fmt.Errorf("release ref plan commit is not a full object ID")
 	}
@@ -119,6 +126,9 @@ func (p ReleaseRefPlan) Validate() error {
 		previous = ref.Ref
 		if !isOwnedRef(ref.Ref) {
 			return fmt.Errorf("release ref plan ref %q is not owned", ref.Ref)
+		}
+		if tag, ok := strings.CutPrefix(ref.Ref, "refs/tags/"); ok && tag != version.Tag() {
+			return fmt.Errorf("release ref plan tag %q disagrees with version %q", tag, p.Version)
 		}
 		if !validObjectID(ref.Expected) {
 			return fmt.Errorf("release ref plan ref %q has no verified expected commit", ref.Ref)
@@ -400,7 +410,14 @@ func BuildReleaseRefPlan(state State, trunkBranch string) (ReleaseRefPlan, error
 			"release ref plan requires a verified commit",
 		)
 	}
-	tag := "refs/tags/v" + state.Version
+	version, err := ParseVersionTag("v" + state.Version)
+	if err != nil {
+		return ReleaseRefPlan{}, fmt.Errorf("parse planned version: %w", err)
+	}
+	if !version.Nightly.IsZero() != (state.Channel == "nightly") {
+		return ReleaseRefPlan{}, fmt.Errorf("planned version and channel disagree")
+	}
+	tag := "refs/tags/" + version.Tag()
 	refs := []ReleasePlanRef{{Ref: tag, Expected: state.Commit, Operation: "create"}}
 	expectedRemote := []RemoteRefExpectation{}
 	if state.Channel == "release" {
@@ -410,11 +427,7 @@ func BuildReleaseRefPlan(state State, trunkBranch string) (ReleaseRefPlan, error
 				"release state %+v is not on a release branch", state,
 			)
 		}
-		version, err := ParseVersionTag("v" + state.Version)
-		if err != nil {
-			return ReleaseRefPlan{}, fmt.Errorf("parse planned release version: %w", err)
-		}
-		if version.Calendar.String() != strings.TrimPrefix(state.Branch, releasePrefix) || version.Nightly != "" {
+		if version.Calendar.String() != strings.TrimPrefix(state.Branch, releasePrefix) {
 			return ReleaseRefPlan{}, fmt.Errorf("release version does not match branch")
 		}
 		branchRef := "refs/heads/" + state.Branch

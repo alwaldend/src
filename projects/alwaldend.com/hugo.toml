@@ -93,11 +93,6 @@ site = "websites"
 
 
 [[menus.main]]
-name = "Blog"
-weight = 50
-url = "/blog/"
-
-[[menus.main]]
 name = "Projects"
 weight = 75
 pageRef = "/projects"
@@ -106,6 +101,11 @@ pageRef = "/projects"
 name = "Infra"
 weight = 80
 pageRef = "/infra"
+
+[[menus.main]]
+name = "Blog"
+weight = 90
+url = "/blog/"
 
 [[menus.main]]
 name = "Docs"

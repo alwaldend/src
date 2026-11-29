@@ -87,14 +87,14 @@ func TestRealGitRejectsSecondNightlyOnUnchangedCommit(t *testing.T) {
 		!strings.Contains(err.Error(), "already has nightly tag") {
 		t.Fatalf("second CreateNightly() error = %v", err)
 	}
-	if fixtureRefExists(t, fixture.directory, "refs/tags/v2026.36.0-nightly.20260831") {
+	if fixtureRefExists(t, fixture.directory, "refs/tags/v2026.8.31-nightly") {
 		t.Fatal("second nightly tag was created")
 	}
 	state, err := fixture.repository.Inspect()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.Version != "2026.35.0-nightly.20260830" {
+	if state.Version != "2026.8.30-nightly" {
 		t.Fatalf("Inspect().Version = %q", state.Version)
 	}
 }
@@ -132,7 +132,7 @@ func TestRealGitRejectsNightlyAfterReleaseOnSameCommit(t *testing.T) {
 	if fixtureRefExists(
 		t,
 		fixture.directory,
-		"refs/tags/v2026.35.0-nightly.20260830",
+		"refs/tags/v2026.8.30-nightly",
 	) {
 		t.Fatal("nightly tag was created after the release tag")
 	}
@@ -197,7 +197,7 @@ func TestExecRunnerIgnoresRepositoryRoutingEnvironment(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	const ref = "refs/tags/v2026.35.0-nightly.20260830"
+	const ref = "refs/tags/v2026.8.30-nightly"
 	if !fixtureRefExists(t, selected.directory, ref) || fixtureRefExists(t, other.directory, ref) {
 		t.Fatal("nightly mutation escaped the selected repository")
 	}

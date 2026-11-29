@@ -1,5 +1,6 @@
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
 load("//tools/fdroid:defs.bzl", "fdroid_repository")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -102,6 +103,27 @@ fdroid_repository(
     config = ":config.yml",
     configs = [":al"],
     icon = ":repo/icons/icon.png",
+)
+
+pkg_files(
+    name = "site_data",
+    srcs = ["config.yml"],
+    prefix = "data/fdroid",
+    visibility = ["//projects/alwaldend.com:__pkg__"],
+)
+
+pkg_files(
+    name = "site_icons",
+    srcs = [
+        "//projects/activitywatch_ingester_android/res:launcher_icon",
+        "//projects/android_launcher/res:launcher_icon",
+    ],
+    prefix = "static/icons/fdroid",
+    renames = {
+        "//projects/activitywatch_ingester_android/res:launcher_icon": "activitywatch-ingester.png",
+        "//projects/android_launcher/res:launcher_icon": "android-launcher.png",
+    },
+    visibility = ["//projects/alwaldend.com:__pkg__"],
 )
 
 docs_filegroup(

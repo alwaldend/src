@@ -54,9 +54,6 @@ android_release_manifest(
 android_binary(
     name = "launcher_binary",
     manifest = ":release_manifest",
-    manifest_values = {
-        "applicationId": _PACKAGE,
-    },
     visibility = ["//projects/android_launcher:__subpackages__"],
     deps = [":launcher_library"],
 )

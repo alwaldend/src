@@ -5,7 +5,8 @@
 The homepage SHALL display one bordered panel below the site header with
 four sections titled Site, External, Projects, and Infra. The sections SHALL
 form a two-column grid when space permits and stack in one column on narrower
-screens. Site SHALL link to Blog and Docs. External SHALL link to the Alwaldend
+screens. Site and the shared header SHALL list Projects, Infra, Blog, and Docs
+in that order. External SHALL link to the Alwaldend
 namespace pages on GitHub, GitLab, Docker Hub, and Hugging Face. Projects and
 Infra SHALL link to their respective indexes and list their entries by creation
 date, newest first. All four sections SHALL use the same link row styling.

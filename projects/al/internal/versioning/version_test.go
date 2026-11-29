@@ -38,13 +38,20 @@ func TestCalendarRejectsNonexistentISOWeek(t *testing.T) {
 	}
 }
 
-func TestNightlyTagMustMatchISOWeek(t *testing.T) {
-	version := NightlyVersion(time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC))
-	if got := version.Tag(); got != "v2026.35.0-nightly.20260830" {
+func TestNightlyTagUsesUTCDate(t *testing.T) {
+	date := time.Date(2026, time.December, 31, 22, 0, 0, 0, time.FixedZone("UTC-03", -3*60*60))
+	version := NightlyVersion(date)
+	if got := version.Tag(); got != "v2027.1.1-nightly" {
 		t.Fatalf("NightlyVersion().Tag() = %q", got)
 	}
-	if _, err := ParseVersionTag("v2026.34.0-nightly.20260830"); err == nil {
-		t.Fatal("ParseVersionTag() accepted a mismatched nightly week")
+	parsed, err := ParseVersionTag("v2027.1.1-nightly")
+	if err != nil || parsed.Tag() != "v2027.1.1-nightly" {
+		t.Fatalf("ParseVersionTag() = %v, %v", parsed, err)
+	}
+	for _, tag := range []string{"v2027.01.1-nightly", "v2027.1.01-nightly", "v2027.2.29-nightly", "v2026.35.0-nightly.20260830"} {
+		if _, err := ParseVersionTag(tag); err == nil {
+			t.Errorf("ParseVersionTag() accepted %q", tag)
+		}
 	}
 }
 
@@ -146,7 +153,7 @@ func TestInspectRejectsMalformedOwnedVersionTags(t *testing.T) {
 		"v2026.08.0",
 		"v2026.35.01",
 		"v2026.54.0",
-		"v2026.35.0-nightly.invalid",
+		"v2026.8.32-nightly",
 	} {
 		runner := &fakeRunner{responses: map[string]string{
 			"rev-parse HEAD":                              "abc123",
@@ -266,19 +273,19 @@ func TestExactNightlyTagSelectsNightlyChannelOnTrunk(t *testing.T) {
 		"rev-parse HEAD":                              "abc123",
 		"symbolic-ref --quiet HEAD":                   "refs/heads/master",
 		"status --porcelain --untracked-files=normal": "",
-		"tag --points-at abc123 --list v*":            "v2026.35.0-nightly.20260830",
+		"tag --points-at abc123 --list v*":            "v2026.8.30-nightly",
 	}}
 	state, err := (Repository{Git: runner, TrunkBranch: "master"}).Inspect()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.Channel != "nightly" || state.Version != "2026.35.0-nightly.20260830" {
+	if state.Channel != "nightly" || state.Version != "2026.8.30-nightly" {
 		t.Fatalf("Inspect() = %+v", state)
 	}
 }
 
 func TestMixedChannelTagsRequireBranchContext(t *testing.T) {
-	tags := "v2026.35.0\nv2026.35.0-nightly.20260830"
+	tags := "v2026.35.0\nv2026.8.30-nightly"
 	detached := &fakeRunner{responses: map[string]string{
 		"rev-parse HEAD": "abc123",
 		"status --porcelain --untracked-files=normal": "",
@@ -301,7 +308,7 @@ func TestMixedChannelTagsRequireBranchContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.Channel != "nightly" || state.Version != "2026.35.0-nightly.20260830" {
+	if state.Channel != "nightly" || state.Version != "2026.8.30-nightly" {
 		t.Fatalf("Inspect(trunk) = %+v", state)
 	}
 
@@ -311,7 +318,7 @@ func TestMixedChannelTagsRequireBranchContext(t *testing.T) {
 		"tag --points-at abc123 --list v*":                 tags,
 		"rev-parse --verify refs/tags/v2026.35.0^{commit}": "abc123",
 		"rev-list --first-parent abc123":                   "abc123\nroot123",
-		"tag --list v2026.35.*":                            tags,
+		"tag --list v2026.35.*":                            "v2026.35.0",
 		"show-ref --verify --quiet refs/tags/v2026.35.0":   "abc123",
 	}, errors: map[string]error{
 		"symbolic-ref --quiet HEAD": missingRefError(t),
@@ -335,13 +342,13 @@ func TestNightlyRefRejectsExistingNightlyAtHead(t *testing.T) {
 			"symbolic-ref --quiet HEAD":                   "refs/heads/master",
 			"status --porcelain --untracked-files=normal": "",
 			"rev-parse HEAD":                              "abc123",
-			"tag --points-at abc123 --list v*":            "v2026.35.0-nightly.20260830",
+			"tag --points-at abc123 --list v*":            "v2026.8.30-nightly",
 		}}
 		_, err := (Repository{Git: runner, TrunkBranch: "master"}).CreateNightly(
 			time.Date(2026, time.August, 31, 0, 0, 0, 0, time.UTC),
 			dryRun,
 		)
-		if err == nil || !strings.Contains(err.Error(), "v2026.35.0-nightly.20260830") {
+		if err == nil || !strings.Contains(err.Error(), "v2026.8.30-nightly") {
 			t.Fatalf("CreateNightly(dryRun=%v) error = %v", dryRun, err)
 		}
 		for _, call := range runner.calls {
@@ -412,7 +419,7 @@ func TestCreateReleaseUsesAtomicRefTransaction(t *testing.T) {
 }
 
 func TestNightlyTransactionBindsValidatedCommit(t *testing.T) {
-	const tagRef = "refs/tags/v2026.35.0-nightly.20260830"
+	const tagRef = "refs/tags/v2026.8.30-nightly"
 	runner := &fakeRunner{responses: map[string]string{
 		"symbolic-ref --quiet HEAD":                   "refs/heads/master",
 		"status --porcelain --untracked-files=normal": "",
@@ -438,11 +445,11 @@ func TestNightlyTransactionBindsValidatedCommit(t *testing.T) {
 
 func TestNightlyDryRunDetectsExistingTag(t *testing.T) {
 	runner := &fakeRunner{responses: map[string]string{
-		"symbolic-ref --quiet HEAD":                                       "refs/heads/master",
-		"status --porcelain --untracked-files=normal":                     "",
-		"tag --points-at abc123 --list v*":                                "",
-		"rev-parse HEAD":                                                  "abc123",
-		"show-ref --verify --quiet refs/tags/v2026.35.0-nightly.20260830": "abc123",
+		"symbolic-ref --quiet HEAD":                              "refs/heads/master",
+		"status --porcelain --untracked-files=normal":            "",
+		"tag --points-at abc123 --list v*":                       "",
+		"rev-parse HEAD":                                         "abc123",
+		"show-ref --verify --quiet refs/tags/v2026.8.30-nightly": "abc123",
 	}}
 	_, err := (Repository{Git: runner, TrunkBranch: "master"}).CreateNightly(
 		time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC),

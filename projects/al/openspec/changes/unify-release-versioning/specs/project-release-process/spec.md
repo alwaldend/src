@@ -134,6 +134,13 @@ The release tool SHALL own calendar version calculation, stamping, source-ref pu
 - **THEN** no other project is required to build or publish
 - **AND** its manifest binds version, channel, clean source commit, filenames, sizes and SHA-256 hashes
 
+#### Scenario: Create a UTC nightly
+
+- **WHEN** an operator creates a nightly from an eligible trunk commit
+- **THEN** the tag SHALL use the unpadded UTC calendar date as `vYYYY.M.D-nightly`
+- **AND** the same date SHALL have one available tag
+- **AND** nightly workspace status SHALL supply the date as `STABLE_NIGHTLY_DATE YYYYMMDD`
+
 ### Requirement: Guard source refs without coupling patches to trunk
 
 Source-ref publication SHALL preserve immutable tags and verify exact remote ref expectations. Concurrent local operations SHALL use a real exclusive lock. Patch-zero branch and tag creation SHALL be atomic. Patch publication SHALL verify the existing release branch independently of trunk.

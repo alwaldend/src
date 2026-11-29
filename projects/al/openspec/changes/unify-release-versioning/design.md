@@ -4,6 +4,11 @@ The agreed release unit is `(project, version)`. Git tags identify repository so
 
 ## Decisions
 
+Nightly tags use the unpadded UTC calendar date as `vYYYY.M.D-nightly`.
+The nightly workspace status includes the same date as `STABLE_NIGHTLY_DATE
+YYYYMMDD` for build actions. Weekly releases use their ISO week and patch.
+The release-line scan admits only stable tag candidates when calculating patches.
+
 The final public owner is `projects/al`, a standalone Bzlmod module shipping
 the AL executable, reusable configuration/plugin APIs, release rules, and their
 execution toolchain. Version, release, delivery, and diagnostic commands are direct AL
