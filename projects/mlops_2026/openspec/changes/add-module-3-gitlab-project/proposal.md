@@ -9,6 +9,7 @@ Module 3 needs an internal repository on the course GitLab instance.
 - Use internal visibility for signed-in course users to read the repository.
 - Grant Reporter access to active Maintainers and Owners of `mlops-yandex-practicum`.
 - Issue a project-scoped GitLab credential for the Forgejo push mirror.
+- Supply the course pipeline's S3 settings and credentials from Vault.
 
 ## Capabilities
 

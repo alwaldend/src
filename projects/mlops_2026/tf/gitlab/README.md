@@ -79,3 +79,24 @@ bazel run //projects/mlops_2026/tf/gitlab:tf.apply -- \
 
 Then use the [mirror replacement command](../../../../infra/forgejo/tf_mirrors/README.md#replace-a-mirror-credential)
 with the catalog key `alwaldend/src:gitlab_mlops_module_3`.
+
+### S3 CI/CD variables
+
+The project AppRole's `module_3/s3` Vault record supplies S3 settings and
+credentials to Module 3 pipelines. Terraform configures masked, hidden
+environment variables for protected refs and treats their values as sensitive.
+The mapping is declared in [module_3.tf](module_3.tf).
+
+The AWS CLI reads its endpoint, region and credentials from the environment.
+Use `AWS_S3_BUCKET` in the path. Rclone can reuse the same credential variables
+with environment authentication and takes the endpoint and region through its
+S3 settings.
+
+```sh
+aws s3 ls "s3://$AWS_S3_BUCKET"
+
+RCLONE_S3_ENV_AUTH=true \
+  RCLONE_S3_ENDPOINT="$AWS_ENDPOINT_URL" \
+  RCLONE_S3_REGION="$AWS_DEFAULT_REGION" \
+  rclone lsf ":s3,provider=Other:$AWS_S3_BUCKET"
+```
