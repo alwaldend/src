@@ -1,3 +1,5 @@
+# gazelle:exclude doc.go
+
 load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("@rules_go//go:def.bzl", "go_test")
 load("@rules_python//python:defs.bzl", "py_test")

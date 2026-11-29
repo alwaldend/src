@@ -15,5 +15,6 @@ go_library(
         "main.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/android/cmd/stamp_manifest",
+    visibility = ["//visibility:private"],
     deps = ["@com_github_spf13_cobra//:cobra"],
 )

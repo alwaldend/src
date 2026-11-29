@@ -57,7 +57,7 @@ py_binary(
     visibility = ["//tools/molecule:__subpackages__"],
     deps = [
         "@com_alwaldend_src_bzl_rules_ansible_pip//molecule:pkg",  # keep
-        "@rules_python//python/runfiles",
+        "@rules_python//python/runfiles",  # keep
     ],
 )
 

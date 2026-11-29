@@ -227,6 +227,7 @@ test_suite(
 # Blender.
 # gazelle:exclude projects/renders/test/reimu_fumo
 # gazelle:exclude infra/xcp_ng/ansible/files
+# gazelle:exclude tools/bazel_contracts/worker_protocol
 
 alias(
     name = "node_modules/autoprefixer/dir",

@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_binary")
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -6,17 +6,9 @@ package(transitive_visibility = "//tools:transitive_consumers")
 
 go_binary(
     name = "artifact_mirror",
-    srcs = [
-        "doc.go",
-        "inventory.go",
-        "main.go",
-    ],
+    embed = [":artifact_mirror_lib"],
     importpath = "git.alwaldend.com/alwaldend/src/tools/artifact_mirror",
     visibility = ["//:__subpackages__"],
-    deps = [
-        "//tools/go/pkg/sensitiveerr",
-        "@com_github_spf13_cobra//:cobra",
-    ],
 )
 
 docs_filegroup(
@@ -37,4 +29,19 @@ docs_filegroup(
     name = "docs_assets",
     srcs = [":transfer_svg"],
     prefix = "content/docs/tools/artifact_mirror/assets",
+)
+
+go_library(
+    name = "artifact_mirror_lib",
+    srcs = [
+        "doc.go",
+        "inventory.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/artifact_mirror",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//tools/go/pkg/sensitiveerr",
+        "@com_github_spf13_cobra//:cobra",
+    ],
 )
