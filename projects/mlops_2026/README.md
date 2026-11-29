@@ -76,7 +76,13 @@ shutdown, service context exit, repeated and deletion cleanup, course runfiles
 and checksums, and a recommendation from the built
 model. Repeatable JSON artifacts are saved in each test's undeclared outputs
 under `bazel-testlogs/projects/mlops_2026/test/e2e/`.
-There is no deployment or release target.
+The recommender has no deployment or release target.
+
+## GitLab
+
+The [GitLab Terraform root](tf/gitlab/README.md) configures the provider and
+Vault-backed state for the course instance. Its runbook includes the token
+setup and plan commands.
 
 ## Code-review lesson
 

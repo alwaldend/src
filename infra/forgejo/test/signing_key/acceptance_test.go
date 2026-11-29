@@ -19,7 +19,7 @@ import (
 
 // TestBootstrap exercises the packaged command against an isolated TLS Vault.
 func TestBootstrap(t *testing.T) {
-	var record map[string]any
+	var record, publicRecord map[string]any
 	writes := 0
 	reads := 0
 	failure := ""
@@ -38,6 +38,10 @@ func TestBootstrap(t *testing.T) {
 			w.WriteHeader(307)
 			return
 		}
+		selected := &record
+		if strings.HasSuffix(r.URL.Path, "/signing_public") {
+			selected = &publicRecord
+		}
 		if r.Method == "GET" {
 			reads++
 			if strings.Contains(r.URL.Path, "/metadata/") {
@@ -48,11 +52,11 @@ func TestBootstrap(t *testing.T) {
 				w.WriteHeader(404)
 				return
 			}
-			if record == nil {
+			if *selected == nil {
 				w.WriteHeader(404)
 				return
 			}
-			if err := json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"data": record, "metadata": map[string]any{"version": 1}}}); err != nil {
+			if err := json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"data": *selected, "metadata": map[string]any{"version": 1}}}); err != nil {
 				t.Error(err)
 			}
 			return
@@ -72,11 +76,11 @@ func TestBootstrap(t *testing.T) {
 			return
 		}
 		cas, present := payload.Options["cas"]
-		if !present || cas != 0 || record != nil || failure == "conflict" {
+		if !present || cas != 0 || *selected != nil || failure == "conflict" {
 			w.WriteHeader(400)
 			return
 		}
-		record = payload.Data
+		*selected = payload.Data
 		writes++
 		fmt.Fprint(w, `{"data":{"version":1}}`)
 	}))
@@ -160,7 +164,7 @@ func TestBootstrap(t *testing.T) {
 		t.Fatal(err)
 	}
 	record = nil
-	for index, args := range [][]string{{"init", "-backend=false"}, {"plan"}, {"apply"}, {"apply"}, {"apply", "-replace=terraform_data.commit_signing"}} {
+	for index, args := range [][]string{{"init", "-backend=false"}, {"plan"}, {"apply"}, {"apply"}, {"apply", "-replace=terraform_data.commit_signing"}, {"apply", "-replace=terraform_data.commit_signing_public"}} {
 		previousReads, previousWrites := reads, writes
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		command := exec.CommandContext(ctx, terraform, append([]string{"--chdir", directory}, args...)...)
@@ -180,8 +184,17 @@ func TestBootstrap(t *testing.T) {
 		if (index < 2 || index == 3) && (reads != previousReads || writes != previousWrites) {
 			t.Fatal("plan or repeat apply invoked bootstrap")
 		}
-		if index == 2 && writes != previousWrites+1 {
-			t.Fatal("initial apply did not create a key")
+		if index == 2 {
+			if writes != previousWrites+2 {
+				t.Fatal("initial apply did not create a pair and public record")
+			}
+			if len(publicRecord) != 2 || publicRecord["public_key"] != record["public_key"] ||
+				publicRecord["fingerprint"] != record["fingerprint"] {
+				t.Fatal("public record must contain only the matching public key and fingerprint")
+			}
+		}
+		if index == 5 && (reads != previousReads+2 || writes != previousWrites) {
+			t.Fatal("public replacement did not reuse the existing records")
 		}
 		if index == 4 && (reads != previousReads+1 || writes != previousWrites) {
 			t.Fatal("replacement did not reuse cache")
@@ -194,7 +207,7 @@ func TestBootstrap(t *testing.T) {
 	if strings.Contains(string(state), "OPENSSH PRIVATE KEY") || strings.Contains(string(state), "fixture-vault-token") {
 		t.Fatal("key leaked in Terraform state")
 	}
-	if writes != 2 {
+	if writes != 3 {
 		t.Fatal("Terraform rotated the cached key")
 	}
 	if output := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); output != "" {

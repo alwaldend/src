@@ -18,6 +18,7 @@ package_group(
         "//infra/vault/approles/...",
         "//infra/victoria_metrics/approle",
         "//infra/victoria_metrics/tf_setup/web_auth",
+        "//projects/mlops_2026/approle",
     ],
 )
 

@@ -4,14 +4,24 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+package_group(
+    name = "credential_consumers",
+    packages = [
+        "//projects/mlops_2026/approle",
+        "//projects/mlops_2026/tf/gitlab",
+    ],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = glob(["*.md"]),
     visibility = ["//projects:__pkg__"],
     deps = [
         ":docs_assets",
+        "//projects/mlops_2026/approle:docs",
         "//projects/mlops_2026/code_review:docs",
         "//projects/mlops_2026/openspec:docs",
+        "//projects/mlops_2026/tf/gitlab:docs",
     ],
 )
 

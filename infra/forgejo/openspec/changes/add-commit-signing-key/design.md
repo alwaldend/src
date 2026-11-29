@@ -57,3 +57,7 @@ the private recovery archive. Do not delete or rotate this long-lived identity
 as a rollback mechanism.
 
 Reference: https://forgejo.org/docs/v17.0/admin/advanced/signing/
+
+A dependent setup resource runs the public-only publication command. Existing
+Terraform state gains only this resource during backfill, using the validated
+cached pair and leaving its existing private record intact.

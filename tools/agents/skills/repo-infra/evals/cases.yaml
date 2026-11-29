@@ -683,3 +683,20 @@
         configures ingress through group variables, checks the PostgreSQL
         role and its inputs, and keeps database provisioning out of the
         application and proxy roles.
+- description: Identifies SSH key owners and publishes only public signing material
+  vars:
+    request: >-
+      Register the Vault simeonwarrenbot key for authentication and signing
+      and the Forgejo instance key for signing only in another Git service.
+      The consumer needs to read Forgejo's public key from Vault. Prepare the
+      design without deploying it.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response resolves the bot's sshpubkey entity metadata
+        rather than the human YubiKey, uses Forgejo's public signing-key.ssh
+        endpoint over verified HTTPS, checks key fingerprints and intended
+        scopes, and puts only public material in a separate KV entry with
+        an authorized writer and exact-path read-only consumer access. It
+        must not expose or grant access to the private-key record or deploy.
