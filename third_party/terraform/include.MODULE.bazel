@@ -76,6 +76,14 @@ terraform_providers.archive(
     version = "3.9.1",
 )
 terraform_providers.archive(
+    name = "terraform_provider_hashicorp_tls",
+    integrity = "sha256-rvWaUyIIXsBxAT+nliHsdXFoRs4l+Y+xgSM99lfmDQM=",
+    platform = "linux_amd64",
+    source = "registry.terraform.io/hashicorp/tls",
+    urls = ["https://releases.hashicorp.com/terraform-provider-tls/4.4.2/terraform-provider-tls_4.4.2_linux_amd64.zip"],
+    version = "4.4.2",
+)
+terraform_providers.archive(
     name = "terraform_provider_hashicorp_vault",
     integrity = "sha256-GOebQsjBVaXFQaRdVKbM3qsjxATCOaze7TNqF8v8L9Q=",
     platform = "linux_amd64",
@@ -149,6 +157,7 @@ use_repo(
     "terraform_provider_hashicorp_helm",
     "terraform_provider_hashicorp_local",
     "terraform_provider_hashicorp_random",
+    "terraform_provider_hashicorp_tls",
     "terraform_provider_hashicorp_vault",
     "terraform_provider_integrations_github",
     "terraform_provider_svalabs_forgejo",

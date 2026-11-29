@@ -1,6 +1,7 @@
 """Create the taxi fare application and serve it with Gunicorn."""
 
 import collections.abc
+import os
 
 import fastapi
 from gunicorn.app import base
@@ -19,7 +20,7 @@ class _GunicornApplication(base.BaseApplication):
 
     def load_config(self) -> None:
         """Configure the listener and its single ASGI worker."""
-        self.cfg.set("bind", "0.0.0.0:32000")
+        self.cfg.set("bind", os.environ.get("MODULE_3_BIND", "0.0.0.0:32000"))
         self.cfg.set("workers", 1)
         self.cfg.set("worker_class", "asgi")
         self.cfg.set("asgi_lifespan", "on")

@@ -19,6 +19,7 @@ module-3-ci = "ci.__main__:main"
 
 [dependency-groups]
 dev = ["black", "boto3", "flake8", "mypy", "pytest", "ruff"]
+deploy = ["ansible-core; python_version >= '3.13'"]
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
@@ -27,3 +28,4 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-name = ["ci", "src"]
 module-root = ""
+source-include = ["uv.lock"]

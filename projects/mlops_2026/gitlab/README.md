@@ -100,3 +100,28 @@ RCLONE_S3_ENV_AUTH=true \
   RCLONE_S3_REGION="$AWS_DEFAULT_REGION" \
   rclone lsf ":s3,provider=Other:$AWS_S3_BUCKET"
 ```
+
+### Module 3 deployment
+
+The `build` job publishes a source archive containing `uv.lock` in the
+`test` stage. On protected branches, the manual `deploy` job uses that
+pipeline's artifact after training. Ansible installs the uv package in a
+tools venv on `ubuntu@89.169.132.68`. uv installs the app's Python runtime
+and creates the release venv from the unpacked lockfile with
+`uv sync --locked --no-dev --no-editable`. Ansible fetches the model from
+`module_3/models/$CI_COMMIT_SHA/model.pkl` in the configured bucket.
+The VM presents the pinned ED25519 host fingerprint
+`SHA256:tM5y3vHwj9NZgty6nzmOas1YTrAx1hqwcqDJ8rxkjiw`.
+
+The AppRole Terraform root grants the operator group read access to the
+[deployment SSH key in Vault](https://vault.alwaldend.com/ui/vault/secrets/secrets/kv/alwaldend.com%2Fvault1%2Fapproles%2Fsrc_projects_mlops_2026_gitlab%2Fmodule_3%2Fdeploy_ssh/details).
+The GitLab root generates the key and supplies its encoded private value
+as a masked variable scoped to the protected `module-3` deployment job.
+Authorize the record's `public_key` for `ubuntu` on the VM before deploying.
+The account needs passwordless sudo to manage the systemd service.
+
+Ansible restarts `mlops-module-3.service` and checks it on port 32000 over
+loopback. If activation fails after switching releases, CI restores the
+previous symlink target when one exists, restarts the service, and checks
+the restored release. The attempted deployment still fails. GitLab retains
+`out/ansible.log` for both the deployment and rollback.

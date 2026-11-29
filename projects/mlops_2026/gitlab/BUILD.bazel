@@ -80,6 +80,7 @@ al_terraform_package(
     },
     providers = [
         "@terraform_provider_gitlabhq_gitlab//:provider",
+        "@terraform_provider_hashicorp_tls//:provider",
         "@terraform_provider_hashicorp_vault//:provider",
     ],
     test_kwargs = {

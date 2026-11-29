@@ -1,0 +1,61 @@
+- name: Create the candidate release directory
+  ansible.builtin.file:
+    path: "{{ module_3_release }}"
+    state: directory
+    mode: "0755"
+
+- name: Install Ubuntu packages for Python virtual environments
+  ansible.builtin.apt:
+    name:
+      - python3-packaging
+      - python3-venv
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install uv in the deployment tools environment
+  ansible.builtin.pip:
+    name: "uv=={{ lookup('ansible.builtin.env', 'MODULE_3_UV_VERSION') }}"
+    virtualenv: "{{ module_3_root }}/tools"
+    virtualenv_command: /usr/bin/python3 -m venv
+    extra_args: "--only-binary=:all:"
+
+- name: Unpack the app source and lockfile
+  ansible.builtin.unarchive:
+    src: "{{ lookup('ansible.builtin.env', 'MODULE_3_SOURCE_ARCHIVE') }}"
+    dest: "{{ module_3_release }}"
+    extra_opts:
+      - --strip-components=1
+
+- name: Install the deployment Python runtime
+  ansible.builtin.command:
+    argv:
+      - "{{ module_3_root }}/tools/bin/uv"
+      - python
+      - install
+      - --no-bin
+      - "{{ lookup('ansible.builtin.env', 'MODULE_3_PYTHON') }}"
+  register: module_3_python_install
+  changed_when: "'Installed Python' in module_3_python_install.stderr"
+
+- name: Sync the locked release environment
+  ansible.builtin.command:
+    chdir: "{{ module_3_release }}"
+    argv:
+      - "{{ module_3_root }}/tools/bin/uv"
+      - sync
+      - --locked
+      - --no-dev
+      - --no-editable
+      - --managed-python
+      - --python
+      - "{{ lookup('ansible.builtin.env', 'MODULE_3_PYTHON') }}"
+  register: module_3_sync
+  changed_when: "'Installed ' in module_3_sync.stderr or 'Uninstalled ' in module_3_sync.stderr"
+
+- name: Fetch the pipeline model from S3 on the VM
+  ansible.builtin.get_url:
+    url: "{{ lookup('ansible.builtin.env', 'MODULE_3_MODEL_URL') }}"
+    dest: "{{ module_3_release }}/model.pkl"
+    mode: "0644"
+  no_log: true
