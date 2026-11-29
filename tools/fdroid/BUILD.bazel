@@ -1,4 +1,3 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
@@ -9,20 +8,8 @@ docs_filegroup(
     visibility = ["//tools:__pkg__"],
 )
 
-go_binary(
+alias(
     name = "fdroid_wrapper",
-    embed = [":fdroid_lib"],
+    actual = "//tools/fdroid/cmd/fdroid_wrapper",
     visibility = ["//visibility:public"],
-)
-
-go_library(
-    name = "fdroid_lib",
-    srcs = [
-        "doc.go",
-        "main.go",
-        "sign.go",
-    ],
-    importpath = "git.alwaldend.com/alwaldend/src/tools/fdroid",
-    visibility = ["//visibility:private"],
-    deps = ["@com_github_spf13_cobra//:cobra"],
 )

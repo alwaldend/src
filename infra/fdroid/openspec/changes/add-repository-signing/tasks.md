@@ -12,3 +12,6 @@
 - [x] 1.10 Initialize a distinct release APK key in each app AppRole namespace.
 - [x] 1.11 Sign both Bazel APKs, verify their distinct certificates, and commit the signed index data.
 - [x] 1.12 Keep app versioning and APK signing with the apps and build the index from their signed packages.
+- [x] 1.13 Generate releases from Bazel app targets, optional deployed APKs, and explicit local updates. Verify unchanged and conflicting versions.
+- [x] 1.14 Move the Bazel API and wrapper command to their standard paths. Verify the existing Bazel entry points.
+- [x] 1.15 Fetch the deployed index by default and verify the explicit local-only mode.

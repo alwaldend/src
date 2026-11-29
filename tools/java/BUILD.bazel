@@ -20,6 +20,13 @@ jdk_tool(
     ],
 )
 
+jdk_tool(
+    name = "jarsigner",
+    runtime = ":runtime",
+    tool = "jarsigner",
+    visibility = ["//infra/fdroid:__pkg__"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],

@@ -15,6 +15,9 @@ provisions an isolated Python virtualenv and delegates to `fdroid`. Use
 `//tools/gradle:gradle-wrapper` for the Android app's Gradle build; this tool
 also prepares repository metadata and signs repository indexes.
 
+The Bazel repository macro lives in [defs.bzl](defs.bzl). The Go wrapper and
+its repository signing implementation live in `cmd/fdroid_wrapper`.
+
 The repository key initializer in `cmd/initialize_key` creates a PKCS#12 key
 and writes it to Vault with create-only semantics. The calling infrastructure
 package supplies the Vault identity, secret path, and certificate subject. Bazel provides
