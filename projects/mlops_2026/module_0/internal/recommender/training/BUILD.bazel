@@ -1,0 +1,13 @@
+load("@rules_python//python:defs.bzl", "py_binary")
+
+# gazelle:ignore
+
+# This package is hand-maintained, including the inherited tree policy.
+package(transitive_visibility = "//projects:transitive_consumers")
+
+py_binary(
+    name = "build_model",
+    srcs = ["build_model.py"],
+    main = "build_model.py",
+    visibility = ["//projects/mlops_2026/module_0:__subpackages__"],
+)

@@ -1,0 +1,22 @@
+load("@rules_python//python:defs.bzl", "py_binary")
+
+# gazelle:ignore
+
+# This package is hand-maintained, including the inherited tree policy.
+package(transitive_visibility = "//projects:transitive_consumers")
+
+py_binary(
+    name = "recommender",
+    srcs = ["main.py"],
+    data = [
+        "//projects/mlops_2026/module_0:model",
+        "//third_party/com_github_yandex_practicum_mlops_freetrack:data.csv",
+        "//third_party/com_github_yandex_practicum_mlops_freetrack:dataset.csv",
+    ],
+    main = "main.py",
+    visibility = ["//projects/mlops_2026/module_0:__subpackages__"],
+    deps = [
+        "//projects/mlops_2026/module_0/internal/recommender/application:application_lib",
+        "@com_alwaldend_src_pip//uvicorn",
+    ],
+)

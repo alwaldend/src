@@ -1,0 +1,41 @@
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
+load("//projects/mlops_2026/module_0/internal/recommender/training:model.bzl", "course_model")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+course_model(
+    name = "model",
+    out = "model.pkl",
+    data = "//third_party/com_github_yandex_practicum_mlops_freetrack:data.csv",
+    dataset = "//third_party/com_github_yandex_practicum_mlops_freetrack:dataset.csv",
+    tags = ["manual"],
+    trainer = "//third_party/com_github_yandex_practicum_mlops_freetrack:train_and_save_model",
+    visibility = ["//projects/mlops_2026/module_0:__subpackages__"],
+)
+
+# gazelle:resolve py python @rules_python//python/runfiles
+# gazelle:resolve py python.runfiles @rules_python//python/runfiles
+
+# gazelle:python_default_visibility //projects/mlops_2026/module_0:__subpackages__
+
+mermaid_diagram(
+    name = "architecture",
+    src = "architecture.mmd",
+    out = "rendered/architecture",
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [":architecture_svg"],
+    prefix = "content/docs/projects/mlops_2026/module_0/assets",
+)
+
+# gazelle:resolve py recommender //third_party/com_github_yandex_practicum_mlops_freetrack:recommender_lib
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/mlops_2026:__pkg__"],
+    deps = [":docs_assets"],
+)

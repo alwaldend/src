@@ -2,9 +2,9 @@ schema: spec-driven
 
 context: |
   This workspace owns the mlops_2026 MLOps course and recommender application.
-  README.md owns course metadata and supported local commands.
+  README.md owns course metadata and links to the module runbooks.
   FastAPI is assembled through factories and run with Uvicorn via Bazel.
-  App implementation lives under internal/recommender; cmd/recommender is its entry point.
+  Within module_0, the app lives under internal/recommender and starts through cmd/recommender.
   Pinned upstream datasets are runfiles; training produces a declared model.pkl.
   The versioned recommendation endpoint loads the packaged model during lifespan.
-  Shared typed responses live under internal/models. There is no deployment target.
+  The recommender's typed responses live under module_0/internal/models. There is no deployment target.

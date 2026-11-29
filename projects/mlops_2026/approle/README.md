@@ -3,7 +3,7 @@ title: MLOps GitLab Vault AppRole
 ---
 
 This Terraform root owns the Vault identity for the
-[MLOps GitLab Terraform project](../tf/gitlab/README.md).
+[MLOps GitLab Terraform project](../gitlab/README.md).
 It uses the shared Vault admin configuration in `//infra/vault:al`.
 It requires the shared `secrets` mount, AppRole auth backend, and
 `global_admins` group. A Vault administrator can review it with:
