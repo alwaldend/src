@@ -1,0 +1,17 @@
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+mermaid_diagram(
+    name = "architecture",
+    src = "architecture.mmd",
+    out = "rendered/architecture",
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = [":architecture_svg"],
+    prefix = "content/docs/infra/fdroid/assets",
+    visibility = ["//infra/fdroid:__pkg__"],
+)

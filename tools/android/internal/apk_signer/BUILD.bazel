@@ -1,0 +1,27 @@
+load("@rules_java//java:defs.bzl", "java_binary", "java_import")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+java_import(
+    name = "apksig",
+    jars = ["@androidsdk//:apksigner_deploy.jar"],
+)
+
+java_binary(
+    name = "apk_signer",
+    srcs = [
+        "ApkSigner.java",
+        "TransitEngineProvider.java",
+    ],
+    main_class = "alwaldend.android.ApkSigner",
+    resource_strip_prefix = "tools/android/internal/apk_signer/resources",
+    resources = ["resources/META-INF/services/com.android.apksig.kms.KmsSignerEngineProvider"],
+    visibility = [
+        "//projects/activitywatch_ingester_android:__pkg__",
+        "//projects/android_launcher:__pkg__",
+    ],
+    deps = [
+        ":apksig",
+        "//tools/java/pkg/transit_signer",
+    ],
+)

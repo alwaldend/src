@@ -5,6 +5,13 @@
   [http.routers.download.tls]
     certResolver = "default"
 
+[http.routers.fdroid]
+  rule = "Host(`fdroid.alwaldend.com`)"
+  entryPoints = ["websecure"]
+  service = "nginx"
+  [http.routers.fdroid.tls]
+    certResolver = "default"
+
 {% if download_site_enabled %}
 [http.routers.site]
   rule = "Host(`alwaldend.com`)"

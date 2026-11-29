@@ -1,75 +1,58 @@
-"""App-owned APK signing targets backed by the app's Vault AppRole."""
+"""App-owned APK signing targets backed by Vault Transit."""
 
-load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
 
-def android_apk_signing(approle, certificate_subject):
-    """Declare initialization and signing for the caller's existing app key."""
-    path = "alwaldend.com/vault1/approles/{}/apk_signing".format(approle)
+def android_apk_signing(approle):
+    """Declare APK signing for the caller's existing app certificate."""
     al_vault_auth(
         name = "_apk_auth",
         approle = approle,
         extends = "//tools/al:auth",
     )
     al_inject(
-        name = "_apk_key",
+        name = "_apk_certificate",
         labels = {"android": "sign-apk"},
         res_env = {
-            "ANDROID_APK_KEYSTORE": {
-                "deps": ["apk_keystore"],
+            "ANDROID_APK_CERTIFICATE": {
+                "deps": ["certificate_file"],
                 "value": "{{ index .Last.Files 0 }}",
-            },
-            "ANDROID_APK_KEY_PASSWORD": {
-                "deps": ["apk_signing"],
-                "value": "{{ .Last.Data.password }}",
             },
         },
         res_file = {
-            "apk_keystore": {
-                "deps": ["apk_signing"],
-                "value": "{{ b64decode .Last.Data.keystore_base64 }}",
+            "certificate_file": {
+                "deps": ["apk_certificate"],
+                "value": "{{ .Last.Data.certificate }}",
             },
         },
         res_kv = {
-            "apk_signing": {
+            "apk_certificate": {
                 "mount": "secrets",
-                "path": path,
+                "path": "alwaldend.com/vault1/approles/{}/apk_signing_certificate".format(approle),
             },
         },
     )
     al_config(
         name = "_apk_config",
-        configs = [":_apk_auth", ":_apk_key", "//tools/al:config"],
-    )
-    al_binary_run(
-        name = "initialize_apk_key",
-        args = [
-            "$(rootpath //tools/fdroid/cmd/initialize_key)",
-            "--keytool=$(rootpath //tools/java:keytool)",
-            "--vault=$(rootpath //tools/vault)",
-            "--vault-mount=secrets",
-            "--secret-path=" + path,
-            "--key-alias=release",
-            shell.quote("--certificate-subject=" + certificate_subject),
-        ],
-        configs = [":_apk_config"],
-        data = [
-            "//tools/fdroid/cmd/initialize_key",
-            "//tools/java:keytool",
-            "//tools/vault",
-        ],
-        plugin_labels = {"vault_env": "default_default"},
+        configs = [":_apk_auth", ":_apk_certificate", "//tools/al:config"],
     )
     al_binary_run(
         name = "sign_apk",
         args = [
             "$(rootpath //tools/android/cmd/sign_apk)",
-            "--apksigner=$(rootpath @androidsdk//:apksigner)",
+            "--java=$(rootpath //tools/java:java)",
+            "--signer=$(rootpath //tools/android/internal/apk_signer:apk_signer_deploy.jar)",
+            "--vault=$(rootpath //tools/vault)",
+            "--transit-path=transit/default/sign/" + approle,
         ],
         configs = [":_apk_config"],
         data = [
             "//tools/android/cmd/sign_apk",
-            "@androidsdk//:apksigner",
+            "//tools/android/internal/apk_signer:apk_signer_deploy.jar",
+            "//tools/java:java",
+            "//tools/vault",
         ],
-        plugin_labels = {"android": "sign-apk"},
+        plugin_labels = {
+            "android": "sign-apk",
+            "vault_env": "default_default",
+        },
     )

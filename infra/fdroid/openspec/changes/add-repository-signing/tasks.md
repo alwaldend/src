@@ -17,3 +17,4 @@
 - [x] 1.15 Fetch the deployed index by default and verify the explicit local-only mode.
 - [x] 1.16 Supply the configured repository URL to the public catalog.
 - [x] 1.17 Document the weekly release workflow for production APKs and verify that its version code can upgrade the deployed nightly.
+- [x] 1.18 Move index signatures to Vault Transit, preserve the repository certificate, and verify the release flow in isolation.

@@ -37,6 +37,10 @@ extracted website. `www.alwaldend.com` redirects permanently to the apex,
 preserving the path and query. Staging and service state have no public route.
 Directory listings never use a release's `index.html` as an index page.
 
+`fdroid.alwaldend.com` follows the download hostname in both DNS views.
+Its document root is `/srv/download/infra/fdroid/`. Each repository has its
+own publication directory and a client URL at `/<name>/repo/`.
+
 The public host redirects ordinary HTTPS requests from `git.alwaldend.com`
 to `github.com` in Traefik, preserving the path and query string. Requests
 with `go-get=1` instead reach Nginx and receive static Go discovery metadata

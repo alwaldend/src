@@ -54,5 +54,4 @@ filegroup(
 
 android_apk_signing(
     approle = "src_projects_activitywatch_ingester_android",
-    certificate_subject = "CN=ActivityWatch Ingester",
 )

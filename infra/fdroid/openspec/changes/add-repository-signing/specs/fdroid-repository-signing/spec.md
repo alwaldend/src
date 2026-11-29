@@ -2,27 +2,30 @@
 
 ### Requirement: Stable repository identity
 
-The F-Droid component SHALL store the signing keystore and its password together in Vault and use the same identity across releases.
+The F-Droid component SHALL retain the same repository signing certificate
+across releases and use Vault Transit to sign with the corresponding key.
 
-#### Scenario: First initialization
+#### Scenario: Migrate the existing identity
 
-- **WHEN** an authorized publisher initializes an empty repository key entry
-- **THEN** the command SHALL write a new signing identity to that entry
+- **WHEN** an authorized operator provisions Transit for an existing repository
+- **THEN** the imported key and original certificate SHALL authenticate future indexes with the same fingerprint
 
-#### Scenario: Existing identity
+### Requirement: Sign the repository index through Vault Transit
 
-- **WHEN** an authorized publisher initializes an entry that already has a signing identity
-- **THEN** Vault SHALL preserve the existing identity
-
-### Requirement: Sign the repository index on the publishing machine
-
-The F-Droid component SHALL generate and sign its repository index locally from signed release APKs.
+The F-Droid component SHALL generate its repository index from signed release
+APKs and obtain the required signatures through Vault Transit. The release
+identity SHALL have no read access to the private key.
 
 #### Scenario: Repository update
 
 - **WHEN** an authorized publisher signs an F-Droid staging directory with a valid configuration and signed release APKs
-- **THEN** the command SHALL produce the signed repository index using the Vault-backed identity
-- **AND** the signing key SHALL remain outside the public repository files
+- **THEN** the command SHALL produce the signed v2 repository index using the Vault-backed identity
+- **AND** the release process SHALL use the public certificate without obtaining the private key
+
+#### Scenario: Reject an invalid signature
+
+- **WHEN** the signing service fails, the Transit key differs from the repository certificate, or the previous index signature is invalid
+- **THEN** the release command SHALL fail without publishing an output directory
 
 ### Requirement: Track repository inputs and regenerate the public index
 

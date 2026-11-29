@@ -21,3 +21,25 @@ from `STABLE_NIGHTLY_DATE` as a `YYYYMMDD` integer.
 
 The app-owned `launcher.svg` files are rasterized by Bazel at the Android
 xxxhdpi size. F-Droid extracts the launcher image from the resulting APK.
+
+## APK signing identities
+
+Each app's `sign_apk` target uses Android SDK signing code with its own
+Vault Transit key and original public certificate. Android uses the
+certificate to authenticate upgrades. The F-Droid repository key signs
+the index separately.
+
+An authorized Vault operator imports the existing RSA-4096 private keys
+using the [same wrapped import procedure as the repository key](../../infra/fdroid/README.md#provision-the-transit-signing-identity).
+For each AppRole, import its original `apk_signing` key into
+`transit/default/keys/<approle>`. Put its unchanged PEM certificate in
+the role's `apk_signing_certificate` KV entry with field `certificate`.
+
+- Android Launcher uses `src_projects_android_launcher`.
+- ActivityWatch Ingester uses `src_projects_activitywatch_ingester_android`.
+
+Compare each certificate fingerprint with the deployed APK before importing.
+After provisioning both keys and certificates, apply the app policies through
+`//infra/vault/tf:tf`. The signing roles can read their certificates and ask
+Transit for signatures. The original private-key entries are restricted to
+operators.

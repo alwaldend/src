@@ -4,14 +4,18 @@ F-Droid clients trust the repository signing certificate. Replacing that certifi
 
 ## Decisions
 
-Use the existing AL injector, Vault AppRole module, and pinned F-Droid wrapper. Generate a PKCS#12 key using `keytool` from the pinned Bazel JDK and persist its base64 encoding and password in one Vault KV v2 entry. The initializer uses a create-only Vault operation. The signing target injects a private temporary keystore and supplies its password through the F-Droid environment configuration.
-
-Using the download host for signing would place the repository key on a public machine. A disposable key per release would break repository trust. Proceed with the stable Vault-backed key and local signing. APKs already carry their own Android signatures when added to the repository.
+Import the existing private key into Vault Transit and retain the original
+certificate. The AL injector supplies the public certificate and scoped Vault
+authentication. F-Droid generates unsigned indexes, and the JDK JarSigner API
+packages the signed JARs. A JCA provider sends the digests to Transit through
+the pinned Vault CLI and checks each signature against the repository
+certificate. This uses the JDK's JAR and signature block implementation.
+APKs already carry their own Android signatures when added to the repository.
 
 Generate the v2 client index at publication time from the repository rule's
 app metadata targets. Fetch the published index from the configured
 `repo_url` by default. Verify its signed entry point with the existing
-repository key and hash each retained APK against the index. Local APK
+repository certificate and hash each retained APK against the index. Local APK
 arguments select the apps being
 redeployed. Compare their code, hash, and signing identity against deployed
 versions before accepting the candidate. Publishers can disable the fetch
@@ -19,7 +23,9 @@ when supplying all APKs locally.
 
 ## Verification
 
-Exercise initialization without a production write. Check a repeated write request retains create-only semantics. Verify a signed index with a disposable key and confirm that the signer certificate matches that key. Check that signing inputs remain outside the public repository tree.
+Use an isolated Transit service with a disposable key. Verify the signed v2 index and check that the signer rejects a mismatched key,
+an invalid previous signature, and service failure. Check that signing inputs
+remain outside the public repository tree.
 
 The signing target assembles private staging from Bazel runfiles and the
 selected local or published APKs. It compares the generated index with the
