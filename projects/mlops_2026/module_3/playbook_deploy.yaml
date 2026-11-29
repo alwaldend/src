@@ -1,0 +1,110 @@
+- name: Deploy the Module 3 fare service
+  hosts: module_3
+  become: true
+  vars:
+    module_3_root: /opt/mlops-module-3
+    module_3_pipeline: "{{ lookup('ansible.builtin.env', 'CI_PIPELINE_ID') }}"
+    module_3_release: "{{ module_3_root }}/releases/{{ module_3_pipeline }}"
+    module_3_current: "{{ module_3_root }}/current"
+    module_3_unit: /etc/systemd/system/mlops-module-3.service
+    module_3_restore_release: "{{ lookup('ansible.builtin.env', 'MODULE_3_RESTORE_RELEASE') }}"
+  environment:
+    UV_CACHE_DIR: "{{ module_3_root }}/uv-cache"
+    UV_PYTHON_INSTALL_DIR: "{{ module_3_root }}/python"
+  tasks:
+    - name: Verify release inputs
+      tags: always
+      ansible.builtin.assert:
+        that:
+          - module_3_pipeline is match('^[1-9][0-9]*$')
+          - ansible_facts['architecture'] == lookup('ansible.builtin.env', 'MODULE_3_ARCH')
+        fail_msg: The release requires a pipeline ID and matching build and VM architectures.
+
+    - name: Inspect the active release
+      tags: always
+      ansible.builtin.stat:
+        path: "{{ module_3_current }}"
+        follow: false
+      register: module_3_active
+
+    - name: Record the active release
+      tags: always
+      ansible.builtin.set_fact:
+        module_3_active_release: "{{ module_3_active.stat.lnk_source | default('') }}"
+
+    - name: Verify the release transition
+      tags: always
+      ansible.builtin.assert:
+        that:
+          - not module_3_active.stat.exists or module_3_active.stat.islnk
+          - not module_3_active_release or module_3_active_release.startswith(module_3_root + '/releases/')
+        fail_msg: The active release path is unmanaged.
+
+    - name: Check whether rollback is needed
+      tags:
+        - never
+        - rollback
+      ansible.builtin.meta: end_play
+      when: module_3_active_release != module_3_release
+
+    - name: Validate the release to restore
+      tags:
+        - never
+        - rollback
+      block:
+        - name: Verify the rollback target
+          ansible.builtin.assert:
+            that:
+              - module_3_restore_release == module_3_root + '/releases/' + (module_3_restore_release | basename)
+              - (module_3_restore_release | basename) is match('^[1-9][0-9]*$')
+              - module_3_restore_release != module_3_release
+
+        - name: Inspect the rollback target
+          ansible.builtin.stat:
+            path: "{{ module_3_restore_release }}"
+          register: module_3_restore
+
+        - name: Require the previous release directory
+          ansible.builtin.assert:
+            that: module_3_restore.stat.isdir | default(false)
+
+    - name: Stage the candidate release
+      ansible.builtin.import_tasks: tasks/stage.yaml
+      when: module_3_active_release != module_3_release
+
+    - name: Install the systemd unit
+      ansible.builtin.template:
+        src: mlops-module-3.service.j2
+        dest: "{{ module_3_unit }}"
+        mode: "0644"
+
+    - name: Save the previous release for CI rollback
+      ansible.builtin.copy:
+        content: "{{ module_3_active_release }}"
+        dest: "{{ lookup('ansible.builtin.env', 'MODULE_3_PREVIOUS_RELEASE_FILE') }}"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+      when:
+        - module_3_active_release | length > 0
+        - module_3_active_release != module_3_release
+
+    - name: Select the release
+      tags: always
+      ansible.builtin.file:
+        src: "{{ module_3_restore_release | default(module_3_release, true) }}"
+        path: "{{ module_3_current }}"
+        state: link
+        force: true
+
+    - name: Restart the service with the selected release
+      tags: always
+      ansible.builtin.systemd_service:
+        name: mlops-module-3.service
+        daemon_reload: true
+        enabled: true
+        state: restarted
+
+    - name: Verify the selected release is healthy
+      tags: always
+      ansible.builtin.import_tasks: tasks/health.yaml

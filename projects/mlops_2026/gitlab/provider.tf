@@ -4,6 +4,10 @@ terraform {
       source  = "gitlabhq/gitlab"
       version = "19.2.1"
     }
+    tls = {
+      source  = "hashicorp/tls"
+      version = "4.4.2"
+    }
     vault = {
       source  = "hashicorp/vault"
       version = "5.8.0"

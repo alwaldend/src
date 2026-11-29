@@ -6,6 +6,7 @@ import contextlib
 import logging
 import sys
 
+import ci._archive
 import ci._lint
 
 _LOGGER: logging.Logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def _run_test() -> int:
 
 
 def _run_train() -> int:
-    """Produce the model artifact for the training job."""
+    """Train the model and publish it to S3."""
     import ci._train
 
     _LOGGER.info("Training the Module 3 fare model")
@@ -35,9 +36,10 @@ def _run_train() -> int:
 
 
 def _run_deploy() -> int:
-    """Report the deployment placeholder and return success."""
-    _LOGGER.info("deploy placeholder")
-    return 0
+    """Deploy the trained model and application to the VM."""
+    import ci._deploy
+
+    return ci._deploy.run()
 
 
 def main() -> int:
@@ -45,6 +47,7 @@ def main() -> int:
     jobs: dict[str, collections.abc.Callable[[], int]] = {
         "lint": _run_lint,
         "test": _run_test,
+        "build": ci._archive.build,
         "train": _run_train,
         "deploy": _run_deploy,
     }

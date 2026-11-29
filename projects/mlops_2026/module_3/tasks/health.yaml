@@ -1,0 +1,12 @@
+- name: Wait for the local fare API
+  ansible.builtin.uri:
+    url: http://127.0.0.1:32000/
+    status_code: 200
+    timeout: 3
+    use_proxy: false
+  register: module_3_health
+  until:
+    - module_3_health.status | default(0) == 200
+    - (module_3_health.json | default({})).message | default('') == 'Uber Price Predictor is running!'
+  retries: 15
+  delay: 2

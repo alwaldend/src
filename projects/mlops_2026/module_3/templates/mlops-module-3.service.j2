@@ -1,0 +1,18 @@
+[Unit]
+Description=Module 3 taxi fare service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory={{ module_3_current }}
+Environment=MODULE_3_MODEL_PATH={{ module_3_current }}/model.pkl
+Environment=MODULE_3_BIND=127.0.0.1:32000
+Environment=XDG_RUNTIME_DIR=/run/mlops-module-3
+RuntimeDirectory=mlops-module-3
+ExecStart={{ module_3_current }}/.venv/bin/python -m src.service.main
+Restart=on-failure
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target

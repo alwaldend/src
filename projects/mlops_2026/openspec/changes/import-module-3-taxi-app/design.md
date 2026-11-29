@@ -22,8 +22,35 @@ both steps with `bazel run //projects/mlops_2026/module_3:serve`. Application
 startup requires the model file.
 
 The `k8s` tag selects a Kubernetes runner for jobs inheriting the shared
-template. The test job calls `pytest.main` in the locked uv environment with
-synthetic fixtures. On protected refs, the train job downloads the versioned
-compressed CSV from S3 with boto3 and the configured AWS environment variables,
-verifies its SHA-256 digest, and passes the file to the trainer. GitLab
-collects the resulting `out/model.pkl` as a job artifact.
+template. GitLab mounts the checkout separately from uv's cache, so jobs
+set `UV_LINK_MODE=copy`. The test job calls `pytest.main` in the locked uv
+environment with synthetic fixtures. On protected branches, the train job
+downloads the versioned compressed CSV from S3 with boto3 and the configured
+AWS environment variables, verifies its SHA-256 digest, and passes the file
+to the trainer. The train job uploads the resulting model to
+`module_3/models/$CI_COMMIT_SHA/model.pkl` in the configured bucket. S3
+rejects attempts to overwrite the key, and later runs reuse the model.
+
+The `build` job in the `test` stage publishes a source distribution with
+`uv.lock` as a GitLab artifact. The optional manual deploy job downloads
+the artifact from that pipeline after the train stage and runs
+`module_3/playbook_deploy.yaml` over SSH from the Kubernetes runner on
+protected branches. It selects the `deploy` dependency group through the
+shared CI command and runs in the full uv image with OpenSSH.
+Ansible installs uv from PyPI in a tools venv and unpacks the archive into a
+pipeline-specific directory. uv installs a managed Python runtime and
+creates the release venv. The locked sync installs the app and its runtime
+dependencies. Ansible fetches the model using a
+short-lived S3 URL. The systemd service uses the local model and listens on
+loopback. Ansible switches the release, restarts the service, and checks
+its HTTP health endpoint. Before switching releases, Ansible records the
+previous target for the CI job. On failure, CI runs the rollback tasks to
+restore that target if the failed release is still selected. Rollback
+restarts and health-checks the installed release using its existing venv
+and model. CI returns the original deployment failure and GitLab retains
+`out/ansible.log`.
+
+Terraform stores the dedicated Ed25519 client key in Vault and supplies
+its masked encoded form to protected jobs for the `module-3` environment.
+The operator read policy covers the exact Vault record. The deployment
+uses the VM's pinned ED25519 host key.
