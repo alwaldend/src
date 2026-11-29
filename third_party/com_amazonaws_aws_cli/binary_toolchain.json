@@ -1,0 +1,68 @@
+{
+    "toolchains": [
+        {
+            "name": "aws",
+            "version": "2.42.5"
+        }
+    ],
+    "archives": [
+        {
+            "toolchain_name": "aws",
+            "toolchain_version": "2.42.5",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "aws",
+                    "path": "out/aws/dist/aws",
+                    "runtime_files": [
+                        "out/aws/dist/**"
+                    ]
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "url": "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.42.5.zip",
+                        "output": "out",
+                        "integrity": "sha256-dpSlsL3THdzNvpwQOEnP4aKqS0do6AOlCulGEKqXCAA="
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "aws",
+            "toolchain_version": "2.42.5",
+            "archive_name": "linux_aarch64",
+            "binaries": [
+                {
+                    "name": "aws",
+                    "path": "out/aws/dist/aws",
+                    "runtime_files": [
+                        "out/aws/dist/**"
+                    ]
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "url": "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.42.5.zip",
+                        "output": "out",
+                        "integrity": "sha256-V8sXvdAyelaFoS0yVbejsiP2OfVm6TTvPS+kVXvXFnU="
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:aarch64"
+                ]
+            }
+        }
+    ]
+}
