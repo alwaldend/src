@@ -1,0 +1,15 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "mlops_2026_module_3_dataset",
+    build_file_content = """exports_files(["uber.csv"])""",
+    integrity = "sha256-XzBY854SuLIfrHz4xK4dhm864Mzy/PWgOrLB1K+MjLI=",
+    urls = ["https://download.alwaldend.com/third_party/mlops_2026_module_3/releases/e09961cc317d-f2daaa1094d0/uber.tar.gz"],
+)
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "mlops_2026_module_3_pip",
+    uv_lock = "//projects/mlops_2026/module_3:uv.lock",
+)
+use_repo(pip, "mlops_2026_module_3_pip")

@@ -39,5 +39,5 @@ select = ["B", "E4", "E7", "E9", "F", "I", "RUF"]
 
 [tool.ruff.lint.isort]
 combine-as-imports = true
-known-first-party = ["autoscroll", "projects"]
+known-first-party = ["autoscroll", "projects", "src.service"]
 known-third-party = ["recommender"]

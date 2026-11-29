@@ -362,7 +362,10 @@ py_test(
         "no-cache",
         "no-sandbox",
     ],
-    deps = ["@rules_python//python/runfiles"],
+    deps = [
+        "@mlops_2026_module_3_pip//gunicorn",  # Resolve gunicorn.app.base.
+        "@rules_python//python/runfiles",
+    ],
 )
 
 # The repository test owns this entry point and its Python bytecode.
