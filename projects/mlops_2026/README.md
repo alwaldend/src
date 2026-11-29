@@ -14,6 +14,8 @@ languages:
   OpenAPI endpoints, and builds the recommendation model.
 - [Module 2](module_2/README.md) trains a taxi-fare model and verifies that
   repeated runs produce reproducible predictions and metrics.
+- [Module 3](module_3/README.md) serves taxi-fare predictions and deploys them
+  to a VM through GitLab CI and systemd.
 
 ## GitLab
 

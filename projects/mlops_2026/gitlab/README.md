@@ -103,8 +103,8 @@ RCLONE_S3_ENV_AUTH=true \
 
 ### Module 3 deployment
 
-The `build` job publishes a source archive containing `uv.lock` in the
-`test` stage. On protected branches, the manual `deploy` job uses that
+The `build` job publishes a source archive containing `uv.lock`.
+On protected branches, the manual `deploy` job uses that
 pipeline's artifact after training. Ansible installs the uv package in a
 tools venv on `ubuntu@89.169.132.68`. uv installs the app's Python runtime
 and creates the release venv from the unpacked lockfile with

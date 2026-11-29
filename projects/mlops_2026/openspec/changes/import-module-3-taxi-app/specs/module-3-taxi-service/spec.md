@@ -15,7 +15,7 @@ and prediction form routes.
 Each Module 3 pipeline job SHALL select the `k8s` runner tag, and the test
 job SHALL propagate the result from pytest.
 
-#### Scenario: Run the test stage
+#### Scenario: Run the test job
 
 - **WHEN** GitLab starts the test job
 - **THEN** the locked CI command runs the Module 3 suite through the pytest Python API with synthetic data
@@ -24,6 +24,11 @@ job SHALL propagate the result from pytest.
 
 Bazel SHALL train the fare model from the pinned course dataset archive and
 supply the build output to the service.
+
+#### Scenario: Evaluate the trained model
+
+- **WHEN** the trainer runs from Bazel or the GitLab train job
+- **THEN** it makes a deterministic train/test split of valid trips, fits on training rows, and logs RMSE, MAE, and R² from predictions on held-out rows
 
 #### Scenario: Launch through Bazel
 
@@ -58,9 +63,9 @@ bucket on protected branches and publish the resulting model to that bucket unde
 
 ### Requirement: Release deployment
 
-The build job in the test stage SHALL publish a source archive with
+The build job SHALL publish a source archive with
 `uv.lock` as a GitLab artifact. On protected branches, the manual deploy
-job SHALL use that artifact from the same pipeline after the train stage.
+job SHALL use that artifact from the same pipeline after the train job succeeds.
 Ansible SHALL install the app, its locked runtime dependencies, and the
 commit's S3 model on the configured VM. It SHALL use
 the pinned SSH host key, serve the release through
@@ -69,13 +74,14 @@ pipeline SHALL complete without waiting for a manual deployment.
 
 #### Scenario: Build the source archive
 
-- **WHEN** the build job runs in the test stage
+- **WHEN** the build job succeeds
 - **THEN** GitLab retains the source archive containing `uv.lock` for deployment
 
 #### Scenario: Activate a healthy release
 
 - **WHEN** Ansible starts the service with the new release
 - **THEN** the deploy job succeeds after the local HTTP health endpoint responds
+- **AND** the deploy log contains the status of `mlops-module-3.service` and the JSON response from a sample prediction request
 
 #### Scenario: Activation fails
 
