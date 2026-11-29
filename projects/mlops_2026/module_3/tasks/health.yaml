@@ -1,3 +1,10 @@
+- name: Gather service status
+  ansible.builtin.service_facts:
+
+- name: Show systemd service status
+  ansible.builtin.debug:
+    var: ansible_facts.services['mlops-module-3.service']
+
 - name: Wait for the local fare API
   ansible.builtin.uri:
     url: http://127.0.0.1:32000/
@@ -10,3 +17,24 @@
     - (module_3_health.json | default({})).message | default('') == 'Uber Price Predictor is running!'
   retries: 15
   delay: 2
+
+- name: Request a sample fare prediction
+  ansible.builtin.uri:
+    url: http://127.0.0.1:32000/api/predict/
+    method: POST
+    body_format: json
+    body:
+      data:
+        - pickup_latitude: 40.758
+          pickup_longitude: -73.9855
+          dropoff_latitude: 40.7484
+          dropoff_longitude: -73.9857
+          passenger_count: 1
+    status_code: 200
+    timeout: 5
+    use_proxy: false
+  register: module_3_prediction
+
+- name: Show the prediction API response
+  ansible.builtin.debug:
+    var: module_3_prediction.json

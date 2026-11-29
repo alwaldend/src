@@ -6,12 +6,10 @@ workflow:
     - if: $CI_COMMIT_BRANCH
 
 stages:
-  - lint
-  - test
-  - train
-  - deploy
+  - jobs
 
 .base:
+  stage: jobs
   image: ghcr.io/astral-sh/uv:0.13.0-python3.14-trixie-slim@sha256:8e70ac2e85d09a5bb7ef09753b80671a60a71c8d24f195e4890d71e03865e36d
   tags:
     - k8s
@@ -24,32 +22,38 @@ stages:
 
 lint:
   extends: .base
-  stage: lint
+  needs: []
 
 test:
   extends: .base
-  stage: test
+  needs:
+    - lint
 
 build:
   extends: .base
-  stage: test
+  needs:
+    - lint
   artifacts:
     paths:
       - projects/mlops_2026/module_3/out/source-archive/*.tar.gz
 
 train:
   extends: .base
-  stage: train
-  dependencies: []
+  needs:
+    - test
+    - job: build
+      artifacts: false
   rules:
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"
 
 deploy:
   extends: .base
   image: ghcr.io/astral-sh/uv:0.13.0-python3.14-trixie@sha256:6137b94a71de738abe2ca9c2b38e1a5eb946c997dcb23dff3865288ecb21a276
-  stage: deploy
-  dependencies:
-    - build
+  needs:
+    - job: build
+      artifacts: true
+    - job: train
+      artifacts: false
   rules:
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"
       when: manual

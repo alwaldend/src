@@ -31,9 +31,11 @@ to the trainer. The train job uploads the resulting model to
 `module_3/models/$CI_COMMIT_SHA/model.pkl` in the configured bucket. S3
 rejects attempts to overwrite the key, and later runs reuse the model.
 
-The `build` job in the `test` stage publishes a source distribution with
-`uv.lock` as a GitLab artifact. The optional manual deploy job downloads
-the artifact from that pipeline after the train stage and runs
+All jobs share the `jobs` stage. The test and build jobs depend on lint,
+and train waits for both. The
+build job publishes a source distribution with `uv.lock`. The optional
+manual deploy job waits for train, downloads the same pipeline's build
+artifact, and runs
 `module_3/playbook_deploy.yaml` over SSH from the Kubernetes runner on
 protected branches. It selects the `deploy` dependency group through the
 shared CI command and runs in the full uv image with OpenSSH.

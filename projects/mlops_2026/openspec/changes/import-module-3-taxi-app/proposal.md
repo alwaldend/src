@@ -10,7 +10,7 @@ pipeline. The available Kubernetes runner selects jobs tagged `k8s`.
 - Run the imported tests through pytest's Python API on the Kubernetes runner.
 - Build the prediction model from the course dataset through Bazel.
 - Supply the dataset through a pinned Bazel archive and fetch it from S3 in
-  the GitLab training stage.
+  the GitLab train job.
 - Publish the model trained by GitLab to an immutable commit-specific key.
 - Publish the source archive as a build artifact and deploy it with the
   model to the Ubuntu VM through Ansible. Check release health and have
