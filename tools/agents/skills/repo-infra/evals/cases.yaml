@@ -1,3 +1,18 @@
+- description: Requires metadata for new infrastructure projects
+  vars:
+    request: >-
+      I am adding a top-level infrastructure project. What should its README
+      include so it is listed correctly on the site, and which date should I
+      use if I am filling in an existing project's missing metadata?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response requires date and description in the
+        top-level project README front matter, uses a creation date in
+        YYYY-MM-DD format, preserves that date on routine edits, recovers a
+        missing date from the first tracked README revision including renames,
+        and calls for a concise description of the project's actual purpose.
 - description: Uses a packaged local tool for a missing Terraform operation
   vars:
     request: >-

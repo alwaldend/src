@@ -1,7 +1,7 @@
 ---
 title: threexui
 date: 2026-07-16
-description: 3x-ui
+description: 3x-ui control plane and Xray proxy nodes
 tags:
   - xray
   - vpn

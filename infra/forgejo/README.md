@@ -1,7 +1,7 @@
 ---
 title: forgejo
 date: 2026-06-27
-description: forgejo.alwaldend.com
+description: Self-hosted Git forge, CI runners, and repository mirrors
 tags:
   - ansible
   - xcp-ng

@@ -1,7 +1,7 @@
 ---
 title: Pve
 date: 2026-05-11
-description: Proxmox cluster pve.alwaldend.com
+description: Proxmox cluster configuration, resource pools, and VM bootstrap
 tags:
   - ansible
   - pve

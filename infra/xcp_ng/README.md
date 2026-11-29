@@ -1,7 +1,7 @@
 ---
 title: XCP-ng
 date: 2026-09-05
-description: XCP-ng infrastructure
+description: Xen Orchestra resource sets, VM templates, and XCP-ng hosts
 tags:
   - terraform
   - xcp-ng

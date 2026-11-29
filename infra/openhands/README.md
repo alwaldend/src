@@ -1,7 +1,7 @@
 ---
 title: OpenHands
 date: 2026-09-12
-description: openhands.alwaldend.com
+description: Hosting for Agent Canvas, the OpenHands agent server, and automations
 tags:
   - openhands
   - traefik
