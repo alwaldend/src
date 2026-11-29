@@ -37,3 +37,9 @@ sets up Python logging for job status and checker output. The test, train,
 and deploy functions report their placeholders. The Module 3 `uv.lock`
 pins course application dependencies and development tools. Regenerate it with
 `bazel run //projects/mlops_2026/module_3:uv_lock.update`.
+
+Filter pipeline creation with a shared Module 3 path in `workflow: rules`.
+Use GitLab's normal change comparison for merge requests and existing branch
+pushes. Compare new branches against the default branch because they have no
+previous branch tip. Keep the branch pipeline suppressed when a merge request
+is open.

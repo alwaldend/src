@@ -46,9 +46,9 @@ the project Vault record to sensitive GitLab CI/CD environment variables.
 ### Requirement: Module 3 CI pipeline
 
 The pipeline SHALL define the `lint`, `test`, `train`, and `deploy` jobs in
-their corresponding stages, in that order. The workflow SHALL allow merge
-request pipelines and branch pipelines for branches without an open merge
-request.
+their corresponding stages, in that order. The workflow SHALL create pipelines
+for merge requests and branch pushes without an open merge request only when
+the applicable diff includes a path under `projects/mlops_2026/module_3/`.
 
 #### Scenario: Invoke a CI job
 
@@ -68,5 +68,15 @@ request.
 
 #### Scenario: Suppress a duplicate branch pipeline
 
-- **WHEN** a push updates a branch with an open merge request
+- **WHEN** a push updates a branch with an open merge request whose diff includes a Module 3 path
 - **THEN** GitLab creates the merge request pipeline and skips the branch pipeline
+
+#### Scenario: Skip changes outside Module 3
+
+- **WHEN** a merge request or branch push changes only paths outside Module 3
+- **THEN** GitLab skips the Module 3 pipeline
+
+#### Scenario: Compare a new branch with the default branch
+
+- **WHEN** a new branch is pushed without an open merge request
+- **THEN** GitLab uses the diff against the default branch to decide whether to create the pipeline
