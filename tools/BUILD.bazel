@@ -39,8 +39,6 @@ package_group(
         "//projects/mermaid_3d/test/browser",
         "//projects/mermaid_3d/test/snapshot",
         # Tests and source generation share some packages with product targets.
-        "//projects/activitywatch_ingester_android/gradle",
-        "//projects/android_launcher/gradle",
         "//projects/anki_as_code",
         "//projects/anki_as_code/docs",
         "//projects/anki_grpc",
