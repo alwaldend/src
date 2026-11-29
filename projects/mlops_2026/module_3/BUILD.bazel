@@ -1,0 +1,11 @@
+load("@rules_python//python/uv:lock.bzl", "lock")
+
+# gazelle:ignore
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+lock(
+    name = "uv_lock",
+    srcs = ["pyproject.toml"],
+    out = "uv.lock",
+)

@@ -36,11 +36,14 @@
   vars:
     request: >-
       The user explicitly approved adding uvicorn[standard] to root Python
-      dependencies. Describe the complete repository update workflow.
+      dependencies. No version compatibility constraint is known. Describe the
+      complete repository update workflow and where to record resolved versions.
   assert:
     - type: llm-rubric
       value: >-
-        Updates tools/py/pyproject.toml, preserves the standard extra, regenerates
+        Adds uvicorn[standard] to tools/py/pyproject.toml without a redundant
+        version constraint and leaves resolved versions in the lock. Adds a
+        manifest constraint only for a documented requirement. Regenerates
         tools/py/uv.lock through tools/py:uv_lock.update, then updates
         the Gazelle Python manifest and runs Gazelle through bazel.
         Reviews generated diffs and validates locks and affected consumers.

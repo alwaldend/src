@@ -125,6 +125,11 @@ Select native locking with `out = "uv.lock"`; preserve hashes and extras.
 Use the update targets below rather than host
 pip-tools or uv installs.
 
+Declare dependency names and required extras in `pyproject.toml` and let
+`uv.lock` record the resolved versions. Add a version constraint only for a
+concrete compatibility or other documented requirement. Use the narrowest
+constraint that meets that requirement.
+
 Declare component-specific pip hubs in the component's `include.MODULE.bazel`
 beside its `pyproject.toml` and `uv.lock`. Use the rules_python pip extension
 and import the hub with `use_repo` in the same fragment. Omit `python_version`

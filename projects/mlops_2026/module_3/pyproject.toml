@@ -1,0 +1,29 @@
+[project]
+name = "mlops-module-3"
+version = "0.0.0"
+requires-python = ">=3.11, <4"
+dependencies = [
+  "fastapi",
+  "httpx",
+  "joblib",
+  "numpy",
+  "pandas",
+  "pandera",
+  "s3fs",
+  "scikit-learn",
+  "uvicorn",
+]
+
+[project.scripts]
+module-3-ci = "ci.__main__:main"
+
+[dependency-groups]
+dev = ["black", "flake8", "mypy", "pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ci"
+module-root = ""

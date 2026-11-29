@@ -42,3 +42,31 @@ the project Vault record to sensitive GitLab CI/CD environment variables.
 - **WHEN** GitLab runs jobs for a protected ref on the Module 3 project
 - **THEN** the S3 variables are available as literal environment values
 - **AND** GitLab masks the values in job logs and hides them in the CI/CD settings UI
+
+### Requirement: Module 3 CI pipeline
+
+The pipeline SHALL define the `lint`, `test`, `train`, and `deploy` jobs in
+their corresponding stages, in that order. The workflow SHALL allow merge
+request pipelines and branch pipelines for branches without an open merge
+request.
+
+#### Scenario: Invoke a CI job
+
+- **WHEN** GitLab runs one of the four jobs
+- **THEN** the shared job template invokes the `module-3-ci` console entry point in the locked uv environment with the GitLab job name
+
+#### Scenario: Check Python sources
+
+- **WHEN** the entry point runs the `lint` job
+- **THEN** it runs Flake8, Black, and Ruff concurrently without modifying the checked files
+- **AND** it returns a failing status if any check fails
+
+#### Scenario: Run a placeholder
+
+- **WHEN** the entry point runs `test`, `train`, or `deploy`
+- **THEN** it reports the selected placeholder and exits successfully
+
+#### Scenario: Suppress a duplicate branch pipeline
+
+- **WHEN** a push updates a branch with an open merge request
+- **THEN** GitLab creates the merge request pipeline and skips the branch pipeline
