@@ -66,4 +66,4 @@ single global lock coordinating all commands or unrelated external writers.
   receipt formats are deliberately not interchangeable.
 - Checklist: [state](../verification/foundations.md#state).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

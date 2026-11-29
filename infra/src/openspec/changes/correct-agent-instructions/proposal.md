@@ -1,0 +1,13 @@
+## Why
+
+The repository's agent instructions group all Blender work under a reference-matching procedure and leave the comparison endpoints ambiguous for committed reviews. The repository-evolution prompt also names a retired CLI invocation.
+
+## What Changes
+
+- Route Blender asset handling and supplied-reference fidelity work according to their scopes.
+- Make the requested commit boundaries explicit when directing a review.
+- Use the repository policy for initial reads and the `al-openspec` skill for the supported CLI invocation.
+
+## Impact
+
+The root policy and the repository-evolution OpenSpec prompt change.

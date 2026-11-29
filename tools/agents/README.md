@@ -23,10 +23,10 @@ The main site publishes this project's repository documentation at
 
 ## Start here
 
-| Document                                                                   | Purpose                                                 |
-| -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| [OpenSpec changes](openspec/changes/)                                      | Maintained work, acceptance, and preserved goal history |
-| [Root agent guide](https://github.com/alwaldend/src/blob/master/AGENTS.md) | Current repository-wide operating policy                |
+| Document                                 | Purpose                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| [OpenSpec changes](openspec/changes/)    | Maintained work, acceptance, and preserved goal history              |
+| `AGENTS.md` at the root of your checkout | Repository-wide operating policy for the revision you are working on |
 
 Dated audits remain in
 [migrated history](../../infra/src/openspec/migration.md).

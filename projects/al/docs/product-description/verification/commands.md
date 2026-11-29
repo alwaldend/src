@@ -1,9 +1,11 @@
 # Verification: configuration, command execution, and diagnostics
 
-Use the [verification protocol](README.md) and the single source snapshot in the
-[scope decisions](../README.md#scope-decisions). These are scripted observations
-and unperformed checks, not a completed manual pass. All three feature documents
-remain `drafted`.
+This checklist records the [documentation baseline](../README.md#source-revisions)
+and its earlier scripted runs. The configuration cases retain the original Lua
+fixtures, IDs, and results. To examine configuration after the migration to
+declarative files, use [Inspect configuration](../commands/configuration.md#open-questions-and-verification)
+and its source revision. The [verification protocol](README.md) describes how
+to record a new pass. All three feature documents remain `drafted`.
 
 ## Fixture conventions
 
@@ -252,4 +254,4 @@ Not checkable by hand:
   universal timing guarantee. Record limitations rather than promoting a fast
   successful sample to such a guarantee.
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision for this checklist is the [AL documentation baseline](../README.md#source-revisions).

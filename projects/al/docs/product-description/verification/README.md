@@ -21,8 +21,8 @@ location update is not a new verification pass or a broader portability result.
 
 ## Run a pass
 
-1. Build AL from the source snapshot in the [scope](../README.md#scope-decisions),
-   or establish that its executable inputs match that snapshot. Record commit,
+1. Build AL at the source revision in the feature's footer or establish that the
+   executable inputs match that revision. Group checks by revision. Record commit,
    executable SHA-256, time, operating system, and whether a TTY is present.
 2. Install only into ignored task scratch, or invoke the built executable with
    its declared runfiles when that is the surface being checked. Keep the two
@@ -198,7 +198,8 @@ These are isolated Git/forge fixtures from
 `TestPublicationRetainsEvidenceAfterReviewFailure`. They do not prove that an
 operator ran sufficient ordinary Bazel checks or exercise a live forge.
 These observations remain separate from the earlier API's dated records;
-the shared source pin identifies the checked implementation.
+the [delivery feature](../delivery/workflow.md#open-questions-and-verification)
+identifies the implementation described.
 
 ## Affected-test selection with real Bazel
 

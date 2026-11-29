@@ -226,4 +226,4 @@ contacting a service. Selector dry run still performs dependency queries.
 - Checklist: [affected tests](../verification/commands.md#select-affected-tests).
 - Checklist: [diagnostics](../verification/commands.md#inspect-local-diagnostics).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

@@ -119,4 +119,4 @@ fresh empty output for retry. Generation has no artifact-operation receipt.
   observations; no prompt-stop guarantee is inferred from signal registration.
 - Checklist: [bundle generation](../verification/releases.md#generate-a-project-bundle).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

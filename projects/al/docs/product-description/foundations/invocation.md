@@ -79,4 +79,4 @@ No command's help text grants authority to deploy or overwrite external state.
   no universal output timing, color, or rollback claim is made.
 - Checklist: [invocation](../verification/foundations.md#invocation).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

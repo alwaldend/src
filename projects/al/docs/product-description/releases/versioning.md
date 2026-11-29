@@ -186,4 +186,4 @@ access its Bazel setup requires.
   observations; no live source refs were changed for this document.
 - Checklist: [versioning](../verification/releases.md#versioning).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

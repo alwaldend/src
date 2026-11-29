@@ -108,7 +108,8 @@ This table owns routing; each skill owns its procedure.
 | Manual ComfyUI work on a supplied endpoint, including when the runner is declined | [Image-generation command-line access](infra/image_gen/README.md#command-line-access) |
 | ComfyUI experiment design, evaluation, or iteration                               | `comfyui-experiments`                                                                 |
 | Android app build, packaging, or publication                                      | `android`                                                                             |
-| A `.blend` asset, or Blender work judged by supplied-reference likeness           | `repo-blender`, `blender-reference-fidelity`                                          |
+| Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                                        |
+| Judging a Blender model against supplied visual references                        | `blender-reference-fidelity` alongside `repo-blender`                                 |
 | Video creation, editing, conversion, muxing, or media validation                  | `repo-video`                                                                          |
 | Host Codex model, provider, authentication, or shared-config migration            | `codex-migration`                                                                     |
 | Every repository change, specifications, or continuation state                    | `al-openspec`                                                                         |
@@ -127,6 +128,12 @@ Use `review-agent` for every requested review of repository changes, including
 PRs, commits, staged changes, working-tree changes, and supplied patches.
 Select it explicitly; its upstream metadata disables implicit invocation. Apply
 the relevant repository standards through the policy and owning language skills.
+
+For a pull request or committed branch review, resolve the requested candidate
+head and its merge base with the target branch. Compare those two commits with
+`git diff <merge-base-oid> <candidate-oid>` so that staged and unstaged edits
+cannot change the findings. For a requested commit range, use its specified
+endpoints. Include local changes only when the user requests that scope.
 
 When reviewing a migration or replacement, trace superseded execution paths
 through active callers, workflows, configuration, and tests. Report a

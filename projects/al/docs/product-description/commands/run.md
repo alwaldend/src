@@ -186,4 +186,4 @@ no universal offline mode or retry policy for those operations.
   repeated signals, and shared-path races still need their dedicated checks.
 - Checklist: [command execution](../verification/commands.md#run-a-command-with-plugins).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

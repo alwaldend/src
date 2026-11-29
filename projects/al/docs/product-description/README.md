@@ -18,7 +18,7 @@ automatic weekly release is part of this surface.
 This is a source-linked description of the command-line experience: what an
 invocation reads, changes, reports, and leaves behind after interruption. It is
 for operators and people changing AL. The executable and its tests remain the
-source of behavior; these documents are a projection of the source snapshot,
+source of behavior; these documents describe the revisions cited by each feature,
 not an additional implementation contract. The [project README](../../README.md)
 owns build API documentation and operator recipes.
 
@@ -80,16 +80,11 @@ verify these documents.
   and its validation policy. The observations here cover this
   repository and its isolated fixtures; moving the owner does not broaden that
   evidence into a verification of every workflow in another repository.
-- **Source:** `alwaldend/src`, commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`,
-  following the authorized rebase and implementation work on PR 226. All feature
-  footers use one source snapshot, refreshed together after authorized fixes.
-  Earlier observations retain their original source and executable identities.
+- **Source:** use the feature's footer to select its [source revision](#source-revisions).
 - **Runtime:** source-built AL installed into ignored task scratch; behavior
   tests exercise isolated repositories, plugins, and SSH destinations.
-- **Placement:** this owner-local directory, delivered with the existing change;
-  no separate Git repository. Drafting reads the implementation; separately
-  authorized implementation fixes require a coordinated source and evidence
-  refresh rather than silently changing the meaning of earlier observations.
+- **Placement:** maintain these documents in the AL project and select the
+  owner-local change that covers the requested work.
 - **Excluded:** Go/Starlark API reference, third-party programs' own behavior,
   actual credential values, live deployments, and infrastructure synchronization.
   Relevant limitations and boundaries are described where the operator meets them.
@@ -97,6 +92,16 @@ verify these documents.
   `release website` extraction and activation commands. Detailed delivery
   flags remain in its existing command reference; this set describes their
   user-visible lifecycle and state handoffs.
+
+### Source revisions
+
+The initial description follows the AL implementation in `alwaldend/src`
+commit `1b48b459ad3623213f42f6cf9eac351083eb2dbc`. Its AL implementation
+matches the original candidate `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Features that use this baseline link here. A feature updated against a later
+revision records it in its own footer, as in [Inspect configuration](commands/configuration.md#open-questions-and-verification).
+The [verification records](verification/README.md) retain the source revisions
+and executable identities observed during earlier runs.
 
 ## Structure
 
