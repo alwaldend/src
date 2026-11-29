@@ -12,3 +12,12 @@
 - [x] 2.1 Configure the trunk and release branch filter on new and existing mirrors.
 - [x] 2.2 Verify the bootstrap and filtered push behavior offline.
 - [x] 2.3 Apply and verify the filters and pruning on both destinations.
+
+## 3. Mirror Module 3 to the course GitLab instance
+
+- [x] Declare and validate the destination and authenticated ref preflight.
+- [x] Apply the mirror and verify the configured destination and filter.
+- [x] Move the push-mirror command and tests to the Forgejo tools package.
+- [x] Recreate the Module 3 mirror with the replacement project token.
+- [x] Run the mirror removal command when Terraform destroys a catalog entry.
+- [x] Apply the state inputs for mirrors created before removal support.

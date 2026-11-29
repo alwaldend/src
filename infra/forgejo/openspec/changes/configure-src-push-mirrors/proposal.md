@@ -13,12 +13,13 @@ copies need ongoing push synchronization.
   and tags. Reconcile existing mirrors through the owning Terraform root.
 - Reuse each service's Vault authentication on the controller. Persistent HTTPS
   mirror tokens are separate credentials, not controller API tokens.
+- Mirror `alwaldend/src` to the course GitLab project using its own project token.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `repository-push-mirrors`: Scoped, repeatable setup of the two src mirrors.
+- `repository-push-mirrors`: Scoped, repeatable setup of the src mirrors.
 
 ### Modified Capabilities
 

@@ -126,23 +126,27 @@ output "forgejo_repositories" {
 }
 
 output "forgejo_push_mirrors" {
-  value = {
-    for repository in values(local.projected) : "${repository.organization}/${repository.catalog_key}:${repository.forge}" => merge(
-      local.organizations[repository.organization].repositories[repository.catalog_key].forgejo.push_mirrors[repository.forge],
-      {
-        repository = "${repository.organization}/${repository.catalog_key}"
-        forge      = repository.forge
-      },
-    ) if contains(["github", "gitlab"], repository.forge) && can(local.organizations[repository.organization].repositories[repository.catalog_key].forgejo.push_mirrors[repository.forge])
-  }
+  value = merge([
+    for repository in values(local.projected) : {
+      for name, mirror in try(repository.config.push_mirrors, {}) : "${repository.organization}/${repository.catalog_key}:${name}" => {
+        repository     = "${repository.organization}/${repository.catalog_key}"
+        forge          = name
+        username       = mirror.username
+        vault_key      = mirror.vault_key
+        url_from_vault = try(mirror.url_from_vault, false)
+      }
+    } if repository.forge == "forgejo"
+  ]...)
 
   precondition {
     condition = alltrue([
-      for repository in local.repositories : length(setsubtract(
-        keys(try(repository.config.push_mirrors, {})),
-        setintersection(["github", "gitlab"], keys(local.organizations[repository.organization].repositories[repository.catalog_key])),
-      )) == 0 if repository.forge == "forgejo"
+      for repository in local.repositories : alltrue([
+        for name, mirror in try(repository.config.push_mirrors, {}) :
+        try(mirror.url_from_vault, false) || (
+          contains(["github", "gitlab"], name) && can(local.organizations[repository.organization].repositories[repository.catalog_key][name])
+        )
+      ]) if repository.forge == "forgejo"
     ])
-    error_message = "Each Forgejo push mirror must have a GitHub or GitLab entry in the same repository config."
+    error_message = "Each Forgejo push mirror must have a matching catalog destination or use a Vault-provided HTTPS URL."
   }
 }

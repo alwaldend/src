@@ -7,7 +7,6 @@ module "repositories" {
 }
 
 locals {
-  push_mirror_tool = abspath("${path.module}/../cmd/push_mirror/push_mirror")
   destination_repositories = {
     github = module.repositories.github_repositories
     gitlab = module.repositories.gitlab_repositories
@@ -20,10 +19,21 @@ resource "terraform_data" "push_mirror" {
 
   triggers_replace = "${try(module.repositories.forgejo_repositories[each.value.repository].default_branch, "")},releases/*"
 
+  input = {
+    tool = "../../../tools/forgejo/cmd/push_mirror/push_mirror"
+    environment = {
+      FORGEJO_MIRROR_REPOSITORY  = "${module.repositories.forgejo_repositories[each.value.repository].organization}/${module.repositories.forgejo_repositories[each.value.repository].name}"
+      FORGEJO_MIRROR_DESTINATION = each.value.url_from_vault ? "" : each.value.forge
+      FORGEJO_MIRROR_TARGET      = each.value.url_from_vault ? "" : "${local.destination_repositories[each.value.forge][each.value.repository].organization}/${local.destination_repositories[each.value.forge][each.value.repository].name}"
+      FORGEJO_MIRROR_USERNAME    = each.value.username
+      FORGEJO_MIRROR_VAULT_PATH  = "${local.mirror_vault_prefix}/${each.value.vault_key}"
+    }
+  }
+
   lifecycle {
     precondition {
-      condition     = can(module.repositories.forgejo_repositories[each.value.repository]) && can(local.destination_repositories[each.value.forge][each.value.repository])
-      error_message = "The catalog must declare a corresponding GitHub or GitLab destination for ${each.key}."
+      condition     = each.value.url_from_vault || can(local.destination_repositories[each.value.forge][each.value.repository])
+      error_message = "The catalog must declare a compatible push mirror destination for ${each.key}."
     }
 
     precondition {
@@ -33,15 +43,17 @@ resource "terraform_data" "push_mirror" {
   }
 
   provisioner "local-exec" {
-    interpreter = [local.push_mirror_tool]
+    interpreter = [abspath(self.input.tool)]
     command     = "ensure"
-    environment = {
-      FORGEJO_MIRROR_REPOSITORY    = "${module.repositories.forgejo_repositories[each.value.repository].organization}/${module.repositories.forgejo_repositories[each.value.repository].name}"
-      FORGEJO_MIRROR_DESTINATION   = each.value.forge
-      FORGEJO_MIRROR_TARGET        = "${local.destination_repositories[each.value.forge][each.value.repository].organization}/${local.destination_repositories[each.value.forge][each.value.repository].name}"
+    environment = merge(self.input.environment, {
       FORGEJO_MIRROR_BRANCH_FILTER = self.triggers_replace
-      FORGEJO_MIRROR_USERNAME      = each.value.username
-      FORGEJO_MIRROR_VAULT_PATH    = "${local.mirror_vault_prefix}/${each.value.vault_key}"
-    }
+    })
+  }
+
+  provisioner "local-exec" {
+    when        = destroy
+    interpreter = [abspath(self.input.tool)]
+    command     = "remove"
+    environment = self.input.environment
   }
 }

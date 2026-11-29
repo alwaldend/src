@@ -19,14 +19,26 @@ credentials, synchronize on commits, and use an eight-hour interval.
 
 #### Scenario: Reject unsafe native activation
 
-- **WHEN** the configured trunk is missing or any destination branch or tag is missing from Forgejo or differs from it
-- **THEN** bootstrap rejects creation or replacement before sending a mutating API request
+- **WHEN** the configured trunk is missing or a destination ref differs from Forgejo without an allowed fast-forward
+- **THEN** bootstrap refuses to activate the mirror
+
+#### Scenario: Activate a mirror to the course GitLab project
+
+- **WHEN** Vault supplies an HTTPS clone URL and a dedicated project token for the course GitLab destination
+- **THEN** Forgejo reconciles the mirror with access to the internal destination
+- **AND** the ref preflight accepts an older destination trunk only when it is an ancestor of the source trunk
 
 #### Scenario: Keep mirror credentials out of state
 
 - **WHEN** the bootstrap needs a destination password
 - **THEN** it reads the dedicated Vault field inside the packaged process
-- **AND** the password does not appear in Terraform state or command arguments
+- **AND** the password does not appear in the Forgejo root's Terraform state or command arguments
+
+#### Scenario: Remove a mirror from the catalog
+
+- **WHEN** Terraform destroys a mirror instance because its catalog key was removed
+- **THEN** the destroy-time command removes the matching Forgejo mirror using the selectors saved in state
+- **AND** a retry succeeds if that mirror has already been removed
 
 ### Requirement: Restrict mirrored refs
 

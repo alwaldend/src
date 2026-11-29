@@ -1,11 +1,14 @@
 load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 
-package(transitive_visibility = "//infra:transitive_consumers")
+package(transitive_visibility = "//tools:transitive_consumers")
 
 go_library(
     name = "push_mirror_lib",
-    srcs = ["main.go"],
-    importpath = "git.alwaldend.com/alwaldend/src/infra/forgejo/cmd/push_mirror",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/forgejo/cmd/push_mirror",
     visibility = ["//visibility:private"],
     deps = ["@com_github_hashicorp_vault_api//:api"],
 )

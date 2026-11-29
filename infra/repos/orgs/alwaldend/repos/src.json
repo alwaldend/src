@@ -29,6 +29,11 @@
             "gitlab": {
                 "username": "oauth2",
                 "vault_key": "gitlab"
+            },
+            "gitlab_mlops_module_3": {
+                "username": "oauth2",
+                "vault_key": "gitlab_mlops_module_3",
+                "url_from_vault": true
             }
         }
     }

@@ -48,6 +48,21 @@ values to literal backend arguments; it is not this plugin's output.
   destroy-and-create by default.
 - Format changed files before validation.
 
+## Choose where provider-generated credentials may be stored
+
+Prefer a native provider resource for credential creation when all readers of
+the protected Terraform state already have equivalent or greater access to
+the target service. For example, a Vault-backed state restricted to deployment
+administrators can hold a project token those administrators can already
+issue. Use the provider directly and pass the value to a write-only Vault
+argument when available so the Vault resource adds no second state copy.
+Keep the value sensitive in CLI output and keep it out of checked-in source.
+
+Check the state access policy and the credential's scope. When the state has
+readers outside the credential's trust boundary, use a state-free handoff.
+An ephemeral resource is suitable only when its plan and apply lifecycles
+match the operation. A Terraform plan must leave live systems unchanged.
+
 ## Bootstrap through a packaged local tool
 
 When the pinned provider lacks a small operation, a checked-in local tool can

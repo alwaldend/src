@@ -12,6 +12,11 @@ that the tool owns retries and recovery, stdout is not a resource attribute,
 and deletion and drift handling require an explicit design. Link the Forgejo
 implementation as an example while leaving its service facts with its owner.
 
+Prefer a native provider resource when the state readers can already issue
+the same credential or have greater access to the target service. Base the
+decision on effective state access and credential scope. A write-only Vault
+argument avoids a second state copy when the producer retains the credential.
+
 ## Risks / Trade-offs
 
 Provisioners can conceal side effects from plans. Keep invocation source and
