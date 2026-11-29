@@ -13,9 +13,9 @@ al_terraform_package(
     name = "tf",
     configs = ["//infra/forgejo:mirror_al"],
     data = glob(["*.tf"]) + [
-        "//infra/forgejo/cmd/push_mirror",
         "//infra/repos:config",
         "//infra/repos/tf:module",
+        "//tools/forgejo/cmd/push_mirror",
     ],
     plugin_labels = {
         "tf": "mirrors",

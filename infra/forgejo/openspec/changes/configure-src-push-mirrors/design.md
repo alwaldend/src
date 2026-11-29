@@ -32,7 +32,18 @@ Read the destination credential before removing the old mirror. A retry can
 create a missing mirror or adopt a completed replacement. The Terraform
 backend lock serializes reconciliation.
 
-The Terraform provisioner runs on creation. The desired filter triggers
-replacement of the Terraform resource to reconcile previously applied mirrors.
-Refresh does not detect live drift. Removing the Terraform resource alone
-leaves the live mirror in place.
+Terraform runs the creation and removal commands at the corresponding points
+in the resource lifecycle. State retains the repository and destination
+selectors so the removal still identifies its mirror after the catalog
+entry is gone. The desired filter triggers replacement. Refresh does not
+detect live drift.
+
+For the course destination, the catalog names a Vault record that carries
+the clone URL and project token. Use authenticated ref discovery without
+storing an HTTP credential in Git configuration. Accept a differing
+destination trunk only when Forgejo confirms that it is an ancestor of the
+source trunk. Keep the original checks for all other refs.
+
+Replace the selected Terraform instance after a credential change. The
+creation command reads the new Vault value and checks refs before activating
+the mirror.

@@ -11,3 +11,8 @@ Vault credential reference.
 - **WHEN** the catalog declares a mirror and the corresponding repository entries
 - **THEN** the mirror Terraform root declares a resource with a stable catalog key
 - **AND** the bootstrap uses that destination's repository identity and dedicated Vault path
+
+#### Scenario: Mirror to a separately managed GitLab instance
+
+- **WHEN** the catalog marks a destination URL as Vault-provided
+- **THEN** the mirror keeps a stable catalog key and uses its Vault record to resolve the clone URL

@@ -20,3 +20,14 @@ when its contents are pushed.
 
 - **WHEN** an active `mlops-yandex-practicum` member has the Maintainer or Owner role
 - **THEN** Terraform grants that member direct Reporter access to the project
+
+### Requirement: Module 3 push mirror credential
+
+The GitLab Terraform root SHALL issue a Maintainer project access token
+with only `write_repository` scope for Forgejo. The token and GitLab clone
+URL SHALL be handed off through Vault without exposing them in plan output.
+
+#### Scenario: Recreate the mirror credential
+
+- **WHEN** the GitLab token resource is explicitly replaced
+- **THEN** Terraform issues a replacement and writes it to the existing Forgejo Vault record

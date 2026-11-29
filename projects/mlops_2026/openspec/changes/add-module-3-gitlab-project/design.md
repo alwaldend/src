@@ -9,3 +9,13 @@ relative to the repository root.
 
 Read the course group's effective membership by full path. Grant direct
 Reporter membership only to active Maintainers and Owners.
+
+Manage the mirror credential with the native GitLab and Vault providers.
+The project AppRole has access to the exact Vault handoff path. The token
+uses the Maintainer role required by the branch rule and only the
+`write_repository` scope. The administrators who can read the state can
+issue equivalent tokens. The Vault provider uses a write-only handoff.
+
+Create the replacement token through the GitLab provider before revoking the
+previous token. Write each new token to the existing Vault path using the
+token ID as the write version. Recreate the Forgejo mirror after the write.

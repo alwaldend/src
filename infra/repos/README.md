@@ -53,3 +53,5 @@ GitLab receives one-time repository imports and the configured upstream fork.
 Each repository's `forgejo.push_mirrors` map declares its destinations.
 The catalog projects the entries by repository and forge for the
 [Forgejo mirror Terraform root](../forgejo/tf_mirrors/README.md).
+Destinations outside the catalog use a stable key and `url_from_vault` so the
+owning service can supply its clone URL with the mirror credential.

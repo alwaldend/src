@@ -59,3 +59,23 @@ first push through a Terraform import before applying the rule.
 GitLab looks for `projects/mlops_2026/module_3/.gitlab-ci.yaml` relative to the
 root of the repository. The course branch must include that file to run the
 custom pipeline.
+
+Apply the [project AppRole](../../approle/README.md) before enabling the
+[Forgejo push mirror](../../../../infra/forgejo/tf_mirrors/README.md). The
+GitLab provider manages a project access token with Maintainer access and
+the `write_repository` scope. Newly issued token values are retained in the
+administrator-only Terraform state. Terraform writes the token and the
+project's HTTPS clone URL to the dedicated Forgejo record using the Vault
+provider's write-only argument.
+
+To recreate the token, apply the project AppRole first so the provider can
+update the Vault secret. Review the project token replacement and the Vault
+update in the GitLab apply plan.
+
+```sh
+bazel run //projects/mlops_2026/tf/gitlab:tf.apply -- \
+  -replace=gitlab_project_access_token.module_3_mirror
+```
+
+Then use the [mirror replacement command](../../../../infra/forgejo/tf_mirrors/README.md#replace-a-mirror-credential)
+with the catalog key `alwaldend/src:gitlab_mlops_module_3`.

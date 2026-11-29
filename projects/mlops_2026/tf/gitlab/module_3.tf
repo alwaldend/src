@@ -39,3 +39,27 @@ resource "gitlab_project_membership" "module_3_practicum" {
   user_id      = each.value.id
   access_level = "reporter"
 }
+
+resource "gitlab_project_access_token" "module_3_mirror" {
+  project      = gitlab_project.module_3.id
+  name         = "forgejo-push-mirror"
+  access_level = "maintainer"
+  scopes       = ["write_repository"]
+  expires_at   = "2027-05-28"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "vault_kv_secret_v2" "module_3_mirror" {
+  mount = "secrets"
+  name  = "alwaldend.com/vault1/approles/src_infra_dc1_forgejo1/push_mirrors/gitlab_mlops_module_3"
+
+  data_json_wo = jsonencode({
+    token      = gitlab_project_access_token.module_3_mirror.token
+    remote_url = sensitive(gitlab_project.module_3.http_url_to_repo)
+    expires_at = gitlab_project_access_token.module_3_mirror.expires_at
+  })
+  data_json_wo_version = tonumber(split(":", gitlab_project_access_token.module_3_mirror.id)[1])
+}

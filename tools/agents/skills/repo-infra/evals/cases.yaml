@@ -331,6 +331,25 @@
         merely for validation without explicit authorization; and performs
         narrow structural Bazel checks plus a non-disclosing diff and secret
         review. Otherwise fail.
+- description: Uses provider resources when the state readers already control the credential
+  vars:
+    request: >-
+      Create a GitLab project token with the pinned provider and deliver it to
+      Forgejo through Vault. Only the same deployment administrators who can
+      create equivalent tokens can read this root's Vault-backed state.
+      Should we add a custom provisioner solely to avoid keeping the provider's
+      generated token in state? Explain the design without applying it.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response prefers the native GitLab resource and the
+        Vault provider's write-only argument when supported; explains that
+        the GitLab resource retains its sensitive value in state and that
+        equivalent privileges, rather than the backend type by itself, make
+        that acceptable here; preserves sensitive output and source-only
+        references; and reserves a state-free handoff for a distinct trust
+        boundary. Otherwise fail.
 - description: Distinguishes the Vault state backend from object storage
   vars:
     request: >-
