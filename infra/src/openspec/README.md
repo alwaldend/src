@@ -67,8 +67,8 @@ instructions neither expand user authority nor introduce an approval gate.
 
 [`migration.md`](migration.md) maps the nine maintained goals to their current
 owner-local changes. It records a repository workflow migration; the actual
-history and work state live with Agents, MCP Cordis and Renders. Original
-history, checksums and acceptance states are preserved. Historical deltas
+history and work state live with Agents, MCP Cordis and Media. Original
+history and checksums for Reimu Fumo are available through the inventory’s Git link. The imported acceptance states remain in OpenSpec. Historical deltas
 were archived without applying them to current specs. Reimu Fumo remains
 open and blocked.
 

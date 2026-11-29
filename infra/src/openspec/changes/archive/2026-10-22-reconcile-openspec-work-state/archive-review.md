@@ -235,7 +235,7 @@ not introduce additional acceptance criteria beyond the current specifications.
 | [projects/alwaldend.com/site-staging-environment](../../../../../../projects/alwaldend.com/openspec/changes/site-staging-environment)                         | 21/22                                      |
 | [projects/ansible_collection/add-qemu-molecule-role-tests](../../../../../../projects/ansible_collection/openspec/changes/add-qemu-molecule-role-tests)       | 0/14                                       |
 | [projects/ansible_collection/extend-native-postgresql-role](../../../../../../projects/ansible_collection/openspec/changes/extend-native-postgresql-role)     | 0/8                                        |
-| [projects/renders/reimu-fumo-finish](../../../../../../projects/renders/openspec/changes/reimu-fumo-finish)                                                   | 2/14                                       |
+| [projects/renders/reimu-fumo-finish](../../../../../../projects/media/openspec/changes/reimu-fumo-finish)                                                     | 2/14                                       |
 | [tools/molecule/add-qemu-molecule-runner](../../../../../../tools/molecule/openspec/changes/add-qemu-molecule-runner)                                         | 0/9                                        |
 
 The follow-up audit checked every remaining original checkbox against source,

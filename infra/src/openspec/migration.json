@@ -62,11 +62,11 @@
         },
         {
             "source_path": "projects/renders/goals/reimu-fumo-finish",
-            "change_path": "projects/renders/openspec/changes/reimu-fumo-finish",
-            "metadata_path": "projects/renders/openspec/changes/reimu-fumo-finish/migration.json",
+            "change_path": "projects/media/openspec/changes/reimu-fumo-finish",
+            "metadata_path": "projects/media/openspec/changes/reimu-fumo-finish/migration.json",
             "outcome": "open",
             "execution": "blocked",
-            "provenance_manifest_path": "projects/renders/openspec/changes/reimu-fumo-finish/provenance/manifest.json"
+            "provenance_manifest_url": "https://forgejo.alwaldend.com/alwaldend/src/src/commit/4977e807867f7f9fec3d437402f4551c94eb7a67/projects/renders/openspec/changes/reimu-fumo-finish/provenance/manifest.json"
         },
         {
             "source_path": "projects/mcp_cordis/goals/runtime_extensions",

@@ -2,7 +2,7 @@
 
 On 2026-09-08, all nine tracked maintained project goal records at source commit `550d7e79b1f5fdbc2b6017b75178471d6914082f` were migrated into native OpenSpec changes. Each change now lives in its owning project’s `openspec/` workspace. Eight completed records are imported as archived history. The Reimu Fumo change remains open with blocked execution and no accepted candidate.
 
-The [machine-readable inventory](migration.json) maps all 222 tracked source files (834,320 bytes) to byte-identical provenance snapshots. Test fixtures and ignored task scratch are outside the maintained-record inventory.
+The [machine-readable inventory](migration.json) records the destination of all 222 tracked source files (834,320 bytes) at migration. Test fixtures and ignored task scratch are outside the maintained-record inventory.
 
 ## Record mapping
 
@@ -15,7 +15,7 @@ The [machine-readable inventory](migration.json) maps all 222 tracked source fil
 | `projects/agents/goals/agent-system-phase-five-followup`  | [agent-system-phase-five-followup](../../../tools/agents/openspec/changes/archive/2026-09-08-agent-system-phase-five-followup/proposal.md)   | achieved          | paused                |
 | `projects/agents/goals/agent-system-phase-six-ergonomics` | [agent-system-phase-six-ergonomics](../../../tools/agents/openspec/changes/archive/2026-09-08-agent-system-phase-six-ergonomics/proposal.md) | achieved          | paused                |
 | `projects/agents/goals/repo-agent-system`                 | [repo-agent-system](../../../tools/agents/openspec/changes/archive/2026-09-08-repo-agent-system/proposal.md)                                 | achieved          | paused                |
-| `projects/renders/goals/reimu-fumo-finish`                | [reimu-fumo-finish](../../../projects/renders/openspec/changes/reimu-fumo-finish/proposal.md)                                                | open              | blocked               |
+| `projects/renders/goals/reimu-fumo-finish`                | [reimu-fumo-finish](../../../projects/media/openspec/changes/reimu-fumo-finish/proposal.md)                                                  | open              | blocked               |
 | `projects/mcp_cordis/goals/runtime_extensions`            | [runtime_extensions](../../../projects/mcp_cordis/openspec/changes/archive/2026-09-08-runtime-extensions/proposal.md)                        | achieved          | unavailable in source |
 
 ## Mapping and acceptance
@@ -29,7 +29,7 @@ The [machine-readable inventory](migration.json) maps all 222 tracked source fil
 
 ## Provenance and navigation
 
-Each change has `migration.json`, a checksum inventory at `provenance/manifest.json`, original record bytes at `provenance/source/`, and a provenance navigation guide. The old agent goal landing and BUILD file are also retained under the repository-agent-system archive. The historical BUILD snapshot uses `.original` to preserve bytes without creating a new Bazel package.
+Each change has `migration.json`. The archived migrations retain their snapshots and checksum inventories. The Reimu Fumo entry points to its historical snapshot in Git. The old agent goal landing and BUILD file are also retained under the repository-agent-system archive. The historical BUILD snapshot uses `.original` to preserve bytes without creating a new Bazel package.
 
 Among preserved Markdown links, 47 links depend on the former location; companion navigation tables resolve them where the referenced artifact exists. 46 historical targets are unavailable in the checkout. Original bytes and historical Git identities are not rewritten to disguise unavailable scratch or superseded paths.
 
