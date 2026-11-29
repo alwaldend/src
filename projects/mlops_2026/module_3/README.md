@@ -93,13 +93,23 @@ curl --fail-with-body http://127.0.0.1:32000/
 
 ## Результаты развёртывания
 
-В [пайплайне #12021](https://mlops-rc.gitlab.yandexcloud.net/s15321401/module_3/-/pipelines/12021)
-для коммита `d11aa3731c86` успешно завершились все пять задач. На снимке
-показаны статусы из GitLab API.
+В [пайплайне #12023](https://mlops-rc.gitlab.yandexcloud.net/s15321401/module_3/-/pipelines/12023)
+для коммита `f6a51c562` успешно завершились все пять задач в стадии `jobs`.
+Задача `test` прошла 9 тестов, а `train` опубликовала модель с метриками
+RMSE 4.842, MAE 2.411 и R² 0.762 на контрольной выборке.
 
-![Статусы задач пайплайна #12021 из GitLab API](evidence/gitlab-pipeline-12021.png)
+![Все пять задач пайплайна #12023 завершились успешно](evidence/gitlab-pipeline-12023.png)
 
-Вывод `systemctl status` и `journalctl` после запуска релиза на ВМ.
+![Лог train #72342 с метриками и публикацией модели](evidence/gitlab-train-72342.png)
+
+В [логе deploy #72343](https://mlops-rc.gitlab.yandexcloud.net/s15321401/module_3/-/jobs/72343)
+видны статус юнита, повторная проверка готовности и ответ API. Проверка
+прошла со второй попытки, Ansible завершился без ошибок и сохранил лог
+в артефактах задачи.
+
+![Лог deploy #72343 со статусом юнита и ответом API](evidence/gitlab-deploy-72343.png)
+
+Вывод `systemctl status` и `journalctl` для активного релиза #12023 на ВМ.
 
 ![Работающий systemd-сервис и журнал запуска](evidence/vm-systemd.png)
 
