@@ -1,6 +1,9 @@
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
+load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("@rules_python//python/uv:lock.bzl", "lock")
 
 # gazelle:ignore
+# gazelle:python_root
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -8,4 +11,64 @@ lock(
     name = "uv_lock",
     srcs = ["pyproject.toml"],
     out = "uv.lock",
+)
+
+py_library(
+    name = "schemas",
+    srcs = [
+        "src/__init__.py",
+        "src/service/__init__.py",
+        "src/service/schemas.py",
+    ],
+    imports = ["."],
+    deps = ["@mlops_2026_module_3_pip//pydantic"],
+)
+
+py_binary(
+    name = "train",
+    srcs = ["src/service/train_and_save_model.py"],
+    main_module = "src.service.train_and_save_model",
+    deps = [
+        ":schemas",
+        "@mlops_2026_module_3_pip//joblib",
+        "@mlops_2026_module_3_pip//numpy",
+        "@mlops_2026_module_3_pip//pandas",
+        "@mlops_2026_module_3_pip//scikit_learn",
+    ],
+)
+
+run_binary(
+    name = "model",
+    srcs = ["@mlops_2026_module_3_dataset//:uber.csv"],
+    outs = ["model.pkl"],
+    args = [
+        "--dataset=$(execpath @mlops_2026_module_3_dataset//:uber.csv)",
+        "--output=$(execpath :model.pkl)",
+    ],
+    env = {"OMP_NUM_THREADS": "1"},
+    tags = ["manual"],
+    tool = ":train",
+)
+
+py_binary(
+    name = "serve",
+    srcs = [
+        "src/service/app.py",
+        "src/service/main.py",
+        "src/service/predictor.py",
+    ],
+    data = [
+        "src/service/prediction_form.html",
+        ":model",
+    ],
+    env = {"MODULE_3_MODEL_PATH": "$(rootpath :model)"},
+    main_module = "src.service.main",
+    tags = ["manual"],
+    deps = [
+        ":schemas",
+        "@mlops_2026_module_3_pip//fastapi",
+        "@mlops_2026_module_3_pip//gunicorn",
+        "@mlops_2026_module_3_pip//joblib",
+        "@mlops_2026_module_3_pip//scikit_learn",
+    ],
 )

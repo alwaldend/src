@@ -2,7 +2,9 @@
 
 import argparse
 import collections.abc
+import contextlib
 import logging
+import sys
 
 import ci._lint
 
@@ -16,14 +18,19 @@ def _run_lint() -> int:
 
 
 def _run_test() -> int:
-    """Report the test placeholder and return success."""
-    _LOGGER.info("test placeholder")
-    return 0
+    """Run the Module 3 suite and return pytest's exit status."""
+    import pytest
+
+    with contextlib.redirect_stdout(sys.stderr):
+        return pytest.main(["tests"])
 
 
 def _run_train() -> int:
-    """Report the training placeholder and return success."""
-    _LOGGER.info("train placeholder")
+    """Produce the model artifact for the training job."""
+    import ci._train
+
+    _LOGGER.info("Training the Module 3 fare model")
+    ci._train.run()
     return 0
 
 

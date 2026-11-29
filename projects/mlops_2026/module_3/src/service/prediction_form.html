@@ -1,0 +1,102 @@
+<html>
+  <head>
+    <title>Расчет стоимости поездки на Uber</title>
+    <style>
+      body {
+        font-family: Arial;
+        padding: 20px;
+        background-color: #f8f9fa;
+      }
+      h1 {
+        color: #343a40;
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+      }
+      input {
+        width: 300px;
+        padding: 5px;
+      }
+      button {
+        margin-top: 15px;
+        padding: 10px 20px;
+      }
+      .result {
+        margin-top: 20px;
+        font-size: 18px;
+        color: green;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Предиктор цены поездки</h1>
+    <form id="predictForm">
+      <label
+        >Pickup Latitude:
+        <input type="number" step="any" name="pickup_latitude" required />
+      </label>
+      <label
+        >Pickup Longitude:
+        <input type="number" step="any" name="pickup_longitude" required />
+      </label>
+      <label
+        >Dropoff Latitude:
+        <input type="number" step="any" name="dropoff_latitude" required />
+      </label>
+      <label
+        >Dropoff Longitude:
+        <input type="number" step="any" name="dropoff_longitude" required />
+      </label>
+      <label
+        >Passenger Count:
+        <input
+          type="number"
+          min="1"
+          max="10"
+          name="passenger_count"
+          required
+        />
+      </label>
+      <button type="submit">Предсказать цену</button>
+    </form>
+    <div class="result" id="result"></div>
+
+    <script>
+      document
+        .getElementById("predictForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+          const formData = new FormData(this);
+
+          const data = {};
+          formData.forEach((value, key) => {
+            if (key === "passenger_count") {
+              data[key] = parseInt(value);
+            } else {
+              data[key] = parseFloat(value);
+            }
+          });
+
+          const response = await fetch("/api/predict/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ data: [data] }),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            document.getElementById("result").innerText =
+              "Ошибка: " + (errorData.detail || "Неизвестная ошибка");
+            return;
+          }
+
+          const result = await response.json();
+          document.getElementById("result").innerText =
+            "Прогнозируемая цена: $" + result.predictions[0];
+        });
+    </script>
+  </body>
+</html>
