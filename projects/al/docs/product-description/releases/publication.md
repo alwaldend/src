@@ -295,4 +295,4 @@ does not transfer a new publication through rsync.
   require destination-state observations. They are not covered by local help checks.
 - Checklist: [publication](../verification/releases.md#publication).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

@@ -1,20 +1,18 @@
 schema: spec-driven
 
 context: |
-  This is the alwaldend/src Bazel monorepo. Read AGENTS.md, the affected
-  component README, BUILD.bazel and include.MODULE.bazel before changing it.
+  This is the alwaldend/src Bazel monorepo. Follow the applicable AGENTS.md
+  instructions for task-specific reading and consult the owning component README.
   This infra/src/openspec workspace describes evolution of the repository itself:
   its shared structure, build system and development workflows. Each project
   and infrastructure component owns a separate openspec/ workspace beside
   its source. Keep component requirements and changes with that owner.
-  Root and nested Bazel workspaces share the AL Bazel runner. Use the
-  repository-pinned OpenSpec CLI through al bazel run //tools/openspec.
+  Follow the al-openspec skill for workspace selection and pinned CLI invocation.
   User requests own outcome and authority. Specs and plans do not authorize
   deployment, infrastructure mutation, publication, or new scope. Continue
   actions already authorized by the task; no additional approval ceremony.
   Maintained work uses the owning workspace's openspec/changes; temporary
-  notes use ignored out/<task>. Select component work with OPENSPEC_PROJECT
-  set to its repository-relative owner directory when running the pinned CLI.
+  notes use ignored out/<task>.
   Legacy goals have migrated and their tooling has been removed; see
   infra/src/openspec/migration.md for preserved history.
 

@@ -247,4 +247,4 @@ remote observations even though its branch update is local.
   this description.
 - Checklist: [delivery](../verification/delivery.md#delivery-workflow).
 
-Verified against alwaldend/src commit `7cd4714139984bf4f9b2ae1de9189470b336e12e`.
+Source revision is the [AL documentation baseline](../README.md#source-revisions).

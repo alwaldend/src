@@ -1,6 +1,7 @@
 # Verification: delivery
 
-Use the [verification protocol](README.md) and the pinned source snapshot.
+Use the [verification protocol](README.md) and the revision identified by the
+[delivery feature](../delivery/workflow.md#open-questions-and-verification).
 The rebase and selected-base rows cite the R1/R2 fixture passes in the [protocol](README.md);
 other results remain unrun for this documentation pass. Fixture observations are
 automated evidence, not a manual production or interactive-terminal pass.

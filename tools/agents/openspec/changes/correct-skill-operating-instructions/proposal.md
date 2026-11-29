@@ -1,10 +1,13 @@
 ## Why
 
-Five review findings identified instructions that diverge from the repository's deployment, theme, executable, and discovery owners.
+Review findings identified instructions that diverge from the repository's deployment, theme, executable, discovery, and change-review contracts.
 
 ## What Changes
 
 Correct the Hugo, Android, and AL instructions and their supporting documentation. Preserve the F-Droid data directory when launching the existing wrapper through Bazel.
+
+Exercise the repository's committed-review policy with a dirty worktree in the
+review evaluation case. Direct README readers to the policy in their checkout.
 
 ## Capabilities
 
