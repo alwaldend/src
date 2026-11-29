@@ -12,7 +12,7 @@ flowchart TB
             public_storage[("Btrfs · 100 GiB<br/>/srv/download")]
             public_traefik -->|HTTP| public_nginx
             public_nginx -->|"Serve site<br/>/srv/download/sites/"| public_storage
-            public_nginx -->|"Serve files<br/>/srv/download/projects/"| public_storage
+            public_nginx -->|"Serve files<br/>/srv/download public file trees"| public_storage
         end
 
         public_publisher ---->|"SSH · TCP 22"| public_storage
@@ -40,7 +40,7 @@ flowchart TB
             local_storage[("Btrfs · 100 GiB<br/>/srv/download")]
             local_traefik -->|HTTP| local_nginx
             local_nginx -->|"Serve site<br/>/srv/download/sites/"| local_storage
-            local_nginx -->|"Serve files<br/>/srv/download/projects/"| local_storage
+            local_nginx -->|"Serve files<br/>/srv/download public file trees"| local_storage
         end
 
         local_publisher ---->|"SSH · TCP 22"| local_storage

@@ -1,0 +1,20 @@
+{
+  "repo": {
+    "name": {
+      "en-US": "Alwaldend F-Droid Repository"
+    },
+    "description": {
+      "en-US": "Android releases from Alwaldend."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icons/icon.png",
+        "sha256": "0fe7b153f2a351c0cdb5c46f30e01b4607980c44daac5ad5e4bef12050c76bfd",
+        "size": 598
+      }
+    },
+    "address": "https://download.alwaldend.com/infra/fdroid/repo",
+    "timestamp": 1795937796000
+  },
+  "packages": {}
+}

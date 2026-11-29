@@ -1,0 +1,7 @@
+Name: ActivityWatch Ingester
+Summary: Send supported Android browser URLs to ActivityWatch
+Description: |
+  Reads the active address bar of supported Android browsers using Android
+  accessibility and sends tab activity to the configured ActivityWatch server.
+SourceCode: https://git.alwaldend.com/alwaldend/src
+WebSite: https://alwaldend.com/projects/activitywatch_ingester_android/

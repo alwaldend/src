@@ -21,15 +21,18 @@ Each VM has a 100 GiB Btrfs content disk mounted at `/srv/download`:
 ```text
 projects/<project>/releases/<version>/<uploaded files>
 third_party/<name>/releases/<version>/<uploaded files>
+infra/<component>/<uploaded files>
 sites/alwaldend.com/releases/<version>/<extracted website>
 sites/alwaldend.com/current -> releases/<version>
 staging/
 state/
 ```
 
-`download.alwaldend.com/` returns a JSON index of `projects/` and `third_party/`
-without redirecting. Both namespaces provide JSON directory listings and serve
-file bytes, including website archives. `alwaldend.com` serves the selected
+`download.alwaldend.com/` returns a JSON index of `projects/`, `third_party/`,
+and `infra/`. All three namespaces return JSON listings for directories.
+Publish assembled public output to `/srv/download/infra/<component>/` using
+the publisher account. This directory is a content-disk publication root,
+separate from repository source. `alwaldend.com` serves the selected
 extracted website. `www.alwaldend.com` redirects permanently to the apex,
 preserving the path and query. Staging and service state have no public route.
 Directory listings never use a release's `index.html` as an index page.
@@ -58,8 +61,8 @@ also remains separate implementation work.
 
 ## Deduplication
 
-A daily `download-deduplicate.timer` runs `duperemove` over `projects/`, `third_party/` and
-`sites/` on each VM. It shares identical extents while retaining independent
+A daily `download-deduplicate.timer` runs `duperemove` over `projects/`, `third_party/`,
+`infra/`, and `sites/` on each VM. It shares identical extents while retaining independent
 files, paths, permissions, and copy-on-write behavior. Repeated website assets
 can share storage; separately compressed archives may have fewer identical
 extents. Savings are workload-dependent and stay within each environment.

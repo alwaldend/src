@@ -15,7 +15,7 @@ The system SHALL support third_party/<name>/releases/<version>/<file> alongside 
 
 ### Requirement: Public namespace index
 
-The download root SHALL return a JSON directory listing of projects and third_party without redirecting or exposing staging, state or extracted sites.
+The download root SHALL return a JSON directory listing that includes projects and third_party without redirecting or exposing staging, state or extracted sites.
 
 #### Scenario: Browse download root
 

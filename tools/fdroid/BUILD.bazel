@@ -20,6 +20,7 @@ go_library(
     srcs = [
         "doc.go",
         "main.go",
+        "sign.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/fdroid",
     visibility = ["//visibility:private"],

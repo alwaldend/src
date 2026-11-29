@@ -32,3 +32,9 @@ filegroup(
     srcs = ["proguard_rules.pro"],
     visibility = [":__subpackages__"],
 )
+
+filegroup(
+    name = "fdroid_metadata",
+    srcs = ["fdroid/com.alwaldend.src.projects.android_launcher.yml"],
+    visibility = ["//infra/fdroid:__pkg__"],
+)

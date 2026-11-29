@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+go_binary(
+    name = "initialize_key",
+    embed = [":initialize_key_lib"],
+    visibility = ["//infra/fdroid:__pkg__"],
+)
+
+go_library(
+    name = "initialize_key_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/fdroid/cmd/initialize_key",
+    visibility = ["//visibility:private"],
+    deps = ["@com_github_spf13_cobra//:cobra"],
+)

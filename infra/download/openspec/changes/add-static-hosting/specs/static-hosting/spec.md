@@ -301,3 +301,15 @@ that capture on completion or failure.
 - **WHEN** an operator previews a source that lacks a public release
 - **THEN** dry run reports the public release's removal
 - **AND** both remote content trees remain unchanged
+
+### Requirement: Public infrastructure files
+
+The download host SHALL serve explicitly published infrastructure files from a
+dedicated content-disk tree at `/infra/`. The root JSON listing SHALL include
+that namespace. Infrastructure directories SHALL return JSON directory listings.
+
+#### Scenario: Browse an infrastructure publication
+
+- **WHEN** a publisher places repository files in the infrastructure publication tree
+- **THEN** anonymous clients can browse and retrieve the repository files at their published paths
+- **AND** URLs cannot follow symbolic links into other trees

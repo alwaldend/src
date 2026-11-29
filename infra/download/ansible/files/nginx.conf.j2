@@ -1,4 +1,4 @@
-{% set publication_namespaces = ["projects", "third_party"] %}
+{% set publication_namespaces = ["projects", "third_party", "infra"] %}
 user nginx;
 worker_processes auto;
 pid /run/nginx.pid;
@@ -34,8 +34,11 @@ http {
         }
 {% for namespace in publication_namespaces %}
         location /{{ namespace }}/ {
-            # A directory is always data, even if it contains index.html.
+            # Publish files and directory data through the download host.
             index __download_listing_has_no_index__;
+{% if namespace == "infra" %}
+            try_files $uri $uri/ =404;
+{% endif %}
             autoindex on;
             autoindex_format json;
             disable_symlinks on;
