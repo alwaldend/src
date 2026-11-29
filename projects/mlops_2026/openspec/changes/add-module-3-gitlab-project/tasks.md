@@ -48,3 +48,23 @@ was revoked.
 
 The GitLab API confirmed five masked, hidden, and protected environment
 variables with the AWS names. A follow-up Terraform plan reported no changes.
+
+## CI pipeline
+
+- [x] Add the four GitLab stages and the shared Python entry point.
+- [x] Validate the CI configuration and exercise each placeholder locally.
+
+- [x] Add the workflow rules and validate the branch pipeline simulation.
+- [x] Package the job entry point as `ci/__main__.py`.
+- [x] Lock the course application's dependencies and local development tools.
+- [x] Validate the workflow and exercise all four jobs through the uv lock.
+- [x] Install the named console entry point and use it in all four GitLab jobs.
+- [x] Run and verify the concurrent Flake8, Black, and Ruff checks.
+- [x] Verify the job handlers, stderr logging, and directory-based lint checks.
+
+GitLab CI Lint resolved all four jobs in the `master` simulation. A local
+locked environment installed and imported the course dependencies and ran
+each job with the shared uv command. All three linters reported violations
+for a disposable Python fixture, and the lint job exited with status 1.
+The four jobs logged to stderr, and the linters discovered source in a
+nested directory while skipping the virtual environment.
