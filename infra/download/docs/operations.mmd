@@ -10,7 +10,7 @@ flowchart TB
     subgraph automatic[Automatic · each VM]
         direction LR
         timer[Daily timer + missed-run catch-up<br/>download-deduplicate.timer]
-        dedup[duperemove · projects/ + third_party/ + sites/<br/>Private incremental hash database<br/>50% CPU · 512 MiB · 6h deadline]
+        dedup[duperemove · published content trees<br/>Private incremental hash database<br/>50% CPU · 512 MiB · 6h deadline]
         extents[Share identical Btrfs extents<br/>Preserve bytes and current selection<br/>No release deletion]
         timer --> dedup --> extents
         proxy[Traefik ACME renewal<br/>Private state on system disk]

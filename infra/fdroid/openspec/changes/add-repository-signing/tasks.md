@@ -1,0 +1,10 @@
+## 1. Implementation
+
+- [x] 1.1 Declare the F-Droid AppRole and add create-only key initialization.
+- [x] 1.2 Add the repository index signing target and document its staging inputs.
+- [x] 1.3 Add the tracked v2 index and static app pages.
+- [x] 1.4 Validate the build and exercise signing with a disposable key.
+- [x] 1.5 Move the tracked client index to `repo/` and assemble releases for the generic `/infra/fdroid/` publication path.
+- [x] 1.6 Build the shared monogram as a PNG and make the Bazel signing target stage and sign a full release in one invocation.
+- [x] 1.7 Stage project-owned app metadata with canonical Git source links.
+- [x] 1.8 Use named signing and key initialization options and render the icon directly with pinned Chrome.

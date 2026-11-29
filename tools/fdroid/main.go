@@ -21,7 +21,10 @@ func main() {
 	command := &cobra.Command{
 		Use: "fdroid-wrapper", DisableFlagParsing: true, SilenceUsage: true, SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := run(cmd.Context(), args); err != nil {
+			if len(args) > 0 && args[0] == "sign-repository" {
+				return executeSigning(cmd.Context(), args[1:])
+			}
+			if err := run(cmd.Context(), os.Getenv("BUILD_WORKING_DIRECTORY"), args); err != nil {
 				return fmt.Errorf("run F-Droid: %w", err)
 			}
 			return nil
@@ -36,7 +39,7 @@ func main() {
 }
 
 // run locates the workspace cache and launches F-Droid in the caller’s data directory.
-func run(ctx context.Context, args []string) error {
+func run(ctx context.Context, directory string, args []string) error {
 	workspaceRoot := os.Getenv("BUILD_WORKSPACE_DIRECTORY")
 	if workspaceRoot == "" {
 		binaryPath, err := filepath.Abs(os.Args[0])
@@ -79,7 +82,7 @@ func run(ctx context.Context, args []string) error {
 
 	cmd := exec.CommandContext(ctx, fdroidBin, args...)
 	cmd.Env = env
-	cmd.Dir = os.Getenv("BUILD_WORKING_DIRECTORY")
+	cmd.Dir = directory
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	cmd.Stdin = os.Stdin

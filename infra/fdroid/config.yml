@@ -1,0 +1,7 @@
+repo_name: Alwaldend F-Droid Repository
+repo_url: https://download.alwaldend.com/infra/fdroid/repo
+repo_description: Android releases from Alwaldend.
+keystore: $FDROID_REPO_KEYSTORE
+repo_keyalias: { env: FDROID_REPO_KEY_ALIAS }
+keystorepass: { env: FDROID_REPO_KEY_PASSWORD }
+keypass: { env: FDROID_REPO_KEY_PASSWORD }

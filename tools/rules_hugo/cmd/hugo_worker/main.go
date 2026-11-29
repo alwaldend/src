@@ -335,7 +335,7 @@ func extractArchive(archivePath, destination string) (result error) {
 		path := header.Name
 		switch header.Typeflag {
 		case tar.TypeDir:
-			if err := root.MkdirAll(path, header.FileInfo().Mode().Perm()); err != nil {
+			if err := root.MkdirAll(strings.TrimRight(path, "/"), header.FileInfo().Mode().Perm()); err != nil {
 				return fmt.Errorf("create archive directory %q: %w", path, err)
 			}
 		case tar.TypeReg, tar.TypeSymlink:

@@ -44,3 +44,9 @@ docs_filegroup(
     deps = [
     ],
 )
+
+filegroup(
+    name = "fdroid_metadata",
+    srcs = ["fdroid/com.alwaldend.src.projects.activitywatch_ingester_android.yml"],
+    visibility = ["//infra/fdroid:__pkg__"],
+)

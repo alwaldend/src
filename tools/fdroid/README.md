@@ -13,7 +13,14 @@ tags:
 Pinned `fdroidserver` environment for local F-Droid builds. The wrapper
 provisions an isolated Python virtualenv and delegates to `fdroid`. Use
 `//tools/gradle:gradle-wrapper` for the Android app's Gradle build; this tool
-only drives F-Droid metadata and local builds.
+also prepares repository metadata and signs repository indexes.
+
+The repository key initializer in `cmd/initialize_key` creates a PKCS#12 key
+and writes it to Vault with create-only semantics. The calling infrastructure
+package supplies the Vault identity, secret path, and certificate subject. Bazel provides
+`keytool` from the pinned Java runtime. See the [repository signing
+command](../../infra/fdroid/README.md#sign-a-repository-update) for release
+preparation.
 
 ## Usage
 

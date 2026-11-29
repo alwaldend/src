@@ -6,7 +6,7 @@ package(transitive_visibility = "//tools:transitive_consumers")
 
 java_home(
     name = "java_home",
-    runtime = "@rules_java//toolchains:remotejdk_21",
+    runtime = "//tools/java:runtime",
     visibility = ["//:__subpackages__"],
 )
 
@@ -15,7 +15,7 @@ gradle_wrapper_binary(
     data = [
         "//third_party/net_gradle_gradle:gradle_distribution",
         "//tools/gradle:java_home",
-        "@rules_java//toolchains:remotejdk_21",
+        "//tools/java:runtime",
     ],
     gradle = "@net_gradle_gradle//:bin/gradle",
     java_home = ":java_home",

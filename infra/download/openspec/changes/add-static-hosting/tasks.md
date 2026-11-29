@@ -323,3 +323,7 @@ targets; no live infrastructure operation is part of this documentation change.
 - [x] 21.1 Reproduce discovery redirection before implementation and record root/nested discovery, prefix-boundary rejection, query matching, browser redirects, and local exclusion failure cases.
 - [x] 21.2 Route go-get=1 requests to narrowly scoped static Nginx metadata before Traefik's browser redirect; update both owners' contracts.
 - [x] 21.3 Exercise real Traefik/Nginx and the pinned Go client against isolated local Git fixtures, record the receipt, and prepare the fix for repository delivery without a live deployment.
+
+## 22. Expose generic infrastructure publications
+
+- [x] 22.1 Add the `/infra/` namespace for explicitly published static files. Verify the routing and document its publication boundary.

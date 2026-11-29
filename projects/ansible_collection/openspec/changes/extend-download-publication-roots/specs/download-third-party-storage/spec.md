@@ -12,3 +12,14 @@ The download-host role SHALL create third_party beside projects, own it with the
 
 - **WHEN** the authorized publication-only role tasks run
 - **THEN** third_party has the same publication ownership and serving labels as projects, and maintenance covers both namespaces without provisioning storage
+
+### Requirement: Infrastructure content storage
+
+The download-host role SHALL create the publisher-owned `infra/` content
+root on the mounted disk and include it in HTTP content labeling and bounded
+deduplication.
+
+#### Scenario: Configure infrastructure publication storage
+
+- **WHEN** the authorized publication-only role tasks run
+- **THEN** the role configures the infrastructure root with the existing public storage policy

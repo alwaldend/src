@@ -1,0 +1,127 @@
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_VAULT_MOUNT = "secrets"
+
+_VAULT_KEY_PATH = "alwaldend.com/vault1/approles/src_infra_fdroid/repository_signing"
+
+_KEY_ALIAS = "repository"
+
+al_vault_auth(
+    name = "auth",
+    approle = "src_infra_fdroid",
+    extends = "//tools/al:auth",
+)
+
+al_inject(
+    name = "signing_key",
+    labels = {"fdroid": "sign"},
+    res_env = {
+        "FDROID_REPO_KEYSTORE": {
+            "deps": ["keystore"],
+            "value": "{{ index .Last.Files 0 }}",
+        },
+        "FDROID_REPO_KEY_ALIAS": {
+            "data": {"alias": _KEY_ALIAS},
+            "value": "{{ .Data.alias }}",
+        },
+        "FDROID_REPO_KEY_PASSWORD": {
+            "deps": ["repository_signing"],
+            "value": "{{ .Last.Data.password }}",
+        },
+    },
+    res_file = {
+        "keystore": {
+            "deps": ["repository_signing"],
+            "value": "{{ b64decode .Last.Data.keystore_base64 }}",
+        },
+    },
+    res_kv = {
+        "repository_signing": {
+            "mount": _VAULT_MOUNT,
+            "path": _VAULT_KEY_PATH,
+        },
+    },
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":auth",
+        ":signing_key",
+        "//infra:al",
+    ],
+)
+
+al_binary_run(
+    name = "initialize_key",
+    args = [
+        "$(rootpath //tools/fdroid/cmd/initialize_key)",
+        "--keytool=$(rootpath //tools/java:keytool)",
+        "--vault=$(rootpath //tools/vault)",
+        "--vault-mount=" + _VAULT_MOUNT,
+        "--secret-path=" + _VAULT_KEY_PATH,
+        "--key-alias=" + _KEY_ALIAS,
+        "--certificate-subject=CN=Alwaldend F-Droid Repository",
+    ],
+    configs = [":al"],
+    data = [
+        "//tools/fdroid/cmd/initialize_key",
+        "//tools/java:keytool",
+        "//tools/vault",
+    ],
+    plugin_labels = {"vault_env": "default_default"},
+)
+
+_METADATA = [
+    "//projects/activitywatch_ingester_android:fdroid_metadata",
+    "//projects/android_launcher:fdroid_metadata",
+]
+
+run_binary(
+    name = "repository_icon",
+    srcs = ["//internal/assets:monogram"],
+    outs = ["repo/icons/icon.png"],
+    args = [
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--no-proxy-server",
+        "--window-size=128,128",
+        "--screenshot=$(execpath :repo/icons/icon.png)",
+        "$(execpath //internal/assets:monogram)",
+    ],
+    tool = "@com_google_chrome_headless_shell//:chrome_headless_shell_binary",
+)
+
+al_binary_run(
+    name = "sign",
+    args = [
+        "$(rootpath //tools/fdroid:fdroid_wrapper)",
+        "sign-repository",
+        "--config=$(rootpath :config.yml)",
+        "--icon=$(rootpath :repo/icons/icon.png)",
+    ] + ["--metadata=$(rootpath " + metadata + ")" for metadata in _METADATA],
+    configs = [":al"],
+    data = [
+        ":config.yml",
+        ":repo/icons/icon.png",
+        "//tools/fdroid:fdroid_wrapper",
+    ] + _METADATA,
+    plugin_labels = {"fdroid": "sign"},
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra:__pkg__"],
+    deps = ["//infra/fdroid/openspec:docs"],
+)
+
+filegroup(
+    name = "repo",
+    srcs = glob(["repo/**"]) + [":repo/icons/icon.png"],
+    visibility = ["//infra:__subpackages__"],
+)

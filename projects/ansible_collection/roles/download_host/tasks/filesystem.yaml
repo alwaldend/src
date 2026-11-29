@@ -55,6 +55,7 @@
   loop:
     - projects
     - third_party
+    - infra
     - sites
 
 - name: Create private publisher staging
@@ -79,7 +80,7 @@
   tags: [download_publication]
   when: ansible_facts.selinux.status == 'enabled'
   community.general.sefcontext:
-    target: "{{ download_root | regex_escape }}(/(projects|third_party|sites|staging)(/.*)?)?"
+    target: "{{ download_root | regex_escape }}(/(projects|third_party|infra|sites|staging)(/.*)?)?"
     setype: httpd_sys_content_t
     state: present
 
@@ -93,6 +94,7 @@
         -Rv,
         "{{ download_root }}/projects",
         "{{ download_root }}/third_party",
+        "{{ download_root }}/infra",
         "{{ download_root }}/sites",
         "{{ download_root }}/staging",
       ]

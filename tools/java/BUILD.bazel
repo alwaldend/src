@@ -1,0 +1,23 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":jdk_tool.bzl", "jdk_tool")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+alias(
+    name = "runtime",
+    actual = "@rules_java//toolchains:remotejdk_21",
+    visibility = ["//tools/gradle:__pkg__"],
+)
+
+jdk_tool(
+    name = "keytool",
+    runtime = ":runtime",
+    tool = "keytool",
+    visibility = ["//infra/fdroid:__pkg__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//tools:__pkg__"],
+)

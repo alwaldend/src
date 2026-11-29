@@ -1,0 +1,7 @@
+Name: Android Launcher
+Summary: Text-only launcher for Android
+Description: |
+  A text-only home screen with a list of installed apps and a way to hide apps
+  from that list.
+SourceCode: https://git.alwaldend.com/alwaldend/src
+WebSite: https://alwaldend.com/projects/android_launcher/
