@@ -140,7 +140,7 @@ Build the workflow catalog with `bazel build //projects/comfyui_tools/workflows:
 Under `bazel-bin/projects/comfyui_tools/workflows/`, open the model directory
 and import its `*-text-to-image.app.json` file into ComfyUI. The catalog includes
 Apps for Juggernaut XL, NoobAI XL, Illustrious XL, HiDream-I1 Full, Chroma HD,
-Chroma Flash, FLUX.2 dev, and MOSS-Image SFT, Base and Heal.
+Chroma Flash, FLUX.2 dev, Anima Base v1, and MOSS-Image SFT, Base and Heal.
 
 Enter a prompt, adjust the canvas size and sampling controls, and run the App
 to see saved images. Models that use negative conditioning expose a negative
@@ -152,6 +152,23 @@ multiples of 16. Install the matching model files before running the App.
 Use the standalone [Danbooru Tag Search App](nodes/danbooru_tag_search/README.md)
 to look up prompt tags. The optional installation bundle includes the search
 node and the repository-pinned vocabulary.
+
+## Anima Base v1
+
+Open the `.app.json` file for the App view or the matching `.json` file to
+edit the graph. Each starts at 1024 × 1024 with 30 Euler steps, the simple
+scheduler and CFG 4. Anima accepts illustration descriptions, tags or both.
+[Anima model card](https://huggingface.co/circlestone-labs/Anima/blob/6e0b2da2112573380abfb6a1435a60a994b254f2/README.md)
+
+- `anima-text-to-image` generates a new image from a prompt and negative prompt.
+- `anima-image-to-image` takes a source image and a prompt describing the
+  desired result. The graph resizes and center-crops the source to the chosen
+  dimensions. Denoise starts at 0.65.
+- `anima-prompt-sequence` takes one prompt per nonempty line and optional shared
+  context. The graph saves one image per prompt in order with grouped filenames.
+
+See the [Anima profile](../../infra/image_gen/tf_setup/README.md#anima-base-v1)
+for managed installation.
 
 ## Krea 2 Turbo
 

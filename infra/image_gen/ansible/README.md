@@ -63,7 +63,7 @@ bazel test //infra/image_gen/ansible:ansible.syntax
 bazel run //infra/image_gen/ansible:ansible
 ```
 
-Pass `-- --extra-vars imagegen_model_profile=moss-image-heal` to select a
+Pass `-- --extra-vars imagegen_model_profile=anima` to select a
 registered model for one installation. Without this argument the playbook uses
 the model selection in `deployment.json`.
 

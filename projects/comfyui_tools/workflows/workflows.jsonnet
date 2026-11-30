@@ -2,6 +2,13 @@ local g = import 'internal/graph.libsonnet';
 local configuration = import 'models.json';
 // Recorded workflow defaults remain usable when native downloading is disabled.
 local defaults = {
+  anima:
+    local qwen = self.qwen;
+    {
+      checkpoint: 'anima-base-v1.0.safetensors',
+      text_encoder: 'qwen_3_06b_base.safetensors',
+      vae: qwen.vae,
+    },
   'moss-image': {
     checkpoint: 'moss_image_sft_int8_convrot.safetensors',
     base_checkpoint: 'moss_image_base_int8_convrot.safetensors',
@@ -92,6 +99,7 @@ local filenames(profile, kinds=std.objectFields(defaults[profile])) = {
   for kind in kinds
 };
 local families = {
+  anima: (import 'anima/workflows.libsonnet')(filenames('anima')),
   danbooru: import 'danbooru/workflows.libsonnet',
   'krea-2': (import 'krea-2/workflows.libsonnet')(filenames('krea-2', ['checkpoint', 'text_encoder', 'vae', 'lora'])),
   'minimax-h3-video': (import 'minimax-h3-video/workflows.libsonnet')(filenames('minimax-h3-video', ['checkpoint', 'text_encoder', 'vae', 'audio_vae', 'reference_checkpoint', 'reference_turbo_lora'])),

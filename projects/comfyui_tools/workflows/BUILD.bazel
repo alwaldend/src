@@ -15,6 +15,12 @@ jsonnet_to_json(
     name = "workflows",
     src = "workflows.jsonnet",
     outs = [
+        "anima/anima-image-to-image.app.json",
+        "anima/anima-image-to-image.json",
+        "anima/anima-prompt-sequence.app.json",
+        "anima/anima-prompt-sequence.json",
+        "anima/anima-text-to-image.app.json",
+        "anima/anima-text-to-image.json",
         "chroma-hd/chroma-hd-image-to-image.json",
         "chroma-hd/chroma-hd-image-to-image-gif.json",
         "chroma-hd/chroma-hd-image-to-image-gif-masked.json",

@@ -226,6 +226,17 @@ not guarantee exact style isolation or character continuity.
 
 ## Additional model options
 
+### Anima Base v1
+
+Select `anima` through the [Ansible model profile override](../ansible/README.md#run-the-playbook).
+The installer stages the public Anima Base v1 checkpoint, Qwen3 0.6B text
+encoder and shared Qwen Image VAE. The three files total about 5.6 GB. The
+profile uses the existing ComfyUI runtime and installs the first-party
+Prompt Sequence node.
+
+Open the [Anima workflows and Apps](../../../projects/comfyui_tools/README.md#anima-base-v1)
+from the ComfyUI workflow library.
+
 ### Krea 2 Turbo
 
 Select `krea-2` with the [Ansible model profile override](../ansible/README.md).
