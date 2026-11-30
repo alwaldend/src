@@ -9,15 +9,19 @@ description: >-
 
 # Develop ComfyUI experiments
 
-Read `projects/comfyui_tools/docs/experiments.md` for the generic command and
-producer contract. Keep subjects, prompts, models and experiment directions in
-caller-owned inputs rather than runner source. For authorized setup of a
+Use the [authenticated CLI](../../../../infra/image_gen/README.md#command-line-access)
+by default for edits, comparisons and finite batches. `render` stages inputs,
+waits and downloads the original. For a job that should outlive the client,
+submit the prepared workflow with `--json run --workflow`, save the returned
+prompt ID immediately, and use it with `jobs status` and `download`.
+Use the [experiment runner](../../docs/experiments.md) only when the user
+requests it. For authorized setup of a
 Vast.ai image-generation rental, follow the
 [rental SSH verification runbook](../../../../infra/image_gen/ansible/README.md#verify-the-rental-ssh-host-key).
 
 ## Establish the contract and directions
 
-Read the request, existing direction record, run journal and endpoint
+Read the request, existing direction record, execution receipts and endpoint
 capabilities. Preserve authority for endpoint use, spending, batch size and
 rental retention. Experimentation does not authorize provisioning, replacing
 or destroying an instance.
@@ -25,9 +29,8 @@ or destroying an instance.
 Maintain a task-local record of independent directions. Give each a stable ID,
 a descriptive name beginning with its primary theme or hypothesis, acceptance
 criteria and a revision. Record parent direction and source job IDs for forks.
-The direction record owns hypotheses, evaluations and decisions; the runner
-journal owns accepted jobs, exact workflows and native prompt IDs. Link those
-records instead of maintaining competing copies of execution state.
+Link each evaluation to its native prompt ID and original media. For buffered
+runs, the runner journal records accepted jobs, exact workflows and native IDs.
 
 Define what each proposed job tests, what changes and what result would support
 or undermine the idea. Queue one job for each ready direction. Preserve the
@@ -64,7 +67,7 @@ must not bypass evaluation. A utilization target does not authorize automatic
 follow-ups to unevaluated results; let the queue drain when no reviewed next
 step is ready and report that state.
 
-## Execute a finite set of ready jobs
+## Buffer ready jobs with the runner
 
 Use finite `max_experiments` for the ready directions and a producer that
 returns `{"done":true}` when that set is exhausted. A new reviewed set uses a
@@ -111,7 +114,7 @@ reconcile the exact native ID and retain completed outputs.
 
 When the user stops or pauses experimentation, stop new submissions immediately
 and retain that instruction across restarts. Drain already submitted work unless
-cancellation is requested. `stop --cancel-owned` targets recorded IDs through
+cancellation is requested. With the runner, `stop --cancel-owned` targets recorded IDs through
 the native guard; an idle run consumes the request on resume. Interruption
 preserves remote jobs, and the advisory lock prevents concurrent controllers.
 Never clear a global queue, interrupt foreign work, restart a service or change
