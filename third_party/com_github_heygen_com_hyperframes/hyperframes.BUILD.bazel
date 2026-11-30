@@ -1,0 +1,11 @@
+load("@@//tools/rules_skills/skill:defs.bzl", "skill_archives")
+
+package(default_visibility = ["@@//.agents:skill_discovery"])
+
+skill_archives(
+    name = "skills",
+    roots = [
+        manifest.rsplit("/", 1)[0]
+        for manifest in glob(["skills/*/SKILL.md"])
+    ],
+)

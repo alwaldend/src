@@ -10,6 +10,27 @@ package_group(
     packages = ["//.agents"],
 )
 
+_HYPERFRAMES_SKILLS = [
+    "figma",
+    "hyperframes",
+    "hyperframes-cli",
+    "hyperframes-registry",
+    "media-use",
+    "remotion-to-hyperframes",
+    "reverse-any-video",
+    "slideshow",
+    "style-sampling",
+]
+
+skills_write(
+    name = "write_hyperframes_skills",
+    archives = ["@com_github_heygen_com_hyperframes//:" + name for name in _HYPERFRAMES_SKILLS],
+    discovery_dir = "out/hyperframes/skills",
+    # The generated check requires the ignored output to have been materialized.
+    tags = ["manual"],
+    workspace_marker = "//:AGENTS.md",
+)
+
 skills_write(
     name = "write_skills",
     archives = [
@@ -49,6 +70,7 @@ skills_write(
         "//tools/agents/skills/codex-migration:skill",
         "//tools/agents/skills/decision-review:skill",
         "//tools/mermaid/skills/mermaid-diagrams:skill",
+        "//tools/hyperframes/skills/repo-hyperframes:skill",
         "//tools/agents/skills/product-description:skill",
         "//tools/agents/skills/project-layout:skill",
         "//tools/agents/skills/quality-assessment:skill",

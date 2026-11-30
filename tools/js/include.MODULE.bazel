@@ -15,6 +15,7 @@ npm.npm_translate_lock(
     name = "com_alwaldend_src_npm",
     bins = {
         "@fission-ai/openspec": ["openspec=./bin/openspec.js"],
+        "hyperframes": ["hyperframes=./bin/hyperframes.mjs"],
         "typescript": [
             "tsc=./bin/tsc",
         ],

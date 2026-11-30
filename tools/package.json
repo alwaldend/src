@@ -7,6 +7,7 @@
         "@types/three": "0.186.0",
         "autoprefixer": "^10.6.1",
         "highlight.js": "11.12.0",
+        "hyperframes": "0.9.107",
         "lunr": "2.3.9",
         "mermaid": "12.2.0",
         "postcss": "8.5.31",

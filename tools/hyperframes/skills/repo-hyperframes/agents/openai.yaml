@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository HyperFrames"
+  short_description: "Use the pinned HyperFrames CLI and upstream guides"
+  default_prompt: "Use $repo-hyperframes to work on this HyperFrames composition."
