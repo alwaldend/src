@@ -1,5 +1,21 @@
 {
     "model_profiles": {
+        "anima": {
+            "workflows": [
+                "anima-text-to-image",
+                "anima-text-to-image.app",
+                "anima-image-to-image",
+                "anima-image-to-image.app",
+                "anima-prompt-sequence",
+                "anima-prompt-sequence.app"
+            ],
+            "downloads": [
+                "anima-base-v1.0.safetensors",
+                "qwen_3_06b_base.safetensors",
+                "qwen_image_vae.safetensors"
+            ],
+            "first_party_nodes": ["prompt_sequence"]
+        },
         "krea-2": {
             "workflows": [
                 "krea-2-text-to-image",
@@ -294,6 +310,16 @@
         }
     },
     "downloads": {
+        "anima-base-v1.0.safetensors": {
+            "url": "https://huggingface.co/circlestone-labs/Anima/resolve/6e0b2da2112573380abfb6a1435a60a994b254f2/split_files/diffusion_models/anima-base-v1.0.safetensors",
+            "kind": "checkpoint",
+            "sha256": "bd43b7cffe1ed1153d9c41e7beb2f18cb1273eafbaa3af3edd6a173dc90a006e"
+        },
+        "qwen_3_06b_base.safetensors": {
+            "url": "https://huggingface.co/circlestone-labs/Anima/resolve/6e0b2da2112573380abfb6a1435a60a994b254f2/split_files/text_encoders/qwen_3_06b_base.safetensors",
+            "kind": "text_encoder",
+            "sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
+        },
         "krea2_turbo_int8_convrot.safetensors": {
             "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71/diffusion_models/krea2_turbo_int8_convrot.safetensors",
             "kind": "checkpoint",
