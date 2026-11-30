@@ -11,7 +11,9 @@ description: >-
 
 Read `projects/comfyui_tools/docs/experiments.md` for the generic command and
 producer contract. Keep subjects, prompts, models and experiment directions in
-caller-owned inputs rather than runner source.
+caller-owned inputs rather than runner source. For authorized setup of a
+Vast.ai image-generation rental, follow the
+[rental SSH verification runbook](../../../../infra/image_gen/ansible/README.md#verify-the-rental-ssh-host-key).
 
 ## Establish the contract and directions
 

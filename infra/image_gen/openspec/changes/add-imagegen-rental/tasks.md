@@ -198,3 +198,5 @@ workflow defaults remain available for a later authorized deployment.
 - [x] 31.3 Reduce the playbook to loading configuration and invoking comfyui_tools; move optional model-token access into AL injection and validate public/gated entry points without live authentication.
 
 - [x] 31.4 Translate JSON into ordinary role variables in the playbook and remove the role's registry-specific interface; verify the complete local deployment fixture.
+
+- [x] 31.5 Document rental SSH host-key verification and task-local pinning in the Ansible runbook, including the direct and proxy first-use cross-check.

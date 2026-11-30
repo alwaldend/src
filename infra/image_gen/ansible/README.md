@@ -23,11 +23,37 @@ reads job prompts, history or queue entries. Changed application inputs notify
 one restart. Coordinate an idle maintenance window because another client can
 still submit work during installation. Workflows can be copied without restart.
 
-After separately authorized account SSH registration and rental creation, use
-the observed Terraform SSH host/port outputs and the corresponding local host
-identity. The account registration reads its public key from Vault metadata;
-it neither transfers nor creates a private key. Pin the server host key in
-operator-owned storage before strict SSH checking.
+## Verify the rental SSH host key
+
+After authorized account SSH registration and rental creation, use the
+corresponding local SSH identity. Account registration reads its public key
+from Vault metadata. The private key stays with the operator.
+
+1. Identify the exact rental by instance ID in the authenticated Vast.ai
+   instance record. Use its reported direct SSH host and port and its reported
+   SSH proxy host and port. The image-generation Terraform outputs
+   `ssh_host` and `ssh_port` provide connection coordinates only.
+2. Prefer an independently trusted fingerprint for that instance. For
+   example, if an independently authenticated provider console is available
+   for the same instance, read its Ed25519 fingerprint with
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Compare it with
+   the fingerprint of the key presented by the endpoint you will use.
+   Resolve any mismatch through the trusted channel before connecting.
+3. If no independent fingerprint is available and the applicable trust policy
+   permits trust on first use, query the direct and proxy endpoints separately
+   with `ssh-keyscan -T 5 -t ed25519 -p <port> <host>`. Compare the Ed25519
+   public keys or their SHA-256 fingerprints, ignoring each scan's endpoint
+   label. Earlier rentals used matching results as a first-use cross-check.
+   The match confirms that both paths presented the same key. Both paths
+   depend on the provider, so their agreement gives no independent attestation
+   of the key. If a scan is missing, ambiguous, or disagrees, resolve the
+   discrepancy through a trusted channel before connecting.
+4. Pin the accepted key under the exact endpoint used by the SSH consumer in
+   a task-owned `known_hosts` file. OpenSSH uses `[host]:port` for non-default
+   ports. Keep strict host-key checking enabled. Investigate changed keys
+   before replacing any pin. Pass the file with `IMAGEGEN_KNOWN_HOSTS`.
+
+## Run the playbook
 
 ```sh
 export IMAGEGEN_SSH_HOST=PROVIDER_REPORTED_HOST
