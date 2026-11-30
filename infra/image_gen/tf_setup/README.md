@@ -243,14 +243,15 @@ for text-to-image and style-reference inputs.
 Select `minimax-h3-video` with the
 [application playbook's model override](../ansible/README.md).
 The `48gb` hardware profile supplies the RTX PRO 5000 Blackwell and a 100 GB disk.
-The H3 bundle uses about 42.5 GB of disk for the pruned INT8 FL2VA denoiser,
-NVFP4 text encoder, and standard video and audio VAEs. Check free disk and
-system RAM for offloading when installing alongside existing models.
+The H3 bundle uses about 65 GB of disk for the pruned INT8 FL2VA and Ref2VA
+denoisers, Turbo LoRA, NVFP4 text encoder, and standard video and audio VAEs.
+Check free disk and system RAM for offloading when installing alongside
+existing models.
 
-Open either saved workflow from the ComfyUI workflow library. Both come with
-the installed weights selected and generate MP4s with stereo audio.
+Open a saved workflow from the ComfyUI workflow library. Each comes with the
+installed weights selected and generates an MP4 with stereo audio.
 The [workflow guide](../../../projects/comfyui_tools/README.md#minimax-h3-video)
-lists the files and keyframe inputs. MiniMax's official 2K regeneration stage
+lists the files and keyframe and reference inputs. MiniMax's official 2K regeneration stage
 is available through its [hosted API](https://www.minimax.io/news/minimax-h3-open-source).
 
 ### MOSS-Image examples

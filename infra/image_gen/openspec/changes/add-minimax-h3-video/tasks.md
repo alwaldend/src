@@ -6,6 +6,8 @@
       Validate the OpenSpec change and run the offline Ansible checks.
 - [x] 1.3 Register both generated workflows and verify that the packaged
       Ansible playbook installs them.
+- [x] 1.4 Update the bundle guide and disk estimate for the
+      [Reference-to-Video workflow](../../../../../projects/comfyui_tools/openspec/changes/add-minimax-h3-reference-to-video/design.md).
 
 ## 2. Deployment
 

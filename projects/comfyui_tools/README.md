@@ -255,10 +255,16 @@ installs the models, node and all five files.
   takes two uploaded images. Select one in each labeled image loader and edit
   the prompt to describe the transition. Match the images' aspect ratio to the
   configured canvas.
+- [Reference to video](workflows/minimax-h3-video/minimax-h3-video-reference-to-video.json)
+  starts with two image loaders. Refer to their uploads as `<Picture 1>` and
+  `<Picture 2>` in the prompt. The native conditioning node also accepts
+  additional image, video, and audio connections. Enable four-step Turbo to
+  apply the Ref2VA LoRA and switch from 20 to 4 sampling steps.
 
-Both workflows start at 864×480 with 107 frames at 24 fps and save an MP4
-with stereo audio. The deployment profile installs the four preselected model
-files and both workflows. The generated graphs use native ComfyUI nodes.
+All three workflows start at 864×480 and save an MP4 with stereo audio at
+24 fps. Reference to video starts at 124 frames. The FL2VA workflows start at
+107 frames. The deployment profile installs both denoisers, the shared encoder
+and VAEs, the Turbo LoRA, and the three native ComfyUI workflows.
 
 ## Workflow source and generation
 
