@@ -1,0 +1,81 @@
+default_effort:
+  description: Codex skill evaluation
+  prompts:
+    - "{{request}}"
+  providers:
+    - id: openai:codex-sdk
+      config:
+        model: gpt-6.2-sol
+        working_dir: "{{ env.PROMPTFOO_SKILL_WORKSPACE }}"
+        skip_git_repo_check: true
+        sandbox_mode: read-only
+        approval_policy: on-request
+        persist_threads: false
+  tests: "file://{{ env.PROMPTFOO_TEST_CASES }}"
+  sharing: false
+  writeLatestResults: false
+  evaluateOptions:
+    maxConcurrency: 1
+    cache: false
+    showProgressBar: false
+    timeoutMs: 300000
+
+offline:
+  $ref: "#/default_effort"
+  providers:
+    - id: openai:codex-sdk
+      config:
+        $ref: "#/default_effort/providers/0/config"
+        model_reasoning_effort: high
+
+behavior:
+  $ref: "#/default_effort"
+  description: "{{ env.PROMPTFOO_EVAL_DESCRIPTION }}"
+  providers:
+    - id: openai:codex-sdk
+      label: "{{ env.PROMPTFOO_EVAL_LABEL }}"
+      config:
+        $ref: "#/offline/providers/0/config"
+        codex_path_override: "{{ env.CODEX_PATH_OVERRIDE }}"
+        cli_env:
+          ALL_PROXY: "{{ env.ALL_PROXY }}"
+          HTTPS_PROXY: "{{ env.HTTPS_PROXY }}"
+          HTTP_PROXY: "{{ env.HTTP_PROXY }}"
+          NO_PROXY: "{{ env.NO_PROXY }}"
+          CODEX_HOME: "{{ env.PROMPTFOO_SUBJECT_CODEX_HOME }}"
+  evaluateOptions:
+    $ref: "#/default_effort/evaluateOptions"
+    repeat: 1
+    maxEvalTimeMs: 1200000
+
+routing:
+  $ref: "#/default_effort"
+  description: "{{ env.PROMPTFOO_EVAL_DESCRIPTION }}"
+  providers: &streaming_providers
+    - id: openai:codex-sdk
+      label: "{{ env.PROMPTFOO_EVAL_LABEL }}"
+      config:
+        $ref: "#/behavior/providers/0/config"
+        enable_streaming: true
+  evaluateOptions:
+    $ref: "#/default_effort/evaluateOptions"
+    repeat: 1
+    maxEvalTimeMs: 600000
+
+judged:
+  $ref: "#/default_effort"
+  description: "{{ env.PROMPTFOO_EVAL_DESCRIPTION }}"
+  providers: *streaming_providers
+  defaultTest:
+    options:
+      provider:
+        id: openai:codex-sdk
+        config:
+          $ref: "#/behavior/providers/0/config"
+          working_dir: "{{ env.PROMPTFOO_JUDGE_WORKSPACE }}"
+          cli_env:
+            $ref: "#/behavior/providers/0/config/cli_env"
+            CODEX_HOME: "{{ env.PROMPTFOO_JUDGE_CODEX_HOME }}"
+  evaluateOptions:
+    $ref: "#/default_effort/evaluateOptions"
+    maxEvalTimeMs: 1200000

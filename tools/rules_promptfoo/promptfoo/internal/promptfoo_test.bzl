@@ -89,6 +89,8 @@ if [[ {is_eval} == 1 ]]; then
   mkdir -p "${{TEST_UNDECLARED_OUTPUTS_DIR:?TEST_UNDECLARED_OUTPUTS_DIR is required}}"
 fi
 {copy_commands}
+{config_profile}
+{test_cases}
 export PROMPTFOO_CONFIG_DIR="$state/config"
 export PROMPTFOO_CACHE_PATH="$state/cache"
 export PROMPTFOO_DISABLE_TELEMETRY=1
@@ -207,6 +209,15 @@ done
 """ if ctx.attr.reuse_codex_login else "",
             command = _shell_quote(ctx.attr.command),
             config = _rlocation_expression(ctx.file.config),
+            config_profile = """\
+cp -- "$config" "$state/shared-config.yaml"
+config="$state/selected-config.json"
+printf '%s\\n' {reference} > "$config"
+""".format(
+                reference = _shell_quote(json.encode({
+                    "$ref": "../shared-config.yaml#/" + ctx.attr.config_profile,
+                })),
+            ) if ctx.attr.config_profile else "",
             copy_commands = "\n".join(copy_commands),
             is_eval = "1" if ctx.attr.command == "eval" else "0",
             promptfoo = _rlocation_expression(ctx.executable.promptfoo),
@@ -217,10 +228,15 @@ done
             ] + ([
                 "  --output \"$TEST_UNDECLARED_OUTPUTS_DIR/results.json\"",
             ] if ctx.attr.command == "eval" else [])),
+            test_cases = "PROMPTFOO_TEST_CASES={}\nexport PROMPTFOO_TEST_CASES".format(
+                _rlocation_expression(ctx.file.cases),
+            ) if ctx.file.cases else "",
         ),
     )
 
     direct_files = [ctx.file.config] + ctx.files.data
+    if ctx.file.cases:
+        direct_files.append(ctx.file.cases)
     if ctx.file.codex_auth_fixture:
         direct_files.append(ctx.file.codex_auth_fixture)
     runfiles = ctx.runfiles(
@@ -248,6 +264,10 @@ done
 promptfoo_runner_test = rule(
     implementation = _promptfoo_runner_test_impl,
     attrs = {
+        "cases": attr.label(
+            allow_single_file = True,
+            doc = "Case file exposed to Promptfoo as PROMPTFOO_TEST_CASES.",
+        ),
         "command": attr.string(
             mandatory = True,
             values = ["eval", "validate"],
@@ -259,6 +279,9 @@ promptfoo_runner_test = rule(
         "config": attr.label(
             allow_single_file = [".json", ".yaml", ".yml"],
             mandatory = True,
+        ),
+        "config_profile": attr.string(
+            doc = "Top-level mapping key selected from a shared configuration.",
         ),
         "data": attr.label_list(allow_files = True),
         "env": attr.string_dict(
@@ -298,6 +321,7 @@ def _workspace_name(name):
     return "{}_skill_workspace".format(name)
 
 _RUNNER_OWNED_ENVIRONMENT = [
+    "PROMPTFOO_TEST_CASES",
     "TEMP",
     "TEST_TMPDIR",
     "TEST_UNDECLARED_OUTPUTS_DIR",
@@ -309,6 +333,8 @@ def _create_test(
         name,
         command,
         config,
+        config_profile,
+        cases,
         skills,
         args,
         data,
@@ -318,6 +344,8 @@ def _create_test(
         tags,
         promptfoo = None,
         **kwargs):
+    if config_profile and not config_profile.replace("_", "").isalnum():
+        fail("config_profile must contain letters, digits, or underscores")
     for environment_name in _RUNNER_OWNED_ENVIRONMENT:
         if environment_name in env or environment_name in env_inherit:
             fail(
@@ -339,6 +367,8 @@ def _create_test(
         name = name,
         command = command,
         config = config,
+        config_profile = config_profile,
+        cases = cases,
         data = data,
         env = env,
         env_inherit = env_inherit,
@@ -360,12 +390,16 @@ def promptfoo_test(
         reuse_codex_login = False,
         promptfoo = None,
         tags = [],
+        config_profile = "",
+        cases = None,
         **kwargs):
     """Declares a manual Promptfoo evaluation test.
 
     Args:
         name: Target name.
         config: Promptfoo configuration file.
+        config_profile: Optional top-level mapping key in a shared configuration.
+        cases: Optional case file exposed as PROMPTFOO_TEST_CASES.
         skills: rules_skills targets staged for Codex discovery.
         args: Additional literal Promptfoo CLI arguments.
         data: Runtime files needed by the Promptfoo configuration.
@@ -390,6 +424,8 @@ def promptfoo_test(
         name = name,
         command = "eval",
         config = config,
+        config_profile = config_profile,
+        cases = cases,
         skills = skills,
         args = args,
         data = data,
@@ -418,6 +454,8 @@ def promptfoo_validate_test(
         reuse_codex_login = False,
         promptfoo = None,
         tags = [],
+        config_profile = "",
+        cases = None,
         **kwargs):
     """Declares an offline test that validates a Promptfoo configuration."""
     if env_inherit:
@@ -434,6 +472,8 @@ def promptfoo_validate_test(
         name = name,
         command = "validate",
         config = config,
+        config_profile = config_profile,
+        cases = cases,
         skills = skills,
         args = args,
         data = data,

@@ -1,0 +1,7 @@
+offline:
+  description: Offline shared configuration smoke test
+  prompts:
+    - "{{ question }}"
+  providers:
+    - echo
+  tests: "file://{{ env.PROMPTFOO_TEST_CASES }}"

@@ -7,3 +7,10 @@ promptfoo_validate_test(
     config = "promptfooconfig.yaml",
     data = ["cases.yaml"],
 )
+
+promptfoo_validate_test(
+    name = "profile_validate_test",
+    cases = "cases.yaml",
+    config = "profiles.yaml",
+    config_profile = "offline",
+)

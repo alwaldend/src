@@ -93,11 +93,12 @@ edit through a discovery link.
 
 ## Add Promptfoo coverage
 
-Every new or updated repository skill must include at least one checked-in
-Promptfoo configuration and an offline `promptfoo_validate_test` for every
-configuration. Keep the configuration and cases under `evals/`, declare all
-referenced files in `data`, and stage the skill through `skills = [":skill"]`
-when the config tests skill discovery. Offline validation proves that Bazel can
+Every new or updated repository skill must include checked-in Promptfoo cases
+and an offline `promptfoo_validate_test` for each configuration it uses.
+Keep cases under `evals/` and reuse the shared configuration for Codex skill
+evaluations. Declare additional referenced files in `data` and stage the skill
+through `skills = [":skill"]` when the config tests skill discovery.
+Offline validation proves that Bazel can
 stage the skill and that Promptfoo can load the complete configuration without
 credentials or model calls; do not describe it as evidence that the skill's
 answers are correct.
@@ -109,16 +110,11 @@ load(
     "promptfoo_validate_test",
 )
 
-filegroup(
-    name = "eval_cases",
-    testonly = True,
-    srcs = ["evals/cases.yaml"],
-)
-
 promptfoo_validate_test(
     name = "eval_config_test",
-    config = "evals/promptfooconfig.yaml",
-    data = [":eval_cases"],
+    cases = "evals/cases.yaml",
+    config = "//tools/agents/evals/codex:promptfooconfig.yaml",
+    config_profile = "offline",
     skills = [":skill"],
 )
 ```

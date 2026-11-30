@@ -1,0 +1,17 @@
+package(transitive_visibility = "//tools/agents/evals/codex:evaluation_consumers")
+
+package_group(
+    name = "evaluation_consumers",
+    packages = [
+        "//projects/al/skills/...",
+        "//projects/alwaldend.com/skills/...",
+        "//projects/comfyui_tools/skills/...",
+        "//projects/x_article_uploader/skills/...",
+        "//tools/...",
+    ],
+)
+
+exports_files(
+    ["promptfooconfig.yaml"],
+    visibility = [":evaluation_consumers"],
+)

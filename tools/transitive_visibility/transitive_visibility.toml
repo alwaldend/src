@@ -11,6 +11,7 @@
 "third_party" = "//third_party:transitive_consumers"
 "third_party/com_github_victoriametrics" = "//infra:transitive_consumers"
 "tools" = "//tools:transitive_consumers"
+"tools/agents/evals/codex" = "//tools/agents/evals/codex:evaluation_consumers"
 "tools/bazel_configs" = "//tools:build_api_consumers"
 "tools/dot" = "//tools:build_api_consumers"
 "tools/file_installer/cmd/install_binary" = "//tools/file_installer/cmd/install_binary:installation_consumers"
