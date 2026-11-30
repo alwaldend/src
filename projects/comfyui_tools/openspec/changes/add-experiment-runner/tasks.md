@@ -36,3 +36,4 @@ those records own the candidate, remote head and publication result.
 
 - [x] 5.1 Replace endless refill guidance with one job per ready direction and explicit scrap/refine/fork evaluation, independent lineage and pause persistence.
 - [x] 5.2 Update generic documentation and offline skill cases; validate packaging and report the limits of offline behavioral coverage.
+- [x] 5.3 Link the ComfyUI experiments skill to the image-generation runbook for Vast.ai rental SSH host-key verification.
