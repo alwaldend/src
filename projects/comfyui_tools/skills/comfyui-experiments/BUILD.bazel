@@ -18,10 +18,11 @@ skill_library(
 
 promptfoo_validate_test(
     name = "eval_config_test",
-    config = "evals/promptfooconfig.yaml",
+    cases = "evals/cases.yaml",
+    config = "//tools/agents/evals/codex:promptfooconfig.yaml",
+    config_profile = "default_effort",
     data = [
         "evals/README.md",
-        "evals/cases.yaml",
     ],
     skills = [":skill"],
 )

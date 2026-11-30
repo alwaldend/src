@@ -180,6 +180,13 @@ Validation is an ordinary offline Bazel test and does not receive the live
 eval tags. It rejects `env_inherit` so validation cannot accidentally receive
 host credentials.
 
+Both rules accept a `cases` file label and expose its absolute runfiles path
+as `PROMPTFOO_TEST_CASES`. A shared configuration can then declare
+`tests: "file://{{ env.PROMPTFOO_TEST_CASES }}"` for either command.
+Set `config_profile` to select a top-level key in a configuration that
+contains named profiles. Promptfoo resolves that key before it loads the
+selected cases.
+
 ## Dependency boundary
 
 The module pins Promptfoo and the Codex SDK with a dedicated pnpm lock. npm

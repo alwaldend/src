@@ -58,8 +58,12 @@ exact-state test checks both forms. Bazel ignores the discovery directory
 and builds the canonical targets.
 
 Skill evaluation data is not part of the runtime `skill_library` unless a
-skill explicitly declares otherwise. Every new or updated skill includes an
-offline Promptfoo configuration-validation target. That target checks the eval
+skill explicitly declares otherwise. Repository Codex skill evaluations use
+the [shared Promptfoo configuration](evals/codex/promptfooconfig.yaml), which pins
+the model and defines the reasoning effort and execution profiles. Each
+Bazel target selects its case file with `cases` and its configuration with
+`config_profile`. Every new or updated skill includes an offline
+Promptfoo configuration-validation target. That target checks the eval
 harness, not answer correctness. Live behavioral evaluations are manual,
 networked tests and must not be included in ordinary wildcard test runs; they
 may be omitted when representative coverage requires tool calls or external
