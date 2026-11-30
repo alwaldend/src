@@ -67,6 +67,7 @@ jsonnet_to_json(
         "krea-2/krea-2-text-to-image.app.json",
         "krea-2/krea-2-text-to-image.json",
         "minimax-h3-video/minimax-h3-video-first-last-frame.json",
+        "minimax-h3-video/minimax-h3-video-reference-to-video.json",
         "minimax-h3-video/minimax-h3-video-text-to-video.json",
         "moss-image-heal/moss-image-heal-layout-guided.json",
         "moss-image-heal/moss-image-heal-prompt-sequence.app.json",

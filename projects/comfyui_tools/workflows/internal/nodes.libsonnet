@@ -1,5 +1,6 @@
 // Native port contracts for the nodes used by these workflow families.
 local ports = {
+  PrimitiveBoolean: { inputs: [], outputs: [{ name: 'BOOLEAN', type: 'BOOLEAN' }] },
   PrimitiveInt: { inputs: [], outputs: [{ name: 'INT', type: 'INT' }] },
   ImageCrop: { inputs: [{ name: 'image', type: 'IMAGE' }, { name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }, { name: 'x', type: 'INT', widget: { name: 'x' } }, { name: 'y', type: 'INT', widget: { name: 'y' } }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImageCompositeMasked: { inputs: [{ name: 'destination', type: 'IMAGE' }, { name: 'source', type: 'IMAGE' }, { name: 'x', type: 'INT', widget: { name: 'x' } }, { name: 'y', type: 'INT', widget: { name: 'y' } }, { name: 'mask', type: 'MASK', shape: 7 }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
@@ -28,6 +29,14 @@ local ports = {
   ControlNetApplyAdvanced: { inputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'control_net', type: 'CONTROL_NET' }, { name: 'image', type: 'IMAGE' }, { name: 'vae', type: 'VAE', shape: 7 }], outputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }] },
   CLIPVisionEncode: { inputs: [{ name: 'clip_vision', type: 'CLIP_VISION' }, { name: 'image', type: 'IMAGE' }], outputs: [{ name: 'CLIP_VISION_OUTPUT', type: 'CLIP_VISION_OUTPUT' }] },
   ConditioningZeroOut: { inputs: [{ name: 'conditioning', type: 'CONDITIONING' }], outputs: [{ name: 'CONDITIONING', type: 'CONDITIONING' }] },
+  ComfySwitchNode: {
+    inputs: [
+      { name: 'on_false', type: 'MODEL' },
+      { name: 'on_true', type: 'MODEL' },
+      { name: 'switch', type: 'BOOLEAN', widget: { name: 'switch' } },
+    ],
+    outputs: [{ name: 'output', type: 'MODEL' }],
+  },
   ClownGuide_Style_Beta: { inputs: [{ name: 'guide', type: 'LATENT' }], outputs: [{ name: 'GUIDES', type: 'GUIDES' }] },
   ClownsharKSampler_Beta: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'guides', type: 'GUIDES' }], outputs: [{ name: 'LATENT', type: 'LATENT' }, { name: 'LATENT', type: 'LATENT' }, { name: 'OPTIONS', type: 'OPTIONS' }] },
   EmptyFlux2LatentImage: { inputs: [{ name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }], outputs: [{ name: 'LATENT', type: 'LATENT' }] },
@@ -65,6 +74,24 @@ local ports = {
       { name: 'vae', type: 'VAE' },
       { name: 'first_frame', type: 'IMAGE', shape: 7 },
       { name: 'last_frame', type: 'IMAGE', shape: 7 },
+    ],
+    outputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'LATENT', type: 'LATENT' }],
+  },
+  MiniMaxH3ReferenceToVideo: {
+    inputs: [
+      { name: 'clip', type: 'CLIP' },
+      { name: 'vae', type: 'VAE' },
+      { name: 'audio_vae', type: 'VAE' },
+    ] + [
+      { name: group.prefix + '.' + group.label, label: group.label, type: group.type, shape: 7 }
+      for group in [
+        { prefix: 'ref_images', label: 'ref_image_0', type: 'IMAGE' },
+        { prefix: 'ref_images', label: 'ref_image_1', type: 'IMAGE' },
+        { prefix: 'ref_images', label: 'ref_image_2', type: 'IMAGE' },
+        { prefix: 'ref_videos', label: 'ref_video_0', type: 'IMAGE' },
+        { prefix: 'ref_video_audios', label: 'ref_video_audio_0', type: 'AUDIO' },
+        { prefix: 'ref_audios', label: 'ref_audio_0', type: 'AUDIO' },
+      ]
     ],
     outputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'LATENT', type: 'LATENT' }],
   },

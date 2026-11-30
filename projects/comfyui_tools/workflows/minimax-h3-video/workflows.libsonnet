@@ -60,4 +60,53 @@ function(models) {
     ],
     metadata: { last_node_id: 16, last_link_id: 19 },
   }),
+  'reference-to-video': g.variant(self['text-to-video'], {
+    removeNodes: [5],
+    nodes: [
+      n.node(5, 'MiniMaxH3ReferenceToVideo', ['<Picture 1> is the subject. Use <Picture 2> as the setting. The camera follows the subject in one continuous shot with natural ambient sound.', 864, 480, 124, 'match'], [460, 0], [460, 480], title='Reference prompt and dimensions'),
+      n.node(15, 'LoadImage', ['reference-1.png', 'image'], [0, 620], [400, 300], title='Upload Picture 1'),
+      n.node(16, 'LoadImage', ['reference-2.png', 'image'], [460, 620], [400, 300], title='Upload Picture 2'),
+      n.node(17, 'LoraLoaderModelOnly', [models.reference_turbo_lora, 1], [0, -180], [400, 140], title='Ref2VA Turbo LoRA'),
+      n.node(18, 'PrimitiveBoolean', [false], [0, -340], [400, 90], title='Enable four-step Turbo'),
+      n.node(19, 'ComfySwitchNode', [false], [460, -180], [300, 120], title='Select the denoiser'),
+      n.node(20, 'PrimitiveInt', [20, 'fixed'], [460, -340], [200, 90], title='Full steps'),
+      n.node(21, 'PrimitiveInt', [4, 'fixed'], [700, -340], [200, 90], title='Turbo steps'),
+      n.node(22, 'ComfySwitchNode', [false], [980, -180], [280, 120], title='Select the step count') {
+        inputs: [super.inputs[0] { type: 'INT' }, super.inputs[1] { type: 'INT' }, super.inputs[2]],
+        outputs: [super.outputs[0] { type: 'INT' }],
+      },
+    ],
+    updates: {
+      '1': { widgets_values: [models.reference_checkpoint, 'default'], title: 'H3 Ref2VA' },
+      '7': {
+        inputs: [
+          { name: 'model', type: 'MODEL' },
+          { name: 'scheduler', type: 'COMBO', widget: { name: 'scheduler' } },
+          { name: 'steps', type: 'INT', widget: { name: 'steps' } },
+          { name: 'denoise', type: 'FLOAT', widget: { name: 'denoise' } },
+        ],
+      },
+      '14': { widgets_values: ['video/minimax-h3-reference-to-video', 'mp4', 'h264'] },
+    },
+    removeLinks: [3],
+    links: [
+      [3, 19, 0, 6, 0],
+      [18, 4, 0, 5, 2],
+      [19, 15, 0, 5, 3],
+      [20, 16, 0, 5, 4],
+      [21, 1, 0, 17, 0],
+      [22, 1, 0, 19, 0],
+      [23, 17, 0, 19, 1],
+      [24, 18, 0, 19, 2],
+      [25, 20, 0, 22, 0],
+      [26, 21, 0, 22, 1],
+      [27, 18, 0, 22, 2],
+      [28, 22, 0, 7, 2],
+    ],
+    metadata: {
+      last_node_id: 22,
+      last_link_id: 28,
+      extra: { ds: { offset: [80, 390], scale: 0.55 } },
+    },
+  }),
 }

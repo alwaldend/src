@@ -38,8 +38,8 @@ Choose `moss-image-heal` with the [Ansible model profile selector](ansible/READM
 to install the pinned INT8 ConvRot checkpoint, the shared MOSS encoder and VAE,
 and the [Heal workflows and Apps](../../projects/comfyui_tools/README.md#moss-image-heal).
 The [MiniMax H3 Video profile](tf_setup/README.md#minimax-h3-video) installs
-quantized H3 Base weights and saved workflows for text-to-video and
-first/last-frame video generation with stereo audio.
+quantized H3 weights and saved workflows for text-to-video, first/last-frame,
+and reference-conditioned video generation with stereo audio.
 The additional `uso` and `umo-uno` profiles provide native FLUX.1 subject/style
 and multiple-identity conditioning respectively; both have prompt sequences.
 Juggernaut includes the approved IP-Adapter Plus and CLIP vision weights for
