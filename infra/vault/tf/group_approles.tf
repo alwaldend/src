@@ -16,7 +16,7 @@ resource "vault_identity_group" "approles" {
     module.src_infra_dc1_vault_approle.entity_id,
     module.src_infra_dns_approle.entity_id,
     module.src_infra_yandex_cloud_org1_approle.entity_id,
-    module.src_infra_harbor_approle.entity_id,
+    data.vault_identity_entity.standalone_approles["src_infra_harbor"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_flux"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_flux_git"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_flux_cluster"].entity_id,

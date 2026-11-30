@@ -58,9 +58,9 @@ Follow the [DNS migration](../../dns/README.md) for the coordinated cutover and
 the [AppRole bootstrap procedure](../../../tools/agents/skills/repo-infra/references/vault.md)
 when distinguishing missing deployment from insufficient operator access.
 
-The [Flux project](../../flux/approle/README.md) owns its AppRoles and
-related policies. Shared Vault resolves the Flux identities by name for
-cross-component grants.
+The [Flux](../../flux/approle/README.md) and [Harbor](../../harbor/approle/README.md)
+projects own their AppRoles and related policies. Shared Vault resolves their
+identities by name for cross-component grants.
 
 ## Vast team token delivery
 

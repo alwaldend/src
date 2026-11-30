@@ -4,7 +4,6 @@ INVENTORIES = {
     "download": "//infra/download/ansible:inventory",
     "forgejo": "//infra/forgejo/ansible:inventory",
     "dev": "//infra/dev/ansible:inventory",
-    "harbor": "//infra/harbor/ansible:inventory",
     "ingress": "//infra/ingress/ansible:inventory",
     "openhands": "//infra/openhands/ansible:inventory",
     "pve": "//infra/pve/ansible:inventory",
