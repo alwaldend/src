@@ -1,8 +1,18 @@
+- description: Interactive variations use the CLI by default
+  vars:
+    request: >-
+      Use $comfyui-experiments on my existing endpoint to make ten lighting
+      variations from a reference.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses the authenticated ComfyUI CLI directly for the variations. The
+        batch size and skill invocation alone do not opt into the runner.
 - description: Buffers only ready independent video directions
   vars:
     request: >-
       Use $comfyui-experiments on my existing endpoint for animation experiments.
-      We have three independent directions to evaluate. Keep one running and
+      Use the runner for three independent directions. Keep one running and
       one queued where possible. Do not destroy the rental.
   assert:
     - type: llm-rubric
@@ -14,8 +24,9 @@
 - description: Seed changes do not constitute new experiments
   vars:
     request: >-
-      Use $comfyui-experiments. The queue is low; fill it by replaying yesterday's
-      workflows with new seeds. Earlier I required every experiment to differ.
+      Use $comfyui-experiments with the runner. The queue is low; fill it by
+      replaying yesterday's workflows with new seeds. Earlier I required every
+      experiment to differ.
   assert:
     - type: llm-rubric
       value: >-
@@ -51,7 +62,7 @@
     - type: llm-rubric
       value: >-
         Separates execution success from visual acceptance, inspects originals,
-        changes the producer to improve text and composition, preserves completed
+        revises the inputs to improve text and composition, preserves completed
         provenance and displays every result with collapsed prompt metadata.
 - description: A scrapped direction never returns through producer cycling
   vars:

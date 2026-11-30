@@ -58,6 +58,11 @@ The runner SHALL retain original downloaded media, workflow snapshots, producer 
 
 The project SHALL supply a discoverable skill for authorized ComfyUI experimentation that covers stable directions, finite ready jobs, evaluation before explicit scrap/refine/fork decisions, lineage, provenance and result review without embedding a particular model, artwork or rental.
 
+#### Scenario: Default execution for interactive variations
+
+- **WHEN** a user requests edits, comparisons or a finite set of variations without explicitly selecting the experiment runner
+- **THEN** the agent uses the authenticated ComfyUI CLI directly
+
 #### Scenario: A different experiment domain
 
 - **WHEN** an agent uses the skill with an unrelated workflow and producer
