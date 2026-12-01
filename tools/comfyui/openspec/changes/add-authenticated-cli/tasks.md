@@ -16,3 +16,5 @@
 - [x] 3.4 Provide a single command for workflow inputs, uploads, generation and download.
 - [x] 3.5 Verify the command on text-to-image, prompt sequence and image-to-image workflows on a rented GPU.
 - [x] Lead the rental guide with build, first render, and reference reuse commands for NoobAI.
+- [x] Resolve a packaged workflow by its catalog path in the authenticated render command while retaining absolute paths for custom workflows.
+- [x] Use the shared ComfyUI CLI upload result when binding a reference from a server subfolder.

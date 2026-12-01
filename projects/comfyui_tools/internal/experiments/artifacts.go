@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"git.alwaldend.com/alwaldend/src/projects/comfyui_tools/pkg/clireceipt"
 )
 
 // collect downloads one completed job independently of submission and observation.
@@ -24,13 +26,7 @@ func (c *controller) collect(ctx context.Context, index int) {
 	go func() {
 		defer c.tasks.Done()
 		var directory string
-		var result struct {
-			// Files names the original media downloaded by the native CLI.
-			Files []struct {
-				// Path identifies one downloaded original.
-				Path string `json:"path"`
-			} `json:"files"`
-		}
+		var result clireceipt.Download
 		var warning bool
 		var err error
 	retrieval:

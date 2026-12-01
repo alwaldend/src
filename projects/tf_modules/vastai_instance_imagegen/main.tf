@@ -276,13 +276,14 @@ data "vastai_template" "imagegen" {
 
 locals {
   startup_script = templatefile("${path.module}/startup.sh.tftpl", {
-    model_manifest = local.model_manifest
-    hf_token_b64   = var.hugging_face_token == null ? "" : base64encode(var.hugging_face_token)
-    runtime        = var.runtime
-    runtime_files  = var.runtime_files
-    exposed        = var.access_mode == "exposed"
-    web_username   = var.web_username
-    web_password   = var.web_password == null ? "" : var.web_password
+    environment_manifest_sha256 = ""
+    model_manifest              = local.model_manifest
+    hf_token_b64                = var.hugging_face_token == null ? "" : base64encode(var.hugging_face_token)
+    runtime                     = var.runtime
+    runtime_files               = var.runtime_files
+    exposed                     = var.access_mode == "exposed"
+    web_username                = var.web_username
+    web_password                = var.web_password == null ? "" : var.web_password
   })
 }
 

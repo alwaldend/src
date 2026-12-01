@@ -10,8 +10,8 @@ local n = import 'nodes.libsonnet';
     local linkId = std.foldl(std.max, [edge[0] for edge in base.links], 0) + 1;
     g.variant(base, {
       nodes: [
-        n.node(nodeId, 'SolidMask', [0, 1024, 1024], [0, 1850], [300, 180], title='Unchanged image area'),
-        n.node(nodeId + 1, 'SolidMask', [1, 512, 256], [0, 2100], [300, 180], title='Edit region size'),
+        n.node(nodeId, 'SolidMask', [0, 1024, 1024], [0, 1850], [300, 180], title='Unchanged image area', bindings=['', 'width', 'height']),
+        n.node(nodeId + 1, 'SolidMask', [1, 512, 256], [0, 2100], [300, 180], title='Edit region size', bindings=['', 'region_width', 'region_height']),
         n.node(nodeId + 2, 'FeatherMask', [32, 32, 32, 32], [350, 2100], [300, 180], title='Soft edit boundary'),
         n.node(nodeId + 3, 'MaskComposite', [256, 256, 'add'], [700, 1950], [300, 180], title='Edit region position'),
         n.node(nodeId + 4, 'SetLatentNoiseMask', [], [1050, 1950], [300, 140]),

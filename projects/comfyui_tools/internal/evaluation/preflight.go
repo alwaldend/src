@@ -30,18 +30,16 @@ func prepareRentals(ctx context.Context, options Options, configuration configur
 		if !found || hardware.MinimumVRAM < 32 || hardware.Disk <= 0 || hardware.MaximumPrice <= 0 {
 			return nil, fmt.Errorf("rental %q has missing or invalid hardware limits", selection.ID)
 		}
-		if options.Worker == "" {
-			for _, workload := range selection.Jobs {
-				if err := validateWorkload(options, workload, model); err != nil {
-					return nil, fmt.Errorf("validate workload %q: %w", workload.ID, err)
-				}
+		for _, workload := range selection.Jobs {
+			if err := validateWorkload(options, workload, model); err != nil {
+				return nil, fmt.Errorf("validate workload %q: %w", workload.ID, err)
 			}
 		}
 		jobLogin := login
 		if selection.ModelProfile != "flux" {
 			jobLogin.huggingface = ""
 		}
-		startup, fingerprint, err := prepareStartup(ctx, options, profiles, model, selection.ModelProfile == "qwen", filepath.Join(directory, "render-"+selection.ID), jobLogin)
+		startup, err := prepareStartup(ctx, options, profiles, model, filepath.Join(directory, "render-"+selection.ID), jobLogin)
 		if err != nil {
 			return nil, fmt.Errorf("compile rental %q provisioning: %w", selection.ID, err)
 		}
@@ -62,7 +60,7 @@ func prepareRentals(ctx context.Context, options Options, configuration configur
 				query["reliability"] = map[string]any{"gte": *configuration.MinimumReliability}
 			}
 		}
-		rentals = append(rentals, preparedRental{rental: selection, hardware: hardware, startup: startup, startupFingerprint: fingerprint, query: query})
+		rentals = append(rentals, preparedRental{rental: selection, hardware: hardware, startup: startup, query: query})
 	}
 	return rentals, nil
 }
@@ -89,7 +87,7 @@ func Check(ctx context.Context, options Options) error {
 	}
 	var summaries []map[string]any
 	for _, prepared := range rentals {
-		summaries = append(summaries, map[string]any{"rental": prepared.rental, "startup_bytes": len(prepared.startup), "limit_bytes": 16384})
+		summaries = append(summaries, map[string]any{"rental": prepared.rental, "startup_bytes": len(prepared.startup.command), "docker_options_bytes": len(prepared.startup.dockerOptions()), "limit_bytes": 16384})
 	}
 	if err := writeJSON(filepath.Join(options.Output, "configuration-check.json"), map[string]any{"rentals": summaries, "workloads": configuration.Jobs, "live_operations": 0, "gpu_acceptance": false}); err != nil {
 		return fmt.Errorf("save configuration check: %w", err)

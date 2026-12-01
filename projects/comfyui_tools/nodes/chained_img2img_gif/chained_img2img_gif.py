@@ -44,6 +44,53 @@ class _Result(typing.TypedDict):
     """All generated frames as one native IMAGE batch."""
 
 
+def _input_types(
+    conditioning: dict[str, object], extra_inputs: dict[str, object]
+) -> dict[str, object]:
+    """Build the ordered native socket and widget schema for both GIF nodes."""
+    import comfy.samplers
+
+    return {
+        "required": {
+            "model": ("MODEL",),
+            **conditioning,
+            "latent_image": ("LATENT",),
+            "vae": ("VAE",),
+            "seed": (
+                "INT",
+                {
+                    "default": 0,
+                    "min": 0,
+                    "max": 0xFFFFFFFFFFFFFFFF,
+                    "control_after_generate": True,
+                },
+            ),
+            "steps": ("INT", {"default": 40, "min": 1, "max": 10000}),
+            "cfg": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0}),
+            "sampler_name": (comfy.samplers.KSampler.SAMPLERS,),
+            "scheduler": (comfy.samplers.KSampler.SCHEDULERS,),
+            "denoise": (
+                "FLOAT",
+                {"default": 0.45, "min": 0.0, "max": 1.0},
+            ),
+            "fps": ("FLOAT", {"default": 6.0, "min": 0.1, "max": 60.0}),
+            "filename_prefix": ("STRING", {"default": "animation"}),
+            **extra_inputs,
+        },
+        "optional": {
+            "frame_source": (
+                ["previous", "original"],
+                {"default": "previous"},
+            ),
+            "frame_seed_mode": (
+                ["increment", "fixed"],
+                {"default": "increment"},
+            ),
+        },
+        "hidden": {"unique_id": "UNIQUE_ID"},
+    }
+
+
 class ChainedImageToImageGIF:
     """Sample ordered frame poses with shared model and noise/reference controls."""
 
@@ -64,48 +111,10 @@ class ChainedImageToImageGIF:
 
     @classmethod
     def INPUT_TYPES(cls) -> dict[str, object]:
-        """Use installed native sampler choices and ordinary model/latent inputs."""
-        import comfy.samplers
-
-        return {
-            "required": {
-                "model": ("MODEL",),
-                "positive": ("CONDITIONING",),
-                "negative": ("CONDITIONING",),
-                "latent_image": ("LATENT",),
-                "vae": ("VAE",),
-                "seed": (
-                    "INT",
-                    {
-                        "default": 0,
-                        "min": 0,
-                        "max": 0xFFFFFFFFFFFFFFFF,
-                        "control_after_generate": True,
-                    },
-                ),
-                "steps": ("INT", {"default": 40, "min": 1, "max": 10000}),
-                "cfg": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0}),
-                "sampler_name": (comfy.samplers.KSampler.SAMPLERS,),
-                "scheduler": (comfy.samplers.KSampler.SCHEDULERS,),
-                "denoise": (
-                    "FLOAT",
-                    {"default": 0.45, "min": 0.0, "max": 1.0},
-                ),
-                "fps": ("FLOAT", {"default": 6.0, "min": 0.1, "max": 60.0}),
-                "filename_prefix": ("STRING", {"default": "animation"}),
-            },
-            "optional": {
-                "frame_source": (
-                    ["previous", "original"],
-                    {"default": "previous"},
-                ),
-                "frame_seed_mode": (
-                    ["increment", "fixed"],
-                    {"default": "increment"},
-                ),
-            },
-            "hidden": {"unique_id": "UNIQUE_ID"},
-        }
+        """Accept positive and negative conditioning from upstream graph nodes."""
+        return _input_types(
+            {"positive": ("CONDITIONING",), "negative": ("CONDITIONING",)}, {}
+        )
 
     def generate(
         self,
@@ -316,12 +325,110 @@ class ChainedImageToImageGIF:
         }
 
 
+class QwenChainedImageToImageGIF(ChainedImageToImageGIF):
+    """Edit each decoded previous frame with native Qwen image conditioning."""
+
+    FUNCTION: str = "edit"
+    """Recondition the image before each shared sampling step."""
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        """Accept raw frame instructions and the initial image for edit encoding."""
+        return _input_types(
+            {
+                "prompts": ("STRING", {"forceInput": True}),
+                "negative_prompt": ("STRING", {"forceInput": True}),
+            },
+            {"clip": ("CLIP",), "reference_image": ("IMAGE",)},
+        )
+
+    def edit(
+        self,
+        model: list[object],
+        prompts: list[str],
+        negative_prompt: list[str],
+        latent_image: list[dict[str, torch.Tensor]],
+        vae: list[_VAE],
+        clip: list[object],
+        reference_image: list[torch.Tensor],
+        seed: list[int],
+        steps: list[int],
+        cfg: list[float],
+        sampler_name: list[str],
+        scheduler: list[str],
+        denoise: list[float],
+        fps: list[float],
+        filename_prefix: list[str],
+        unique_id: list[str] | None = None,
+        frame_source: list[str] | None = None,
+        frame_seed_mode: list[str] | None = None,
+    ) -> _Result:
+        """Refresh image/latent conditioning per pose, sharing the GIF renderer."""
+        import comfy_extras.nodes_qwen as nodes_qwen
+        import node_helpers
+        import nodes
+
+        if len(clip) != 1 or len(reference_image) != 1:
+            raise ValueError("Supply one Qwen text encoder and initial image.")
+        if reference_image[0].ndim != 4 or reference_image[0].shape[0] != 1:
+            raise ValueError("The initial reference must contain one image.")
+
+        def frame_inputs(
+            index: int, previous: torch.Tensor | None
+        ) -> tuple[object, object, dict[str, torch.Tensor]]:
+            """Use identical image pixels for edit references and latent encoding."""
+            image: torch.Tensor = (
+                reference_image[0]
+                if previous is None or frame_source == ["original"]
+                else previous
+            )
+            conditions: list[object] = []
+            for text in (
+                prompts[index],
+                negative_prompt[0 if len(negative_prompt) == 1 else index],
+            ):
+                encoded = nodes_qwen.TextEncodeQwenImageEditPlus.execute(
+                    clip=clip[0], prompt=text, vae=vae[0], image1=image
+                ).result[0]
+                conditions.append(
+                    node_helpers.conditioning_set_values(
+                        encoded,
+                        {"reference_latents_method": "index_timestep_zero"},
+                    )
+                )
+            latent: dict[str, torch.Tensor] = dict(latent_image[0])
+            latent.update(nodes.VAEEncode().encode(vae[0], image)[0])
+            return conditions[0], conditions[1], latent
+
+        return super().generate(
+            model=model,
+            positive=list[object](prompts),
+            negative=list[object](negative_prompt),
+            latent_image=latent_image,
+            vae=vae,
+            seed=seed,
+            steps=steps,
+            cfg=cfg,
+            sampler_name=sampler_name,
+            scheduler=scheduler,
+            denoise=denoise,
+            fps=fps,
+            filename_prefix=filename_prefix,
+            unique_id=unique_id,
+            frame_source=frame_source,
+            frame_seed_mode=frame_seed_mode,
+            _frame_inputs=frame_inputs,
+        )
+
+
 NODE_CLASS_MAPPINGS: dict[str, type[ChainedImageToImageGIF]] = {
     "ImagegenChainedImageToImageGIF": ChainedImageToImageGIF,
+    "ImagegenQwenChainedImageToImageGIF": QwenChainedImageToImageGIF,
 }
-"""Native registry for the first-party chained-frame output node."""
+"""Native registry for the generic and Qwen chained-frame output nodes."""
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
     "ImagegenChainedImageToImageGIF": "Chained Image to Image GIF",
+    "ImagegenQwenChainedImageToImageGIF": "Qwen Chained Image to Image GIF",
 }
-"""Readable workflow editor title."""
+"""Readable workflow editor titles."""

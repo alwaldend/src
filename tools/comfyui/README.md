@@ -36,9 +36,10 @@ files are written directly by the CLI and do not count toward that limit. Same-u
 operator account's credential boundary. The authenticated bridge requires Linux
 procfs; the raw packaged CLI retains upstream platform support.
 
-Use the authenticated target's `render` command to supply workflow inputs,
-upload optional reference images, and download the generated files in one
-invocation. See the [rental command guide](../../infra/image_gen/README.md#command-line-access).
+Use the authenticated target's `render` command with a packaged catalog name
+such as `noobai/noobai-text-to-image` or the absolute path to your workflow.
+The command sets workflow inputs, uploads optional references, and downloads
+the generated files. See the [rental command guide](../../infra/image_gen/README.md#command-line-access).
 The [local tag search](../../projects/comfyui_tools/nodes/danbooru_tag_search/README.md)
 is available as `//tools/comfyui:tags`.
 

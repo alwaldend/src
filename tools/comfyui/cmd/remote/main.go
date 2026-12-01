@@ -47,7 +47,7 @@ func main() {
 
 // command adapts wrapper flags and passes arguments after -- to the CLI.
 func command() (*cobra.Command, error) {
-	var binary, endpoint, endpointCommand, caFile string
+	var binary, endpoint, endpointCommand, caFile, catalog string
 	var endpointArgs []string
 	cmd := &cobra.Command{
 		Use: "remote [bridge options] -- [comfy options and command]", SilenceUsage: true, SilenceErrors: true,
@@ -59,7 +59,7 @@ func command() (*cobra.Command, error) {
 				endpoint = os.Getenv("COMFY_HTTPS_URL")
 			}
 			if endpoint == "" && endpointCommand != "" {
-				path, err := executable(endpointCommand)
+				path, err := resolveRunfile(endpointCommand)
 				if err != nil {
 					return fmt.Errorf("resolve endpoint command: %w", err)
 				}
@@ -70,7 +70,7 @@ func command() (*cobra.Command, error) {
 					return fmt.Errorf("read rental endpoint: check Vault access and rent/refresh connection outputs: %w", err)
 				}
 			}
-			if err := run(cmd.Context(), binary, endpoint, caFile, args); err != nil {
+			if err := run(cmd.Context(), binary, endpoint, caFile, catalog, args); err != nil {
 				return fmt.Errorf("execute authenticated CLI: %w", err)
 			}
 			return nil
@@ -81,6 +81,7 @@ func command() (*cobra.Command, error) {
 	cmd.Flags().StringVar(&endpointCommand, "endpoint-command", "", "Read-only endpoint command runfile")
 	cmd.Flags().StringArrayVar(&endpointArgs, "endpoint-arg", nil, "Endpoint command argument")
 	cmd.Flags().StringVar(&caFile, "ca-file", "", "Trusted PEM or DER certificate runfile")
+	cmd.Flags().StringVar(&catalog, "workflow-catalog", "", "Packaged workflow catalog directory runfile")
 	for _, name := range []string{"cli", "ca-file"} {
 		if err := cmd.MarkFlagRequired(name); err != nil {
 			return nil, fmt.Errorf("configure bridge flag %q: %w", name, err)
@@ -89,10 +90,10 @@ func command() (*cobra.Command, error) {
 	return cmd, nil
 }
 
-// executable resolves an absolute filesystem path or declared Bazel runfile.
-func executable(name string) (string, error) {
+// resolveRunfile resolves an absolute filesystem path or declared Bazel runfile.
+func resolveRunfile(name string) (string, error) {
 	if name == "" {
-		return "", errors.New("missing declared executable or certificate")
+		return "", errors.New("missing declared runfile path")
 	}
 	if filepath.IsAbs(name) {
 		return name, nil
@@ -145,7 +146,7 @@ func childEnvironment(address string) []string {
 }
 
 // run owns verified transport, the local listener and its foreground CLI child.
-func run(ctx context.Context, binary, endpoint, caFile string, args []string) (resultErr error) {
+func run(ctx context.Context, binary, endpoint, caFile, catalog string, args []string) (resultErr error) {
 	if endpoint == "" {
 		return errors.New("no rental endpoint; set COMFY_HTTPS_URL or refresh the managed rental outputs")
 	}
@@ -157,7 +158,7 @@ func run(ctx context.Context, binary, endpoint, caFile string, args []string) (r
 	if username == "" || password == "" || strings.Contains(username, ":") {
 		return errors.New("missing or invalid Vault-injected web login")
 	}
-	path, err := executable(caFile)
+	path, err := resolveRunfile(caFile)
 	if err != nil {
 		return fmt.Errorf("resolve trusted certificate: %w", err)
 	}
@@ -220,7 +221,7 @@ func run(ctx context.Context, binary, endpoint, caFile string, args []string) (r
 			resultErr = errors.Join(resultErr, fmt.Errorf("serve CLI bridge: %w", err))
 		}
 	}()
-	cli, err := executable(binary)
+	cli, err := resolveRunfile(binary)
 	if err != nil {
 		return fmt.Errorf("resolve packaged CLI: %w", err)
 	}
@@ -249,7 +250,7 @@ func run(ctx context.Context, binary, endpoint, caFile string, args []string) (r
 	}()
 	env := append(childEnvironment(address), "COMFY_REPOSITORY_PROFILE="+profile)
 	if len(args) > 0 && args[0] == "render" {
-		render, err := renderCommand(cli, profile, env)
+		render, err := renderCommand(cli, profile, catalog, env)
 		if err != nil {
 			return fmt.Errorf("configure render command: %w", err)
 		}

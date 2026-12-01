@@ -14,4 +14,5 @@ go_library(
     ],
     importpath = "git.alwaldend.com/alwaldend/src/projects/comfyui_tools/internal/experiments",
     visibility = ["//projects/comfyui_tools/cmd/experiments:__pkg__"],
+    deps = ["//projects/comfyui_tools/pkg/clireceipt"],
 )

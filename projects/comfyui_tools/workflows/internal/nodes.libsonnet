@@ -127,9 +127,30 @@ local ports = {
   VAELoader: { inputs: [], outputs: [{ name: 'VAE', type: 'VAE' }] },
 };
 
+// Each nonempty role names the case value for the corresponding native widget.
+// Individual graphs declare conditioning polarity, reference order and editable canvas size.
+local sampler = ['seed', 'seed_mode', 'steps', 'cfg', '', '', 'denoise'];
+local gif = sampler + ['fps', 'filename_prefix', 'frame_source', 'frame_seed_mode'];
+local latent = ['width', 'height', 'batch_size'];
+local evaluation = {
+  KSampler: sampler,
+  ImagegenChainedImageToImageGIF: gif,
+  ImagegenQwenChainedImageToImageGIF: gif,
+  ImagegenPromptSequence: ['frames', 'prompt', 'separator', 'filename_prefix', 'negative_prompt'],
+  EmptyLatentImage: latent,
+  EmptySD3LatentImage: latent,
+  EmptyFlux2LatentImage: latent,
+  SaveImage: ['filename_prefix'],
+  ClownsharKSampler_Beta: ['', '', '', 'steps', '', '', 'cfg', 'seed', 'seed_mode'],
+  ClownGuide_Style_Beta: ['', '', 'style_weight'],
+  IPAdapterAdvanced: ['adapter_weight', '', '', '', 'adapter_end'],
+  FeatherMask: ['feather', 'feather', 'feather', 'feather'],
+  MaskComposite: ['region_x', 'region_y'],
+};
+
 {
   // Link IDs are derived by graph.render, not repeated in node definitions.
-  node(id, kind, values, pos, size, indexed=true, title=null, order=id - 1)::
+  node(id, kind, values, pos, size, indexed=true, title=null, order=id - 1, bindings=std.get(evaluation, kind, []))::
     assert std.objectHas(ports, kind) : 'Unknown workflow node type: ' + kind;
     {
       id: id,
@@ -139,7 +160,7 @@ local ports = {
       flags: {},
       order: order,
       mode: 0,
-      properties: { 'Node name for S&R': kind },
+      properties: { 'Node name for S&R': kind } + (if std.length(bindings) == 0 then {} else { evaluation: bindings }),
       widgets_values: values,
       inputs: ports[kind].inputs,
       outputs: [

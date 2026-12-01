@@ -17,7 +17,10 @@ go_library(
         "//infra/image_gen/evals:__pkg__",
         "//projects/comfyui_tools:__subpackages__",
     ],
-    deps = ["//internal/vastai_sdk/pkg/client"],
+    deps = [
+        "//internal/vastai_sdk/pkg/client",
+        "//projects/comfyui_tools/pkg/clireceipt",
+    ],
 )
 
 exports_files(

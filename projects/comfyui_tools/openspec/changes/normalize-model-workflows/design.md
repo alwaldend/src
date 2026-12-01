@@ -269,3 +269,16 @@ inputs for each prompt, with progress and unique grouped filenames. Validate
 links and native node contracts before implementation and inspect generated
 artifacts without a rental. No first-party node implementation changes or new
 runtime packages are required.
+
+## Catalog generation and packaging
+
+The `:catalog` target emits a directory containing every graph returned by the
+Jsonnet families. The evaluator takes that directory as an input. Ansible maps
+it to `files/workflows` and stages the selected profile workflows. Documentation
+packages the same directory under the published workflow path. First-party node
+sources occupy a sibling directory, `files/nodes`, so their runfiles mapping
+leaves individual files such as `files/configuration.json` accessible.
+
+Workflow loaders use the profile's named model components. Installation derives
+its default downloads from those components and any explicitly selected extras.
+Changing installation choices leaves the workflow's selected model files intact.

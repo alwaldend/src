@@ -24,7 +24,11 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
   // An edge is [link ID, source node ID, source slot, target node ID, target slot].
   variant(base, patch)::
     local retained = [
-      std.mergePatch(node, std.get(std.get(patch, 'updates', {}), std.toString(node.id), {}))
+      local update = std.get(std.get(patch, 'updates', {}), std.toString(node.id), {});
+      // A replacement node class owns its own widget layout.
+      local baseNode = if std.get(update, 'type', node.type) == node.type then node
+      else std.mergePatch(node, { properties: { evaluation: null } });
+      std.mergePatch(baseNode, update)
       for node in base.nodes
       if !std.member(std.get(patch, 'removeNodes', []), node.id)
     ];
@@ -80,6 +84,10 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
       edge + [source.type]
       for edge in spec.links
     ];
+    assert std.all([
+      std.length(std.get(node.properties, 'evaluation', [])) <= std.length(node.widgets_values)
+      for node in spec.nodes
+    ]) : 'Evaluation binding exceeds native widget count';
     assert std.length(std.set(ids)) == std.length(ids) : 'Duplicate node IDs';
     assert std.length(std.set(linkIds)) == std.length(linkIds) : 'Duplicate link IDs';
     assert std.all([

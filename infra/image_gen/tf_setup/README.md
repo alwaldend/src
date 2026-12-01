@@ -342,13 +342,13 @@ need about 36 GB before encoders, activations and runtime overhead; three need
 about 54 GB and cannot all remain resident on 48 GB. Quantization changes that
 calculation, and ComfyUI may unload models between jobs.
 
-The `downloads` registry owns each immutable publisher URL and destination kind;
-the `custom_nodes` registry owns approved pack revisions. Each model profile's
-`downloads` array lists registry filenames, and `custom_nodes` lists pack names.
-HiDream's `components` map assigns its four text-encoder roles explicitly.
-Add or select registry entries to change a profile's files. An
-empty array disables configured downloads; workflows still require matching
-files. URLs must contain no credentials. Source and acceptance assets remain
+The `downloads` registry owns each immutable publisher URL and destination kind.
+Each model profile's `components` map assigns a registry filename to each
+workflow role. To install other registered files alongside them, list those
+filenames in `extra_downloads`. Set `download_models` to `false` on a profile
+to skip all its model downloads and use files already installed under the
+component filenames. The `custom_nodes` registry owns approved pack revisions.
+URLs must contain no credentials. Source and acceptance assets remain
 neutral; private prompts, uploads and generated images do not belong in Git.
 
 Changing model/profile assets is an Ansible update and does not replace the rental.

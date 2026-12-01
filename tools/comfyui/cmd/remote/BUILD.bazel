@@ -39,6 +39,7 @@ go_library(
     importpath = "git.alwaldend.com/alwaldend/src/tools/comfyui/cmd/remote",
     visibility = ["//visibility:private"],
     deps = [
+        "//projects/comfyui_tools/pkg/clireceipt",
         "@com_github_spf13_cobra//:cobra",
         "@rules_go//go/runfiles",
     ],

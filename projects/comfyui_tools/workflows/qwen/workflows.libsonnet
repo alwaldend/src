@@ -16,18 +16,18 @@ function(models) {
       n.node(3, 'VAELoader', [models.vae], [0, 500], [315, 180], order=3),
       n.node(4, 'ModelSamplingAuraFlow', [3.1, 'flow'], [350, 0], [315, 180], order=4),
       n.node(5, 'CFGNorm', [1.0, false], [700, 0], [315, 180], order=5),
-      n.node(6, 'LoadImage', ['character-reference.png', 'image'], [0, 800], [315, 320], title='Character reference', order=6),
+      n.node(6, 'LoadImage', ['character-reference.png', 'image'], [0, 800], [315, 320], title='Character reference', order=6, bindings=['reference_1']),
       n.node(7, 'FluxKontextImageScale', [], [350, 800], [315, 80], order=7),
-      n.node(8, 'TextEncodeQwenImageEditPlus', ['Create a new comic panel using the robot character design from image 1 and the watercolor illustration style from image 2. Show the robot riding a bicycle through a quiet mountain village. Change the pose, camera angle, and background while preserving the character design and art style.'], [700, 250], [420, 300], title='New scene', order=8),
-      n.node(9, 'TextEncodeQwenImageEditPlus', [''], [700, 620], [420, 220], title='Negative prompt', order=9),
+      n.node(8, 'TextEncodeQwenImageEditPlus', ['Create a new comic panel using the robot character design from image 1 and the watercolor illustration style from image 2. Show the robot riding a bicycle through a quiet mountain village. Change the pose, camera angle, and background while preserving the character design and art style.'], [700, 250], [420, 300], title='New scene', order=8, bindings=['prompt']),
+      n.node(9, 'TextEncodeQwenImageEditPlus', [''], [700, 620], [420, 220], title='Negative prompt', order=9, bindings=['negative_prompt']),
       n.node(10, 'FluxKontextMultiReferenceLatentMethod', ['index_timestep_zero'], [1200, 250], [315, 120], order=10),
       n.node(11, 'FluxKontextMultiReferenceLatentMethod', ['index_timestep_zero'], [1200, 620], [315, 120], order=11),
       n.node(12, 'VAEEncode', [], [700, 980], [315, 100], order=12),
       n.node(13, 'KSampler', [0, 'randomize', 40, 4.0, 'euler', 'simple', 1.0], [1550, 0], [315, 620], order=13),
       n.node(14, 'VAEDecode', [], [1900, 0], [315, 120], order=14),
       n.node(15, 'SaveImage', ['QwenImageEdit'], [2250, 0], [400, 450], order=15),
-      n.node(16, 'LoadImage', ['style-reference.png', 'image'], [350, 1200], [315, 320], title='Style reference', order=16),
-      n.node(18, 'ImageScale', ['lanczos', 1024, 1024, 'disabled'], [350, 980], [315, 180], title='Output canvas: width and height', order=17),
+      n.node(16, 'LoadImage', ['style-reference.png', 'image'], [350, 1200], [315, 320], title='Style reference', order=16, bindings=['reference_2']),
+      n.node(18, 'ImageScale', ['lanczos', 1024, 1024, 'disabled'], [350, 980], [315, 180], title='Output canvas: width and height', order=17, bindings=['', 'width', 'height']),
     ],
     links: [
       [1, 1, 0, 4, 0],
@@ -59,7 +59,7 @@ function(models) {
     removeNodes: [16, 8],
     updates: { '6': { title: 'Character and style reference' } },
     nodes: [
-      n.node(8, 'TextEncodeQwenImageEditPlus', ['Create a new comic panel using the robot character and illustration style from image 1. Show the robot riding a bicycle through a quiet mountain village. Change the pose, camera angle, and background while preserving the character design and art style.'], [700, 250], [420, 300], title='New scene', order=8),
+      n.node(8, 'TextEncodeQwenImageEditPlus', ['Create a new comic panel using the robot character and illustration style from image 1. Show the robot riding a bicycle through a quiet mountain village. Change the pose, camera angle, and background while preserving the character design and art style.'], [700, 250], [420, 300], title='New scene', order=8, bindings=['prompt']),
     ],
     order: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18],
     removeLinks: [21, 22],
@@ -76,7 +76,7 @@ function(models) {
     removeNodes: [7, 8, 9, 10, 11, 13, 14, 15, 18],
     removeLinks: [edge[0] for edge in reference.links if !std.member([1, 2, 3, 13, 17], edge[0])],
     nodes: [
-      n.node(7, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [350, 800], [315, 180], title='Frame canvas size'),
+      n.node(7, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [350, 800], [315, 180], title='Frame canvas size', bindings=['', 'width', 'height']),
       n.node(13, 'ImagegenQwenChainedImageToImageGIF', [0, 'fixed', 40, 4.0, 'euler', 'simple', 1.0, 6.0, 'animation', 'previous', 'fixed'], [1100, 0], [440, 500]) {
         inputs+: [{ name: 'filename_prefix', type: 'STRING', widget: { name: 'filename_prefix' } }],
       },
@@ -112,14 +112,14 @@ function(models) {
       n.node(23, 'PrimitiveInt', [160, 'fixed'], [0, 1400], [300, 100], title='Edit region Y'),
       n.node(24, 'FluxKontextImageScale', [], [350, 1100], [315, 100], title='Qwen edit resolution'),
       n.node(25, 'GetImageSize', [], [350, 1300], [315, 100], title='Actual crop dimensions'),
-      n.node(26, 'ImageScale', ['lanczos', 704, 640, 'disabled'], [1900, 250], [315, 180], title='Restore crop dimensions') {
+      n.node(26, 'ImageScale', ['lanczos', 704, 640, 'disabled'], [1900, 250], [315, 180], title='Restore crop dimensions', bindings=['', 'width', 'height']) {
         inputs+: [{ name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }],
       },
-      n.node(27, 'SolidMask', [0, 704, 640], [700, 1400], [315, 180], title='Composite canvas'),
+      n.node(27, 'SolidMask', [0, 704, 640], [700, 1400], [315, 180], title='Composite canvas', bindings=['', 'width', 'height']),
       n.node(28, 'FeatherMask', [24, 24, 24, 24], [1100, 1400], [315, 180], title='Soft movement boundary'),
       n.node(29, 'ImageCompositeMasked', [320, 160, false], [2250, 350], [315, 180], title='Preserve the original outside the edit region'),
       n.node(30, 'SaveImage', ['QwenKeyframeCrop'], [2250, 900], [400, 450], title='Inspect the uncomposited edit'),
-      n.node(31, 'SolidMask', [1, 512, 304], [700, 1700], [315, 180], title='Movement area width and height within the crop'),
+      n.node(31, 'SolidMask', [1, 512, 304], [700, 1700], [315, 180], title='Movement area width and height within the crop', bindings=['', 'region_width', 'region_height']),
       n.node(32, 'MaskComposite', [64, 152, 'add'], [1450, 1400], [315, 180], title='Movement area X and Y within the crop'),
     ],
     links: [
@@ -170,10 +170,10 @@ function(models) {
     nodes: [
       n.node(7, 'ImageScaleToTotalPixels', ['lanczos', 1.0, 8], [350, 800], [315, 180], title='Preserve guide aspect at native edit resolution', order=7),
       n.node(25, 'GetImageSize', [], [350, 1500], [315, 100], title='Original scene dimensions'),
-      n.node(26, 'ImageScale', ['lanczos', 986, 923, 'disabled'], [1900, 250], [315, 180], title='Restore original scene dimensions') {
+      n.node(26, 'ImageScale', ['lanczos', 986, 923, 'disabled'], [1900, 250], [315, 180], title='Restore original scene dimensions', bindings=['', 'width', 'height']) {
         inputs+: [{ name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }],
       },
-      n.node(27, 'SolidMask', [1, 640, 448], [1100, 1100], [315, 180], title='Repair region: cover old and target poses'),
+      n.node(27, 'SolidMask', [1, 640, 448], [1100, 1100], [315, 180], title='Repair region: cover old and target poses', bindings=['', 'region_width', 'region_height']),
       n.node(28, 'FeatherMask', [24, 24, 24, 24], [1450, 1100], [315, 180], title='Soft repair boundary'),
       n.node(29, 'ImageCompositeMasked', [288, 224, false], [2250, 350], [315, 180], title='Original outside the repair region'),
       n.node(30, 'SaveImage', ['QwenPoseGuideRaw'], [2250, 900], [400, 450], title='Inspect the full uncomposited repair'),

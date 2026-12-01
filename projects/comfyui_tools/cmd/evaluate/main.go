@@ -56,7 +56,7 @@ func command() *cobra.Command {
 				}
 				options.DisableCleanup = !enabled
 			}
-			paths := []*string{&options.Configuration, &options.Profiles, &options.Cases, &options.Workflows, &options.Terraform, &options.StartupTemplate, &options.RuntimeDefaults, &options.Requirements, &options.SequenceSource, &options.GIFSource, &options.QwenGIFSource, &options.Bridge, &options.CLI, &options.CAFile, &options.Worker, &options.StartupFile, &options.ReuseRun}
+			paths := []*string{&options.Configuration, &options.Profiles, &options.Cases, &options.Workflows, &options.Terraform, &options.StartupTemplate, &options.RuntimeDefaults, &options.Requirements, &options.NodeSources, &options.Bridge, &options.CLI, &options.CAFile, &options.ReuseRun}
 			for _, path := range paths {
 				value, err := resolve(*path)
 				if err != nil {
@@ -72,11 +72,6 @@ func command() *cobra.Command {
 			if options.Cases != "" {
 				if info, err := os.Stat(options.Cases); err == nil && !info.IsDir() {
 					options.Cases = filepath.Dir(options.Cases)
-				}
-			}
-			if options.Workflows != "" {
-				if info, err := os.Stat(options.Workflows); err == nil && !info.IsDir() {
-					options.Workflows = filepath.Dir(filepath.Dir(options.Workflows))
 				}
 			}
 			if workspace := os.Getenv("BUILD_WORKSPACE_DIRECTORY"); workspace != "" && !filepath.IsAbs(options.Output) {
@@ -117,15 +112,10 @@ func command() *cobra.Command {
 		flags.StringVar(&options.RuntimeDefaults, "runtime-defaults", "", "Shared ComfyUI runtime JSON")
 		flags.StringVar(&options.OfferDefaults, "offer-defaults", "", "Shared image-compatible offer filters")
 		flags.StringVar(&options.Requirements, "requirements", "", "Existing approved node requirements")
-		flags.StringVar(&options.SequenceSource, "sequence-source", "", "Existing Prompt Sequence source")
-		flags.StringVar(&options.GIFSource, "gif-source", "", "Existing chained GIF source")
-		flags.StringVar(&options.QwenGIFSource, "qwen-gif-source", "", "Qwen image-edit GIF source")
+		flags.StringVar(&options.NodeSources, "node-sources", "", "Directory of packaged first-party node sources")
 		flags.StringVar(&options.Bridge, "bridge", "", "Existing authenticated CLI bridge")
 		flags.StringVar(&options.CLI, "cli", "", "Pinned ComfyUI CLI")
 		flags.StringVar(&options.CAFile, "ca-file", "", "Pinned Vast root certificate")
-		flags.StringVar(&options.Worker, "worker", "", "Optional configured workload executable")
-		flags.StringSliceVar(&options.WorkerArgs, "worker-arg", nil, "Literal optional workload arguments")
-		flags.StringVar(&options.StartupFile, "startup-file", "", "Optional explicitly supplied startup recipe")
 		cmd.MarkFlagRequired("config")
 		root.AddCommand(cmd)
 	}

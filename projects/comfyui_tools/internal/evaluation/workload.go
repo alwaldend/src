@@ -1,7 +1,6 @@
 package evaluation
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -23,6 +22,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"git.alwaldend.com/alwaldend/src/projects/comfyui_tools/pkg/clireceipt"
 )
 
 // boundedOutput caps a child event stream before it can exhaust controller memory.
@@ -158,11 +159,14 @@ func validateWorkload(options Options, job job, definitionModel model) error {
 	for _, name := range definitionModel.Downloads {
 		available[name] = true
 	}
+	maskNodes := 0
 	for _, value := range workflow["nodes"].([]any) {
 		node := value.(map[string]any)
 		kind, _ := node["type"].(string)
 		count := 0
 		switch kind {
+		case "SetLatentNoiseMask":
+			maskNodes++
 		case "CheckpointLoaderSimple", "UNETLoader", "VAELoader", "CLIPLoader", "IPAdapterModelLoader", "CLIPVisionLoader":
 			count = 1
 		case "QuadrupleCLIPLoader":
@@ -181,6 +185,9 @@ func validateWorkload(options Options, job job, definitionModel model) error {
 			}
 		}
 	}
+	if strings.HasSuffix(job.Workflow, "-masked") && maskNodes != 1 {
+		return errors.New("masked workflow requires one native latent noise mask")
+	}
 	for _, path := range []string{options.Terraform, options.Bridge, options.CLI, options.CAFile} {
 		info, err := os.Stat(path)
 		if err != nil {
@@ -193,207 +200,127 @@ func validateWorkload(options Options, job job, definitionModel model) error {
 	return nil
 }
 
-// prepareWorkflow binds case inputs to the existing generated native UI graph.
+// workflowWidgets indexes the evaluation roles declared beside native widget defaults.
+func workflowWidgets(workflow map[string]any) (map[string][]*any, error) {
+	nodes, ok := workflow["nodes"].([]any)
+	if !ok {
+		return nil, errors.New("evaluation requires a generated native UI workflow")
+	}
+	bindings := map[string][]*any{}
+	for _, rawNode := range nodes {
+		node, ok := rawNode.(map[string]any)
+		if !ok {
+			return nil, errors.New("workflow node is not an object")
+		}
+		properties, _ := node["properties"].(map[string]any)
+		rawRoles, found := properties["evaluation"]
+		if !found {
+			continue
+		}
+		roles, ok := rawRoles.([]any)
+		widgets, hasWidgets := node["widgets_values"].([]any)
+		if !ok || !hasWidgets || len(roles) > len(widgets) {
+			return nil, fmt.Errorf("node %v has invalid evaluation widget bindings", node["id"])
+		}
+		for index, rawRole := range roles {
+			role, ok := rawRole.(string)
+			if !ok {
+				return nil, fmt.Errorf("node %v widget %d has a non-string evaluation role", node["id"], index)
+			}
+			if role != "" {
+				bindings[role] = append(bindings[role], &widgets[index])
+			}
+		}
+	}
+	return bindings, nil
+}
+
+// setOverride preserves the workflow default for each unspecified sampling control.
+func setOverride[T any](overrides map[string]any, role string, value *T) {
+	if value != nil {
+		overrides[role] = *value
+	}
+}
+
+// prepareWorkflow binds case inputs to the roles declared in the generated native UI graph.
 func prepareWorkflow(options Options, job job, definition evaluationCase, prompt string, seed int64, references []string) (map[string]any, error) {
 	var workflow map[string]any
 	if err := readJSON(filepath.Join(options.Workflows, job.ModelProfile, job.Workflow+".json"), &workflow); err != nil {
 		return nil, fmt.Errorf("read generated workflow: %w", err)
 	}
-	nodes, ok := workflow["nodes"].([]any)
-	if !ok {
-		return nil, errors.New("evaluation requires a generated native UI workflow")
+	bindings, err := workflowWidgets(workflow)
+	if err != nil {
+		return nil, fmt.Errorf("locate workflow widgets: %w", err)
 	}
-	positive, negative, loads, samplers, sequences := 0, 0, 0, 0, 0
-	nativeSamplers, adapters, guides, gifs := 0, 0, 0, 0
-	masks := 0
-	for _, value := range nodes {
-		node, ok := value.(map[string]any)
-		if !ok {
-			return nil, errors.New("workflow node is not an object")
-		}
-		widgets, ok := node["widgets_values"].([]any)
-		if !ok {
-			continue
-		}
-		typeName, _ := node["type"].(string)
-		if controls := job.Sampling; controls != nil {
-			if (typeName == "KSampler" || typeName == "ImagegenChainedImageToImageGIF" || typeName == "ImagegenQwenChainedImageToImageGIF") && len(widgets) >= 7 {
-				if controls.Steps != nil {
-					widgets[2] = *controls.Steps
-				}
-				if controls.CFG != nil {
-					widgets[3] = *controls.CFG
-				}
-				if controls.Denoise != nil {
-					widgets[6] = *controls.Denoise
-				}
-			}
-			if typeName == "ClownsharKSampler_Beta" && len(widgets) >= 7 {
-				if controls.Steps != nil {
-					widgets[3] = *controls.Steps
-				}
-				if controls.CFG != nil {
-					widgets[6] = *controls.CFG
-				}
-			}
-			if typeName == "IPAdapterAdvanced" && len(widgets) >= 5 {
-				if controls.AdapterWeight != nil {
-					widgets[0] = *controls.AdapterWeight
-				}
-				if controls.AdapterEnd != nil {
-					widgets[4] = *controls.AdapterEnd
-				}
-			}
-			if typeName == "ClownGuide_Style_Beta" && len(widgets) >= 3 && controls.StyleWeight != nil {
-				widgets[2] = *controls.StyleWeight
-			}
-		}
-		switch typeName {
-		case "SetLatentNoiseMask":
-			masks++
-		case "SolidMask":
-			if len(widgets) < 3 || definition.EditRegion == nil {
-				return nil, errors.New("masked workflow requires a case edit region")
-			}
-			if widgets[0] == float64(0) {
-				widgets[1], widgets[2] = definition.Width, definition.Height
-			} else {
-				widgets[1], widgets[2] = definition.EditRegion.Width, definition.EditRegion.Height
-			}
-		case "FeatherMask":
-			if len(widgets) != 4 || definition.EditRegion == nil {
-				return nil, errors.New("feathered workflow requires a case edit region")
-			}
-			for index := range widgets {
-				widgets[index] = definition.EditRegion.Feather
-			}
-		case "MaskComposite":
-			if len(widgets) < 3 || definition.EditRegion == nil {
-				return nil, errors.New("mask placement requires a case edit region")
-			}
-			widgets[0], widgets[1] = definition.EditRegion.X, definition.EditRegion.Y
-		case "IPAdapterAdvanced":
-			adapters++
-		case "ClownGuide_Style_Beta":
-			guides++
-		case "CLIPTextEncode", "TextEncodeQwenImageEditPlus":
-			if len(widgets) < 1 {
-				return nil, errors.New("text encoder is missing its widget")
-			}
-			if positive == 0 {
-				widgets[0] = prompt
-				positive++
-			} else {
-				widgets[0] = definition.NegativePrompt
-				negative++
-			}
-		case "ImagegenPromptSequence":
-			if len(widgets) < 5 {
-				return nil, errors.New("sequence node has incompatible widgets")
-			}
-			if len(definition.Frames) == 0 {
-				return nil, errors.New("sequence workflow requires a frame-prompt case")
-			}
-			encodedFrames, err := json.Marshal(definition.Frames)
-			if err != nil {
-				return nil, fmt.Errorf("encode ordered frame prompts: %w", err)
-			}
-			widgets[0] = string(encodedFrames)
-			widgets[1] = prompt
-			widgets[2] = "JSON"
-			widgets[3] = "evaluation"
-			widgets[4] = definition.NegativePrompt
-			sequences++
-		case "LoadImage":
-			if len(widgets) < 1 || len(references) == 0 {
-				return nil, errors.New("reference workflow requires uploaded case images")
-			}
-			widgets[0] = references[loads%len(references)]
-			loads++
-		case "EmptyLatentImage", "EmptySD3LatentImage":
-			if len(widgets) < 3 {
-				return nil, errors.New("latent node has incompatible dimensions")
-			}
-			widgets[0] = definition.Width
-			widgets[1] = definition.Height
-			widgets[2] = 1
-		case "ImageScale":
-			if len(widgets) < 4 {
-				return nil, errors.New("reference scaler has incompatible widgets")
-			}
-			// Adapter embeddings retain their deliberately fixed 512-square crop.
-			if widgets[1] != float64(512) {
-				widgets[1] = definition.Width
-				widgets[2] = definition.Height
-			}
-		case "KSampler", "ImagegenChainedImageToImageGIF", "ImagegenQwenChainedImageToImageGIF":
-			nativeSamplers++
-			if len(widgets) < 7 {
-				return nil, errors.New("sampler is missing a seed")
-			}
-			widgets[0] = seed
-			widgets[1] = "fixed"
-			samplers++
-			if typeName == "ImagegenChainedImageToImageGIF" || typeName == "ImagegenQwenChainedImageToImageGIF" {
-				gifs++
-				if typeName == "ImagegenQwenChainedImageToImageGIF" {
-					positive++
-					negative++
-				}
-				if len(widgets) < 9 || len(definition.Frames) == 0 {
-					return nil, errors.New("GIF workflow requires a frame case and compatible node")
-				}
-				widgets[7] = definition.FPS
-				widgets[8] = "evaluation"
-				if controls := job.Sampling; controls != nil && (controls.FrameSource != nil || controls.FrameSeedMode != nil) {
-					if len(widgets) < 11 {
-						return nil, errors.New("GIF frame overrides require the current node controls")
-					}
-					if controls.FrameSource != nil {
-						widgets[9] = *controls.FrameSource
-					}
-					if controls.FrameSeedMode != nil {
-						widgets[10] = *controls.FrameSeedMode
-					}
-				}
-			}
-		case "ClownsharKSampler_Beta":
-			if len(widgets) < 9 {
-				return nil, errors.New("style sampler has incompatible widgets")
-			}
-			widgets[7] = seed
-			widgets[8] = "fixed"
-			samplers++
-		case "SaveImage":
-			if len(widgets) > 0 {
-				widgets[0] = "evaluation"
-			}
+	values := map[string]any{
+		"prompt": prompt, "negative_prompt": definition.NegativePrompt, "seed": seed,
+		"seed_mode": "fixed", "filename_prefix": "evaluation", "batch_size": 1,
+		"width": definition.Width, "height": definition.Height,
+	}
+	for _, role := range []string{"prompt", "negative_prompt", "seed", "filename_prefix"} {
+		if len(bindings[role]) == 0 {
+			return nil, fmt.Errorf("workflow has no %s binding", role)
 		}
 	}
-	if positive != 1 || negative != 1 || samplers != 1 || (len(definition.Frames) > 0 && sequences != 1) {
-		return nil, errors.New("workflow lacks a supported positive/negative sampler path for this case")
+	if len(bindings["seed"]) != 1 {
+		return nil, errors.New("workflow requires one evaluation sampler")
 	}
-	if len(definition.Frames) > 0 && gifs != 1 {
-		return nil, errors.New("frame-prompt cases require a GIF output workflow")
+	animation := len(definition.Frames) > 0
+	if animation != (len(bindings["fps"]) > 0) || animation != (len(bindings["frames"]) > 0) {
+		return nil, errors.New("frame-prompt cases require matching sequence and GIF output bindings")
 	}
-	if strings.HasSuffix(job.Workflow, "-masked") && masks != 1 {
-		return nil, errors.New("masked workflow must connect a native latent noise mask")
+	if animation {
+		frames, err := json.Marshal(definition.Frames)
+		if err != nil {
+			return nil, fmt.Errorf("encode frame prompts: %w", err)
+		}
+		values["frames"], values["separator"], values["fps"] = string(frames), "JSON", definition.FPS
 	}
-	if loads > 0 && len(definition.References) > loads {
-		return nil, errors.New("case has more reference images than this workflow can condition on")
+	if region := definition.EditRegion; region != nil {
+		values["region_x"], values["region_y"] = region.X, region.Y
+		values["region_width"], values["region_height"], values["feather"] = region.Width, region.Height, region.Feather
+	}
+	for _, role := range []string{"region_x", "region_y", "region_width", "region_height", "feather"} {
+		if len(bindings[role]) > 0 && definition.EditRegion == nil {
+			return nil, errors.New("masked workflow requires a case edit region")
+		}
+	}
+	referenceSlots := 0
+	for role := range bindings {
+		if strings.HasPrefix(role, "reference_") {
+			referenceSlots++
+		}
+	}
+	if referenceSlots > 0 && (len(references) == 0 || len(references) > referenceSlots) {
+		return nil, fmt.Errorf("workflow has %d reference bindings for %d case images", referenceSlots, len(references))
+	}
+	for index := 0; index < referenceSlots; index++ {
+		role := fmt.Sprintf("reference_%d", index+1)
+		if len(bindings[role]) == 0 {
+			return nil, fmt.Errorf("workflow reference order is missing %s", role)
+		}
+		values[role] = references[index%len(references)]
 	}
 	if controls := job.Sampling; controls != nil {
-		if (controls.FrameSource != nil || controls.FrameSeedMode != nil) && gifs == 0 {
-			return nil, errors.New("frame source and noise overrides require a GIF workflow")
+		overrides := map[string]any{}
+		setOverride(overrides, "steps", controls.Steps)
+		setOverride(overrides, "cfg", controls.CFG)
+		setOverride(overrides, "denoise", controls.Denoise)
+		setOverride(overrides, "adapter_weight", controls.AdapterWeight)
+		setOverride(overrides, "adapter_end", controls.AdapterEnd)
+		setOverride(overrides, "style_weight", controls.StyleWeight)
+		setOverride(overrides, "frame_source", controls.FrameSource)
+		setOverride(overrides, "frame_seed_mode", controls.FrameSeedMode)
+		for role, value := range overrides {
+			if len(bindings[role]) == 0 {
+				return nil, fmt.Errorf("workflow has no binding for sampling override %s", role)
+			}
+			values[role] = value
 		}
-		if controls.Denoise != nil && nativeSamplers == 0 {
-			return nil, errors.New("denoise override requires a native sampler")
-		}
-		if (controls.AdapterWeight != nil || controls.AdapterEnd != nil) && adapters == 0 {
-			return nil, errors.New("adapter overrides require an adapter workflow")
-		}
-		if controls.StyleWeight != nil && guides == 0 {
-			return nil, errors.New("style weight requires a style-guide workflow")
+	}
+	for role, value := range values {
+		for _, widget := range bindings[role] {
+			*widget = value
 		}
 	}
 	return workflow, nil
@@ -409,7 +336,11 @@ func callCLI(ctx context.Context, options Options, endpoint string, arguments ..
 	child.Stdout = &boundedOutput{buffer: &output, remaining: 32 << 20}
 	child.Stderr = io.Discard
 	if err := child.Run(); err != nil {
-		code, _ := cliField(output.String(), "code")
+		var receipt clireceipt.Envelope[json.RawMessage]
+		var code string
+		if decodeErr := json.Unmarshal(terminalCLIRecord(output.Bytes()), &receipt); decodeErr == nil && !receipt.OK {
+			code = receipt.Error.Code
+		}
 		if len(code) > 64 {
 			code = ""
 		}
@@ -427,49 +358,15 @@ func callCLI(ctx context.Context, options Options, endpoint string, arguments ..
 	return output.String(), nil
 }
 
-// field recursively selects a named scalar from a CLI envelope or NDJSON event.
-func field(value any, name string) string {
-	switch value := value.(type) {
-	case map[string]any:
-		if result, ok := value[name].(string); ok && result != "" {
-			return result
-		}
-		for _, child := range value {
-			if result := field(child, name); result != "" {
-				return result
-			}
-		}
-	case []any:
-		for _, child := range value {
-			if result := field(child, name); result != "" {
-				return result
-			}
-		}
+// terminalCLIRecord selects the pinned CLI's final envelope. The global --json
+// flag emits one JSON value. The run command's --json flag writes NDJSON events
+// followed by that envelope on the last line.
+func terminalCLIRecord(output []byte) []byte {
+	output = bytes.TrimSpace(output)
+	if json.Valid(output) {
+		return output
 	}
-	return ""
-}
-
-// cliField reads either a full JSON envelope or a named NDJSON event value.
-func cliField(output, name string) (string, error) {
-	var value any
-	if json.Unmarshal([]byte(output), &value) == nil {
-		if result := field(value, name); result != "" {
-			return result, nil
-		}
-	}
-	scanner := bufio.NewScanner(strings.NewReader(output))
-	scanner.Buffer(make([]byte, 65536), 16<<20)
-	for scanner.Scan() {
-		if json.Unmarshal(scanner.Bytes(), &value) == nil {
-			if result := field(value, name); result != "" {
-				return result, nil
-			}
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		return "", fmt.Errorf("decode CLI event stream: %w", err)
-	}
-	return "", fmt.Errorf("CLI result omitted %q", name)
+	return output[bytes.LastIndexByte(output, '\n')+1:]
 }
 
 // submitWorkload stages inputs and submits a seeded graph to the native queue.
@@ -497,7 +394,11 @@ func submitWorkload(ctx context.Context, options Options, job job, seed int64, e
 		if err != nil {
 			return trial, fmt.Errorf("upload reference %q: %w", ref.Path, err)
 		}
-		name, err := cliField(output, "cloud_name")
+		upload, err := clireceipt.Decode[clireceipt.Upload]([]byte(output))
+		if err != nil {
+			return trial, fmt.Errorf("decode uploaded reference: %w", err)
+		}
+		name, err := upload.Reference()
 		if err != nil {
 			return trial, fmt.Errorf("read uploaded reference identity: %w", err)
 		}
@@ -519,12 +420,15 @@ func submitWorkload(ctx context.Context, options Options, job job, seed int64, e
 	if err := os.WriteFile(filepath.Join(directory, "events.ndjson"), []byte(output), 0o600); err != nil {
 		return trial, fmt.Errorf("save execution events: %w", err)
 	}
-	promptID, err := cliField(output, "prompt_id")
+	submitted, err := clireceipt.Decode[clireceipt.Job](terminalCLIRecord([]byte(output)))
 	if err != nil {
 		return trial, fmt.Errorf("read submitted job identity: %w", err)
 	}
+	if submitted.PromptID == "" {
+		return trial, errors.New("submitted job receipt omitted prompt ID")
+	}
 	trial.definition = definition
-	trial.promptID = promptID
+	trial.promptID = submitted.PromptID
 	trial.hashes = inputHashes
 	trial.generationStarted = generationStarted
 	trial.events = output
@@ -743,24 +647,11 @@ func observeTrial(ctx context.Context, options Options, trial queuedTrial, endpo
 		diagnosticCancel()
 		return trialCompletion{err: fmt.Errorf("wait for queued workflow: %w", errors.Join(err, recordCLIFailure(trial.directory, output+"\n"+details)))}
 	}
-	var receipt struct {
-		// Data is the pinned CLI's terminal queue summary.
-		Data struct {
-			// Jobs contains exactly the one requested native queue entry.
-			Jobs []struct {
-				// PromptID identifies the requested native queue entry.
-				PromptID string `json:"prompt_id"`
-				// Status must confirm successful completion before retrieval.
-				Status string `json:"status"`
-				// OK is the CLI's success acknowledgment for that entry.
-				OK bool `json:"ok"`
-			} `json:"jobs"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal([]byte(output), &receipt); err != nil {
+	receipt, err := clireceipt.Decode[clireceipt.Wait]([]byte(output))
+	if err != nil {
 		return trialCompletion{err: fmt.Errorf("decode terminal queue summary: %w", err)}
 	}
-	if len(receipt.Data.Jobs) != 1 || receipt.Data.Jobs[0].PromptID != trial.promptID || receipt.Data.Jobs[0].Status != "completed" || !receipt.Data.Jobs[0].OK {
+	if len(receipt.Jobs) != 1 || receipt.Jobs[0].PromptID != trial.promptID || receipt.Jobs[0].Status != "completed" || !receipt.Jobs[0].OK {
 		return trialCompletion{err: errors.New("native queue did not confirm successful workflow completion")}
 	}
 	observedAt := time.Now()

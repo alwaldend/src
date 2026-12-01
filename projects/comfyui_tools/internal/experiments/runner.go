@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"git.alwaldend.com/alwaldend/src/projects/comfyui_tools/pkg/clireceipt"
 )
 
 // completion communicates an asynchronous observation or artifact collection.
@@ -195,15 +197,7 @@ func Run(ctx context.Context, configurationPath, directory string) (resultErr er
 func (c *controller) recover(ctx context.Context) error {
 	for i, e := range c.journal.Experiments {
 		if e.State == "submitting" {
-			var response struct {
-				// OK identifies a successful persisted submission response.
-				OK bool `json:"ok"`
-				// Data retains the native ownership identifier.
-				Data struct {
-					// PromptID identifies the accepted native job.
-					PromptID string `json:"prompt_id"`
-				} `json:"data"`
-			}
+			var response clireceipt.Envelope[clireceipt.Job]
 			if err := readJSON(filepath.Join(c.directory, e.Directory, "submit.json"), &response); err == nil && response.OK && response.Data.PromptID != "" {
 				e.PromptID, e.State = response.Data.PromptID, "queued"
 			} else {
@@ -286,10 +280,7 @@ func (c *controller) refill(ctx context.Context) error {
 		if err := c.persist(); err != nil {
 			return fmt.Errorf("record pending submission: %w", err)
 		}
-		var result struct {
-			// PromptID is the native acknowledgment of ownership.
-			PromptID string `json:"prompt_id"`
-		}
+		var result clireceipt.Job
 		warning, err := callCLI(ctx, config, filepath.Join(c.directory, e.Directory, "submit"), &result, "run", "--workflow", filepath.Join(c.directory, e.Directory, "workflow.json"))
 		if err != nil || result.PromptID == "" {
 			e.State, e.Failure = "submission_unknown", "submission_acknowledgment"
@@ -376,17 +367,7 @@ func (c *controller) observe(ctx context.Context, index int) {
 	c.tasks.Add(1)
 	go func() {
 		defer c.tasks.Done()
-		var result struct {
-			// Jobs is the native completion summary for the requested identifier.
-			Jobs []struct {
-				// PromptID identifies the completed owned job.
-				PromptID string `json:"prompt_id"`
-				// Status identifies native execution success or failure.
-				Status string `json:"status"`
-				// OK confirms successful execution independent of process cleanup.
-				OK bool `json:"ok"`
-			} `json:"jobs"`
-		}
+		var result clireceipt.Wait
 		warning, err := callCLI(ctx, c.journal.Config, filepath.Join(c.directory, e.Directory, fmt.Sprintf("wait-%d", time.Now().UnixNano())), &result, "jobs", "wait", e.PromptID, "--timeout", strconv.Itoa(c.journal.Config.TimeoutSeconds), "--poll-interval", "2")
 		failedEnvelope := false
 		var failure *cliFailure
@@ -499,12 +480,7 @@ func (c *controller) cancelOwned(ctx context.Context) error {
 		if acknowledgment.PromptID != e.PromptID {
 			return fmt.Errorf("cancellation did not identify the recorded native job")
 		}
-		var outcome struct {
-			// PromptID binds the status observation to the recorded native identifier.
-			PromptID string `json:"prompt_id"`
-			// Status distinguishes confirmed completion from a best-effort cancellation request.
-			Status string `json:"status"`
-		}
+		var outcome clireceipt.Job
 		warning, err = callCLI(ctx, c.journal.Config, filepath.Join(c.directory, e.Directory, fmt.Sprintf("cancel-status-%d", time.Now().UnixNano())), &outcome, "jobs", "status", e.PromptID)
 		if err != nil {
 			return fmt.Errorf("observe cancellation outcome for experiment %d: %w", e.Sequence, err)

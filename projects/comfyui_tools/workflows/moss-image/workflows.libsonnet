@@ -23,8 +23,8 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
       n.node(1, 'UNETLoader', [models.checkpoint, 'default'], [0, 0], [340, 120], title=generation.title),
       n.node(2, 'CLIPLoader', [models.text_encoder, 'moss_image', 'default'], [0, 200], [340, 140]),
       n.node(3, 'VAELoader', [models.vae], [0, 420], [340, 100]),
-      n.node(4, 'CLIPTextEncode', [caption], [420, 0], [420, 260], title='Example scene'),
-      n.node(5, 'CLIPTextEncode', [negative], [420, 340], [420, 180]),
+      n.node(4, 'CLIPTextEncode', [caption], [420, 0], [420, 260], title='Example scene', bindings=['prompt']),
+      n.node(5, 'CLIPTextEncode', [negative], [420, 340], [420, 180], bindings=['negative_prompt']),
       n.node(6, 'EmptyFlux2LatentImage', [1024, 1024, 1], [420, 620], [320, 140]),
       n.node(7, 'SkipLayerGuidanceDiTSimple', ['', '22', 0, 0.5], [900, 0], [340, 160]),
       n.node(8, 'KSampler', [42, 'fixed', 25, 2.5, 'er_sde', 'simple', 1], [1300, 0], [340, 300]),
@@ -57,8 +57,8 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
   }),
   'layout-guided': g.variant(self['text-to-image'], {
     nodes: [
-      n.node(11, 'CreateBoundingBoxes', [1024, 1024, boxes, boxes], [0, 850], [600, 650], title='Example layout: edit the object box'),
-      n.node(12, 'MOSSImageLayoutPrompt', [caption, 1024, 1024, '1'], [750, 850], [440, 280]),
+      n.node(11, 'CreateBoundingBoxes', [1024, 1024, boxes, boxes], [0, 850], [600, 650], title='Example layout: edit the object box', bindings=['width', 'height']),
+      n.node(12, 'MOSSImageLayoutPrompt', [caption, 1024, 1024, '1'], [750, 850], [440, 280], bindings=['prompt']),
       n.node(13, 'GetImageSize', [], [750, 1240], [320, 100]),
     ],
     updates: {
@@ -84,7 +84,7 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
   }),
   'image-edit': g.variant(self['text-to-image'], {
     nodes: [
-      n.node(11, 'LoadImage', ['reference.png', 'image'], [0, 850], [340, 320], title='Select the image to edit'),
+      n.node(11, 'LoadImage', ['reference.png', 'image'], [0, 850], [340, 320], title='Select the image to edit', bindings=['reference_1']),
       n.node(12, 'ImageScaleToTotalPixels', ['lanczos', 1, 16], [420, 850], [320, 120]),
       n.node(13, 'GetImageSize', [], [800, 850], [320, 100]),
       n.node(14, 'LoraLoaderModelOnly', [models.edit_lora, 1], [0, -200], [400, 120]),
@@ -113,7 +113,7 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
   }),
   'image-edit-two-references': g.variant(self['image-edit'], {
     nodes: [
-      n.node(15, 'LoadImage', ['donor.png', 'image'], [0, 1220], [340, 320], title='Image 2: Donor reference'),
+      n.node(15, 'LoadImage', ['donor.png', 'image'], [0, 1220], [340, 320], title='Image 2: Donor reference', bindings=['reference_2']),
       n.node(16, 'ImageScaleToTotalPixels', ['lanczos', 1, 16], [420, 1220], [320, 120], title='Scale donor reference'),
     ],
     updates: {
@@ -131,8 +131,8 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
   }),
   'color-depth-control': g.variant(self['text-to-image'], {
     nodes: [
-      n.node(11, 'LoadImage', ['color-map.png', 'image'], [0, 850], [340, 320], title='Prepared flat region colors, 1024 square'),
-      n.node(12, 'LoadImage', ['depth-map.png', 'image'], [420, 850], [340, 320], title='Prepared depth: near is white, 1024 square'),
+      n.node(11, 'LoadImage', ['color-map.png', 'image'], [0, 850], [340, 320], title='Prepared flat region colors, 1024 square', bindings=['reference_1']),
+      n.node(12, 'LoadImage', ['depth-map.png', 'image'], [420, 850], [340, 320], title='Prepared depth: near is white, 1024 square', bindings=['reference_2']),
       n.node(13, 'LoraLoaderModelOnly', [models.control_lora, 1], [0, -200], [420, 120]),
       n.node(14, 'MOSSImageControl', [1, 0, 0.6], [900, 850], [340, 180]),
       n.node(15, 'TemporalScoreRescaling', [0.95, 1], [900, -400], [340, 120]),

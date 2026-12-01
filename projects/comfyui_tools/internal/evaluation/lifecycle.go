@@ -134,10 +134,8 @@ type preparedRental struct {
 	rental rental
 	// hardware supplies approved offer constraints.
 	hardware hardware
-	// startup is the bounded encoded startup command, never written to reports.
-	startup string
-	// startupFingerprint binds installed public source, requirements, runtime and template.
-	startupFingerprint string
+	// startup contains the encoded instance inputs and their installation fingerprint.
+	startup compiledStartup
 	// query retains the shared image-compatible filters for this allocation.
 	query map[string]any
 	// retained identifies a validated existing installation instead of an allocation.
@@ -323,7 +321,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 	rental := prepared.rental
 	rentalDirectory := filepath.Join(directory, rental.ID)
 	label := prefix(configuration.Owner) + runID + ":" + rental.ID + ":"
-	state := journal{Rental: rental, Label: label, Phase: "planned", StartedAt: time.Now().UTC(), InstallationFingerprint: prepared.startupFingerprint}
+	state := journal{Rental: rental, Label: label, Phase: "planned", StartedAt: time.Now().UTC(), InstallationFingerprint: prepared.startup.fingerprint}
 	if previous := prepared.retained; previous != nil {
 		state.Label = previous.Label
 		state.InstanceID = previous.InstanceID
@@ -363,7 +361,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 			offersMu.Unlock()
 		}
 		// Media inspection follows the configured destruction or retention policy.
-		if resultErr == nil && options.Worker == "" {
+		if resultErr == nil {
 			for _, job := range rental.Jobs {
 				for _, seed := range job.Seeds {
 					if err := finalizeMedia(options, job, filepath.Join(rentalDirectory, job.ID, strconv.FormatInt(seed, 10))); err != nil {
@@ -431,7 +429,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 			return fmt.Errorf("save selected offer: %w", err)
 		}
 		createAttempted = true
-		id, err := api.Create(ctx, selected.ID, vastclient.CreateInput{Image: image, Disk: hardware.Disk, Label: label, Runtype: "ssh_direct", State: "running", DockerOptions: "-p 7860:7860", Onstart: prepared.startup})
+		id, err := api.Create(ctx, selected.ID, vastclient.CreateInput{Image: image, Disk: hardware.Disk, Label: label, Runtype: "ssh_direct", State: "running", DockerOptions: prepared.startup.dockerOptions(), Onstart: prepared.startup.command})
 		if err != nil {
 			reconcileContext, reconcileCancel := context.WithTimeout(context.Background(), duration(configuration.CleanupTimeoutSeconds))
 			defer reconcileCancel()
@@ -493,9 +491,6 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 				return errors.New("rental returned an invalid public IP")
 			}
 			endpoint = (&url.URL{Scheme: "https", Host: net.JoinHostPort(host, strconv.FormatInt(port, 10))}).String()
-			if options.Worker != "" {
-				break
-			}
 			if _, err := callCLI(bootContext, options, endpoint, "--json", "system-stats"); err == nil {
 				break
 			}
@@ -521,27 +516,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 	}()
 	defer func() { stopMonitoring(nil); resultErr = errors.Join(resultErr, <-monitorDone) }()
 	ctx = workContext
-	if options.Worker != "" {
-		for _, job := range rental.Jobs {
-			for _, seed := range job.Seeds {
-				options.logger.Printf("rental %s: running and retrieving %s seed %d", rental.ID, job.ID, seed)
-				workContext, workCancel := context.WithTimeout(ctx, duration(configuration.WorkloadTimeoutSeconds))
-				output := filepath.Join(rentalDirectory, job.ID, strconv.FormatInt(seed, 10))
-				child := processCommand(workContext, options.Worker, options.WorkerArgs...)
-				child.Env = append(workloadEnvironment(), "COMFY_HTTPS_URL="+endpoint, "EVALUATION_JOB_ID="+job.ID, "EVALUATION_OUTPUT="+output, "EVALUATION_SEED="+strconv.FormatInt(seed, 10))
-				child.Stdout = io.Discard
-				child.Stderr = io.Discard
-				err := child.Run()
-				workCancel()
-				if err != nil {
-					return fmt.Errorf("execute fixture workload %q seed %d: %w", job.ID, seed, err)
-				}
-				if err := confirmRetrieval(output); err != nil {
-					return fmt.Errorf("confirm workload %q seed %d: %w", job.ID, seed, err)
-				}
-			}
-		}
-	} else if err := runQueuedWorkloads(ctx, options, rental.Jobs, endpoint, rentalDirectory, duration(configuration.WorkloadTimeoutSeconds), duration(configuration.PollSeconds)); err != nil {
+	if err := runQueuedWorkloads(ctx, options, rental.Jobs, endpoint, rentalDirectory, duration(configuration.WorkloadTimeoutSeconds), duration(configuration.PollSeconds)); err != nil {
 		return fmt.Errorf("run pooled rental workloads: %w", err)
 	}
 
@@ -564,21 +539,6 @@ func workloadEnvironment() []string {
 		result = append(result, entry)
 	}
 	return result
-}
-
-// confirmRetrieval requires explicit download completion before rental destruction.
-func confirmRetrieval(directory string) error {
-	var receipt struct {
-		// DownloadComplete is the workload's explicit retrieval acknowledgment.
-		DownloadComplete bool `json:"download_complete"`
-	}
-	if err := readJSON(filepath.Join(directory, "result.json"), &receipt); err != nil {
-		return fmt.Errorf("read workload retrieval receipt: %w", err)
-	}
-	if !receipt.DownloadComplete {
-		return errors.New("workload returned without confirming complete retrieval")
-	}
-	return nil
 }
 
 // monitorRental cancels queued work when provider ownership or liveness is definitively lost.
@@ -686,7 +646,7 @@ func reuseRentals(ctx context.Context, api *vastclient.Client, options Options, 
 		if err := readJSON(filepath.Join(options.ReuseRun, previous.ID, "journal.json"), &state); err != nil {
 			return fmt.Errorf("read retained rental %q: %w", previous.ID, err)
 		}
-		if state.InstallationFingerprint == "" || state.InstallationFingerprint != prepared.startupFingerprint {
+		if state.InstallationFingerprint == "" || state.InstallationFingerprint != prepared.startup.fingerprint {
 			return fmt.Errorf("rental %q differs from its retained provisioning inputs or lacks an installation fingerprint", previous.ID)
 		}
 		parts := strings.Split(state.Label, ":")
