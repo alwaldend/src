@@ -1,0 +1,83 @@
+{
+    "toolchains": [
+        {
+            "name": "compiler",
+            "version": "current-edition"
+        }
+    ],
+    "archives": [
+        {
+            "toolchain_name": "compiler",
+            "toolchain_version": "archived-edition",
+            "archive_name": "linux",
+            "binaries": [
+                {
+                    "name": "cc",
+                    "path": "compiler/bin/cc",
+                    "runtime_files": []
+                }
+            ],
+            "actions": [
+                {},
+                { "execute": {} },
+                {
+                    "download_and_extract": {
+                        "url": "https://artifacts.invalid/compiler-old.tgz",
+                        "output": "compiler",
+                        "stripPrefix": "sdk"
+                    }
+                }
+            ],
+            "toolchain": {}
+        },
+        {
+            "toolchain_name": "compiler",
+            "toolchain_version": "current-edition",
+            "archive_name": "linux",
+            "binaries": [
+                {
+                    "name": "cc",
+                    "path": "compiler/bin/cc",
+                    "runtime_files": ["compiler/share/**", "compiler/lib/*.so"]
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "url": [
+                            "https://artifacts.invalid/sdk.tar",
+                            "https://mirror.invalid/sdk.tar"
+                        ],
+                        "output": "sdk.tar"
+                    }
+                },
+                {
+                    "extract": {
+                        "archive": "sdk.tar",
+                        "output": "compiler"
+                    }
+                },
+                {
+                    "execute": {
+                        "arguments": ["touch", "unexpected-execution"],
+                        "environment": { "MODE": "fixture" },
+                        "timeout": 9007199254740993,
+                        "quiet": true
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": ["@platforms//os:linux"],
+                "visibility": ["//visibility:public"]
+            }
+        },
+        {
+            "toolchain_name": "compiler",
+            "toolchain_version": "current-edition",
+            "archive_name": "darwin",
+            "binaries": [],
+            "actions": [],
+            "toolchain": { "exec_compatible_with": [] }
+        }
+    ]
+}

@@ -11,13 +11,14 @@ The proposed `deps_updater` tool has two commands:
   one invocation. Use `update --plan FILE` to apply exactly the entries and
   target versions in a supplied plan.
 
-The first milestone delegates shfmt updates to a standalone binary toolchain
-[lock CLI](https://github.com/alwaldend/src/blob/master/tools/rules_binary_toolchain/openspec/changes/add-binary-toolchain-lock-cli/design.md). Later milestones delegate package operations to pnpm, uv, and Bazel.
-The planned repository policy requires releases to be at least seven days old. A local
-cache lets a restarted command reuse release metadata and verified downloads
-for 24 hours after each fetch.
+The planned first integration finds shfmt releases and verifies each selected
+asset. It uses the [binary toolchain CLI](../rules_binary_toolchain/README.md#binary-toolchain-cli)
+to read and write a named group in a staged lock. Later integrations will
+delegate package operations to pnpm, uv, and Bazel.
 
-This package contains the proposal and its validation target. The executable is planned.
+The coordinator, publisher integration, and release policy are planned. The
+design calls for a seven-day minimum release age and a local cache that reuses
+completed fetches for 24 hours after each fetch.
 
 Start with the [implementation checklist](https://github.com/alwaldend/src/blob/master/tools/deps_updater/openspec/changes/add-dependency-updater/tasks.md).
 The [design](https://github.com/alwaldend/src/blob/master/tools/deps_updater/openspec/changes/add-dependency-updater/design.md) identifies the first

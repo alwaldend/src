@@ -1,9 +1,9 @@
 ## 1. First milestone — binary toolchains
 
-- [ ] 1.1 Wire the planned Go CLI and its two subcommands. Discover tracked binary toolchain manifests. Resolve registrations and invoke the separate binary lock CLI for inspect, report, and update. The ruleset-owned plan covers shfmt mappings and lock edits.
-- [ ] 1.2 Add the universal seven-day policy, capture the evaluation time, and pass the effective cutoff and cache directory to the lock CLI. Implement the shared local fetch cache described in the design. Persist metadata, checksums, and verified assets as each fetch completes. Use per-entry timestamps, 24-hour expiry, and atomic writes.
+- [ ] 1.1 Wire the planned Go CLI and its two subcommands. Discover tracked binary toolchain manifests. Resolve registrations and invoke `binary_toolchain` for inventory and named groups. Implement the shfmt publisher mapping in the coordinator integration.
+- [ ] 1.2 Add the universal seven-day policy, capture the evaluation time, and apply the effective cutoff in the publisher integration. Implement the shared local fetch cache described in the design. Persist metadata, checksums, and verified assets as each fetch completes. Use per-entry timestamps, 24-hour expiry, and atomic writes.
 - [ ] 1.3 Implement the versioned JSON plan reader and writer using binary toolchain entries. Validate owner/file identity, owner input digest, declaration IDs, exact targets, and safe output destinations. Reject same-version checksum drift. Only save a plan after discovery completes successfully.
-- [ ] 1.4 Implement supplied-plan preflight and default plan generation. Submit each owner group as one exact request in staging. Recheck current policy on saved plans. Verify the owner result before publication.
+- [ ] 1.4 Implement supplied-plan preflight and default plan generation. Verify the planned release and each asset before editing. Transform the exported group, preserve historical archives, and submit it to the staged lock with the current digest. Recheck current policy on saved plans. Validate the staged result before publication.
 - [ ] 1.5 Verify all planned changes in a disposable checkout, including the shfmt executable version on a supported host. Implement preimage checks, serialized apply, and interrupted-write recovery. Preserve the checkout on missing assets or checksum failure.
 
 ## 2. Verify the binary milestone through the CLI
@@ -28,4 +28,4 @@
 
 - [ ] 5.1 At a fixed UTC time, test publication exactly seven days ago, just inside the window, an older eligible alternative, missing timestamps, and a stricter owner policy. Change the policy after saving a plan and verify replay checks the new floor. Test that cached metadata becoming eligible needs no refetch.
 - [ ] 5.2 Verify the native pnpm and uv configuration uses the effective floor. Raise and lower the floor in fixtures with inherited settings and explicit stricter overrides. Exercise exclusions, exact pins, and transitive changes; compare the resulting native locks and fail when native or fallback evidence is insufficient.
-- [ ] 5.3 Record invoked owner tools and their inputs in the end-to-end fixture. Check that direct binary CLI execution and coordinator delegation produce the same staged lock and fail consistently.
+- [ ] 5.3 Record invoked owner tools and their inputs in the end-to-end fixture. Verify the publisher integration supplies the same complete group a maintainer can apply with the offline editor. Check that release failures preserve the checkout and offline edits require no publisher or cache configuration.

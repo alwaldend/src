@@ -15,6 +15,7 @@ docs_filegroup(
         allow_empty = True,
         exclude = [
             "bazel-*",
+            "cmd/**",
             "test/**",
         ],
     ),

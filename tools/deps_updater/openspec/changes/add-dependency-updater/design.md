@@ -67,8 +67,9 @@ selection inconsistent. A lock may contain several toolchains, ordered
 download/extract/execute actions, platform constraints, and runtime-file globs.
 The ruleset's example and the Selene lock exercise these cases. Flattening this
 structure would require migrating producers, consumers and fixtures, without
-helping the updater replay an exact target. The dedicated CLI must validate
-the selection and preserve the existing format.
+helping the updater replay an exact target. The offline editor validates the lock structure and preserves the existing
+format. Publisher integrations use that editor to read and write complete
+groups.
 
 The earlier flat plan copied workspace, manifest, section and a list of resolved
 versions into every row. It could not detect a changed shfmt checksum at the same
@@ -168,12 +169,19 @@ and apply recovery records available across restarts.
 
 ### Owner workflows
 
-1. **Binary toolchains first.** Delegate inspection, release discovery and
-   exact lock edits to the independently runnable ruleset CLI. Invoke it for
-   each registered lock with the selected toolchain IDs, shared cache directory
-   and effective publication cutoff. Verify its staged output with the existing
-   Bazel consumer. Shfmt is the first writable publisher mapping.
-   [Binary CLI contract](../../../../rules_binary_toolchain/openspec/changes/add-binary-toolchain-lock-cli/design.md)
+1. **Binary toolchains first.** Use the offline ruleset CLI to inspect registered
+   locks and export each selected group with `get`. The coordinator's first
+   publisher integration maps shfmt platforms to release assets, checks the
+   release publication time and asset upload times against the effective cutoff,
+   and verifies the downloaded bytes against the publisher's SHA-256 evidence.
+   Share the coordinator's fetch cache across these operations. Reports require
+   release metadata only. During replay, resolve the exact planned release.
+   Build the replacement bundle from the exported group, retaining historical
+   archive versions and unrelated actions. Pass it to `put` for the staged lock
+   with the expected destination digest. When several names share one file,
+   check the saved plan's digest once up front and use the current staged digest
+   for each write. Run `validate` and verify the resulting consumer with Bazel.
+   [Offline binary CLI contract](../../../../rules_binary_toolchain/openspec/changes/add-binary-toolchain-lock-cli/design.md)
 
 2. **uv.** Use the owner-pinned uv for project inspection, candidate lookup
    and exact declaration edits, preserving the existing group and extras. Group

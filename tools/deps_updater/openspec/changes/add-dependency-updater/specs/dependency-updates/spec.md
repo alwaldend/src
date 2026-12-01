@@ -25,7 +25,12 @@ Give maintainers a workspace-aware way to report available versions and apply a 
 
 ### Requirement: Delegate native operations
 
-The coordinator SHALL use the supported owner CLI and resolver for inspection and updates. Binary toolchain operations SHALL use the independently runnable binary lock CLI.
+The coordinator SHALL use the supported owner CLI and resolver for inspection and updates. Binary lock inspection and edits SHALL use the independently runnable offline ruleset CLI. The coordinator and its publisher integrations SHALL own release selection, publication checks, fetch caching, and asset verification.
+
+#### Scenario: Update a binary toolchain
+
+- **WHEN** a plan selects an exact version of a supported binary toolchain
+- **THEN** the coordinator verifies the release and assets, passes the complete named group to the offline editor, and validates the staged lock before applying it
 
 #### Scenario: Update an npm dependency
 
