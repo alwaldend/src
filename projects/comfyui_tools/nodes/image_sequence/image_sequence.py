@@ -117,10 +117,36 @@ def _run_interpolation(
                 process.communicate()
 
 
+def _validate_playback(duration: int, multiplier: int) -> str | None:
+    """Check GIF timing and resolve the selected engine before producing images."""
+    if (
+        multiplier not in (1, 2, 4, 8)
+        or not 20 <= duration <= 10000
+        or duration % 10
+        or duration < multiplier * 10
+    ):
+        raise ValueError(
+            "Use interpolation 1, 2, 4 or 8 and a frame duration from 20 to "
+            "10000 ms in multiples of 10, allowing 10 ms per interpolated frame."
+        )
+    if multiplier == 1:
+        return None
+    engine: str | None = shutil.which("video2x")
+    if engine:
+        return engine
+    fallback: pathlib.Path = pathlib.Path("/opt/imagegen/Video2X.AppImage")
+    if fallback.is_file():
+        return str(fallback)
+    raise ValueError(
+        "Install the configured Video2X/RIFE engine or set interpolation to one."
+    )
+
+
 def _gif_frames(
     images: list[dict[str, str]],
     duration: int,
-    interpolation_multiplier: int = 1,
+    interpolation_multiplier: int,
+    engine: str | None,
 ) -> tuple[list[PIL.Image.Image], list[int]]:
     """Prepare one scene's playback, synthesizing motion only inside that scene."""
     import folder_paths
@@ -142,7 +168,7 @@ def _gif_frames(
             for frame in PIL.ImageSequence.Iterator(picture):
                 pictures.append(frame.convert("RGB"))
                 durations.append(frame.info.get("duration", duration))
-    if interpolation_multiplier > 1 and len(pictures) > 1:
+    if engine is not None and len(pictures) > 1:
         with tempfile.TemporaryDirectory(
             prefix=".image-sequence-", dir=root
         ) as temporary:
@@ -167,9 +193,6 @@ def _gif_frames(
                 if len(durations) == 1:
                     pictures = [source.convert("RGB")]
             if len(durations) > 1:
-                engine: str = (
-                    shutil.which("video2x") or "/opt/imagegen/Video2X.AppImage"
-                )
                 environment: dict[str, str] = dict(os.environ)
                 environment.update(TMPDIR=temporary, XDG_CACHE_HOME=temporary)
                 try:
@@ -235,7 +258,8 @@ def _save_gif(
     images: list[dict[str, str]],
     prefix: str,
     duration: int,
-    interpolation_multiplier: int = 1,
+    interpolation_multiplier: int,
+    engine: str | None,
     scene_lengths: list[int] | None = None,
 ) -> dict[str, str]:
     """Publish one sequence GIF, retaining hard cuts between scene groups."""
@@ -257,7 +281,10 @@ def _save_gif(
         frames: list[PIL.Image.Image]
         holds: list[int]
         frames, holds = _gif_frames(
-            images[start : start + length], duration, interpolation_multiplier
+            images[start : start + length],
+            duration,
+            interpolation_multiplier,
+            engine,
         )
         pictures.extend(frames)
         durations.extend(holds)
@@ -778,21 +805,9 @@ class ImageSequence:
             raise ValueError(
                 "Use 0 to 1000 refinement steps and finite denoise above zero up to one."
             )
-        if (
-            interpolation_multiplier not in (1, 2, 4, 8)
-            or gif_frame_duration_ms < interpolation_multiplier * 10
-        ):
-            raise ValueError(
-                "Use interpolation 1, 2, 4 or 8 and at least 10 milliseconds per interpolated frame."
-            )
-        if (
-            interpolation_multiplier > 1
-            and not shutil.which("video2x")
-            and not pathlib.Path("/opt/imagegen/Video2X.AppImage").is_file()
-        ):
-            raise ValueError(
-                "Install the configured Video2X/RIFE engine or set interpolation to one."
-            )
+        engine: str | None = _validate_playback(
+            gif_frame_duration_ms, interpolation_multiplier
+        )
         if (
             not math.isfinite(control_strength)
             or not 0 <= control_strength <= 2
@@ -801,13 +816,6 @@ class ImageSequence:
         ):
             raise ValueError(
                 "Use finite control strength from 0 to 2 and end percentage above zero up to one."
-            )
-        if (
-            not 20 <= gif_frame_duration_ms <= 10000
-            or gif_frame_duration_ms % 10
-        ):
-            raise ValueError(
-                "Use a GIF frame duration from 20 to 10000 milliseconds in multiples of 10."
             )
         if (
             not 1 <= start_image <= len(instructions)
@@ -1008,6 +1016,7 @@ class ImageSequence:
             f"{filename_prefix}_{run}_sequence",
             gif_frame_duration_ms,
             interpolation_multiplier,
+            engine,
             scene_lengths,
         )
         return {
@@ -1070,23 +1079,9 @@ class KeyframeGIF:
             raise ValueError(
                 "Use a filename prefix containing letters, digits, underscores and hyphens."
             )
-        if (
-            interpolation_multiplier not in (1, 2, 4, 8)
-            or not 20 <= frame_duration_ms <= 10000
-            or frame_duration_ms % 10
-            or frame_duration_ms < interpolation_multiplier * 10
-        ):
-            raise ValueError(
-                "Use interpolation 1, 2, 4 or 8 and a multiple of 10 milliseconds with at least 10 milliseconds per interpolated frame."
-            )
-        if (
-            interpolation_multiplier > 1
-            and not shutil.which("video2x")
-            and not pathlib.Path("/opt/imagegen/Video2X.AppImage").is_file()
-        ):
-            raise ValueError(
-                "Install the configured Video2X/RIFE engine or set interpolation to one."
-            )
+        engine: str | None = _validate_playback(
+            frame_duration_ms, interpolation_multiplier
+        )
         import comfy.model_management
         import nodes
 
@@ -1112,6 +1107,7 @@ class KeyframeGIF:
             f"{filename_prefix}_{run}_sequence",
             frame_duration_ms,
             interpolation_multiplier,
+            engine,
         )
         return {
             "ui": {"images": [*saved, animation], "animated": (True,)},

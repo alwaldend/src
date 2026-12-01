@@ -15,9 +15,6 @@ import torch
 from projects.comfyui_tools.nodes.chained_img2img_gif import (
     chained_img2img_gif,
 )
-from projects.comfyui_tools.nodes.qwen_chained_img2img_gif import (
-    qwen_chained_img2img_gif,
-)
 
 
 class _Decoder:
@@ -206,7 +203,6 @@ class _ChainedGIFTest(unittest.TestCase):
                         common_ksampler=sample,
                         VAEDecode=_NativeDecoder,
                         VAEEncode=ImageEncoder,
-                        NODE_CLASS_MAPPINGS=chained_img2img_gif.NODE_CLASS_MAPPINGS,
                     ),
                     "folder_paths": folders,
                     "comfy_extras": types.ModuleType("comfy_extras"),
@@ -220,7 +216,10 @@ class _ChainedGIFTest(unittest.TestCase):
                     ),
                 },
             ):
-                result = qwen_chained_img2img_gif.QwenChainedImageToImageGIF().generate(
+                node = chained_img2img_gif.NODE_CLASS_MAPPINGS[
+                    "ImagegenQwenChainedImageToImageGIF"
+                ]()
+                result = getattr(node, node.FUNCTION)(
                     model=[object()],
                     prompts=["first", "second", "third"],
                     negative_prompt=["shared"],
@@ -308,7 +307,6 @@ class _ChainedGIFTest(unittest.TestCase):
                         common_ksampler=sample,
                         VAEDecode=_NativeDecoder,
                         VAEEncode=ImageEncoder,
-                        NODE_CLASS_MAPPINGS=chained_img2img_gif.NODE_CLASS_MAPPINGS,
                     ),
                     "folder_paths": folders,
                 },

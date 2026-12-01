@@ -136,8 +136,8 @@ reference and sequence paths require prompt/strength tuning for useful results.
 
 ## Text-to-image Apps
 
-Build the workflow catalog with `bazel build //projects/comfyui_tools/workflows:workflows`.
-Under `bazel-bin/projects/comfyui_tools/workflows/`, open the model directory
+Build the workflow catalog with `bazel build //projects/comfyui_tools/workflows:catalog`.
+Under `bazel-bin/projects/comfyui_tools/workflows/catalog/`, open the model directory
 and import its `*-text-to-image.app.json` file into ComfyUI. The catalog includes
 Apps for Juggernaut XL, NoobAI XL, Illustrious XL, HiDream-I1 Full, Chroma HD,
 Chroma Flash, FLUX.2 dev, Anima Base v1, and MOSS-Image SFT, Base and Heal.
@@ -234,9 +234,9 @@ The image-generation Ansible stage installs all twelve selected examples.
 You can also save a generated workflow through the authenticated API, for example:
 
 ```sh
-bazel build //projects/comfyui_tools/workflows:workflows
+bazel build //projects/comfyui_tools/workflows:catalog
 bazel run //infra/image_gen:comfy -- workflow save \
-  "$PWD/bazel-bin/projects/comfyui_tools/workflows/moss-image/moss-image-prompt-sequence.json" \
+  "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/moss-image/moss-image-prompt-sequence.json" \
   --name moss-image-prompt-sequence --where local
 ```
 
@@ -289,23 +289,21 @@ The maintained sources are [workflows.jsonnet](workflows/workflows.jsonnet),
 model-specific `workflows.libsonnet` files and shared graph/node libraries in
 `workflows/internal/`. The sequence transformation is shared across model families.
 Connections are declared once; generation derives port metadata and reciprocal
-link lists. SDXL model families share one graph builder. The public rental
-configuration owns an asset registry keyed by filename; profiles reference
-those assets and approved node packs by name. Workflows select the first
-download of each required kind, with explicit component roles for HiDream's
-four text encoders. Additional downloads remain available without
-changing those selections. Recorded workflow defaults remain available when
-downloads are disabled.
+link lists. SDXL model families share one graph builder. Each model profile
+assigns filenames to named workflow components, including HiDream's four
+text encoders. The rental configuration derives its install list from those
+components and any extra downloads. Graph generation also works with model
+downloads disabled.
 
 ```sh
-bazel build //projects/comfyui_tools/workflows:workflows
+bazel build //projects/comfyui_tools/workflows:catalog
 bazel test //projects/comfyui_tools/workflows:format_test
 ```
 
 Native JSON is generated beneath
-`bazel-bin/projects/comfyui_tools/workflows/<profile>/` at the documented names.
-Edit Libsonnet source rather than generated JSON. Terraform and documentation
-consume those declared outputs directly. The pinned Jsonnet compiler and
+`bazel-bin/projects/comfyui_tools/workflows/catalog/<profile>/` at the documented names.
+Edit Libsonnet source rather than generated JSON. The evaluator reads that directory directly.
+Ansible and documentation package its contents under their workflow directories. The pinned Jsonnet compiler and
 formatter are build tools and are never installed on the rental. To format an
 edited source, pass its absolute path to
 `bazel run //tools/jsonnet:format -- --in-place /absolute/path/to/source.libsonnet`.
@@ -363,7 +361,7 @@ adapter/CLIP vision weights and the first-party `image_sequence` module; an impo
 JSON alone does not install those dependencies. Build with:
 
 ```sh
-bazel build //projects/comfyui_tools/workflows:workflows
+bazel build //projects/comfyui_tools/workflows:catalog
 ```
 
 Select the main appearance reference and optionally two additional views; keep
@@ -426,7 +424,7 @@ The App can also be refreshed through the authenticated workflow API:
 
 ```sh
 bazel run //infra/image_gen:comfy -- workflow save \
-  "$PWD/bazel-bin/projects/comfyui_tools/workflows/noobai/noobai-image-sequence.app.json" \
+  "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/noobai/noobai-image-sequence.app.json" \
   --name noobai-image-sequence.app --where local
 ```
 
@@ -654,6 +652,9 @@ across output directories, duplicate-seed rejection, parallel completion,
 failures, interruption, lost
 creation acknowledgments, cleanup recovery and the real authenticated CLI's
 upload/conversion/native-queue/download path, plus descendant cancellation. They never rent capacity or prove
-GPU model quality. Runtime composition currently supports the maintained
-CLIPTextEncode-based SDXL and HiDream graphs; unsupported workflow bindings
-fail before allocation. The authenticated CLI bridge requires Linux procfs.
+GPU model quality. Generated graphs declare case inputs in each node’s
+`properties.evaluation` array. Each entry identifies the corresponding native
+widget’s role, such as `prompt`, `reference_1`, or `denoise`. Empty entries
+preserve the graph default. The evaluator checks the selected graph’s bindings
+against the case and requested sampling overrides before allocating a rental.
+The authenticated CLI bridge requires Linux procfs.

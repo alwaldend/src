@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+
+	"git.alwaldend.com/alwaldend/src/projects/comfyui_tools/pkg/clireceipt"
 )
 
 // boundedBuffer limits captured subprocess output without leaking it into diagnostics.
@@ -67,21 +69,6 @@ func invoke(ctx context.Context, argv []string, input []byte, receipt string, se
 	return output.Bytes(), nil
 }
 
-// envelope is the native ComfyUI CLI JSON protocol, independent of its diagnostics.
-type envelope struct {
-	// OK identifies a successful native command response.
-	OK bool `json:"ok"`
-	// Data contains the command-specific native result.
-	Data json.RawMessage `json:"data"`
-	// Error preserves structured native outcomes from unsuccessful commands.
-	Error struct {
-		// Code distinguishes execution outcomes from command transport errors.
-		Code string `json:"code"`
-		// Details retains the command-specific summary without exposing diagnostics.
-		Details json.RawMessage `json:"details"`
-	} `json:"error"`
-}
-
 // cliFailure retains an unsuccessful native envelope and its process failure cause.
 type cliFailure struct {
 	// code identifies the native failure category.
@@ -107,7 +94,7 @@ func callCLI(ctx context.Context, config configuration, receipt string, result a
 	argv := append(append([]string{}, config.CLI...), "--json")
 	argv = append(argv, args...)
 	data, runErr := invoke(ctx, argv, nil, receipt, config.TimeoutSeconds)
-	var response envelope
+	var response clireceipt.Envelope[json.RawMessage]
 	if err := decodeJSON(bytes.NewReader(data), &response); err != nil {
 		return false, fmt.Errorf("invalid CLI receipt: %w", err)
 	}

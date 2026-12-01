@@ -38,10 +38,10 @@ Frame decoding uses ComfyUI's native VAEDecode normalization, including Qwen's s
 NumPy/Pillow encoding. This compatibility path is covered by the real-GIF
 fixture; successful GPU generation remains separate acceptance.
 
-The separately packaged [Qwen GIF node](../qwen_chained_img2img_gif/README.md) consumes raw frame instructions, a Qwen
+The same module registers the Qwen GIF node. It consumes raw frame instructions, a Qwen
 text encoder and the initial image. In previous-frame mode it feeds each
 decoded result through the native Qwen image-edit encoder for the next
 positive/negative conditioning, and through VAE encoding for that frame's
 sampler input. This remains genuine image feedback at denoise 1. The
 original-reference control remains available for independent-edit comparisons.
-The existing generic node retains its saved-input interface.
+The module loads ComfyUI's native Qwen encoder when the Qwen node executes.

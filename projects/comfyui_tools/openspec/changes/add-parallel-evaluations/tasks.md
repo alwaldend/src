@@ -133,3 +133,10 @@
 - [x] 21.3 Inspect all outputs, run two evidence-driven lower-denoise corrections and exclude the three defective outputs; preserve every original and its lineage.
 - [x] 21.4 Assemble and show the five selected Qwen poses with RIFE, verify all decoded frames and timing, and document remaining forearm and texture defects without claiming finished natural animation.
 - [x] 21.5 Produce and verify the requested derivative below 15 MB while preserving all 64 frames and original timing; retain the full-size original.
+
+## 22. Profile-driven evaluation
+
+- [x] 22.1 Install the first-party modules declared by the model profile and include the selected source contents in the installation fingerprint.
+- [x] 22.2 Bind evaluation inputs using graph-declared roles and use the shared upload receipt decoder.
+- [x] 22.3 Exercise the normal queued workload and provisioning paths in the lifecycle fixtures, then retire the alternate worker and startup recipe.
+- [x] 22.4 Verify catalog consumption, profile selection, lifecycle failures, and retained rental reuse offline.

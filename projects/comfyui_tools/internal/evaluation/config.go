@@ -139,24 +139,14 @@ type Options struct {
 	OfferDefaults string
 	// Requirements is the approved hash-locked node requirements path.
 	Requirements string
-	// SequenceSource supplies the first-party Prompt Sequence node.
-	SequenceSource string
-	// GIFSource supplies the first-party chained GIF node.
-	GIFSource string
-	// QwenGIFSource supplies model-specific image-edit feedback without enlarging other bundles.
-	QwenGIFSource string
+	// NodeSources contains the packaged first-party modules named by the registry.
+	NodeSources string
 	// Bridge is the existing authenticated CLI bridge executable.
 	Bridge string
 	// CLI is the existing pinned upstream ComfyUI command.
 	CLI string
 	// CAFile supplies the official Vast root certificate.
 	CAFile string
-	// Worker optionally selects another explicitly configured workload executable.
-	Worker string
-	// WorkerArgs contains literal arguments for the configured workload executable.
-	WorkerArgs []string
-	// StartupFile optionally selects an explicitly supplied startup recipe.
-	StartupFile string
 }
 
 // registry resolves approved profiles without independently maintaining their pins.
@@ -169,6 +159,8 @@ type registry struct {
 	Hardware map[string]hardware `json:"hardware_profiles"`
 	// Downloads owns each model file's publisher URL and destination kind.
 	Downloads map[string]asset `json:"downloads"`
+	// FirstPartyNodes maps installable module names to packaged source filenames.
+	FirstPartyNodes map[string]nodeModule `json:"first_party_nodes"`
 	// Nodes owns approved custom-node repository revisions.
 	Nodes map[string]nodeSource `json:"custom_nodes"`
 }
@@ -177,6 +169,8 @@ type registry struct {
 type model struct {
 	// Downloads lists registry filenames in the declared order.
 	Downloads []string `json:"downloads"`
+	// FirstPartyNodes selects packaged modules for this profile.
+	FirstPartyNodes []string `json:"first_party_nodes"`
 	// Nodes lists approved node packs.
 	Nodes []string `json:"custom_nodes"`
 	// CheckpointDirectory distinguishes complete SDXL bundles from denoisers.
@@ -203,6 +197,12 @@ type asset struct {
 	URL string `json:"url"`
 	// Kind selects the native model directory.
 	Kind string `json:"kind"`
+}
+
+// nodeModule locates one source file in the packaged first-party bundle.
+type nodeModule struct {
+	// Source is the basename shared by evaluation and Ansible installations.
+	Source string `json:"source"`
 }
 
 // nodeSource is one previously approved custom-node revision.

@@ -44,3 +44,8 @@ modifying the supplied workflow.
 - **WHEN** the user supplies a native workflow, an image slot and a local image
 - **THEN** the command SHALL upload the image, set the slot for this run, wait
   for the job, and report the prompt ID and downloaded local file paths
+
+#### Scenario: Render a packaged workflow by name
+
+- **WHEN** the user supplies a catalog name such as `noobai/noobai-text-to-image`, with an optional `.json` suffix
+- **THEN** the authenticated target SHALL resolve the packaged workflow in its runfiles and execute it in the same way as an absolute workflow path

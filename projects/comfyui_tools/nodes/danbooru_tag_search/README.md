@@ -19,13 +19,13 @@ Build the optional installation bundle and the workflow catalog.
 
 ```sh
 bazel build //projects/comfyui_tools/nodes/danbooru_tag_search:installation \
-  //projects/comfyui_tools/workflows:workflows
+  //projects/comfyui_tools/workflows:catalog
 ```
 
 Extract `bazel-bin/projects/comfyui_tools/nodes/danbooru_tag_search/danbooru_tag_search.tar.gz`
 into your ComfyUI directory and restart ComfyUI. The archive installs the search
 node with its full tag vocabulary under `custom_nodes/danbooru_tag_search/`.
-Import `bazel-bin/projects/comfyui_tools/workflows/danbooru/danbooru-tag-search.app.json`
+Import `bazel-bin/projects/comfyui_tools/workflows/catalog/danbooru/danbooru-tag-search.app.json`
 for App mode or the matching `danbooru-tag-search.json` for Graph Mode.
 
 Enter a tag or a fragment such as `blue hair` and run the App. Spaces match

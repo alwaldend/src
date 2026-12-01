@@ -677,3 +677,23 @@ other models. Original registry and live-ownership checks remain. Older
 journals without fingerprints are deliberately rejected. The new E2E receipt
 records acceptance/rejection and zero resource mutations; no live rerun is
 required or authorized after the operator's final destruction instruction.
+
+## Profile-selected evaluation installations
+
+Ansible and the evaluator read the same first-party module directory and profile
+selection. The chained GIF module registers both the generic and Qwen node IDs.
+Its Qwen encoder loads when a Qwen graph executes. The installation fingerprint
+covers the exact contents of all selected modules, requirements, runtime settings
+and startup template. Edits to files outside the selection allow rental reuse.
+
+To stay within the provider's 16 KiB startup-command limit, evaluation creation
+passes the compressed public installation manifest through the instance's Docker
+options. The startup command verifies its digest before installing it. Offline
+compilation of all six configured installations produced commands under 2.5 KiB
+and combined startup and Docker options under 24 KiB.
+
+The catalog now supplies each evaluator input through a widget role declared
+by the workflow builder. The CLI fixtures exercise the production submission
+and retrieval path, including subfolder uploads, reordered prompt encoders,
+and a resizable canvas initially set to 512 pixels. These checks use local
+fixtures and establish no GPU execution or provider acceptance on a live rental.

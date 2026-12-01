@@ -26,6 +26,109 @@ import (
 	"golang.org/x/net/websocket"
 )
 
+// TestStartupManifest runs the packaged startup's manifest installation against a local image root.
+func TestStartupManifest(t *testing.T) {
+	directory := t.TempDir()
+	resolve := func(key string) string {
+		t.Helper()
+		path, err := runfiles.Rlocation(os.Getenv(key))
+		if err != nil {
+			t.Fatalf("resolve %s: %v", key, err)
+		}
+		return path
+	}
+	template, err := os.ReadFile(resolve("STARTUP_TEMPLATE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The production startup verifies the image and writes /etc before starting boot services.
+	// Substitute the fixture image directory and exit as soon as the manifest is installed.
+	install, _, found := strings.Cut(string(template), "cat > /etc/vast_boot.d/60-imagegen-services.sh")
+	if !found {
+		t.Fatal("startup template missing its service hook")
+	}
+	install = strings.ReplaceAll(install, "/opt/", directory+"/opt/")
+	install = strings.ReplaceAll(install, "/etc/", directory+"/etc/")
+	install += `test -z "$${IMAGEGEN_MANIFEST_GZIP+x}"` + "\n"
+	templatePath := filepath.Join(directory, "fixture.tftpl")
+	if err := os.WriteFile(templatePath, []byte(install), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"opt/instance-tools/bin/boot_default.sh", "etc/supervisor/conf.d/fixture.conf"} {
+		dest := filepath.Join(directory, path)
+		if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dest, []byte("# fixture"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runtime := filepath.Join(directory, "runtime.json")
+	if err := os.WriteFile(runtime, []byte(`{"service":"fixture","model_directories":{}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	source := "print('fixture node')\n"
+	if err := os.WriteFile(filepath.Join(directory, "fixture.py"), []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var profiles registry
+	if err := json.Unmarshal([]byte(`{"first_party_nodes":{"fixture":{"source":"fixture.py"}}}`), &profiles); err != nil {
+		t.Fatal(err)
+	}
+	login := credentials{username: "test_login", password: strings.Repeat("x", 48)}
+	options := Options{StartupTemplate: templatePath, NodeSources: directory, RuntimeDefaults: runtime, Terraform: resolve("TERRAFORM_BINARY")}
+	for _, mode := range []string{"intact", "file_free", "missing", "different"} {
+		t.Run(mode, func(t *testing.T) {
+			profile := model{FirstPartyNodes: []string{"fixture"}}
+			if mode == "file_free" {
+				profile = model{}
+			}
+			compiled, err := prepareStartup(context.Background(), options, profiles, profile, filepath.Join(directory, "render"), login)
+			if err != nil {
+				t.Fatal(err)
+			}
+			valid := mode == "intact" || mode == "file_free"
+			cmd := exec.Command("/bin/bash", "-c", compiled.command)
+			cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
+			if valid {
+				cmd.Env = append(cmd.Env, "IMAGEGEN_MANIFEST_GZIP="+compiled.manifest)
+			} else if mode == "different" {
+				// Valid gzip/base64 for an empty document. Decoding succeeds, digest verification must fail.
+				cmd.Env = append(cmd.Env, "IMAGEGEN_MANIFEST_GZIP=H4sIAAAAAAAAAwMAAAAAAAAAAAA=")
+			}
+			manifestPath := filepath.Join(directory, "etc", "imagegen-models.json")
+			if err := os.WriteFile(manifestPath, []byte("prior manifest"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			output, err := cmd.CombinedOutput()
+			if (err == nil) != valid {
+				t.Fatalf("fixture startup %s: %v: %s", mode, err, output)
+			}
+			if !valid {
+				previous, err := os.ReadFile(manifestPath)
+				if err != nil || string(previous) != "prior manifest" {
+					t.Fatalf("failed startup replaced the prior manifest: %v", err)
+				}
+				return
+			}
+			var manifest struct {
+				// Files are the exact packaged sources restored by the startup.
+				Files []map[string]string `json:"write_files"`
+			}
+			if err := readJSON(manifestPath, &manifest); err != nil {
+				t.Fatal(err)
+			}
+			if mode == "file_free" {
+				if manifest.Files == nil || len(manifest.Files) != 0 {
+					t.Fatal("file-free profile must supply an empty array of files")
+				}
+			} else if len(manifest.Files) != 1 || manifest.Files[0]["content"] != source {
+				t.Fatal("installed manifest did not preserve the node source")
+			}
+		})
+	}
+}
+
 // TestWorkloadThroughCLI exercises real upload, native conversion, execution and retrieval.
 func TestWorkloadThroughCLI(t *testing.T) {
 	for _, mode := range []string{"image", "animation", "queue", "qwen_animation", "deadline", "empty_frame", "execution_error"} {
@@ -71,6 +174,11 @@ func exerciseCLIWorkload(t *testing.T, mode string) {
 			workflow = fixtureQwenAnimationWorkflow()
 		}
 	}
+	// The negative encoder can precede the positive encoder in a saved UI graph.
+	if !animation {
+		nodes := workflow["nodes"].([]map[string]any)
+		nodes[1], nodes[2] = nodes[2], nodes[1]
+	}
 	outputData := map[string]any{outputKind: []map[string]any{{"filename": outputName, "subfolder": "", "type": "output"}}}
 	queued := make(chan struct{})
 	var once sync.Once
@@ -106,7 +214,7 @@ func exerciseCLIWorkload(t *testing.T, mode string) {
 				time.Sleep(1700 * time.Millisecond)
 			}
 			w.Header().Set("Content-Type", "application/json")
-			fmt.Fprint(w, `{"name":"uploaded-reference.png","subfolder":"","type":"input"}`)
+			fmt.Fprint(w, `{"name":"uploaded-reference.png","subfolder":"references","type":"input"}`)
 		case "/object_info":
 			w.Header().Set("Content-Type", "application/json")
 			if err := json.NewEncoder(w).Encode(info); err != nil {
@@ -291,7 +399,8 @@ func exerciseCLIWorkload(t *testing.T, mode string) {
 	if queue && firstDownloadSubmissions < 2 {
 		t.Fatal("workflows were not queued before awaiting the first result")
 	}
-	expectedInputs := map[string]map[string]any{"2": {"text": "A blue cube on a table."}, "3": {"text": "letters"}, "4": {"image": "uploaded-reference.png"}, "7": {"seed": float64(42), "steps": float64(2), "cfg": float64(2), "denoise": 0.4}}
+	expectedInputs := map[string]map[string]any{"2": {"text": "A blue cube on a table."}, "3": {"text": "letters"}, "4": {"image": "references/uploaded-reference.png"}, "7": {"seed": float64(42), "steps": float64(2), "cfg": float64(2), "denoise": 0.4}}
+	expectedInputs["5"] = map[string]any{"width": float64(64), "height": float64(64)}
 	if animation {
 		frameJSON, err := json.Marshal(definition.Frames)
 		if err != nil {
@@ -365,7 +474,7 @@ func fixtureNodeInfo() map[string]any {
 	definitions := map[string]map[string]any{
 		"CheckpointLoaderSimple": {"ckpt_name": []any{[]string{"fixture.safetensors"}}},
 		"CLIPTextEncode":         {"text": []any{"STRING", map[string]any{"multiline": true}}, "clip": []any{"CLIP"}},
-		"LoadImage":              {"image": []any{[]string{"uploaded-reference.png"}, map[string]any{"image_upload": true}}},
+		"LoadImage":              {"image": []any{[]string{"references/uploaded-reference.png"}, map[string]any{"image_upload": true}}},
 		"ImageScale":             {"image": []any{"IMAGE"}, "upscale_method": []any{[]string{"lanczos"}}, "width": []any{"INT"}, "height": []any{"INT"}, "crop": []any{[]string{"center"}}},
 		"VAEEncode":              {"pixels": []any{"IMAGE"}, "vae": []any{"VAE"}},
 		"KSampler":               {"model": []any{"MODEL"}, "seed": []any{"INT", map[string]any{"control_after_generate": true}}, "steps": []any{"INT"}, "cfg": []any{"FLOAT"}, "sampler_name": []any{[]string{"euler"}}, "scheduler": []any{[]string{"normal"}}, "positive": []any{"CONDITIONING"}, "negative": []any{"CONDITIONING"}, "latent_image": []any{"LATENT"}, "denoise": []any{"FLOAT"}},
@@ -407,7 +516,7 @@ func fixtureWorkflow() map[string]any {
 		{"id": 2, "type": "CLIPTextEncode", "widgets_values": []any{"positive"}},
 		{"id": 3, "type": "CLIPTextEncode", "widgets_values": []any{"negative"}},
 		{"id": 4, "type": "LoadImage", "widgets_values": []any{"reference.png", "image"}},
-		{"id": 5, "type": "ImageScale", "widgets_values": []any{"lanczos", 64, 64, "center"}},
+		{"id": 5, "type": "ImageScale", "widgets_values": []any{"lanczos", 512, 512, "center"}},
 		{"id": 6, "type": "VAEEncode", "widgets_values": []any{}},
 		{"id": 7, "type": "KSampler", "widgets_values": []any{0, "randomize", 1, 1, "euler", "normal", 0.7}},
 		{"id": 8, "type": "VAEDecode", "widgets_values": []any{}},
@@ -415,8 +524,13 @@ func fixtureWorkflow() map[string]any {
 	}
 	links := [][]any{{1, 1, 1, 2, 0, "CLIP"}, {2, 1, 1, 3, 0, "CLIP"}, {3, 1, 0, 7, 0, "MODEL"}, {4, 2, 0, 7, 1, "CONDITIONING"}, {5, 3, 0, 7, 2, "CONDITIONING"}, {6, 4, 0, 5, 0, "IMAGE"}, {7, 5, 0, 6, 0, "IMAGE"}, {8, 1, 2, 6, 1, "VAE"}, {9, 6, 0, 7, 3, "LATENT"}, {10, 7, 0, 8, 0, "LATENT"}, {11, 1, 2, 8, 1, "VAE"}, {12, 8, 0, 9, 0, "IMAGE"}}
 	inputs := map[int][]map[string]any{2: {{"name": "clip", "type": "CLIP", "link": 1}}, 3: {{"name": "clip", "type": "CLIP", "link": 2}}, 5: {{"name": "image", "type": "IMAGE", "link": 6}}, 6: {{"name": "pixels", "type": "IMAGE", "link": 7}, {"name": "vae", "type": "VAE", "link": 8}}, 7: {{"name": "model", "type": "MODEL", "link": 3}, {"name": "positive", "type": "CONDITIONING", "link": 4}, {"name": "negative", "type": "CONDITIONING", "link": 5}, {"name": "latent_image", "type": "LATENT", "link": 9}}, 8: {{"name": "samples", "type": "LATENT", "link": 10}, {"name": "vae", "type": "VAE", "link": 11}}, 9: {{"name": "images", "type": "IMAGE", "link": 12}}}
+	roles := map[int][]string{2: {"prompt"}, 3: {"negative_prompt"}, 4: {"reference_1"}, 5: {"", "width", "height"}, 7: {"seed", "seed_mode", "steps", "cfg", "", "", "denoise"}, 9: {"filename_prefix"}}
 	for _, node := range nodes {
-		node["inputs"] = inputs[node["id"].(int)]
+		id := node["id"].(int)
+		node["inputs"] = inputs[id]
+		if bindings, ok := roles[id]; ok {
+			node["properties"] = map[string]any{"evaluation": bindings}
+		}
 	}
 	return map[string]any{"nodes": nodes, "links": links, "version": 0.4}
 }
@@ -429,6 +543,8 @@ func fixtureAnimationWorkflow() map[string]any {
 	nodes[2]["inputs"] = []map[string]any{{"name": "clip", "type": "CLIP", "link": 2}, {"name": "text", "type": "STRING", "link": 13, "widget": map[string]string{"name": "text"}}}
 	nodes = append(nodes, map[string]any{"id": 7, "type": "ImagegenPromptSequence", "widgets_values": []any{"frames", "context", "line", "evaluation", "negative"}, "inputs": []map[string]any{{"name": "model", "type": "MODEL", "link": 3}}})
 	nodes = append(nodes, map[string]any{"id": 8, "type": "ImagegenChainedImageToImageGIF", "widgets_values": []any{0, "randomize", 1, 1, "euler", "normal", 0.45, 6, "evaluation", "previous", "increment"}, "inputs": []map[string]any{{"name": "model", "type": "MODEL", "link": 4}, {"name": "positive", "type": "CONDITIONING", "link": 5}, {"name": "negative", "type": "CONDITIONING", "link": 9}, {"name": "latent_image", "type": "LATENT", "link": 10}, {"name": "vae", "type": "VAE", "link": 11}, {"name": "filename_prefix", "type": "STRING", "link": 14, "widget": map[string]string{"name": "filename_prefix"}}}})
+	nodes[6]["properties"] = map[string]any{"evaluation": []string{"frames", "prompt", "separator", "filename_prefix", "negative_prompt"}}
+	nodes[7]["properties"] = map[string]any{"evaluation": []string{"seed", "seed_mode", "steps", "cfg", "", "", "denoise", "fps", "filename_prefix", "frame_source", "frame_seed_mode"}}
 	workflow["nodes"] = nodes
 	workflow["links"] = [][]any{{1, 1, 1, 2, 0, "CLIP"}, {2, 1, 1, 3, 0, "CLIP"}, {3, 1, 0, 7, 0, "MODEL"}, {4, 7, 3, 8, 0, "MODEL"}, {5, 2, 0, 8, 1, "CONDITIONING"}, {6, 4, 0, 5, 0, "IMAGE"}, {7, 5, 0, 6, 0, "IMAGE"}, {8, 1, 2, 6, 1, "VAE"}, {9, 3, 0, 8, 2, "CONDITIONING"}, {10, 6, 0, 8, 3, "LATENT"}, {11, 1, 2, 8, 4, "VAE"}, {12, 7, 0, 2, 1, "STRING"}, {13, 7, 2, 3, 1, "STRING"}, {14, 7, 1, 8, 5, "STRING"}}
 	return workflow

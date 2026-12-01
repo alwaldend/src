@@ -74,6 +74,18 @@ graphs SHALL retain their existing model names, sampling settings and links.
 - **WHEN** the HD style workflow is selected
 - **THEN** the reference latent SHALL feed the approved style guide and the model SHALL pass through ReChromaPatcher before fresh-noise sampling
 
+### Requirement: Generated workflow catalog
+
+The Jsonnet families SHALL determine the complete set of workflows in the generated
+catalog directory. Installation SHALL retain the profile's selection from this
+catalog. Documentation SHALL publish the generated files at their model-relative paths.
+
+#### Scenario: Adding a workflow to an existing family
+
+- **WHEN** a family defines another workflow and the catalog is built
+- **THEN** its native graph SHALL be available to the evaluator and documentation under that family's directory
+- **AND** profile installation SHALL include it only when the deployment selection requests it
+
 ### Requirement: Consistent workflow names
 
 Workflow files SHALL use <profile>-<purpose>.json within their model directory.

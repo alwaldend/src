@@ -2,7 +2,14 @@
 local g = import '../internal/graph.libsonnet';
 local n = import '../internal/nodes.libsonnet';
 
-function(models, sampling={ steps: 10, cfg: 1 }, sequences=false)
+// The archived Chroma Flash example has no deployment profile.
+local flash = {
+  checkpoint: 'Chroma1-HD-Flash.safetensors',
+  text_encoder: 't5xxl_fp16.safetensors',
+  vae: 'ae.safetensors',
+};
+
+function(models=flash, sampling={ steps: 10, cfg: 1 }, sequences=false)
   local workflows = {
     'text-to-image': {
       config: {},
@@ -12,13 +19,13 @@ function(models, sampling={ steps: 10, cfg: 1 }, sequences=false)
       last_node_id: 15,
       version: 0.4,
       nodes: [
-        n.node(1, 'UNETLoader', [std.get(models, 'checkpoint', 'Chroma1-HD-Flash.safetensors'), 'default'], [0, 0], [315, 220], order=1),
-        n.node(2, 'CLIPLoader', [std.get(models, 'text_encoder', 't5xxl_fp16.safetensors'), 'chroma', 'default'], [0, 240], [315, 220], order=2),
-        n.node(3, 'VAELoader', [std.get(models, 'vae', 'ae.safetensors')], [0, 480], [315, 220], order=3),
+        n.node(1, 'UNETLoader', [models.checkpoint, 'default'], [0, 0], [315, 220], order=1),
+        n.node(2, 'CLIPLoader', [models.text_encoder, 'chroma', 'default'], [0, 240], [315, 220], order=2),
+        n.node(3, 'VAELoader', [models.vae], [0, 480], [315, 220], order=3),
         n.node(4, 'ModelSamplingAuraFlow', [1.0], [350, 0], [315, 220], order=4),
         n.node(5, 'T5TokenizerOptions', [std.get(sampling, 'min_padding', 1), 0], [350, 240], [315, 220], order=5),
-        n.node(6, 'CLIPTextEncode', ['A comic panel in a hand-painted watercolor style: a traveler in a red coat walking through a quiet mountain village, wide shot, clear silhouettes.'], [700, 200], [315, 220], order=6),
-        n.node(7, 'CLIPTextEncode', [''], [700, 460], [315, 220], order=7),
+        n.node(6, 'CLIPTextEncode', ['A comic panel in a hand-painted watercolor style: a traveler in a red coat walking through a quiet mountain village, wide shot, clear silhouettes.'], [700, 200], [315, 220], order=6, bindings=['prompt']),
+        n.node(7, 'CLIPTextEncode', [''], [700, 460], [315, 220], order=7, bindings=['negative_prompt']),
         n.node(10, 'VAEDecode', [], [1400, 0], [315, 220], order=10),
         n.node(11, 'SaveImage', [std.get(sampling, 'filename_prefix', 'ChromaFlash')], [1750, 0], [315, 220], order=11),
         n.node(8, 'EmptySD3LatentImage', [1024, 1024, 1], [700, 720], [315, 220], order=8),
@@ -43,8 +50,8 @@ function(models, sampling={ steps: 10, cfg: 1 }, sequences=false)
       removeNodes: [8, 9],
       nodes: [
         n.node(8, 'VAEEncode', [], [700, 760], [315, 220], order=8),
-        n.node(12, 'LoadImage', ['reference.png', 'image'], [0, 760], [315, 220], order=12),
-        n.node(13, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [350, 760], [315, 220], order=13),
+        n.node(12, 'LoadImage', ['reference.png', 'image'], [0, 760], [315, 220], order=12, bindings=['reference_1']),
+        n.node(13, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [350, 760], [315, 220], order=13, bindings=['', 'width', 'height']),
         n.node(9, 'KSampler', [0, 'randomize', sampling.steps, sampling.cfg, std.get(sampling, 'sampler', 'heun'), std.get(sampling, 'scheduler', 'beta'), 0.7], [1050, 0], [315, 220], order=9),
       ],
       order: [1, 2, 3, 4, 5, 6, 7, 10, 11, 8, 9, 12, 13],
@@ -58,8 +65,8 @@ function(models, sampling={ steps: 10, cfg: 1 }, sequences=false)
       removeNodes: [9],
       nodes: [
         n.node(9, 'ClownsharKSampler_Beta', [0.0, 'multistep/res_2m', 'beta57', sampling.steps, -1, 1.0, sampling.cfg, 0, 'randomize', 'standard', true], [1050, 0], [315, 220], order=9),
-        n.node(12, 'LoadImage', ['reference.png', 'image'], [0, 1040], [315, 220], order=12),
-        n.node(13, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [350, 1040], [315, 220], order=13),
+        n.node(12, 'LoadImage', ['reference.png', 'image'], [0, 1040], [315, 220], order=12, bindings=['reference_1']),
+        n.node(13, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [350, 1040], [315, 220], order=13, bindings=['', 'width', 'height']),
         n.node(14, 'VAEEncode', [], [700, 1040], [315, 220], order=14),
         n.node(15, 'ClownGuide_Style_Beta', ['positive', 'WCT', std.get(sampling, 'style_weight', 1.0), 1.0, 'constant', 0, std.get(sampling, 'style_end', -1), false], [1050, 1040], [315, 220], order=15),
         n.node(16, 'ReChromaPatcher', ['float32', true], [700, 0], [315, 140], order=16),

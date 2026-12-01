@@ -117,6 +117,8 @@ bazel run //infra/image_gen/evals:run -- --cleanup=false \
 Select the desired groups or supply revised case/workflow paths as usual. Every
 selected hardware/model pair must match exactly one retained installation,
 including its declared image, asset/extension pins and hardware configuration.
+The evaluator installs the model profile's `first_party_nodes` from the same packaged source directory as Ansible.
+The evaluator sends the compressed public installation manifest in a per-instance Docker environment variable. Startup verifies its SHA-256 before handing it to the native provisioner. The HTTPS and model logins travel separately in the startup command.
 The journal's installation fingerprint must also match installed first-party
 source, selected requirements contents, runtime settings and startup template.
 The source report must belong to the same namespace and provider endpoint.

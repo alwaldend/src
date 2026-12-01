@@ -184,17 +184,15 @@ retrieves the web login through the component Vault AppRole.
 
 ### First NoobAI render
 
-From the repository root, build the packaged workflows and render the
-included sample. If the rental URL has yet to be recorded in Terraform, set
+From the repository root, render the packaged sample by its catalog name.
+If the rental URL has yet to be recorded in Terraform, set
 `COMFY_HTTPS_URL` to the rental's root HTTPS URL before running `render`.
 
 ```sh
-bazel build //projects/comfyui_tools/workflows:workflows
-workflows="$PWD/bazel-bin/projects/comfyui_tools/workflows/noobai"
 output="$PWD/out/comfyui/images"
 mkdir -p "$output"
 bazel run //infra/image_gen:comfy -- render \
-  --workflow "$workflows/noobai-text-to-image.json" \
+  --workflow noobai/noobai-text-to-image \
   --output-dir "$output" > "$output/text-to-image.json"
 ```
 
@@ -217,13 +215,14 @@ change it with `--slot '2.text=YOUR PROMPT'`.
 ```sh
 reference=$(jq -er '.files[0]' "$output/text-to-image.json") &&
   bazel run //infra/image_gen:comfy -- render \
-    --workflow "$workflows/noobai-image-to-image.json" \
+    --workflow noobai/noobai-image-to-image \
     --image "8.image=$reference" \
     --output-dir "$output"
 ```
 
-For an exported
-native workflow, supply repeatable `--slot 'NODE_ID.input=value'` options for
+Catalog names may include the `.json` suffix. For an exported native workflow,
+pass its absolute path to `--workflow`.
+Supply repeatable `--slot 'NODE_ID.input=value'` options for
 prompt or sampler inputs, or `--image 'NODE_ID.image=/absolute/path.png'` to
 upload a reference and select it in the same command. For example, the
 packaged `noobai-image-to-image` workflow uses `2.text` for its positive

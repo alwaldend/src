@@ -89,7 +89,11 @@ func TestCLIHTTPS(t *testing.T) {
 	if err := os.WriteFile(ca, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	workflow := filepath.Join(directory, "workflow.json")
+	catalog := filepath.Join(directory, "catalog")
+	if err := os.MkdirAll(filepath.Join(catalog, "fixture"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	workflow := filepath.Join(catalog, "fixture", "workflow.json")
 	if err := os.WriteFile(workflow, []byte(`{"1":{"class_type":"FixtureOutput","inputs":{}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +101,7 @@ func TestCLIHTTPS(t *testing.T) {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 		defer cancel()
-		argv := append([]string{"--cli", cli, "--url", endpoint, "--ca-file", ca, "--"}, args...)
+		argv := append([]string{"--cli", cli, "--url", endpoint, "--ca-file", ca, "--workflow-catalog", catalog, "--"}, args...)
 		if endpoint == "" {
 			self, err := os.Executable()
 			if err != nil {
@@ -154,6 +158,9 @@ func TestCLIHTTPS(t *testing.T) {
 		t.Fatalf("rendered file transfer: %v", err)
 	}
 	call(false, server.URL, "fixture-password", "render", "--workflow", workflow)
+	call(true, server.URL, "fixture-password", "render", "--workflow", "fixture/workflow", "--output-dir", filepath.Join(directory, "catalog-output"))
+	call(false, server.URL, "fixture-password", "render", "--workflow", "../catalog/fixture/workflow.json", "--output-dir", rendered)
+	call(false, server.URL, "fixture-password", "render", "--workflow", "fixture/unknown.json", "--output-dir", rendered)
 	mu.Lock()
 	defer mu.Unlock()
 	for _, request := range []string{"GET /system_stats", "POST /prompt", "GET /history/fixture-job", "GET /view"} {

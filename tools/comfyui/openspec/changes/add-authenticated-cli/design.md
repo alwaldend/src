@@ -63,3 +63,12 @@ composition and only weakly reflected the requested change in lighting.
 The render command uses the packaged CLI for upload, slot editing, execution,
 and download. Keeping those steps in one invocation removes repeated Bazel and
 Vault startup for a render and keeps the bridge available through download.
+
+The rental target passes its generated workflow catalog to the bridge as a
+directory runfile. Render accepts `profile/workflow`, `profile/workflow.app`
+or either name with its full `.json` suffix. External workflows use absolute
+paths. A catalog name resolves only inside the packaged profile directory.
+
+Render and evaluation bind each uploaded reference to its server subfolder
+and filename from the pinned CLI receipt. The experiment runner also uses the
+shared receipt types and retains its own journal and recovery rules.

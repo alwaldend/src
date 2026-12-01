@@ -39,7 +39,10 @@
         },
         "chained_img2img_gif": {
             "source": "chained_img2img_gif.py",
-            "node_classes": ["ImagegenChainedImageToImageGIF"]
+            "node_classes": [
+                "ImagegenChainedImageToImageGIF",
+                "ImagegenQwenChainedImageToImageGIF"
+            ]
         },
         "image_sequence": {
             "source": "image_sequence.py",
@@ -50,10 +53,6 @@
                 "ImagegenOptionalLora",
                 "ImagegenKeyframeGIF"
             ]
-        },
-        "qwen_chained_img2img_gif": {
-            "source": "qwen_chained_img2img_gif.py",
-            "node_classes": ["ImagegenQwenChainedImageToImageGIF"]
         }
     }
 }

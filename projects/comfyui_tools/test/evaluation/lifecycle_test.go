@@ -1,8 +1,11 @@
 package evaluation
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -225,35 +228,9 @@ func TestParallelLifecycle(t *testing.T) {
 	f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
 	server := httptest.NewServer(f)
 	defer server.Close()
-	binary, err := runfiles.Rlocation(os.Getenv("EVALUATOR_BINARY"))
-	if err != nil {
-		t.Fatalf("resolve evaluator: %v", err)
-	}
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatalf("resolve fixture worker: %v", err)
-	}
-	directory := t.TempDir()
-	profiles := filepath.Join(directory, "profiles.json")
-	if err := os.WriteFile(profiles, []byte(`{"image":"fixture","hardware_profiles":{"test":{"min_gpu_ram_gb":48,"disk_gb":100,"max_hourly_price":1},"other":{"min_gpu_ram_gb":48,"disk_gb":100,"max_hourly_price":1}},"model_profiles":{"test":{"downloads":[],"workflows":[]}},"downloads":{},"custom_nodes":{}}`), 0o600); err != nil {
-		t.Fatalf("write profiles: %v", err)
-	}
-	configuration := map[string]any{"owner": "fixture", "max_parallel": 2, "max_lifetime_seconds": 30, "boot_timeout_seconds": 5, "workload_timeout_seconds": 5, "cleanup_timeout_seconds": 5, "poll_seconds": 0.02, "matrix": []map[string]any{fixtureGroup("fast"), fixtureGroup("slow")}}
-	configuration["matrix"].([]map[string]any)[1]["hardware_profiles"] = []string{"other"}
-	data, err := json.Marshal(configuration)
-	if err != nil {
-		t.Fatalf("encode configuration: %v", err)
-	}
-	config := filepath.Join(directory, "config.json")
-	if err := os.WriteFile(config, data, 0o600); err != nil {
-		t.Fatalf("write configuration: %v", err)
-	}
-	startup := filepath.Join(directory, "startup.sh")
-	if err := os.WriteFile(startup, []byte("set -eu\ntrue\n"), 0o600); err != nil {
-		t.Fatalf("write fixture startup: %v", err)
-	}
-	cmd := exec.Command(binary, "run", "--config", config, "--profiles", profiles, "--endpoint", server.URL, "--output", filepath.Join(directory, "results"), "--worker", self, "--worker-arg=-test.run=^TestWorkloadProcess$", "--startup-file", startup, "--offer-defaults", fixtureOffers(t, directory))
-	cmd.Env = append(os.Environ(), "VAST_API_KEY=fixture-key", "EVALUATION_WORKER_FIXTURE=1", "GORACE=atexit_sleep_ms=0")
+	groups := []map[string]any{fixtureGroup("fast"), fixtureGroup("slow")}
+	groups[1]["hardware_profiles"] = []string{"other"}
+	cmd := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), groups)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("run evaluator: %v\n%s", err, output)
@@ -289,35 +266,6 @@ func TestParallelLifecycle(t *testing.T) {
 	}
 }
 
-// TestWorkloadProcess supplies a controlled subprocess at the workload boundary.
-func TestWorkloadProcess(t *testing.T) {
-	if os.Getenv("EVALUATION_WORKER_FIXTURE") != "1" {
-		return
-	}
-	if os.Getenv("VAST_API_KEY") != "" {
-		t.Fatal("rental account key reached a workload process")
-	}
-	if strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "failure" {
-		t.Fatal("configured workload failed")
-	}
-	if strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "missing" {
-		return
-	}
-	if strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "provider_exit" || strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "hold" || strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "deadline" || strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "cancel" {
-		time.Sleep(5 * time.Second)
-	}
-	if strings.TrimSuffix(os.Getenv("EVALUATION_JOB_ID"), "_001") == "slow" {
-		time.Sleep(300 * time.Millisecond)
-	}
-	directory := os.Getenv("EVALUATION_OUTPUT")
-	if err := os.MkdirAll(directory, 0o700); err != nil {
-		t.Fatalf("create fixture output: %v", err)
-	}
-	if err := os.WriteFile(filepath.Join(directory, "result.json"), []byte(`{"download_complete":true,"review_scores":null}`), 0o600); err != nil {
-		t.Fatalf("write fixture result: %v", err)
-	}
-}
-
 // TestFailureCleanup exercises real command failure, deadline, cancellation and lost acknowledgment.
 func TestFailureCleanup(t *testing.T) {
 	for _, scenario := range []string{"failure", "missing", "deadline", "cancel", "ambiguous"} {
@@ -326,38 +274,7 @@ func TestFailureCleanup(t *testing.T) {
 			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}, ambiguousCreate: scenario == "ambiguous"}
 			server := httptest.NewServer(f)
 			defer server.Close()
-			binary, err := runfiles.Rlocation(os.Getenv("EVALUATOR_BINARY"))
-			if err != nil {
-				t.Fatalf("resolve evaluator: %v", err)
-			}
-			self, err := os.Executable()
-			if err != nil {
-				t.Fatalf("resolve fixture process: %v", err)
-			}
-			directory := t.TempDir()
-			profiles := filepath.Join(directory, "profiles.json")
-			if err := os.WriteFile(profiles, []byte(`{"image":"fixture","hardware_profiles":{"test":{"min_gpu_ram_gb":48,"disk_gb":100,"max_hourly_price":1}},"model_profiles":{"test":{"downloads":[]}},"downloads":{},"custom_nodes":{}}`), 0o600); err != nil {
-				t.Fatalf("write profile: %v", err)
-			}
-			workloadTimeout := 0.1
-			if scenario == "cancel" {
-				workloadTimeout = 5
-			}
-			configuration := map[string]any{"owner": "fixture", "max_parallel": 1, "max_lifetime_seconds": 10, "boot_timeout_seconds": 2, "workload_timeout_seconds": workloadTimeout, "cleanup_timeout_seconds": 2, "poll_seconds": 0.02, "matrix": []map[string]any{fixtureGroup(scenario)}}
-			data, err := json.Marshal(configuration)
-			if err != nil {
-				t.Fatalf("encode failure configuration: %v", err)
-			}
-			config := filepath.Join(directory, "config.json")
-			if err := os.WriteFile(config, data, 0o600); err != nil {
-				t.Fatalf("write failure configuration: %v", err)
-			}
-			startup := filepath.Join(directory, "startup.sh")
-			if err := os.WriteFile(startup, []byte("true\n"), 0o600); err != nil {
-				t.Fatalf("write startup: %v", err)
-			}
-			command := exec.Command(binary, "run", "--config", config, "--profiles", profiles, "--endpoint", server.URL, "--output", filepath.Join(directory, "results"), "--worker", self, "--worker-arg=-test.run=^TestWorkloadProcess$", "--startup-file", startup, "--offer-defaults", fixtureOffers(t, directory))
-			command.Env = append(os.Environ(), "VAST_API_KEY=fixture-key", "EVALUATION_WORKER_FIXTURE=1", "GORACE=atexit_sleep_ms=0")
+			command := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), []map[string]any{fixtureGroup(scenario)})
 			if err := command.Start(); err != nil {
 				t.Fatalf("start failure fixture: %v", err)
 			}
@@ -381,7 +298,7 @@ func TestFailureCleanup(t *testing.T) {
 			}
 			f.mu.Lock()
 			defer f.mu.Unlock()
-			if len(f.labels) != 1 || f.labels[99] != "src_infra_image_gen" {
+			if len(f.createdOffers) != 1 || len(f.labels) != 1 || f.labels[99] != "src_infra_image_gen" {
 				t.Fatal("failure left evaluation instances or changed the personal rental")
 			}
 		})
@@ -403,6 +320,66 @@ func fixtureOffers(t *testing.T, directory string) string {
 	return path
 }
 
+// lifecycleWorkflow declares the same editable inputs as a native text-to-image graph.
+const lifecycleWorkflow = `{"nodes":[
+ {"id":1,"type":"CLIPTextEncode","widgets_values":[""],"properties":{"evaluation":["prompt"]}},
+ {"id":2,"type":"CLIPTextEncode","widgets_values":[""],"properties":{"evaluation":["negative_prompt"]}},
+ {"id":3,"type":"EmptyLatentImage","widgets_values":[64,64,1],"properties":{"evaluation":["width","height","batch_size"]}},
+ {"id":4,"type":"KSampler","widgets_values":[1,"fixed",20,6,"euler","simple",1],"properties":{"evaluation":["seed","seed_mode","steps","cfg","","","denoise"]}},
+ {"id":5,"type":"SaveImage","widgets_values":["fixture"],"properties":{"evaluation":["filename_prefix"]}}
+]}`
+
+// lifecycleBridge implements the native CLI responses needed by the rental lifecycle fixture.
+const lifecycleBridge = `#!/bin/sh
+set -eu
+[ -z "${VAST_API_KEY:-}" ] || exit 1
+while [ "$1" != "--" ]; do shift; done
+shift
+if [ "$1" = "--json" ]; then shift; fi
+case "$1" in
+system-stats)
+    printf '{"ok":true,"data":{}}\n'
+    ;;
+run)
+    trial=$(dirname "$3")
+    id=$(basename "$(dirname "$trial")")-$(basename "$trial")
+    printf '{"ok":true,"data":{"prompt_id":"%s"}}\n' "$id"
+    ;;
+jobs)
+    [ "$2" = "wait" ] || exit 1
+    case "$3" in
+        failure_*) exit 1 ;;
+        provider_exit_*|hold_*|deadline_*|cancel_*) sleep 5 ;;
+        slow_*) sleep 0.3 ;;
+    esac
+    printf '{"ok":true,"data":{"jobs":[{"prompt_id":"%s","status":"completed","ok":true}]}}\n' "$3"
+    ;;
+download)
+    [ "$3" = "-o" ]
+    mkdir -p "$4"
+    case "$2" in
+        missing_*) printf '{"ok":true,"data":{"files":[]}}\n' ;;
+        *) cp "$(dirname "$0")/image.png" "$4/image.png"
+           printf '{"ok":true,"data":{"files":[{"path":"%s/image.png"}]}}\n' "$4" ;;
+    esac
+    ;;
+*) exit 1 ;;
+esac
+`
+
+// writeFixtureFile creates a local protocol input and returns its absolute filename.
+func writeFixtureFile(t *testing.T, directory, name, contents string) string {
+	t.Helper()
+	path := filepath.Join(directory, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
 // fixtureCommand composes public local inputs for the real controller executable.
 func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]any) *exec.Cmd {
 	t.Helper()
@@ -410,33 +387,62 @@ func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]a
 	if err != nil {
 		t.Fatalf("resolve evaluator: %v", err)
 	}
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatalf("resolve fixture workload: %v", err)
-	}
 	directory := t.TempDir()
-	profiles := filepath.Join(directory, "profiles.json")
-	if err := os.WriteFile(profiles, []byte(`{"image":"fixture","hardware_profiles":{"test":{"min_gpu_ram_gb":48,"disk_gb":100,"max_hourly_price":1},"other":{"min_gpu_ram_gb":48,"disk_gb":100,"max_hourly_price":1}},"model_profiles":{"test":{"downloads":[]},"other":{"downloads":[]}},"downloads":{},"custom_nodes":{}}`), 0o600); err != nil {
-		t.Fatalf("write controller profiles: %v", err)
+	hardware := map[string]any{"min_gpu_ram_gb": 48, "disk_gb": 100, "max_hourly_price": 1}
+	standard := []string{"prompt_sequence", "chained_img2img_gif"}
+	models := map[string]any{
+		"test":                map[string]any{"first_party_nodes": standard, "python_requirements": "fixture"},
+		"other":               map[string]any{"first_party_nodes": standard},
+		"with_image_sequence": map[string]any{"first_party_nodes": append(standard, "image_sequence")},
 	}
-	config := filepath.Join(directory, "config.json")
-	value := map[string]any{"owner": "fixture", "max_parallel": 1, "max_lifetime_seconds": 15, "boot_timeout_seconds": 2, "workload_timeout_seconds": 10, "cleanup_timeout_seconds": 2, "poll_seconds": 0.02, "matrix": groups, "minimum_reliability": 0}
-	if len(groups) > 0 && groups[0]["id"] == "matrix" {
-		value["max_parallel"] = 2
+	nodeSources := map[string]any{}
+	for _, node := range []string{"prompt_sequence", "chained_img2img_gif", "image_sequence"} {
+		nodeSources[node] = map[string]string{"source": node + ".py"}
+		writeFixtureFile(t, directory, "nodes/"+node+".py", "# fixture node\n")
+	}
+	registry := map[string]any{"image": "fixture", "model_profiles": models, "first_party_nodes": nodeSources, "hardware_profiles": map[string]any{"test": hardware, "other": hardware}}
+	registryJSON, err := json.Marshal(registry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	profiles := writeFixtureFile(t, directory, "profiles.json", string(registryJSON))
+	for _, name := range []string{"fixture", "first", "second"} {
+		writeFixtureFile(t, directory, "cases/"+name+"/case.json", fmt.Sprintf(`{"id":%q,"prompt_file":"prompt.txt","width":64,"height":64}`, name))
+		writeFixtureFile(t, directory, "cases/"+name+"/prompt.txt", name)
+		for model := range models {
+			writeFixtureFile(t, directory, "workflows/"+model+"/"+model+"-"+name+".json", lifecycleWorkflow)
+		}
+	}
+	value := map[string]any{"owner": "fixture", "max_parallel": 2, "max_lifetime_seconds": 15, "boot_timeout_seconds": 2, "workload_timeout_seconds": 10, "cleanup_timeout_seconds": 2, "poll_seconds": 0.02, "matrix": groups, "minimum_reliability": 0}
+	if len(groups) == 1 && groups[0]["id"] == "deadline" {
+		value["workload_timeout_seconds"] = 0.1
 	}
 	data, err := json.Marshal(value)
 	if err != nil {
 		t.Fatalf("encode controller configuration: %v", err)
 	}
-	if err := os.WriteFile(config, data, 0o600); err != nil {
-		t.Fatalf("write controller configuration: %v", err)
+	config := writeFixtureFile(t, directory, "config.json", string(data))
+	bridge := writeFixtureFile(t, directory, "bridge", lifecycleBridge)
+	renderer := writeFixtureFile(t, directory, "terraform", "#!/bin/sh\ncat >/dev/null\nprintf '\"dHJ1ZQo=\"\\n'\n")
+	for _, executable := range []string{renderer, bridge} {
+		if err := os.Chmod(executable, 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
-	startup := filepath.Join(directory, "startup.sh")
-	if err := os.WriteFile(startup, []byte("true\n"), 0o600); err != nil {
-		t.Fatalf("write controller startup: %v", err)
+	var imageBytes bytes.Buffer
+	if err := png.Encode(&imageBytes, image.NewGray(image.Rect(0, 0, 64, 64))); err != nil {
+		t.Fatal(err)
 	}
-	command := exec.Command(binary, "run", "--config", config, "--profiles", profiles, "--endpoint", endpoint, "--output", output, "--worker", self, "--worker-arg=-test.run=^TestWorkloadProcess$", "--startup-file", startup, "--offer-defaults", fixtureOffers(t, directory))
-	command.Env = append(os.Environ(), "VAST_API_KEY=fixture-key", "EVALUATION_WORKER_FIXTURE=1", "GORACE=atexit_sleep_ms=0")
+	writeFixtureFile(t, directory, "image.png", imageBytes.String())
+	command := exec.Command(binary, "run", "--config", config, "--profiles", profiles, "--endpoint", endpoint, "--output", output,
+		"--cases", filepath.Join(directory, "cases"), "--workflows", filepath.Join(directory, "workflows"),
+		"--node-sources", filepath.Join(directory, "nodes"), "--terraform", renderer, "--bridge", bridge,
+		"--cli", writeFixtureFile(t, directory, "cli", ""), "--ca-file", writeFixtureFile(t, directory, "ca.pem", ""),
+		"--requirements", writeFixtureFile(t, directory, "requirements", "# fixture lock\n"),
+		"--startup-template", writeFixtureFile(t, directory, "startup-template", "# fixture startup\n"),
+		"--runtime-defaults", writeFixtureFile(t, directory, "runtime-defaults", `{"model_root":"/workspace/ComfyUI","model_directories":{},"arguments":"--listen 127.0.0.1"}`),
+		"--offer-defaults", fixtureOffers(t, directory))
+	command.Env = append(os.Environ(), "VAST_API_KEY=fixture-key", "IMAGEGEN_WEB_USERNAME=fixture", "IMAGEGEN_WEB_PASSWORD="+strings.Repeat("x", 48))
 	return command
 }
 
@@ -715,72 +721,18 @@ func TestCleanupDisabled(t *testing.T) {
 // TestRetainedProvisioningInputs rejects stale code and environments before reuse.
 func TestRetainedProvisioningInputs(t *testing.T) {
 	observations := map[string]any{}
-	for _, scenario := range []string{"unchanged", "unused_qwen", "sequence-source", "gif-source", "qwen-gif-source", "requirements", "runtime-defaults", "startup-template", "recipe", "missing_fingerprint"} {
+	for _, scenario := range []string{"unchanged", "unselected_image_sequence", "prompt_sequence", "chained_img2img_gif", "image_sequence", "requirements", "runtime-defaults", "startup-template", "missing_fingerprint"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
 			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			directory := t.TempDir()
-			// configure uses public fixture files and a deterministic renderer, while
-			// exercising the real provisioning assembly and controller boundary.
-			configure := func(command *exec.Cmd, name string) map[string]string {
-				t.Helper()
-				paths := map[string]string{}
-				if scenario == "recipe" {
-					for i, arg := range command.Args {
-						if arg == "--startup-file" {
-							paths["recipe"] = command.Args[i+1]
-						}
-					}
-					return paths
-				}
-				for i, arg := range command.Args {
-					if arg == "--startup-file" {
-						command.Args = append(command.Args[:i], command.Args[i+2:]...)
-						break
-					}
-				}
-				for flag, content := range map[string]string{
-					"sequence-source": "# public sequence source\n", "gif-source": "# public GIF source\n", "qwen-gif-source": "# public Qwen source\n",
-					"requirements": "# public requirements\n", "runtime-defaults": `{"model_root":"/workspace/ComfyUI","model_directories":{},"arguments":"--listen 127.0.0.1"}`,
-					"startup-template": "# public startup template\n", "terraform": "#!/bin/sh\nprintf '\"dHJ1ZQo=\"\\n'\n",
-				} {
-					path := filepath.Join(directory, name+"-"+flag)
-					if err := os.WriteFile(path, []byte(content), 0o700); err != nil {
-						t.Fatal(err)
-					}
-					paths[flag] = path
-					command.Args = append(command.Args, "--"+flag, path)
-				}
-				for i, arg := range command.Args {
-					if arg != "--profiles" {
-						continue
-					}
-					data, err := os.ReadFile(command.Args[i+1])
-					if err != nil {
-						t.Fatal(err)
-					}
-					// The Qwen scenario includes its model-specific first-party node.
-					if scenario == "qwen-gif-source" {
-						data = []byte(strings.ReplaceAll(string(data), `"test":{"downloads":[]}`, `"qwen":{"downloads":[]}`))
-					}
-					if scenario == "requirements" {
-						data = []byte(strings.ReplaceAll(string(data), `"test":{"downloads":[]}`, `"test":{"downloads":[],"python_requirements":"fixture"}`))
-					}
-					if err := os.WriteFile(command.Args[i+1], data, 0o600); err != nil {
-						t.Fatal(err)
-					}
-				}
-				command.Env = append(command.Env, "IMAGEGEN_WEB_USERNAME=fixture", "IMAGEGEN_WEB_PASSWORD="+strings.Repeat("x", 48))
-				return paths
-			}
 			group := fixtureGroup("original")
-			if scenario == "qwen-gif-source" {
-				group["model_profiles"] = []string{"qwen"}
+			if scenario == "image_sequence" {
+				group["model_profiles"] = []string{"with_image_sequence"}
 			}
 			first := fixtureCommand(t, server.URL, filepath.Join(directory, "first"), []map[string]any{group})
-			configure(first, "first")
 			first.Args = append(first.Args, "--cleanup=false")
 			if output, err := first.CombinedOutput(); err != nil {
 				t.Fatalf("create retained fixture: %v\n%s", err, output)
@@ -791,7 +743,17 @@ func TestRetainedProvisioningInputs(t *testing.T) {
 			}
 			source := filepath.Dir(reports[0])
 			next := fixtureCommand(t, server.URL, filepath.Join(directory, "second"), []map[string]any{group})
-			paths := configure(next, "second")
+			paths := map[string]string{}
+			for i, arg := range next.Args {
+				switch arg {
+				case "--node-sources":
+					for _, node := range []string{"prompt_sequence", "chained_img2img_gif", "image_sequence"} {
+						paths[node] = filepath.Join(next.Args[i+1], node+".py")
+					}
+				case "--requirements", "--runtime-defaults", "--startup-template":
+					paths[strings.TrimPrefix(arg, "--")] = next.Args[i+1]
+				}
+			}
 			next.Args = append(next.Args, "--cleanup=false", "--reuse-run", source)
 			if scenario == "missing_fingerprint" {
 				journals, err := filepath.Glob(filepath.Join(source, "*", "journal.json"))
@@ -820,8 +782,8 @@ func TestRetainedProvisioningInputs(t *testing.T) {
 				}
 			} else if scenario != "unchanged" {
 				key := scenario
-				if scenario == "unused_qwen" {
-					key = "qwen-gif-source"
+				if scenario == "unselected_image_sequence" {
+					key = "image_sequence"
 				}
 				file, err := os.OpenFile(paths[key], os.O_APPEND|os.O_WRONLY, 0)
 				if err != nil {
@@ -842,7 +804,7 @@ func TestRetainedProvisioningInputs(t *testing.T) {
 				t.Fatal(err)
 			}
 			output, runErr := next.CombinedOutput()
-			accepted := scenario == "unchanged" || scenario == "unused_qwen"
+			accepted := scenario == "unchanged" || scenario == "unselected_image_sequence"
 			if (runErr == nil) != accepted {
 				t.Fatalf("provisioning reuse %s: %v\n%s", scenario, runErr, output)
 			}

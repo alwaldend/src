@@ -170,7 +170,7 @@ func TestProfileWorkflows(t *testing.T) {
 				}
 				for _, node := range raw.(map[string]any)["first_party_nodes"].([]any) {
 					sourceName := selected["first_party_nodes"].(map[string]any)[node.(string)].(map[string]any)["source"].(string)
-					expected, err := os.ReadFile(filepath.Join(packagedRoot, "files", sourceName))
+					expected, err := os.ReadFile(filepath.Join(packagedRoot, "files", "nodes", sourceName))
 					if err != nil {
 						t.Fatal(err)
 					}

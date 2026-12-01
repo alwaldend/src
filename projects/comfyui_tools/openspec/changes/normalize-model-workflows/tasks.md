@@ -83,3 +83,9 @@
 
 - [x] Use the publisher's prompt prefix and negative defaults across the NoobAI workflows.
 - [x] Keep native NoobAI sampling within the published range and retain the style-reference sampler.
+
+## Workflow catalog directory
+
+- [x] Generate one directory from the workflow families and pass it directly to the evaluator, installation package and documentation.
+- [x] Select model files from explicit profile component roles and derive the installation download set from the same registry.
+- [x] Verify all 121 catalog filenames and graph values against the original catalog, allowing the added evaluation metadata. Confirm that the Ansible runfiles resolve every selected workflow across all 15 profiles and every first-party node source.

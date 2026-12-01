@@ -26,3 +26,8 @@
 ## 6. Native ComfyUI App paths
 
 - [x] 6.1 Accept the native `.app.json` suffix for otherwise-safe runtime JSON paths, retaining traversal rejection; verify real configured-profile staging with the provider fixture.
+
+## 7. Evaluation manifest transport
+
+- [x] 7.1 Accept a compressed public manifest from the evaluation instance environment and verify its expected digest before boot. Preserve inline manifests for Terraform callers.
+- [x] 7.2 Exercise the startup fragment against intact, missing and substituted payloads in the offline evaluation fixture. Verify the Terraform module with the provider acceptance fixture.

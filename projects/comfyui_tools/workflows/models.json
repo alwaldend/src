@@ -9,11 +9,11 @@
                 "anima-prompt-sequence",
                 "anima-prompt-sequence.app"
             ],
-            "downloads": [
-                "anima-base-v1.0.safetensors",
-                "qwen_3_06b_base.safetensors",
-                "qwen_image_vae.safetensors"
-            ],
+            "components": {
+                "checkpoint": "anima-base-v1.0.safetensors",
+                "text_encoder": "qwen_3_06b_base.safetensors",
+                "vae": "qwen_image_vae.safetensors"
+            },
             "first_party_nodes": ["prompt_sequence"]
         },
         "krea-2": {
@@ -22,41 +22,31 @@
                 "krea-2-text-to-image.app",
                 "krea-2-style-reference"
             ],
-            "downloads": [
-                "krea2_turbo_int8_convrot.safetensors",
-                "qwen3vl_4b_fp8_scaled.safetensors",
-                "qwen_image_vae.safetensors",
-                "krea2_style_reference.safetensors"
-            ],
+            "components": {
+                "checkpoint": "krea2_turbo_int8_convrot.safetensors",
+                "text_encoder": "qwen3vl_4b_fp8_scaled.safetensors",
+                "vae": "qwen_image_vae.safetensors",
+                "lora": "krea2_style_reference.safetensors"
+            },
             "first_party_nodes": []
         },
         "minimax-h3-video": {
-            "components": {
-                "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
-                "reference_checkpoint": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-                "reference_turbo_lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors"
-            },
             "workflows": [
                 "minimax-h3-video-text-to-video",
                 "minimax-h3-video-first-last-frame",
                 "minimax-h3-video-reference-to-video"
             ],
-            "downloads": [
-                "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
-                "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-                "minimax_h3_video_vae_fp16.safetensors",
-                "minimax_h3_audio_vae_fp32.safetensors",
-                "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
-                "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors"
-            ],
+            "components": {
+                "checkpoint": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+                "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+                "vae": "minimax_h3_video_vae_fp16.safetensors",
+                "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+                "reference_checkpoint": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+                "reference_turbo_lora": "minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors"
+            },
             "first_party_nodes": []
         },
         "moss-image": {
-            "components": {
-                "base_checkpoint": "moss_image_base_int8_convrot.safetensors",
-                "edit_lora": "moss_image_edit_lora_rank_64_bf16.safetensors",
-                "control_lora": "moss_image_color_depth_control.safetensors"
-            },
             "workflows": [
                 "moss-image-text-to-image",
                 "moss-image-base-text-to-image",
@@ -73,14 +63,14 @@
                 "moss-image-image-edit-prompt-sequence",
                 "moss-image-color-depth-prompt-sequence"
             ],
-            "downloads": [
-                "moss_image_sft_int8_convrot.safetensors",
-                "moss_image_base_int8_convrot.safetensors",
-                "qwen3.5_9b_int8_convrot.safetensors",
-                "flux2-vae_small.safetensors",
-                "moss_image_edit_lora_rank_64_bf16.safetensors",
-                "moss_image_color_depth_control.safetensors"
-            ],
+            "components": {
+                "checkpoint": "moss_image_sft_int8_convrot.safetensors",
+                "base_checkpoint": "moss_image_base_int8_convrot.safetensors",
+                "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
+                "vae": "flux2-vae_small.safetensors",
+                "edit_lora": "moss_image_edit_lora_rank_64_bf16.safetensors",
+                "control_lora": "moss_image_color_depth_control.safetensors"
+            },
             "first_party_nodes": ["prompt_sequence"]
         },
         "moss-image-heal": {
@@ -91,11 +81,11 @@
                 "moss-image-heal-prompt-sequence",
                 "moss-image-heal-prompt-sequence.app"
             ],
-            "downloads": [
-                "moss_image_heal_int8_convrot.safetensors",
-                "qwen3.5_9b_int8_convrot.safetensors",
-                "flux2-vae_small.safetensors"
-            ],
+            "components": {
+                "checkpoint": "moss_image_heal_int8_convrot.safetensors",
+                "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
+                "vae": "flux2-vae_small.safetensors"
+            },
             "first_party_nodes": ["prompt_sequence"]
         },
         "chroma-hd": {
@@ -107,11 +97,11 @@
                 "chroma-hd-prompt-sequence",
                 "chroma-hd-style-prompt-sequence"
             ],
-            "downloads": [
-                "Chroma1-HD.safetensors",
-                "t5xxl_fp16.safetensors",
-                "ae.safetensors"
-            ],
+            "components": {
+                "checkpoint": "Chroma1-HD.safetensors",
+                "text_encoder": "t5xxl_fp16.safetensors",
+                "vae": "ae.safetensors"
+            },
             "custom_nodes": ["RES4LYF"],
             "python_requirements": "res4lyf-requirements.txt",
             "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
@@ -130,15 +120,14 @@
                 "qwen-image-to-image-gif",
                 "qwen-image-to-image-gif-masked"
             ],
-            "downloads": [
-                "qwen_image_edit_2511_fp8mixed.safetensors",
-                "qwen_2.5_vl_7b_fp8_scaled.safetensors",
-                "qwen_image_vae.safetensors"
-            ],
+            "components": {
+                "checkpoint": "qwen_image_edit_2511_fp8mixed.safetensors",
+                "text_encoder": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+                "vae": "qwen_image_vae.safetensors"
+            },
             "first_party_nodes": [
                 "prompt_sequence",
                 "chained_img2img_gif",
-                "qwen_chained_img2img_gif",
                 "image_sequence"
             ],
             "interpolation": true
@@ -149,11 +138,11 @@
                 "flux-character-style",
                 "flux-prompt-sequence"
             ],
-            "downloads": [
-                "flux-2-klein-base-9b-fp8.safetensors",
-                "qwen_3_8b_fp8mixed.safetensors",
-                "full_encoder_small_decoder.safetensors"
-            ],
+            "components": {
+                "checkpoint": "flux-2-klein-base-9b-fp8.safetensors",
+                "text_encoder": "qwen_3_8b_fp8mixed.safetensors",
+                "vae": "full_encoder_small_decoder.safetensors"
+            },
             "first_party_nodes": ["prompt_sequence"],
             "hugging_face_auth": true
         },
@@ -168,11 +157,11 @@
                 "juggernaut-multi-reference",
                 "juggernaut-multi-reference-prompt-sequence"
             ],
-            "downloads": [
-                "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
-                "ip-adapter-plus_sdxl_vit-h.safetensors",
-                "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
-            ],
+            "components": {
+                "checkpoint": "Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors",
+                "ipadapter": "ip-adapter-plus_sdxl_vit-h.safetensors",
+                "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+            },
             "custom_nodes": ["RES4LYF", "ComfyUI_IPAdapter_plus"],
             "python_requirements": "res4lyf-requirements.txt",
             "first_party_nodes": ["prompt_sequence"]
@@ -185,11 +174,11 @@
                 "flux2-dev-multi-reference",
                 "flux2-dev-multi-reference-prompt-sequence"
             ],
-            "downloads": [
-                "flux2_dev_fp8mixed.safetensors",
-                "mistral_3_small_flux2_fp8.safetensors",
-                "flux2-vae.safetensors"
-            ],
+            "components": {
+                "checkpoint": "flux2_dev_fp8mixed.safetensors",
+                "text_encoder": "mistral_3_small_flux2_fp8.safetensors",
+                "vae": "flux2-vae.safetensors"
+            },
             "first_party_nodes": ["prompt_sequence"]
         },
         "noobai": {
@@ -215,12 +204,12 @@
                 "noobai-multi-reference",
                 "noobai-multi-reference-prompt-sequence"
             ],
-            "downloads": [
-                "NoobAI-XL-v1.1.safetensors",
-                "noob_sdxl_controlnet_canny.fp16.safetensors",
-                "ip-adapter-plus_sdxl_vit-h.safetensors",
-                "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
-            ],
+            "components": {
+                "checkpoint": "NoobAI-XL-v1.1.safetensors",
+                "controlnet": "noob_sdxl_controlnet_canny.fp16.safetensors",
+                "ipadapter": "ip-adapter-plus_sdxl_vit-h.safetensors",
+                "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+            },
             "custom_nodes": ["RES4LYF", "ComfyUI_IPAdapter_plus"],
             "python_requirements": "res4lyf-requirements.txt",
             "first_party_nodes": ["prompt_sequence", "image_sequence"],
@@ -238,11 +227,11 @@
                 "illustrious-multi-reference",
                 "illustrious-multi-reference-prompt-sequence"
             ],
-            "downloads": [
-                "Illustrious-XL-v2.0.safetensors",
-                "ip-adapter-plus_sdxl_vit-h.safetensors",
-                "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
-            ],
+            "components": {
+                "checkpoint": "Illustrious-XL-v2.0.safetensors",
+                "ipadapter": "ip-adapter-plus_sdxl_vit-h.safetensors",
+                "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
+            },
             "custom_nodes": ["RES4LYF", "ComfyUI_IPAdapter_plus"],
             "python_requirements": "res4lyf-requirements.txt",
             "first_party_nodes": ["prompt_sequence"]
@@ -258,28 +247,19 @@
                 "hidream-i1-full-image-to-image-gif",
                 "hidream-i1-full-image-to-image-gif-masked"
             ],
-            "downloads": [
-                "hidream_i1_full_fp16.safetensors",
-                "clip_l_hidream.safetensors",
-                "clip_g_hidream.safetensors",
-                "t5xxl_fp16.safetensors",
-                "llama_3.1_8b_instruct_fp8_scaled.safetensors",
-                "ae.safetensors"
-            ],
             "components": {
+                "checkpoint": "hidream_i1_full_fp16.safetensors",
                 "clip_l": "clip_l_hidream.safetensors",
                 "clip_g": "clip_g_hidream.safetensors",
                 "t5": "t5xxl_fp16.safetensors",
-                "llama": "llama_3.1_8b_instruct_fp8_scaled.safetensors"
+                "llama": "llama_3.1_8b_instruct_fp8_scaled.safetensors",
+                "vae": "ae.safetensors"
             },
             "custom_nodes": ["RES4LYF"],
             "python_requirements": "res4lyf-requirements.txt",
             "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
         "uso": {
-            "components": {
-                "projector": "uso-flux1-projector-v1.safetensors"
-            },
             "workflows": [
                 "uso-single-reference",
                 "uso-single-reference-prompt-sequence",
@@ -288,12 +268,12 @@
                 "uso-character-style",
                 "uso-prompt-sequence"
             ],
-            "downloads": [
-                "flux1-dev-fp8.safetensors",
-                "uso-flux1-dit-lora-v1.safetensors",
-                "uso-flux1-projector-v1.safetensors",
-                "sigclip_vision_patch14_384.safetensors"
-            ],
+            "components": {
+                "checkpoint": "flux1-dev-fp8.safetensors",
+                "lora": "uso-flux1-dit-lora-v1.safetensors",
+                "projector": "uso-flux1-projector-v1.safetensors",
+                "clip_vision": "sigclip_vision_patch14_384.safetensors"
+            },
             "checkpoint_directory": "models/checkpoints",
             "first_party_nodes": ["prompt_sequence"]
         },
@@ -304,7 +284,10 @@
                 "umo-uno-multi-reference",
                 "umo-uno-multi-reference-prompt-sequence"
             ],
-            "downloads": ["flux1-dev-fp8.safetensors", "UMO_UNO.safetensors"],
+            "components": {
+                "checkpoint": "flux1-dev-fp8.safetensors",
+                "lora": "UMO_UNO.safetensors"
+            },
             "checkpoint_directory": "models/checkpoints",
             "first_party_nodes": ["prompt_sequence"]
         }

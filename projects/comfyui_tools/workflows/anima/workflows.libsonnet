@@ -19,8 +19,8 @@ function(models)
         n.node(1, 'UNETLoader', [models.checkpoint, 'default'], [0, 0], [330, 100]),
         n.node(2, 'CLIPLoader', [models.text_encoder, 'stable_diffusion', 'default'], [0, 140], [330, 120]),
         n.node(3, 'VAELoader', [models.vae], [0, 300], [330, 75]),
-        n.node(4, 'CLIPTextEncode', [prompt], [380, 0], [420, 180], title='Prompt'),
-        n.node(5, 'CLIPTextEncode', [negative], [380, 220], [420, 140], title='Negative prompt'),
+        n.node(4, 'CLIPTextEncode', [prompt], [380, 0], [420, 180], title='Prompt', bindings=['prompt']),
+        n.node(5, 'CLIPTextEncode', [negative], [380, 220], [420, 140], title='Negative prompt', bindings=['negative_prompt']),
         n.node(6, 'EmptyLatentImage', [1024, 1024, 1], [380, 400], [320, 110], title='Output size'),
         n.node(7, 'KSampler', sampler + [1], [850, 0], [320, 285]),
         n.node(8, 'VAEDecode', [], [1220, 0], [200, 80]),
@@ -47,8 +47,8 @@ function(models)
       },
       nodes: [
         n.node(6, 'VAEEncode', [], [380, 610], [320, 75]),
-        n.node(10, 'LoadImage', ['reference.png', 'image'], [0, 425], [330, 330], title='Source image'),
-        n.node(11, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [380, 400], [320, 155], title='Output size'),
+        n.node(10, 'LoadImage', ['reference.png', 'image'], [0, 425], [330, 330], title='Source image', bindings=['reference_1']),
+        n.node(11, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [380, 400], [320, 155], title='Output size', bindings=['', 'width', 'height']),
       ],
       links: [
         [10, 10, 0, 11, 0],

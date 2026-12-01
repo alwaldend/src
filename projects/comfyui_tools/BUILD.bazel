@@ -1,3 +1,4 @@
+load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
@@ -5,6 +6,7 @@ package(transitive_visibility = "//projects:transitive_consumers")
 package_group(
     name = "asset_consumers",
     packages = [
+        "//infra/image_gen",
         "//infra/image_gen/ansible",
         "//infra/image_gen/evals",
         "//infra/image_gen/tf_setup",
@@ -16,14 +18,24 @@ package_group(
     ],
 )
 
+copy_to_directory(
+    name = "node_sources",
+    srcs = [
+        "//projects/comfyui_tools/nodes/chained_img2img_gif:source",
+        "//projects/comfyui_tools/nodes/image_sequence:source",
+        "//projects/comfyui_tools/nodes/prompt_sequence:source",
+    ],
+    root_paths = ["projects/comfyui_tools/nodes/*"],
+    visibility = [":asset_consumers"],
+)
+
 filegroup(
     name = "comfyui_tools",
     srcs = [
         "//projects/comfyui_tools/nodes/chained_img2img_gif:source",
         "//projects/comfyui_tools/nodes/image_sequence:source",
         "//projects/comfyui_tools/nodes/prompt_sequence:source",
-        "//projects/comfyui_tools/nodes/qwen_chained_img2img_gif:source",
-        "//projects/comfyui_tools/workflows",
+        "//projects/comfyui_tools/workflows:catalog",
     ],
     visibility = ["//:__subpackages__"],
 )
@@ -41,7 +53,6 @@ docs_filegroup(
         "//projects/comfyui_tools/nodes/danbooru_tag_search:docs",
         "//projects/comfyui_tools/nodes/image_sequence:docs",
         "//projects/comfyui_tools/nodes/prompt_sequence:docs",
-        "//projects/comfyui_tools/nodes/qwen_chained_img2img_gif:docs",
         "//projects/comfyui_tools/openspec:docs",
         "//projects/comfyui_tools/workflows:docs",
     ],

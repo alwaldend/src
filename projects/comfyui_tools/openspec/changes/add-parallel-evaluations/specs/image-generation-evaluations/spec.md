@@ -74,7 +74,7 @@ deadlines and ownership monitoring; retention SHALL NOT imply a spending timer.
 
 #### Scenario: Changed installed source or requirements
 
-- **WHEN** selected first-party node contents, requirements, effective runtime, startup template or explicit recipe differ from the prior installation, or the prior journal lacks its fingerprint
+- **WHEN** selected first-party node contents, requirements, effective runtime or startup template differ from the prior installation, or the prior journal lacks its fingerprint
 - **THEN** reuse SHALL fail before execution without changing account resources, while identical contents at another local path and unused model-specific source changes SHALL remain compatible
 
 ### Requirement: Inspectable Qwen keyframe animation
@@ -139,3 +139,21 @@ generated and composited PNGs SHALL remain inspectable.
   generated image without compositing
 - **AND** acceptance SHALL compare raw outputs for hand anatomy, one head outline
   and a visible hand/head gap before any optional compositing or interpolation
+
+### Requirement: Profile-selected evaluation modules
+
+The evaluator SHALL install and enable exactly the first-party modules declared by the selected model profile. It SHALL read each source from the packaged directory using the deployment registry and include the installed bytes in its provisioning fingerprint.
+
+#### Scenario: Model profiles select different modules
+
+- **WHEN** a Juggernaut evaluation and a NoobAI evaluation are prepared
+- **THEN** both installations SHALL include Prompt Sequence, and only the NoobAI installation SHALL include Image Sequence
+
+### Requirement: Workflow-declared evaluation inputs
+
+The evaluator SHALL apply case inputs through the roles declared in the generated graph. Unsupported case or sampling inputs SHALL fail during offline preflight.
+
+#### Scenario: Editable dimensions equal a reference crop
+
+- **WHEN** an editable canvas and a fixed reference crop both start at 512 pixels wide
+- **THEN** the evaluator SHALL resize the declared canvas while preserving the crop

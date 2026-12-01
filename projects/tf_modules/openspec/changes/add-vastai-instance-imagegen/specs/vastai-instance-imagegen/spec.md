@@ -67,3 +67,12 @@ a total spending cap.
 
 - **WHEN** either transfer direction costs more than USD 0.04/GB
 - **THEN** the shared search predicates SHALL exclude the offer
+
+### Requirement: Verified evaluation manifest
+
+The shared startup template SHALL install the evaluator's public model and node manifest from the per-instance environment only after checking its SHA-256 digest. Terraform module callers SHALL continue supplying the inline manifest.
+
+#### Scenario: Corrupt instance payload
+
+- **WHEN** the evaluator's compressed manifest is missing, cannot be decoded, or differs from its expected digest
+- **THEN** startup SHALL terminate before replacing the local manifest or starting services

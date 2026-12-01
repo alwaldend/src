@@ -3,9 +3,19 @@ umask 077
 # Configure the selected Vast image before its Supervisor starts any service.
 test -x /opt/instance-tools/bin/boot_default.sh
 test -f /etc/supervisor/conf.d/${runtime.service}.conf
+%{ if environment_manifest_sha256 != "" ~}
+manifest_file=$(mktemp /etc/imagegen-models.XXXXXXXX)
+trap 'rm -f "$manifest_file"' EXIT
+printf '%s' "$IMAGEGEN_MANIFEST_GZIP" | base64 -d | gzip -dc > "$manifest_file"
+printf '%s  %s\n' '${environment_manifest_sha256}' "$manifest_file" | sha256sum --check --status
+mv "$manifest_file" /etc/imagegen-models.json
+trap - EXIT
+unset IMAGEGEN_MANIFEST_GZIP
+%{ else ~}
 cat > '/etc/imagegen-models.json' <<'IMAGEGEN_MANIFEST_${sha256(model_manifest)}'
 ${model_manifest}
 IMAGEGEN_MANIFEST_${sha256(model_manifest)}
+%{ endif ~}
 cat > /etc/vast_boot.d/60-imagegen-services.sh <<'IMAGEGEN_SERVICES'
 # This hook is sourced by boot_default.sh after environment setup.
 %{ for path, content in runtime_files ~}
