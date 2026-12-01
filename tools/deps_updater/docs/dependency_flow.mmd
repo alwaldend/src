@@ -1,0 +1,23 @@
+flowchart LR
+    updater["deps_updater"]
+
+    subgraph dependency_tools["Dependency tools"]
+        direction TB
+        binary_toolchain["binary_toolchain"]
+        pnpm["pnpm"]
+        other_tools["Other"]
+    end
+
+    subgraph deps["Deps"]
+        direction TB
+        github["GitHub"]
+        other_deps["Other"]
+    end
+
+    dependency_lock["Dependency lock"]
+
+    updater --> dependency_tools
+    dependency_tools -. Planned package resolution .-> deps
+    dependency_tools -->|Write staged lock| dependency_lock
+    updater -->|Check releases| deps
+    updater -->|Install verified lock| dependency_lock

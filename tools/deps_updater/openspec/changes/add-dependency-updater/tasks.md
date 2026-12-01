@@ -12,6 +12,7 @@
 - [x] 2.2 Use a controlled clock to check reuse just before expiry and refetch at 24 hours. Read the entry shortly before expiry to verify the deadline stays fixed. Exercise corrupt bytes, partial downloads, and a failed refresh. Check that cleanup preserves saved plans and recovery files.
 - [x] 2.3 Compare bare update with applying a saved plan from the same initial state. Replay a subset plan after listing expiry with a newer release available. Assert zero latest-listing requests and installation of the recorded target. Exercise an empty second run and a stale plan. Retain the report, JSON plan, request counts, and resulting diff as test artifacts.
 - [x] 2.4 Configure recursive directory roots per manager in `tools/deps_updater/config.json` alongside the release-age policy. Verify discovery of newly registered locks, disabled managers, and rejection of an entire saved plan when one entry falls outside the current scope.
+- [x] 2.5 Render the updater, dependency tools, release sources, and dependency lock in the README. Distinguish staged lock writes, verified lock installation, and planned package resolution.
 
 ## 3. Add uv and pnpm workspaces
 
