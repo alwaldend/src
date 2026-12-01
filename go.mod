@@ -7,7 +7,7 @@ require (
 	github.com/envoyproxy/protoc-gen-validate v1.3.3 // indirect
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-git/go-billy/v5 v5.9.2
-	github.com/trufflesecurity/trufflehog/v3 v3.99.7
+	github.com/trufflesecurity/trufflehog/v3 v3.100.1
 	github.com/yuin/goldmark v1.8.6
 	golang.org/x/sys v0.48.0
 )
@@ -185,7 +185,7 @@ require (
 	golang.org/x/term v0.46.0
 	golang.org/x/text v0.42.0
 	google.golang.org/grpc v1.84.0
-	google.golang.org/protobuf v1.36.11
+	google.golang.org/protobuf v1.36.12
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 	modernc.org/sqlite v1.60.1
 	sigs.k8s.io/yaml v1.6.0

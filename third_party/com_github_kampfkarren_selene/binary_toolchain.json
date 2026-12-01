@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "selene",
-            "version": "0.31.0"
+            "version": "0.32.0"
         }
     ],
     "archives": [
@@ -19,14 +19,53 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/Kampfkarren/selene/releases/download/0.31.0/selene-0.31.0-linux.zip",
+                        "integrity": "sha256-2sRSQidHmZ7EkZu7i7UpkrZqrlM7YAIr8AVmnehhZnE=",
                         "output": "out",
-                        "integrity": "sha256-2sRSQidHmZ7EkZu7i7UpkrZqrlM7YAIr8AVmnehhZnE="
+                        "url": "https://github.com/Kampfkarren/selene/releases/download/0.31.0/selene-0.31.0-linux.zip"
                     }
                 },
                 {
                     "execute": {
-                        "arguments": ["chmod", "u+x", "out/selene"]
+                        "arguments": [
+                            "chmod",
+                            "u+x",
+                            "out/selene"
+                        ]
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "selene",
+            "toolchain_version": "0.32.0",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "selene",
+                    "path": "out/selene"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-03czk1eFgAdDhuaTN9Nbes3fuqn8OJZMB/o+KENq3ps=",
+                        "output": "out",
+                        "url": "https://github.com/Kampfkarren/selene/releases/download/0.32.0/selene-0.32.0-linux.zip"
+                    }
+                },
+                {
+                    "execute": {
+                        "arguments": [
+                            "chmod",
+                            "u+x",
+                            "out/selene"
+                        ]
                     }
                 }
             ],

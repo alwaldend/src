@@ -14,7 +14,7 @@ This change does not alter Git history, add value hashes, or verify credentials.
 
 - Use the existing Cobra, rules_go runfiles, and standard library; add no new
   external software. Reuse TruffleHog's generated `source_metadatapb.Git` type
-  at the existing scanner pin, 3.99.7, instead of maintaining its field schema.
+  at the scanner's pinned release instead of maintaining its field schema.
   The CLI uses `encoding/json` around an anonymous envelope, so retain a small
   adapter for `SourceMetadata.Data.Git`, preserve raw JSON, and continue validating
   the extracted location through the project-owned allowlist contract.

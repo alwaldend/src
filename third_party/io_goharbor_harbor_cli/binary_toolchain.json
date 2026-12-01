@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "harbor",
-            "version": "0.0.22"
+            "version": "0.0.26"
         }
     ],
     "archives": [
         {
-            "archive_name": "linux_x86_64",
             "toolchain_name": "harbor",
             "toolchain_version": "0.0.22",
+            "archive_name": "linux_x86_64",
             "binaries": [
                 {
                     "name": "harbor",
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/goharbor/harbor-cli/releases/download/v0.0.22/harbor-cli_0.0.22_linux_amd64.tar.gz",
+                        "integrity": "sha256-iGvC7Zxl2qd/5jcTsREoT49hqZgJaIDnRyFTgbkfIG4=",
                         "output": "out",
-                        "integrity": "sha256-iGvC7Zxl2qd/5jcTsREoT49hqZgJaIDnRyFTgbkfIG4="
+                        "url": "https://github.com/goharbor/harbor-cli/releases/download/v0.0.22/harbor-cli_0.0.22_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "harbor",
+            "toolchain_version": "0.0.26",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "harbor",
+                    "path": "out/harbor-cli"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-0FcXMA2+ogls5gHPpDuh8bOKbfo1+5d3VbHf/Nk5FN8=",
+                        "output": "out",
+                        "url": "https://github.com/goharbor/harbor-cli/releases/download/v0.0.26/harbor-cli_0.0.26_linux_amd64.tar.gz"
                     }
                 }
             ],

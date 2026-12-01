@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "stylua",
-            "version": "2.4.0"
+            "version": "2.6.0"
         }
     ],
     "archives": [
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.4.0/stylua-linux-x86_64.zip",
+                        "integrity": "sha256-+chMIQcSBhywOrg1SjSl1PX88fNp0s6Ra+o6ufet2sg=",
                         "output": "out",
-                        "integrity": "sha256-+chMIQcSBhywOrg1SjSl1PX88fNp0s6Ra+o6ufet2sg="
+                        "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.4.0/stylua-linux-x86_64.zip"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "stylua",
+            "toolchain_version": "2.6.0",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "stylua",
+                    "path": "out/stylua"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-pIX3K7+iLkZC53qEte3CYRpcq3R3s04ucJ3Y946RmJU=",
+                        "output": "out",
+                        "url": "https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip"
                     }
                 }
             ],

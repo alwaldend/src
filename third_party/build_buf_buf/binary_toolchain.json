@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "buf",
-            "version": "1.67.0"
+            "version": "1.75.0"
         }
     ],
     "archives": [
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/bufbuild/buf/releases/download/v1.67.0/buf-Linux-x86_64.tar.gz",
+                        "integrity": "sha256-uGgsLqbzd88UQeT7xU7R7My7ny2IdWDEMgz3gH8BVRk=",
                         "output": "out",
-                        "integrity": "sha256-uGgsLqbzd88UQeT7xU7R7My7ny2IdWDEMgz3gH8BVRk="
+                        "url": "https://github.com/bufbuild/buf/releases/download/v1.67.0/buf-Linux-x86_64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "buf",
+            "toolchain_version": "1.75.0",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "buf",
+                    "path": "out/buf/bin/buf"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-cWigbim9XrjRUwhI8kImT3qGubivOy6BFXD76gySmjA=",
+                        "output": "out",
+                        "url": "https://github.com/bufbuild/buf/releases/download/v1.75.0/buf-Linux-x86_64.tar.gz"
                     }
                 }
             ],

@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "lego",
-            "version": "5.4.1"
+            "version": "5.7.0"
         }
     ],
     "archives": [
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/go-acme/lego/releases/download/v5.4.1/lego_v5.4.1_linux_amd64.tar.gz",
+                        "integrity": "sha256-67M/G+rVp8md1G8cVzS0TPHqtbXBL685fNFNUKWRZBk=",
                         "output": "out",
-                        "integrity": "sha256-67M/G+rVp8md1G8cVzS0TPHqtbXBL685fNFNUKWRZBk="
+                        "url": "https://github.com/go-acme/lego/releases/download/v5.4.1/lego_v5.4.1_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "lego",
+            "toolchain_version": "5.7.0",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "lego",
+                    "path": "out/lego"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-/8fw11gQpwr//7EPwgqNtNbdSRf4+Izam1T7CMgqGWc=",
+                        "output": "out",
+                        "url": "https://github.com/go-acme/lego/releases/download/v5.7.0/lego_v5.7.0_linux_amd64.tar.gz"
                     }
                 }
             ],

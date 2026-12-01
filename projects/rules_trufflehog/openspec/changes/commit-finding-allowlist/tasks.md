@@ -17,6 +17,7 @@
 
 - [x] 4.1 Replace the handwritten Git metadata projection with TruffleHog's generated protobuf type at the scanner's pinned version; reconcile Go and Bazel metadata.
 - [x] 4.2 Validate the existing E2E failure cases, independent module, and real scan; complete exact-candidate publication checks and update the PR.
+- [x] 4.3 Upgrade the scanner and both Go metadata pins together. Reconcile checksums and verify the upgraded scanner through the wrapper.
 
 ## 5. Scanner ownership
 
