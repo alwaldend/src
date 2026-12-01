@@ -1,3 +1,6 @@
+# The F-Droid repository consumes the hand-written index_signer binary.
+# gazelle:java_extension disabled
+
 load("@rules_java//java:defs.bzl", "java_binary")
 
 package(transitive_visibility = "//tools:transitive_consumers")

@@ -1,3 +1,6 @@
+# Gazelle cannot infer the SDK jar or the service provider resource mapping.
+# gazelle:java_extension disabled
+
 load("@rules_java//java:defs.bzl", "java_binary", "java_import")
 
 package(transitive_visibility = "//tools:transitive_consumers")

@@ -1,5 +1,6 @@
 load("@org_blender_blender//:defs.bzl", "blender_test")
 load("@rules_go//go:def.bzl", "go_test")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -72,4 +73,10 @@ blender_test(
         "assets/review_contract.json",
         "test/a202_blend_audit.py",
     ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//projects/media:__pkg__"],
 )
