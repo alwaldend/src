@@ -1,0 +1,53 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+# gazelle:resolve go github.com/bazelbuild/buildtools/build @tools_com_github_bazelbuild_buildtools//build:go_default_library
+
+go_library(
+    name = "deps_updater_lib",
+    srcs = [
+        "binary.go",
+        "cache.go",
+        "config.go",
+        "coordinator.go",
+        "doc.go",
+        "inventory.go",
+        "main.go",
+        "plan.go",
+        "release.go",
+        "source.go",
+        "stage.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/deps_updater/cmd/deps_updater",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//tools/rules_binary_toolchain/pkg/config",
+        "@com_github_spf13_cobra//:cobra",
+        "@rules_go//go/runfiles",
+        "@tools_com_github_bazelbuild_buildtools//build:go_default_library",
+    ],
+)
+
+go_binary(
+    name = "deps_updater",
+    data = ["//tools/rules_binary_toolchain/cmd/binary_toolchain"],
+    embed = [":deps_updater_lib"],
+    env = {"BINARY_TOOLCHAIN": "$(rlocationpath //tools/rules_binary_toolchain/cmd/binary_toolchain)"},
+    visibility = ["//tools/deps_updater:__pkg__"],
+)
+
+go_test(
+    name = "deps_updater_test",
+    srcs = [
+        "stage_test.go",
+        "updater_test.go",
+    ],
+    args = ["-editor=$(rlocationpath //tools/rules_binary_toolchain/cmd/binary_toolchain)"],
+    data = ["//tools/rules_binary_toolchain/cmd/binary_toolchain"],
+    embed = [":deps_updater_lib"],
+    deps = [
+        "//tools/rules_binary_toolchain/pkg/config",
+        "@rules_go//go/runfiles",
+    ],
+)

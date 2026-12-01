@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"git.alwaldend.com/alwaldend/src/tools/rules_binary_toolchain/pkg/config"
 	"github.com/spf13/cobra"
 )
 
@@ -124,7 +125,7 @@ func (o options) run(ctx context.Context, operation string) ([]byte, error) {
 	}
 	path := resolvePath(o.lock)
 	if operation == "init" {
-		data, err := encodeLock(&lockDocument{Toolchains: []toolchain{}, Archives: []archive{}}, "    ")
+		data, err := encodeLock(&lockDocument{Toolchains: []config.Toolchain{}, Archives: []config.Archive{}}, "    ")
 		if err != nil {
 			return nil, fmt.Errorf("encode empty config: %w", err)
 		}
@@ -154,7 +155,7 @@ func (o options) run(ctx context.Context, operation string) ([]byte, error) {
 				return nil, fmt.Errorf("validate encoded config: %w", err)
 			}
 		}
-		return encodeJSON(map[string]any{"inputSha256": digest, "toolchains": doc.inspect()}, "  ")
+		return encodeJSON(config.Inspection{InputSHA256: digest, Toolchains: doc.inspect()}, "  ")
 	}
 	if o.id == "" {
 		return nil, errors.New("--toolchain is required")

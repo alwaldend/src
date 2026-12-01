@@ -4,6 +4,23 @@ Give maintainers a workspace-aware way to report available versions and apply a 
 
 ## ADDED Requirements
 
+### Requirement: Configure manager discovery scope
+
+The updater SHALL read manager directory roots and the repository release-age
+policy from `tools/deps_updater/config.json`. Each entry in `managers` SHALL select
+the named manager's recursive repository-relative directories. The value
+`"."` SHALL select the whole checkout.
+
+#### Scenario: Discover a lock added under a configured root
+
+- **WHEN** a new lock satisfies a manager's discovery rules in a configured directory or one of its descendants
+- **THEN** the next report or bare update discovers the lock with the existing configuration
+
+#### Scenario: Disable a manager
+
+- **WHEN** a manager is omitted from `managers` or assigned an empty array
+- **THEN** the updater skips that manager, including when an empty `managers` object disables every manager
+
 ### Requirement: Report dependency versions
 
 `report` SHALL report the workspace and available version information for supported direct dependencies without modifying dependency declarations or generated locks.
@@ -23,6 +40,12 @@ Give maintainers a workspace-aware way to report available versions and apply a 
 - **WHEN** a maintainer runs `report --plan FILE`
 - **THEN** the named file records each eligible workspace, dependency, expected current state, and exact target version for use by `update`
 
+#### Scenario: Discover a newly registered GitHub binary toolchain
+
+- **WHEN** a registered toolchain in scope has active actions naming assets from a single GitHub release
+- **THEN** the updater derives the repository, tag pattern and asset names from those actions and looks for eligible releases
+- **AND** the report explains any mapping or eligibility issue that prevents scheduling an update
+
 ### Requirement: Delegate native operations
 
 The coordinator SHALL use the supported owner CLI and resolver for inspection and updates. Binary lock inspection and edits SHALL use the independently runnable offline ruleset CLI. The coordinator and its publisher integrations SHALL own release selection, publication checks, fetch caching, and asset verification.
@@ -31,6 +54,7 @@ The coordinator SHALL use the supported owner CLI and resolver for inspection an
 
 - **WHEN** a plan selects an exact version of a supported binary toolchain
 - **THEN** the coordinator verifies the release and assets, passes the complete named group to the offline editor, and validates the staged lock before applying it
+- **AND** the update preserves historical archives and unrelated toolchains
 
 #### Scenario: Update an npm dependency
 
@@ -39,7 +63,10 @@ The coordinator SHALL use the supported owner CLI and resolver for inspection an
 
 ### Requirement: Enforce minimum release age
 
-The repository default SHALL be seven days. The updater SHALL enforce the effective floor during discovery and verify newly selected versions before accepting an update, including replay of a supplied plan.
+The repository default SHALL be 168 hours (seven days). The configuration
+SHALL express the default and workspace overrides in whole hours. The updater
+SHALL enforce the effective floor during discovery and verify newly selected
+versions before accepting an update, including replay of a supplied plan.
 
 #### Scenario: A newer release falls inside the waiting period
 
@@ -93,6 +120,11 @@ Both commands SHALL share a local cache for release metadata, checksums, and ver
 
 - **WHEN** an explicitly named plan is missing, invalid, or its expected current state no longer matches the checkout
 - **THEN** the command exits unsuccessfully before applying any updates
+
+#### Scenario: A saved plan includes an owner removed from scope
+
+- **WHEN** the current configuration excludes a planned lock or disables its manager
+- **THEN** the command rejects the entire plan before editing any locks
 
 #### Scenario: Empty plan
 

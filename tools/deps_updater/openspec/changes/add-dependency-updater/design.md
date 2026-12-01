@@ -1,8 +1,10 @@
 ## Context
 
-The first supported input is `third_party/com_github_mvdan_sh/binary_toolchain.json`.
-It ties a toolchain version to platform-specific download URLs and integrity
-values. Later adapters will cover package-manager workspaces.
+The first integration handles registered binary toolchains that fetch GitHub
+release assets. Each configuration ties a selected version to platform-specific
+download URLs and integrity values. For example, the shfmt lock points to
+versioned executable assets and the GitHub CLI lock selects a release archive.
+Later adapters will cover package-manager workspaces.
 
 A lockfile describes a resolution for a particular workspace. For example,
 `tools/py/uv.lock` and `tools/ansible/uv.lock` have separate manifests and
@@ -17,7 +19,7 @@ creation are outside the first release.
 
 ## Decisions
 
-The proposed `report` command discovers supported workspaces and reports each
+The `report` command discovers supported workspaces and reports each
 dependency's workspace, name, declared constraint, locked version when available,
 and eligible upstream version. Use the ecosystem's version ordering, exclude
 prereleases and withdrawn versions initially, and distinguish candidates outside
@@ -45,17 +47,26 @@ Verify the full batch before publishing its changes to the checkout.
 
 ### Ownership and discovery
 
-The proposed Go entry point is `bazel run //tools/deps_updater -- report`
+The Go entry point is `bazel run //tools/deps_updater -- report`
 or `-- update`. The coordinator owns discovery, repository policy, saved plans,
 staging and recovery. Each adapter invokes a pinned owner tool with an explicit
 working directory and argument vector. Prefer machine-readable native output
 for inspection, candidate selection, declaration edits, resolution and verification.
 Use a targeted reader or metadata lookup only for a documented gap in that tool.
 
-Start with a NUL-delimited Git inventory and map files to their active consumers.
+Read `managers` from `tools/deps_updater/config.json`. Each manager maps to an
+array of recursive directory roots relative to the repository. A root of
+`"."` includes the whole checkout. An omitted manager or empty array disables
+that manager. An empty `managers` object disables all discovery. The
+repository sets the binary toolchain roots to `projects`, `third_party`,
+and `tools`. Each manager discovers its own locks within its roots.
+
+Start with a NUL-delimited Git inventory and map in-scope files to their active consumers.
 For binaries, follow module-extension lock registrations and selected toolchain
-names, including renamed registrations. Treat unmatched examples, legacy inputs,
-and unsupported publisher mappings as report-only. Distinguish pnpm workspace
+names, including renamed registrations. Inspect each selected group's current
+download actions to identify a GitHub publisher and the corresponding release
+assets. Treat unmatched examples, legacy inputs, and groups whose assets cannot
+be identified or verified as report-only. Distinguish pnpm workspace
 importers and independent uv roots. Return a reason for each manual entry.
 
 ### Schema review and decision
@@ -107,12 +118,14 @@ credentials, or authority to relax release policy.
 Write a requested plan to a temporary sibling and rename it only after successful
 discovery. Reject output paths colliding with owner inputs or generated files,
 including through symlinked directories. Replaying a plan checks its exact
-targets and the current policy without asking for the latest release.
+targets, current manager directory scopes and current release-age policy
+without asking for the latest release. Reject the entire plan before edits if
+any entry falls outside its manager's current scope.
 
 ### Universal minimum release age
 
-Plan one checked-in policy at `tools/deps_updater/policy.json` with
-`minimumReleaseAgeMinutes: 10080` (seven days). The fetch cache expires after
+Set the repository floor in `tools/deps_updater/config.json` with
+`minimumReleaseAgeHours: 168` (seven days). The fetch cache expires after
 24 hours independently. At command start capture one UTC evaluation time.
 For each owner use the stricter of the repository minimum and its native
 minimum. A release qualifies when its authoritative publication time is at
@@ -129,7 +142,7 @@ times and plan contents cannot establish a publication date.
 
 Project the policy into native workspace configuration where supported, using a
 generator and a freshness check so the repository floor has one maintained
-source. In that policy file keep optional explicit overrides keyed by workspace.
+source. Keep optional overrides in whole hours, keyed by workspace directory.
 On onboarding, record any stricter native value as an explicit override before
 taking ownership of the generated field. Generate just that field from the
 maximum of the repository floor and explicit override. Check it for drift.
@@ -170,17 +183,23 @@ and apply recovery records available across restarts.
 ### Owner workflows
 
 1. **Binary toolchains first.** Use the offline ruleset CLI to inspect registered
-   locks and export each selected group with `get`. The coordinator's first
-   publisher integration maps shfmt platforms to release assets, checks the
-   release publication time and asset upload times against the effective cutoff,
-   and verifies the downloaded bytes against the publisher's SHA-256 evidence.
-   Share the coordinator's fetch cache across these operations. Reports require
-   release metadata only. During replay, resolve the exact planned release.
+   locks and export each selected group with `get`. Extract the repository,
+   tag pattern and asset names from direct GitHub release URLs in `download`
+   and `download_and_extract` actions for the active version. A group can
+   select multiple platforms or multiple assets from the same release. Preserve
+   a fixed tag prefix and match static or version-dependent asset names against
+   the release listing. Check the release publication time and asset upload
+   times against the effective cutoff. On apply, verify each asset against
+   GitHub's SHA-256 digest or the publisher's checksum evidence. Keep unregistered
+   groups, non-GitHub sources and ambiguous mappings manual, with a reason.
+   Report uses release metadata. Replay fetches the exact recorded release.
    Build the replacement bundle from the exported group, retaining historical
    archive versions and unrelated actions. Pass it to `put` for the staged lock
    with the expected destination digest. When several names share one file,
    check the saved plan's digest once up front and use the current staged digest
-   for each write. Run `validate` and verify the resulting consumer with Bazel.
+   for each write. Run `validate`, check the resulting group and verified
+   assets against the plan, and build the registered binaries compatible with
+   the host. For shfmt also run the version command on its supported host.
    [Offline binary CLI contract](../../../../rules_binary_toolchain/openspec/changes/add-binary-toolchain-lock-cli/design.md)
 
 2. **uv.** Use the owner-pinned uv for project inspection, candidate lookup
@@ -202,8 +221,8 @@ and apply recovery records available across restarts.
    dependency section, overrides and patches. Verify those options with the
    pinned CLI fixture. Versions tied to unhandled Bazel patches remain manual.
    With pnpm 10.22.0 the setting is `minimumReleaseAge` in minutes in
-   `pnpm-workspace.yaml`. Project the floor there; pnpm writes
-   `pnpm-lock.yaml`. Check the effective setting, including exclusions.
+   `pnpm-workspace.yaml`. Convert the effective minimum from hours to minutes
+   when generating this field. pnpm writes `pnpm-lock.yaml`. Check the effective setting, including exclusions.
    A report command that only returns the latest release needs the version
    history and publication timestamps to find an older eligible candidate.
    [Repository JavaScript workflow](../../../../js/README.md) · [pnpm 10 settings](https://pnpm.io/10.x/settings#minimumreleaseage)

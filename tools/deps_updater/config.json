@@ -1,0 +1,14 @@
+{
+    "managers": {
+        "ansible": ["projects"],
+        "bazel": ["."],
+        "binary_toolchain": ["projects", "third_party", "tools"],
+        "cargo": ["third_party"],
+        "go": ["."],
+        "hugo": ["projects"],
+        "maven": ["."],
+        "pnpm": ["projects", "tools"],
+        "uv": ["projects", "tools"]
+    },
+    "minimumReleaseAgeHours": 168
+}
