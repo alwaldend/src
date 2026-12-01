@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "flux",
-            "version": "2.8.5"
+            "version": "2.10.1"
         }
     ],
     "archives": [
         {
-            "archive_name": "linux_x86_64",
             "toolchain_name": "flux",
             "toolchain_version": "2.8.5",
+            "archive_name": "linux_x86_64",
             "binaries": [
                 {
                     "name": "flux",
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/fluxcd/flux2/releases/download/v2.8.5/flux_2.8.5_linux_amd64.tar.gz",
+                        "integrity": "sha256-Y8F4upOKVEMmWyzgJpHABaz072GI1Nu5udhzM1WJSMQ=",
                         "output": "out",
-                        "integrity": "sha256-Y8F4upOKVEMmWyzgJpHABaz072GI1Nu5udhzM1WJSMQ="
+                        "url": "https://github.com/fluxcd/flux2/releases/download/v2.8.5/flux_2.8.5_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "flux",
+            "toolchain_version": "2.10.1",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "flux",
+                    "path": "out/flux"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-lnNl/4SqvJeHGCf/M3E+8MCfYt2DwYdZ46XjmtzqkoU=",
+                        "output": "out",
+                        "url": "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_linux_amd64.tar.gz"
                     }
                 }
             ],

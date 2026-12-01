@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "drawio",
-            "version": "30.2.6"
+            "version": "32.7.4"
         }
     ],
     "archives": [
         {
-            "archive_name": "linux_x86_64",
             "toolchain_name": "drawio",
             "toolchain_version": "30.2.6",
+            "archive_name": "linux_x86_64",
             "binaries": [
                 {
                     "name": "drawio",
@@ -19,10 +19,37 @@
             "actions": [
                 {
                     "download": {
-                        "url": "https://github.com/jgraph/drawio-desktop/releases/download/v30.2.6/drawio-x86_64-30.2.6.AppImage",
-                        "output": "out/drawio",
                         "executable": true,
-                        "integrity": "sha256-aP2gZxkEhMYhkNUIH0Lk0LXHzHZqbSq8tJ/oTzQd7Vw="
+                        "integrity": "sha256-aP2gZxkEhMYhkNUIH0Lk0LXHzHZqbSq8tJ/oTzQd7Vw=",
+                        "output": "out/drawio",
+                        "url": "https://github.com/jgraph/drawio-desktop/releases/download/v30.2.6/drawio-x86_64-30.2.6.AppImage"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "drawio",
+            "toolchain_version": "32.7.4",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "drawio",
+                    "path": "out/drawio"
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "executable": true,
+                        "integrity": "sha256-fXjHgdTsM9htxIJRw8rcnBjc6mvF1YEyLAM1zLM7Iiw=",
+                        "output": "out/drawio",
+                        "url": "https://github.com/jgraph/drawio-desktop/releases/download/v32.7.4/drawio-x86_64-32.7.4.AppImage"
                     }
                 }
             ],

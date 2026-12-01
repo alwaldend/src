@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "dnscontrol",
-            "version": "4.36.1"
+            "version": "5.10.1"
         }
     ],
     "archives": [
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/StackExchange/dnscontrol/releases/download/v4.36.1/dnscontrol_4.36.1_linux_amd64.tar.gz",
+                        "integrity": "sha256-gqdZznAnROBYgnb4AqAAuHigwpbucNozO9Q5K+10BSM=",
                         "output": "out",
-                        "integrity": "sha256-gqdZznAnROBYgnb4AqAAuHigwpbucNozO9Q5K+10BSM="
+                        "url": "https://github.com/StackExchange/dnscontrol/releases/download/v4.36.1/dnscontrol_4.36.1_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "dnscontrol",
+            "toolchain_version": "5.10.1",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "dnscontrol",
+                    "path": "out/dnscontrol"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-v0uXsQ4VAdlTwUO61M+9qUUmF2LtTYrjZRX3OWY66ls=",
+                        "output": "out",
+                        "url": "https://github.com/StackExchange/dnscontrol/releases/download/v5.10.1/dnscontrol_5.10.1_linux_amd64.tar.gz"
                     }
                 }
             ],

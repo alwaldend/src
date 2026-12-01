@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "bazelisk",
-            "version": "1.29.0"
+            "version": "1.30.0"
         }
     ],
     "archives": [
         {
-            "archive_name": "linux_x86_64",
             "toolchain_name": "bazelisk",
             "toolchain_version": "1.29.0",
+            "archive_name": "linux_x86_64",
             "binaries": [
                 {
                     "name": "bazelisk",
@@ -19,10 +19,37 @@
             "actions": [
                 {
                     "download": {
-                        "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-amd64",
-                        "output": "out/bazelisk",
                         "executable": true,
-                        "integrity": "sha256-WkCHFekywCUNKL2EVV8S7b9wEX3kL5GBaRxzbqzEqZI="
+                        "integrity": "sha256-WkCHFekywCUNKL2EVV8S7b9wEX3kL5GBaRxzbqzEqZI=",
+                        "output": "out/bazelisk",
+                        "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-amd64"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "bazelisk",
+            "toolchain_version": "1.30.0",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "bazelisk",
+                    "path": "out/bazelisk"
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "executable": true,
+                        "integrity": "sha256-okiuKytitbrrt0j2+6cgO/8aJ+XQG1U5moQGdEy1Oeg=",
+                        "output": "out/bazelisk",
+                        "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-amd64"
                     }
                 }
             ],

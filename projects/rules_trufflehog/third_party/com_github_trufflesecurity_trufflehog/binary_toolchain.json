@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "trufflehog",
-            "version": "3.99.7"
+            "version": "3.100.1"
         }
     ],
     "archives": [
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.99.7/trufflehog_3.99.7_linux_amd64.tar.gz",
+                        "integrity": "sha256-vb6gUI5DmxRPSd4U53WQjeX5AvPRTqeug1S65ysLcu8=",
                         "output": "out",
-                        "integrity": "sha256-vb6gUI5DmxRPSd4U53WQjeX5AvPRTqeug1S65ysLcu8="
+                        "url": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.99.7/trufflehog_3.99.7_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "trufflehog",
+            "toolchain_version": "3.100.1",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "trufflehog",
+                    "path": "out/trufflehog"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-skYGiBFvKc4z8a/hbRT+8/o9uSjnS6VabJ/tOSxgrWk=",
+                        "output": "out",
+                        "url": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/trufflehog_3.100.1_linux_amd64.tar.gz"
                     }
                 }
             ],

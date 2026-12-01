@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "sops",
-            "version": "3.13.2"
+            "version": "3.13.3"
         }
     ],
     "archives": [
         {
-            "archive_name": "linux_x86_64",
             "toolchain_name": "sops",
             "toolchain_version": "3.13.2",
+            "archive_name": "linux_x86_64",
             "binaries": [
                 {
                     "name": "sops",
@@ -19,10 +19,37 @@
             "actions": [
                 {
                     "download": {
-                        "url": "https://github.com/getsops/sops/releases/download/v3.13.2/sops-v3.13.2.linux.amd64",
-                        "output": "out/sops",
                         "executable": true,
-                        "integrity": "sha256-FU3+TNcFVL3YK5jkzUrPGR1D0B6tbwCnNHeqRMSsQu8="
+                        "integrity": "sha256-FU3+TNcFVL3YK5jkzUrPGR1D0B6tbwCnNHeqRMSsQu8=",
+                        "output": "out/sops",
+                        "url": "https://github.com/getsops/sops/releases/download/v3.13.2/sops-v3.13.2.linux.amd64"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "sops",
+            "toolchain_version": "3.13.3",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "sops",
+                    "path": "out/sops"
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "executable": true,
+                        "integrity": "sha256-5b7DNGqHOukdhxVQ8+aYwarZYq/0YqCA5A8l/eF/72s=",
+                        "output": "out/sops",
+                        "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64"
                     }
                 }
             ],

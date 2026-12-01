@@ -25,8 +25,8 @@ languages:
 `rules_trufflehog` builds from the monorepo root and ships as a standalone Bazel
 module with a reusable test rule and Go
 scan wrapper. It redeclares existing repository dependency pins.
-Git metadata uses TruffleHog's generated protobuf Go type at the scanner's
-3.99.7 pin. The surrounding CLI output uses ordinary Go JSON, so the wrapper
+Git metadata uses TruffleHog's generated protobuf Go type from the same
+release as the scanner. The surrounding CLI output uses ordinary Go JSON, so the wrapper
 keeps a small envelope adapter and retains complete original JSON findings.
 The module owns the scanner release pin and binary toolchain. The consumer supplies
 a Git executable, repository marker, and policy.

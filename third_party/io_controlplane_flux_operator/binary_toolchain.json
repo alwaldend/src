@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "flux_operator",
-            "version": "0.53.0"
+            "version": "0.63.1"
         }
     ],
     "archives": [
         {
-            "archive_name": "linux_x86_64",
             "toolchain_name": "flux_operator",
             "toolchain_version": "0.53.0",
+            "archive_name": "linux_x86_64",
             "binaries": [
                 {
                     "name": "flux_operator",
@@ -19,9 +19,35 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/v0.53.0/flux-operator_0.53.0_linux_amd64.tar.gz",
+                        "integrity": "sha256-niZkspjeUsaXOUvRMZqQZXo2nkRVAAoeZBICPci4YeQ=",
                         "output": "out",
-                        "integrity": "sha256-niZkspjeUsaXOUvRMZqQZXo2nkRVAAoeZBICPci4YeQ="
+                        "url": "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/v0.53.0/flux-operator_0.53.0_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "flux_operator",
+            "toolchain_version": "0.63.1",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "flux_operator",
+                    "path": "out/flux-operator"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-e3FEEEAROMwefO7jRlb5t0C4NHgnhwaS1b9brAzqZYU=",
+                        "output": "out",
+                        "url": "https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/v0.63.1/flux-operator_0.63.1_linux_amd64.tar.gz"
                     }
                 }
             ],
