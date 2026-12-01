@@ -8,10 +8,12 @@ command. The repository has several independent uv and pnpm workspaces alone.
 
 Plan two commands. `report` shows available updates and can save the plan.
 `update` applies every entry in a supplied plan, or generates a plan for all
-eligible updates and applies it in the same invocation. Start with binary toolchain manifests and the shfmt release. Both commands
-share a worktree-local cache so a restarted run can reuse completed fetches
-for 24 hours. A separate CLI owned by the binary toolchain ruleset will inspect and update
-its registered JSON locks. Delegate subsequent package operations to pnpm, uv,
+eligible updates and applies it in the same invocation. Start with binary
+toolchain manifests and shfmt releases. A publisher integration will discover
+releases and verify selected assets. Both commands will share a worktree-local
+cache that can reuse completed fetches for 24 hours. Use the ruleset's offline
+CLI to inspect locks and write the verified toolchain group in staging.
+Delegate subsequent package operations to pnpm, uv,
 and Bazel. Apply one seven-day minimum release age across ecosystems and
 verify publication times wherever the owning tool cannot enforce it.
 

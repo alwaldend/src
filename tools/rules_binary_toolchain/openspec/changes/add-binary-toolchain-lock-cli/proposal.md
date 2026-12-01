@@ -1,20 +1,20 @@
 ## Why
 
-Hand-editing a toolchain version requires updating every selected platform
-archive, URL and integrity value consistently. The Bazel extension already
-owns the meaning of the file. The repository updater needs a callable owner
-for this operation, and maintainers need to be able to run it independently.
+Maintainers need to edit binary toolchain locks for any publisher. The ruleset
+owns the format, including the relationship between a named toolchain and
+the archives for each of its versions.
 
 ## What Changes
 
-Plan a repository-local CLI for inspecting a lock, reporting eligible binary
-releases and applying an exact set of toolchain updates. Pilot the shfmt lock.
+Provide a repository-local offline CLI for creating, validating, inspecting,
+and editing locks. A caller can export an entire toolchain group and merge it
+into another lock using the same JSON representation.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `binary-toolchain-lock-cli` covers inspection and exact, verified lock updates.
+- `binary-toolchain-lock-cli` covers offline lock management.
 
 ### Modified Capabilities
 
@@ -22,6 +22,5 @@ None.
 
 ## Impact
 
-The intended executable belongs to the binary ruleset. This change contains
-planning documents. The separately released Bazel module retains its existing
-build interface and dependencies.
+Maintainers and repository automation can use the same commands. The
+existing lock format and Bazel registration interface continue to apply.

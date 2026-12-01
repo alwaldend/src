@@ -1,10 +1,11 @@
-## 1. Inspect and report
+## 1. Implement offline lock management
 
-- [ ] 1.1 Add the repository-local executable, offline inspect operation, and structured result format. Exercise active registrations, alias names, multiple toolchains, runtime files, and an unsupported publisher. Select one toolchain in a multi-tool lock and assert no requests for unselected toolchains.
-- [ ] 1.2 Implement shfmt discovery, asset mapping, publication-time checks, and cache reuse. Use fixed release fixtures with stable, too-young and undated assets.
+- [x] 1.1 Expose `init`, `inspect`, and `validate` with JSON results. Refuse an existing destination on initialization.
+- [x] 1.2 Implement `get`, `put`, and `remove` for a named group, including all historical archive versions. Preserve other groups and ordered archive actions.
+- [x] 1.3 Check the optional destination digest and validate the complete result before replacing it. Keep publisher, network, cache, and release-policy dependencies outside the command.
 
-## 2. Update and verify
+## 2. Verify the public CLI
 
-- [ ] 2.1 Read exact requests, verify the expected input digest and every platform, and stage all edits before replacing a lock. Preserve unrelated actions and records.
-- [ ] 2.2 Invoke the public CLI directly and via the coordinator with the same inputs. Compare candidate locks byte for byte and validate selection and runtime behavior with the pinned Bazel rules.
-- [ ] 2.3 Exercise missing/corrupt assets, insufficient age, stale input state, interruption, and rejection of an unsupported edit. Retain the report, resulting lock and verification output.
+- [x] 2.1 Transfer a group between locks with `get` and `put`, replace it, then remove it. Verify the resulting locks and the preservation of other groups, historic archives, and runtime-file declarations.
+- [x] 2.2 Verify failure cases for an existing initialization path, malformed input, mixed group names, and a stale digest. Compare the destination bytes before and after each failed edit.
+- [x] 2.3 Exercise the commands offline and verify a representative edited lock through the Bazel ruleset consumer.

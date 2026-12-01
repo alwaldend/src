@@ -1,60 +1,45 @@
 ## Context
 
-The module extension calls `binary_toolchain_lock_parse` and selects archives
-by toolchain name and locked version. Registration may expose a toolchain
-under a different Bazel name. The checked-in examples include several
-toolchains in one lock, commands that act on extracted files, and binaries
-that need adjacent runtime files.
+The ruleset registers archives whose name and version match the selected
+toolchain. A lock may retain older archives for that name. Archive records
+carry ordered actions, platform constraints, binary paths, and runtime globs.
 
 ## Goals / Non-Goals
 
-Provide a repository-local executable at the proposed Bazel label
-`//tools/rules_binary_toolchain/cmd/binary_toolchain_lock`. Ship the first
-working release mapping for shfmt. Adding the executable to standalone ruleset
-releases is a separate packaging decision.
+Provide a repository-local offline editor for any lock in the ruleset format.
+Release discovery, release-age policy, downloads, artifact verification, and
+caching belong to callers such as the planned repository updater.
 
 ## Decisions
 
-Expose these operations to maintainers and to the repository updater:
+Use `init` to create a new empty lock without overwriting an existing file.
+Use `inspect` for the inventory and lock digest and `validate` for structural
+validation. All operations use `--lock` and return JSON by default. Accept
+`--json` for explicit format selection. When invoked from the workspace root
+with Bazel, relative `--lock` and `--input` paths refer to that root.
 
-| Operation                                                                           | Input                                                                         | Result                                                                                                        |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `inspect --lock FILE --json`                                                        | One lock                                                                      | Its digest, toolchain IDs, versions, archives, and supported operations. Read-only and offline.               |
-| `report --lock FILE [--toolchain ID] --published-before UTC --cache-dir DIR --json` | One lock and cutoff                                                           | Current and eligible target versions per toolchain, with publication evidence or a reason an entry is manual. |
-| `update --lock FILE --requests FILE --published-before UTC --cache-dir DIR --json`  | Expected digest and a list of toolchain ID, current version, and exact target | One validated lock replacement and a structured summary of applied entries.                                   |
+A group consists of the toolchain record and all archives whose
+`toolchain_name` matches it, including archives for historical versions.
+`get --toolchain NAME` exports the complete group. `put --toolchain NAME
+--input BUNDLE` consumes that representation, validates its identities and
+replaces or inserts the entire group. `remove --toolchain NAME` removes the
+same group. Operations identify toolchains by their lock names.
 
-The coordinator repeats `--toolchain ID` for exactly the selected registrations.
-An unselected toolchain triggers no release lookup. Direct callers may omit
-the selector to report on all toolchains in the file.
+Decode the config directly into Go structs with `encoding/json` and encode
+those same structs after editing. Only Bazel's keyword arguments take
+arbitrary JSON values. Keep their numbers as `json.Number` and their arrays
+in order. A no-op keeps the original file bytes. A changed config may be
+reformatted, including object member order.
 
-For a repository update, the coordinator passes the effective cutoff and the
-staged lock path. For direct use, derive the default cutoff from the same
-repository policy; an explicit cutoff may tighten it. Use a single shared
-policy reader when implementing both entry points. Treat the caller's cache
-directory as optional with the same worktree-local default. Diagnostics go to
-stderr. A malformed request, stale lock, or failed verification exits nonzero
-and preserves the original lock.
-
-Inspect JSON without executing lock actions. Use the existing Starlark parser
-and archive selection as the conformance authority. Exercise the real Bazel
-consumer on staged output. Keep update-specific validation close to the CLI:
-reject ambiguous identities, partial archive coverage and unsupported action
-shapes. Keep publisher mappings here. For shfmt use the upstream release's
-publication time and each selected asset's upload time, enforcing the cutoff
-on the later time. Reuse trusted release metadata and recheck asset bytes
-against the publisher checksum, including on cache hits.
-
-Compute all replacements in memory before writing. Change the selected
-toolchain version, matching archive version, download URL and SRI together.
-Preserve unrelated entries, order of actions, downloader options, platform
-constraints, output paths and runtime files. Validate and atomically replace
-the lock only when its input digest still matches. Leave the existing lock
-schema intact. The coordinator performs cross-workspace verification and
-publication of the combined diff.
+Build and validate the resulting document before replacing the destination.
+Preserve unrelated groups, archive options and action order. With
+`--expect-sha256`, compare the exact input lock bytes against the caller's
+digest before applying `put` or `remove`. Preserve the original file when
+validation or the digest check fails.
 
 ## Risks / Trade-offs
 
-The lock describes how Bazel obtains a pinned artifact. A URL alone does not
-identify a reliable release feed, checksum scheme or publication date. Allow
-inspection of valid locks with unsupported update mappings and report the
-reason. Filename matches alone do not establish active registration.
+A caller editing the result of `get` must retain the historical archives it
+wants to keep when calling `put`. A successful structural check establishes
+that the document can describe a toolchain. Checking releases, asset contents,
+or executable behavior requires a separate publisher or consumer workflow.

@@ -1,28 +1,39 @@
-## Purpose
-
-Provide one independently runnable interface for inspecting and updating binary toolchain locks.
-
 ## ADDED Requirements
 
-### Requirement: Inspect locks using ruleset semantics
+### Requirement: Manage local locks offline
 
-The CLI SHALL identify the selected toolchains and matching archives and SHALL support machine-readable offline inspection.
+The `binary_toolchain` CLI SHALL create, inspect and validate local lockfiles and return JSON without contacting a publisher or executing archive actions.
 
-#### Scenario: A lock contains multiple toolchains
+#### Scenario: Initialize an empty lock
 
-- **WHEN** a caller inspects a lock with several registered toolchains and ordered archive actions
-- **THEN** the CLI reports the toolchains and their archive identities without executing any action or modifying the lock
+- **WHEN** a caller uses `init --lock FILE` with an unused path
+- **THEN** the CLI writes a valid lock with empty toolchain and archive lists
 
-### Requirement: Apply exact verified releases
+#### Scenario: Initialize an existing path
 
-The CLI SHALL update requested toolchains at the exact target versions after checking publication age, input state and every configured archive.
+- **WHEN** the destination already exists
+- **THEN** `init` fails and preserves its contents
 
-#### Scenario: A valid subset is applied
+#### Scenario: Inspect a lock from any publisher
 
-- **WHEN** all selected targets meet the cutoff and all required asset checksums match
-- **THEN** the CLI updates the selected toolchains and their matching archives together and preserves other toolchains and runtime behavior
+- **WHEN** a caller inspects a valid lock for an arbitrary publisher
+- **THEN** the result identifies its digest and inventory offline
 
-#### Scenario: A release cannot be verified
+### Requirement: Read and edit complete toolchain groups
 
-- **WHEN** age evidence is missing, an asset is too recent, a checksum fails, or the input digest is stale
-- **THEN** the CLI reports the reason, exits unsuccessfully and preserves the lock
+The CLI SHALL support `get`, `put`, and `remove` by toolchain name, preserving unrelated groups and checking an optional expected destination digest before a mutation.
+
+#### Scenario: Transfer a group with historical archives
+
+- **WHEN** a caller passes the bundle from `get` to `put` in another lock
+- **THEN** the destination contains the selected toolchain and all its archives, including historical versions and ordered actions
+
+#### Scenario: Remove a group
+
+- **WHEN** a caller removes a toolchain
+- **THEN** its record and all archives for its name are removed, and the other groups are preserved
+
+#### Scenario: Reject an invalid edit
+
+- **WHEN** a proposed bundle fails validation or the supplied digest differs from the destination
+- **THEN** the command exits unsuccessfully and preserves the original lock
