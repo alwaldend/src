@@ -20,6 +20,7 @@ go_library(
     importpath = "git.alwaldend.com/alwaldend/src/tools/rules_binary_toolchain/cmd/binary_toolchain",
     visibility = ["//visibility:private"],
     deps = [
+        "//tools/rules_binary_toolchain/pkg/config",
         "@com_github_spf13_cobra//:cobra",
     ],
 )

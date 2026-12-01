@@ -2,6 +2,12 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
 
+alias(
+    name = "deps_updater",
+    actual = "//tools/deps_updater/cmd/deps_updater",
+    visibility = ["//:__subpackages__"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],

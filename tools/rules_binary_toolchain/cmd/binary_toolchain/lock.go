@@ -9,79 +9,12 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"git.alwaldend.com/alwaldend/src/tools/rules_binary_toolchain/pkg/config"
 )
 
-// lockDocument is the configuration shared with the Bazel module extension.
-type lockDocument struct {
-	// Toolchains selects one active version per name.
-	Toolchains []toolchain `json:"toolchains"`
-	// Archives includes current and historical platform records.
-	Archives []archive `json:"archives"`
-}
-
-// toolchain selects a version of a named tool.
-type toolchain struct {
-	// Name identifies this declaration.
-	Name string `json:"name"`
-	// Version selects the archives exposed by Bazel.
-	Version string `json:"version"`
-}
-
-// archive describes one platform distribution of a toolchain.
-type archive struct {
-	// ToolchainName identifies the owning declaration.
-	ToolchainName string `json:"toolchain_name"`
-	// ToolchainVersion identifies the archived version.
-	ToolchainVersion string `json:"toolchain_version"`
-	// ArchiveName identifies the distribution within that version.
-	ArchiveName string `json:"archive_name"`
-	// Binaries describes the executables the archive supplies.
-	Binaries []binary `json:"binaries,omitzero"`
-	// Actions describes ordered Bazel repository operations and their keyword arguments.
-	Actions []archiveAction `json:"actions,omitzero"`
-	// Toolchain controls registration of the generated targets.
-	Toolchain *constraints `json:"toolchain,omitempty"`
-}
-
-// archiveAction holds keyword arguments for a Bazel repository operation.
-type archiveAction struct {
-	// Download fetches a file.
-	Download map[string]any `json:"download,omitzero"`
-	// DownloadAndExtract fetches and unpacks an archive.
-	DownloadAndExtract map[string]any `json:"download_and_extract,omitzero"`
-	// Extract unpacks a local archive.
-	Extract map[string]any `json:"extract,omitzero"`
-	// Execute runs a command when Bazel materializes the repository.
-	Execute map[string]any `json:"execute,omitzero"`
-}
-
-// binary identifies an executable and its runtime files within an archive.
-type binary struct {
-	// Name names the executable target.
-	Name string `json:"name"`
-	// Path locates the executable in the archive.
-	Path string `json:"path"`
-	// RuntimeFiles lists globs included in the executable's runfiles.
-	RuntimeFiles []string `json:"runtime_files,omitzero"`
-}
-
-// constraints supplies optional attributes to Bazel's generated targets.
-type constraints struct {
-	// ExecCompatibleWith selects compatible execution platforms.
-	ExecCompatibleWith []string `json:"exec_compatible_with,omitzero"`
-	// Visibility lists packages allowed to use the targets.
-	Visibility []string `json:"visibility,omitzero"`
-}
-
-// toolchainInfo is the machine-readable summary of an active selection.
-type toolchainInfo struct {
-	// ID is the original lock name, independently of any registration alias.
-	ID string `json:"id"`
-	// Version is the selected toolchain version.
-	Version string `json:"version"`
-	// Archives lists distributions matching that version.
-	Archives []string `json:"archives"`
-}
+// lockDocument supplies the editor operations on the ruleset's configuration schema.
+type lockDocument config.Document
 
 // repositoryAction identifies the Bazel calls that own their keyword arguments.
 func repositoryAction(name string) bool {
@@ -196,7 +129,7 @@ func (doc *lockDocument) check(references bool) error {
 			return fmt.Errorf("duplicate archive %q for toolchain %q version %q", a.ArchiveName, a.ToolchainName, a.ToolchainVersion)
 		}
 		archives[key] = true
-		if err := a.check(); err != nil {
+		if err := checkArchive(a); err != nil {
 			return fmt.Errorf("archive %q: %w", a.ArchiveName, err)
 		}
 		version, ok := active[a.ToolchainName]
@@ -217,8 +150,8 @@ func (doc *lockDocument) check(references bool) error {
 	return nil
 }
 
-// check validates the ruleset-owned fields without interpreting native Bazel arguments.
-func (a archive) check() error {
+// checkArchive validates the ruleset-owned fields without interpreting native Bazel arguments.
+func checkArchive(a config.Archive) error {
 	if a.Toolchain != nil && (slices.Contains(a.Toolchain.ExecCompatibleWith, "") || slices.Contains(a.Toolchain.Visibility, "")) {
 		return fmt.Errorf("toolchain constraints contain an empty label")
 	}
@@ -239,17 +172,17 @@ func (a archive) check() error {
 func (doc *lockDocument) validate() error { return doc.check(true) }
 
 // inspect lists the registered toolchains and their active archives in name order.
-func (doc *lockDocument) inspect() []toolchainInfo {
+func (doc *lockDocument) inspect() []config.Selection {
 	archives := make(map[[2]string][]string)
 	for _, a := range doc.Archives {
 		key := [2]string{a.ToolchainName, a.ToolchainVersion}
 		archives[key] = append(archives[key], a.ArchiveName)
 	}
-	infos := make([]toolchainInfo, 0, len(doc.Toolchains))
+	infos := make([]config.Selection, 0, len(doc.Toolchains))
 	for _, t := range doc.Toolchains {
 		names := append([]string{}, archives[[2]string{t.Name, t.Version}]...)
 		sort.Strings(names)
-		infos = append(infos, toolchainInfo{ID: t.Name, Version: t.Version, Archives: names})
+		infos = append(infos, config.Selection{ID: t.Name, Version: t.Version, Archives: names})
 	}
 	sort.Slice(infos, func(i, j int) bool { return infos[i].ID < infos[j].ID })
 	return infos

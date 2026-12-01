@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+
+	"git.alwaldend.com/alwaldend/src/tools/rules_binary_toolchain/pkg/config"
 )
 
 // encodeJSON writes a JSON value using the requested indentation. Lock data may
@@ -43,10 +45,10 @@ func encodeLock(doc *lockDocument, indent string) ([]byte, error) {
 
 // group constructs a self-contained bundle for get, including historical archives.
 func (doc *lockDocument) group(id string) (*lockDocument, error) {
-	selected := &lockDocument{Archives: []archive{}}
+	selected := &lockDocument{Archives: []config.Archive{}}
 	for _, t := range doc.Toolchains {
 		if t.Name == id {
-			selected.Toolchains = []toolchain{t}
+			selected.Toolchains = []config.Toolchain{t}
 			break
 		}
 	}
@@ -92,9 +94,9 @@ func replaceRecords[T any](records, incoming []T, matches func(T) bool) []T {
 // edit replaces or removes a complete named group and validates the result.
 // It returns the original document on a no-op so the caller can keep its bytes.
 func (doc *lockDocument) edit(id string, bundle *lockDocument) (*lockDocument, error) {
-	matchesTool := func(t toolchain) bool { return t.Name == id }
-	var tools []toolchain
-	var archives []archive
+	matchesTool := func(t config.Toolchain) bool { return t.Name == id }
+	var tools []config.Toolchain
+	var archives []config.Archive
 	if bundle != nil {
 		if len(bundle.Toolchains) != 1 || bundle.Toolchains[0].Name != id {
 			return nil, fmt.Errorf("bundle must declare exactly toolchain %q", id)
@@ -108,7 +110,7 @@ func (doc *lockDocument) edit(id string, bundle *lockDocument) (*lockDocument, e
 	}
 	result := &lockDocument{
 		Toolchains: replaceRecords(doc.Toolchains, tools, matchesTool),
-		Archives:   replaceRecords(doc.Archives, archives, func(a archive) bool { return a.ToolchainName == id }),
+		Archives:   replaceRecords(doc.Archives, archives, func(a config.Archive) bool { return a.ToolchainName == id }),
 	}
 	if err := result.validate(); err != nil {
 		return nil, fmt.Errorf("validate edited lock: %w", err)

@@ -2,6 +2,9 @@ load("@rules_go//go:def.bzl", "go_test")
 
 package(transitive_visibility = "//tools:transitive_consumers")
 
+# The package comment belongs to the end-to-end test.
+# gazelle:exclude doc.go
+
 go_test(
     name = "binary_toolchain_test",
     srcs = [

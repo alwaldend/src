@@ -1,25 +1,70 @@
 ---
 title: Dependency updater
-description: Planned repository tool for checking versions and updating dependency pins and lockfiles
+description: Report and apply updates to registered binary toolchains from GitHub Releases
 ---
 
-The proposed `deps_updater` tool has two commands:
+`deps_updater report` lists the active toolchain versions, eligible upgrades,
+and reasons a dependency needs manual attention. To save the eligible updates,
+give the plan a filename in an existing directory.
 
-- `report` lists available dependency updates across supported workspaces.
-  Use `report --plan FILE` to save the plan for a later run.
-- `update` generates a plan for all eligible dependencies and applies it in
-  one invocation. Use `update --plan FILE` to apply exactly the entries and
-  target versions in a supplied plan.
+```sh
+bazel run //tools/deps_updater -- report --plan out/dependency-plan.json
+bazel run //tools/deps_updater -- update --plan out/dependency-plan.json
+```
 
-The planned first integration finds shfmt releases and verifies each selected
-asset. It uses the [binary toolchain CLI](../rules_binary_toolchain/README.md#binary-toolchain-cli)
-to read and write a named group in a staged lock. Later integrations will
-delegate package operations to pnpm, uv, and Bazel.
+You can remove entries from the saved plan to apply a subset. Replay checks
+that every lock is still in scope, checks its digest and the current release
+policy, then fetches the exact releases in the plan. A fresh report caches
+the selected release metadata, so immediate replay can proceed directly to
+the checksums and assets.
 
-The coordinator, publisher integration, and release policy are planned. The
-design calls for a seven-day minimum release age and a local cache that reuses
-completed fetches for 24 hours after each fetch.
+Run `bazel run //tools/deps_updater -- update` to generate and apply a plan
+for **all eligible updates** in one invocation. The updater stages and verifies
+the whole batch before replacing the affected locks. If publication is interrupted,
+the next `update` recovers the batch before reading its plan. A `report` during
+pending recovery preserves the previous plan and reports the interruption.
 
-Start with the [implementation checklist](https://github.com/alwaldend/src/blob/master/tools/deps_updater/openspec/changes/add-dependency-updater/tasks.md).
-The [design](https://github.com/alwaldend/src/blob/master/tools/deps_updater/openspec/changes/add-dependency-updater/design.md) identifies the first
-supported workspaces and the update procedure for each.
+### Configuration
+
+The `managers` object maps each manager name to the repository-relative
+directories it scans.
+Each directory includes its descendants. Use `"."` for the whole checkout.
+Omit a manager or give it an empty array to disable it. An empty
+`managers` object disables discovery for all managers. [Updater configuration](config.json)
+
+The repository enables `binary_toolchain` under `projects`, `third_party`,
+and `tools`. Registering a new binary toolchain with a lock in one of these
+directories makes it discoverable on the next run. Other enabled managers
+report detected lockfiles for manual updates.
+
+### GitHub release assets
+
+The updater follows the root Bazel module's binary toolchain registrations.
+For each active group, it derives the GitHub repository, tag pattern and asset
+names from the lock's `releases/download/TAG/ASSET` URLs. For example,
+`mvdan/sh` publishes tags of the form `v<VERSION>` with assets such as
+`shfmt_v<VERSION>_linux_amd64`. A new toolchain using this URL pattern can be
+discovered from its registration. Sources with ambiguous release or asset
+mappings remain manual.
+
+The updater queries the public GitHub Releases API. It can use
+`GITHUB_TOKEN` for authenticated API requests when the anonymous rate limit
+is too low for a repository-wide report.
+
+The default minimum release age is 168 hours (seven days). The updater checks publication
+and asset timestamps, selects a stable release with the required assets, and
+verifies their SHA-256 values before applying it. Set
+`minimumReleaseAgeHours` in the updater configuration to change the
+repository policy. An entry in `workspaceOverrides` can set a longer minimum
+in whole hours for an owner directory. Both commands reuse completed fetches in
+`out/deps_updater/cache/v1/` for 24 hours from each fetch.
+
+The offline editor reads and validates the toolchain group and writes its
+verified replacement in staging. Existing archive versions remain available.
+The updater builds the registered binaries compatible with the host and checks
+the shfmt version when that toolchain is selected.
+[Binary toolchain CLI](../rules_binary_toolchain/README.md#binary-toolchain-cli)
+
+The design and implementation checklist cover the planned pnpm, uv, and Bazel
+module integrations. [Design](https://github.com/alwaldend/src/blob/master/tools/deps_updater/openspec/changes/add-dependency-updater/design.md)
+· [Implementation checklist](https://github.com/alwaldend/src/blob/master/tools/deps_updater/openspec/changes/add-dependency-updater/tasks.md)
