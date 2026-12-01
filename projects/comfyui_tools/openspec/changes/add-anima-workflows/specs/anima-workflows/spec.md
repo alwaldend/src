@@ -21,4 +21,4 @@ The catalog SHALL provide editable workflows and ComfyUI Apps for Anima text-to-
 #### Scenario: Generate ordered panels
 
 - **WHEN** the user enters multiple nonempty prompt lines in the prompt-sequence App
-- **THEN** the graph generates one image per line in order with shared negative conditioning and grouped filenames
+- **THEN** each queued job generates one image per line in order with shared negative conditioning and grouped filenames, even if the underlying latent widget contains a larger stored batch size

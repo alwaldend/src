@@ -66,7 +66,16 @@ function(models)
       [7, 'denoise', { description: 'Higher values allow more changes to the source image.' }],
     ] + samplingInputs, 9),
     'prompt-sequence': g.sequence(
-      self['text-to-image'],
+      g.variant(self['text-to-image'], {
+        updates: {
+          '6': { inputs: [{ name: 'batch_size', type: 'INT', widget: { name: 'batch_size' } }] },
+        },
+        nodes: [
+          n.node(11, 'PrimitiveInt', [1, 'fixed'], [0, 425], [330, 100], title='Images per panel'),
+        ],
+        links: [[13, 11, 0, 6, 0]],
+        metadata: { last_node_id: 11 },
+      }),
       n.node(10, 'ImagegenPromptSequence', [
         'The blue mail robot crosses a stone bridge.\n\nThe blue mail robot stops at a cottage gate.\n\nThe blue mail robot delivers a letter.',
         quality + ', anime illustration of a blue mail robot in a quiet mountain village, soft morning light',
@@ -79,7 +88,7 @@ function(models)
       [10, 11, 12]
     ),
     'prompt-sequence.app': g.app(self['prompt-sequence'], [
-      [10, 'prompts', { height: 180, description: 'Enter one panel prompt per nonempty line.' }],
+      [10, 'prompts', { height: 180, description: 'Each nonempty line generates one image per run.' }],
       [10, 'context', { height: 100, description: 'Add details shared by every panel.' }],
       [10, 'negative_prompt', { height: 100, description: 'Describe what to avoid in every panel.' }],
       [6, 'width'],
