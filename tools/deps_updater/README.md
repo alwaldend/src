@@ -3,6 +3,10 @@ title: Dependency updater
 description: Report and apply updates to registered binary toolchains from GitHub Releases
 ---
 
+![deps_updater checks releases in Deps and installs verified locks. Dependency tools writes the staged lock and has a dotted arrow to Deps for planned package resolution.](assets/dependency_flow.svg)
+
+The dotted arrow shows planned package resolution through tools such as pnpm.
+
 `deps_updater report` lists the active toolchain versions, eligible upgrades,
 and reasons a dependency needs manual attention. To save the eligible updates,
 give the plan a filename in an existing directory.
@@ -59,10 +63,11 @@ repository policy. An entry in `workspaceOverrides` can set a longer minimum
 in whole hours for an owner directory. Both commands reuse completed fetches in
 `out/deps_updater/cache/v1/` for 24 hours from each fetch.
 
-The offline editor reads and validates the toolchain group and writes its
-verified replacement in staging. Existing archive versions remain available.
-The updater builds the registered binaries compatible with the host and checks
-the shfmt version when that toolchain is selected.
+The updater prepares the replacement group and calls `binary_toolchain put`
+to write the staged lockfile. Existing archive versions remain available.
+The updater validates the staged lock, builds the registered binaries
+compatible with the host, and checks the shfmt version when selected. It
+installs the staged locks in the checkout after verification succeeds.
 [Binary toolchain CLI](../rules_binary_toolchain/README.md#binary-toolchain-cli)
 
 The design and implementation checklist cover the planned pnpm, uv, and Bazel
