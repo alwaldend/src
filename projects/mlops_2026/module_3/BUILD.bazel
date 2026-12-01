@@ -3,6 +3,8 @@ load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("@rules_python//python/uv:lock.bzl", "lock")
 
 # gazelle:ignore
+# The targets below own src/, and GitLab runs ci/ and tests/ with uv.
+# gazelle:python_extension disabled
 # gazelle:python_root
 
 package(transitive_visibility = "//projects:transitive_consumers")

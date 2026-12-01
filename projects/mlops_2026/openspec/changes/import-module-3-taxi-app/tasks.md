@@ -24,6 +24,8 @@
 - [x] Capture the successful GitLab API job statuses, the VM service and journal, and the live JSON prediction.
 - [x] Verify that the deploy checks print the Module 3 unit state and the prediction response.
 - [x] Verify the live `jobs` pipeline and refresh the README evidence for release #12023.
+- [x] Keep Module 3's hand-written Bazel targets and uv-managed CI sources
+      under their existing owners when running repository-wide Gazelle.
 
 The locked CI command passed Flake8, Black, Ruff, and nine pytest cases,
 including the independent app instances. GitLab CI Lint resolved all four
