@@ -16,3 +16,41 @@ is an unfinished Blender asset. Its
 [OpenSpec change](https://github.com/alwaldend/src/tree/master/projects/media/openspec/changes/reimu-fumo-finish/)
 records the remaining
 work, the acceptance criteria, and links to the historical records.
+
+[Series of Tubes](series_of_tubes/series_of_tubes.blend)
+is a Blender portrait of Lain Iwakura from _Serial Experiments Lain_. The
+default camera frames her left eye with her fingers along the edges of
+the image. Corroded pipes form the iris around a torn square pupil.
+
+The file opens in `08 | Embedded Network`. Follow the stepped teal pipes
+on the left, the ochre drop on the right and the turquoise return below
+the pupil. Iris fibres overlap the lower pipe ends. Solid shading exposes
+the pipe layout for editing. Render with Cycles to see the corrosion,
+tissue and reflection across the cornea.
+
+Three groups of capillaries taper into the whites near the eye corners.
+Edit their curves in `08 | Episcleral vessels`. The Geometry Nodes
+modifier on `08 | Conjunctiva` tints the tissue around the curves.
+
+Use the Camera field in Scene Properties to switch from the **Pipework**
+close-up to the wider **Portrait** view showing the complete hand gesture
+and crossed ribbon.
+
+Use the Scene selector to compare the earlier studies. The original
+`Series of Tubes | Realism` and `Series of Tubes | Engraving` scenes and
+studies 01 through 04 show the pipes inside a larger wound.
+
+| Scene                | Pipework                                                       |
+| -------------------- | -------------------------------------------------------------- |
+| 01 · Vanishing Point | Teal, ivory and ochre runs narrow toward a distant opening.    |
+| 02 · Ruptured Main   | A broken pipe faces the camera, with oil hanging from its rim. |
+| 03 · Furnace         | A red light silhouettes the pipes from deep inside the eye.    |
+| 04 · Iris Graft      | Three pipes cross the wound and enter the surrounding iris.    |
+| 05 · Ciliary Folds   | Rows of folded pipes form the iris.                            |
+| 06 · Vascular Iris   | The pipework follows the branching pattern of blood vessels.   |
+| 07 · Under Glass     | Smaller pipes recede toward a light deep in the pupil.         |
+
+The face and hands are painted relief meshes composed for these two views.
+Move a hand to reveal the face beneath it. Editing a finger in Edit Mode
+updates all scenes. Each numbered scene has its own collection of editable
+pipes and fittings.
