@@ -17,6 +17,7 @@ include("//third_party/co_huggingface_stabilityai_sd_turbo:include.MODULE.bazel"
 include("//third_party/co_huggingface_tanish434_mixamo:include.MODULE.bazel")
 include("//third_party/com_amazonaws_aws_cli:include.MODULE.bazel")
 include("//third_party/com_android_commandlinetools:include.MODULE.bazel")
+include("//third_party/com_civitai_chrgriffin_openposes:include.MODULE.bazel")
 include("//third_party/com_drawio_desktop_bin:include.MODULE.bazel")
 include("//third_party/com_gitea_gitea:include.MODULE.bazel")
 include("//third_party/com_github_aldanial_cloc:include.MODULE.bazel")

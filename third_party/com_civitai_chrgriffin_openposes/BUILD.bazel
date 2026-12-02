@@ -1,0 +1,16 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//third_party:transitive_consumers")
+
+alias(
+    name = "collection",
+    actual = "@com_civitai_chrgriffin_openposes//:collection",
+    tags = ["manual"],
+    visibility = ["//projects/comfyui_tools:__subpackages__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//third_party:__pkg__"],
+)

@@ -1,0 +1,8 @@
+filegroup(
+    name = "collection",
+    srcs = glob([
+        "*.json",
+        "*.png",
+    ]),
+    visibility = ["@//third_party/com_civitai_chrgriffin_openposes:__pkg__"],
+)
