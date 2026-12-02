@@ -6,6 +6,8 @@
                 "anima-text-to-image.app",
                 "anima-image-to-image",
                 "anima-image-to-image.app",
+                "anima-pose-guided",
+                "anima-pose-guided.app",
                 "anima-prompt-sequence",
                 "anima-prompt-sequence.app",
                 "anima-multi-reference-prompt-sequence",
@@ -17,10 +19,13 @@
             ],
             "components": {
                 "checkpoint": "anima-base-v1.0.safetensors",
+                "pose_lora": "anima_pose_preview2.safetensors",
                 "text_encoder": "qwen_3_06b_base.safetensors",
                 "vae": "qwen_image_vae.safetensors"
             },
-            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
+            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"],
+            "openposes": true,
+            "anima_pose_control": true
         },
         "krea-2": {
             "workflows": [
@@ -62,6 +67,8 @@
                 "moss-image-image-edit",
                 "moss-image-image-edit-two-references",
                 "moss-image-color-depth-control",
+                "moss-image-pose-guided",
+                "moss-image-pose-guided.app",
                 "moss-image-prompt-sequence",
                 "moss-image-base-prompt-sequence",
                 "moss-image-layout-prompt-sequence",
@@ -75,9 +82,11 @@
                 "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
                 "vae": "flux2-vae_small.safetensors",
                 "edit_lora": "moss_image_edit_lora_rank_64_bf16.safetensors",
+                "pose_lora": "moss_image_sft_pose_control_lora.safetensors",
                 "control_lora": "moss_image_color_depth_control.safetensors"
             },
-            "first_party_nodes": ["prompt_sequence"]
+            "first_party_nodes": ["prompt_sequence"],
+            "openposes": true
         },
         "moss-image-heal": {
             "workflows": [
@@ -305,6 +314,16 @@
         }
     },
     "downloads": {
+        "anima_pose_preview2.safetensors": {
+            "url": "https://huggingface.co/Claquasse/Anima-Control-Pose/resolve/8f559771d5a49a02fa03f7df2a05ccb7eecb3a2a/anima_pose_preview2.safetensors",
+            "kind": "lora",
+            "sha256": "c10fa11628e9b1bf16dfe095ac5c6dc4ddd9ae77d7fe023d0a1857f7e29c516f"
+        },
+        "moss_image_sft_pose_control_lora.safetensors": {
+            "url": "https://huggingface.co/thedeoxen/MOSS-Image-pose-control-lora/resolve/95021788ef0c22f0baa64c0a95d7c17a3b7c1d0a/moss_image_sft_pose_control_lora.safetensors",
+            "kind": "lora",
+            "sha256": "2063c9bff0563d256cadf4bd02c185a2622aa2746ca60e1fc2daa40457d9c732"
+        },
         "anima-base-v1.0.safetensors": {
             "url": "https://huggingface.co/circlestone-labs/Anima/resolve/6e0b2da2112573380abfb6a1435a60a994b254f2/split_files/diffusion_models/anima-base-v1.0.safetensors",
             "kind": "checkpoint",

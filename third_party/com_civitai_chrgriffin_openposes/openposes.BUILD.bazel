@@ -1,8 +1,23 @@
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
+
+_POSES = glob([
+    "*.json",
+    "*.png",
+])
+
 filegroup(
     name = "collection",
-    srcs = glob([
-        "*.json",
-        "*.png",
-    ]),
+    srcs = _POSES,
+    visibility = ["@//third_party/com_civitai_chrgriffin_openposes:__pkg__"],
+)
+
+# ComfyUI's native LoadImage selector lists the immediate input directory.
+pkg_files(
+    name = "comfyui_inputs",
+    srcs = _POSES,
+    renames = {
+        pose: ("openposes_" + pose if pose.endswith(".png") else "openposes/" + pose)
+        for pose in _POSES
+    },
     visibility = ["@//third_party/com_civitai_chrgriffin_openposes:__pkg__"],
 )

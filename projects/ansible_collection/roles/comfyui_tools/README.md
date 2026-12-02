@@ -8,6 +8,9 @@ variables. Supply the application directory, runtime arguments and model-directo
 map, plus the selected model entries, Git node packs, first-party source paths,
 repository-built node bundles, and workflow files. Supply node bundles rooted
 at `custom_nodes/<directory>` and keyed by that directory name.
+Supply `comfyui_tools_input_archives` for packaged workflow references. During
+the workflows step, the role extracts these archives into the application's
+`input` directory and preserves files outside their member paths.
 Required inputs default to null and are validated before
 installation; optional inputs have static defaults.
 Application and state directory paths may contain hidden components such as

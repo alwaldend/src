@@ -1,0 +1,17 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+_NODE_URL = "https://huggingface.co/Claquasse/Anima-Control-Pose/resolve/8f559771d5a49a02fa03f7df2a05ccb7eecb3a2a/comfyui/anima_control_lora/"
+
+http_file(
+    name = "co_huggingface_claquasse_anima_control_pose",
+    downloaded_file_path = "__init__.py",
+    integrity = "sha256-fqXlaRiudT/iwTnND81Paa3YwDNh+eq9OXPD6z7nSFE=",
+    urls = [_NODE_URL + "__init__.py"],
+)
+
+http_file(
+    name = "co_huggingface_claquasse_anima_control_pose_embedder",
+    downloaded_file_path = "control_embedder.py",
+    integrity = "sha256-+AoY8JOkvDnvK53vq3TB2nEC0ARwsxij3xE1Dxkwdb0=",
+    urls = [_NODE_URL + "control_embedder.py"],
+)

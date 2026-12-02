@@ -1,0 +1,29 @@
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//third_party:transitive_consumers")
+
+pkg_files(
+    name = "node_files",
+    srcs = [
+        "@co_huggingface_claquasse_anima_control_pose//file",
+        "@co_huggingface_claquasse_anima_control_pose_embedder//file",
+    ],
+    prefix = "custom_nodes/anima_control_lora",
+    strip_prefix = strip_prefix.files_only(),
+)
+
+pkg_tar(
+    name = "installation",
+    srcs = [":node_files"],
+    out = "anima_control_lora.tar.gz",
+    extension = "tar.gz",
+    visibility = ["//infra/image_gen/ansible:__pkg__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//third_party:__pkg__"],
+)

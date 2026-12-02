@@ -171,7 +171,7 @@
         extra_args: --require-hashes --no-deps
       notify: Restart ComfyUI tools
 
-- name: Install packaged first-party node bundles
+- name: Install packaged node bundles
   ansible.builtin.unarchive:
     src: "{{ item.value }}"
     dest: "{{ comfyui_tools_directory }}"
@@ -217,6 +217,20 @@
     mode: "0600"
   loop: "{{ comfyui_tools_workflows }}"
   tags: [workflows]
+
+- name: Install reference inputs for the selected workflows
+  when: comfyui_tools_input_archives | length > 0
+  tags: [workflows]
+  block:
+    - name: Ensure the ComfyUI input directory exists
+      ansible.builtin.file:
+        path: "{{ comfyui_tools_directory }}/input"
+        state: directory
+    - name: Install packaged reference files alongside existing inputs
+      ansible.builtin.unarchive:
+        src: "{{ item }}"
+        dest: "{{ comfyui_tools_directory }}/input"
+      loop: "{{ comfyui_tools_input_archives }}"
 
 - name: Recheck idle state before applying pending restarts
   ansible.builtin.include_tasks: idle.yaml

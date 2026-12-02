@@ -41,3 +41,9 @@ The role SHALL consume the supplied model token without contacting Vault.
 
 - **WHEN** another caller supplies the ordinary role variables without a registry
 - **THEN** the role SHALL validate and install those assets normally
+
+#### Scenario: Install reference inputs with workflows
+
+- **WHEN** a caller supplies reference archives and selects the workflows tag
+- **THEN** the role SHALL unpack them under the application's input directory
+- **AND** files outside the archives SHALL be preserved

@@ -1,5 +1,7 @@
 // Native port contracts for the nodes used by these workflow families.
 local ports = {
+  AnimaControlApply: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'control_latent', type: 'LATENT' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
+  CFGZeroStar: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
   PrimitiveBoolean: { inputs: [], outputs: [{ name: 'BOOLEAN', type: 'BOOLEAN' }] },
   PrimitiveInt: { inputs: [], outputs: [{ name: 'INT', type: 'INT' }] },
   ImageCrop: { inputs: [{ name: 'image', type: 'IMAGE' }, { name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }, { name: 'x', type: 'INT', widget: { name: 'x' } }, { name: 'y', type: 'INT', widget: { name: 'y' } }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },

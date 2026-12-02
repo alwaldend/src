@@ -48,6 +48,46 @@ function(models)
       ],
     },
     'text-to-image.app': g.textToImageApp(self['text-to-image'], 4, 5, 6, 7, 9),
+    'pose-guided': g.variant(self['text-to-image'], {
+      updates: {
+        '4': { widgets_values: [quality + ', full-body anime illustration of a dancer wearing a blue jacket and white sneakers on a sunlit stage'] },
+        '6': {
+          title: 'Output size from pose map',
+          inputs: [{ name: field, type: 'INT', widget: { name: field } } for field in ['width', 'height']],
+        },
+        '7': { widgets_values: [0, 'randomize', 30, 4, 'er_sde', 'simple', 1] },
+        '9': { widgets_values: ['Anima/PoseGuided'] },
+      },
+      nodes: [
+        n.node(10, 'LoadImage', ['openposes_dance_01.png', 'image'], [0, 660], [330, 330], title='OpenPose skeleton', bindings=['reference_1']),
+        n.node(11, 'ImageScaleToTotalPixels', ['nearest-exact', 1, 16], [380, 660], [320, 120], title='Scale pose map to one megapixel'),
+        n.node(12, 'GetImageSize', [], [760, 660], [250, 100]),
+        n.node(13, 'VAEEncode', [], [760, 860], [250, 80], title='Encode pose map'),
+        n.node(14, 'LoraLoaderModelOnly', [models.pose_lora, 1], [0, -180], [330, 100]),
+        n.node(15, 'AnimaControlApply', [models.pose_lora, 1], [380, -180], [370, 120]),
+        n.node(16, 'CFGZeroStar', [], [820, -180], [250, 75]),
+      ],
+      removeLinks: [3],
+      links: [
+        [10, 10, 0, 11, 0],
+        [11, 11, 0, 12, 0],
+        [12, 12, 0, 6, 0],
+        [13, 12, 1, 6, 1],
+        [14, 11, 0, 13, 0],
+        [15, 3, 0, 13, 1],
+        [16, 1, 0, 14, 0],
+        [17, 14, 0, 15, 0],
+        [18, 13, 0, 15, 1],
+        [19, 15, 0, 16, 0],
+        [20, 16, 0, 7, 0],
+      ],
+      metadata: { last_node_id: 16, last_link_id: 20 },
+    }),
+    'pose-guided.app': g.app(self['pose-guided'], [
+      [10, 'image'],
+      [4, 'text', { height: 180, description: 'Describe the character, clothing, and scene.' }],
+      [15, 'strength'],
+    ], 9),
     'image-to-image': g.variant(self['text-to-image'], {
       removeNodes: [6],
       updates: {
