@@ -180,3 +180,35 @@ An interrupted import can resume on an inspected empty, halted task VM by
 setting `XO_TEMPLATE_RESUME_ID`, `XO_TEMPLATE_PREVIOUS_FORMAT`, and
 `XO_TEMPLATE_PREVIOUS_SHA256` to its exact prior identity and image marker.
 Resume preserves that VM and refuses any attached disk or network interface.
+
+### Talos template
+
+The [pinned Talos disk](../../third_party/com_github_siderolabs_talos/README.md)
+already contains Talos Linux and the Xen guest agent. The deployed XO
+multipart upload accepts VHD for boot disks. Decompress the Image Factory raw
+disk, convert it to dynamic VHD and verify that the disk contents match:
+
+```sh
+(
+  set -eu
+  talos_image_target=//third_party/com_github_siderolabs_talos:nocloud_amd64_image
+  bazel build "$talos_image_target"
+  talos_image_path=$(bazel cquery --output=files "$talos_image_target")
+  talos_execution_root=$(bazel info execution_root)
+  talos_scratch="$PWD/out/talos-template"
+  mkdir -p "$talos_scratch"
+  xz -dc "$talos_execution_root/$talos_image_path" > "$talos_scratch/talos.raw"
+  qemu-img convert -f raw -O vpc -o subformat=dynamic,force_size=on \
+    "$talos_scratch/talos.raw" "$talos_scratch/talos.vhd"
+  qemu-img compare -f raw -F vpc "$talos_scratch/talos.raw" "$talos_scratch/talos.vhd"
+  sha256sum "$talos_scratch/talos.vhd"
+)
+```
+
+For an authorized upload, use `//infra/xcp_ng:xo_import_prepared_template`
+with `XO_TEMPLATE_IMAGE` pointing to the absolute VHD path,
+`XO_TEMPLATE_FORMAT=vhd` and `XO_TEMPLATE_SHA256` set to the last command's
+digest. Supply the same XO endpoint, storage and base-template inputs as
+above, and name the template `talos-v1.14.7-nocloud.templates.xcp-ng.alwaldend.com`.
+When creating a VM from the template, supply its Talos machine YAML through
+the per-VM NoCloud config drive.
