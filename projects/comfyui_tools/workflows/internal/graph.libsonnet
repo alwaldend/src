@@ -54,7 +54,7 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
     local widget(name) = { name: name, type: 'STRING', widget: { name: name } };
     local negativeInput = if negativeTextInput == null then textInput else negativeTextInput;
     local export = save.type == 'SaveImage';
-    local output = if export then n.node(saveId, 'ImagegenSavePromptSequence', [], save.pos, [360, 116], title='Sequence preview and ZIP', order=save.order)
+    local output = if export then n.node(saveId, 'ImagegenSavePromptSequence', [], save.pos, [360, 144], title='Sequence thumbnail, scroll image and ZIP', order=save.order)
     else { inputs: save.inputs + [widget('filename_prefix')] };
     self.variant(base, {
       nodes: [sequenceNode {
@@ -76,9 +76,10 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
              + (if !export then [] else [
                   [progressLinkId + 1, sequenceNode.id, 0, saveId, 2],
                   [progressLinkId + 2, sequenceNode.id, 2, saveId, 3],
+                  [progressLinkId + 3, sequenceNode.id, 4, saveId, 4],
                 ]),
       removeLinks: [modelLink[0]],
-      metadata: { last_node_id: std.max(sequenceNode.id, base.last_node_id), last_link_id: progressLinkId + (if export then 2 else 0) },
+      metadata: { last_node_id: std.max(sequenceNode.id, base.last_node_id), last_link_id: progressLinkId + (if export then 3 else 0) },
     }),
 
   // Keep the original encoded source shared by every mapped sampler invocation.
@@ -143,33 +144,36 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
     );
     { workflow: workflow, app: app },
 
-  // Replace only sampling and decoding so the prompts and still-image exporter stay shared.
+  // Keep the decoded panels inside one chained output node across App runs.
   chainedSequence(base, samplerId, decoderId, outputId, appInputs)::
     local sampler = get(base.nodes, samplerId);
     local vae = [edge for edge in base.links if edge[3] == decoderId && edge[4] == 1][0];
-    local image = [edge for edge in base.links if edge[1] == decoderId && edge[3] == outputId][0];
+    local exportLinks = [edge for edge in base.links if edge[3] == outputId && edge[4] > 0];
+    local replaced = [decoderId, outputId];
+    local vaeLinkId = base.last_link_id + 1;
     local workflow = self.variant(base, {
       updates: {
         [std.toString(samplerId)]: n.node(
           samplerId,
-          'ImagegenChainedImageToImageSequence',
+          'ImagegenSaveChainedImageToImageSequence',
           sampler.widgets_values[0:6] + [0.45],
           sampler.pos,
-          sampler.size,
-          title='Generate each panel from the previous result',
+          [sampler.size[0], sampler.size[1] + 80],
+          title='Generate and save chained sequence',
           order=sampler.order
         ),
       },
-      removeNodes: [decoderId],
-      removeLinks: [edge[0] for edge in base.links if edge[1] == decoderId || edge[3] == decoderId],
-      links: [
-        [vae[0], vae[1], vae[2], samplerId, 4],
-        [image[0], samplerId, 0, outputId, image[4]],
-      ],
+      removeNodes: replaced,
+      removeLinks: [edge[0] for edge in base.links if std.member(replaced, edge[1]) || std.member(replaced, edge[3])],
+      links: [[vaeLinkId, vae[1], vae[2], samplerId, 4]] + std.mapWithIndex(
+        function(index, edge) [vaeLinkId + index + 1, edge[1], edge[2], samplerId, edge[4] + 4],
+        exportLinks
+      ),
+      metadata: { last_link_id: vaeLinkId + std.length(exportLinks) },
     });
     local app = self.app(workflow, appInputs + [[samplerId, 'denoise', {
       description: 'Controls how much each panel changes the previous result. The first panel starts from noise.',
-    }]], outputId);
+    }]], samplerId);
     { workflow: workflow, app: app },
 
   render(spec)::

@@ -5,7 +5,9 @@ import html
 import json
 import pathlib
 import re
+import shutil
 import tempfile
+import textwrap
 import typing
 import uuid
 import zipfile
@@ -31,24 +33,26 @@ class _Model(typing.Protocol):
 class PromptSequence:
     """Provide ordered panel prompts, filenames and one shared negative prompt."""
 
-    RETURN_TYPES: tuple[str, str, str, str] = (
+    RETURN_TYPES: tuple[str, ...] = (
         "STRING",
         "STRING",
         "STRING",
         "MODEL",
+        "STRING",
     )
-    """Native prompt/prefix/negative strings and the optional tracked model."""
+    """Native prompts, prefixes, negative text, tracked model and sequence entries."""
 
-    RETURN_NAMES: tuple[str, str, str, str] = (
+    RETURN_NAMES: tuple[str, ...] = (
         "prompt",
         "filename_prefix",
         "negative_prompt",
         "model",
+        "sequence_prompt",
     )
     """User-visible output names identifying the paired panel values."""
 
-    OUTPUT_IS_LIST: tuple[bool, bool, bool, bool] = (True, True, False, False)
-    """Map panel lists while sharing the scalar negative and tracked model."""
+    OUTPUT_IS_LIST: tuple[bool, ...] = (True, True, False, False, True)
+    """Map panel lists while sharing the negative text and tracked model."""
 
     FUNCTION: str = "execute"
     """Framework entry point called to expand the widget input."""
@@ -101,6 +105,20 @@ class PromptSequence:
         negative_prompt: str = "",
     ) -> tuple[list[str], list[str], str]:
         """Return panel lists and unchanged shared negative text, without encoding."""
+        texts, prefixes, _ = self._expand(
+            prompts, context, separator, filename_prefix
+        )
+        return texts, prefixes, negative_prompt
+
+    def _expand(
+        self,
+        prompts: str,
+        context: str,
+        separator: str,
+        filename_prefix: str,
+        run: str | None = None,
+    ) -> tuple[list[str], list[str], list[str]]:
+        """Return expanded prompts, numbered prefixes and the original entries."""
         if not re.fullmatch(
             r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", filename_prefix
         ):
@@ -136,10 +154,12 @@ class PromptSequence:
         texts: list[str] = [
             f"{shared}\n\n{panel}" if shared else panel for panel in panels
         ]
+        if run is not None:
+            filename_prefix = f"{filename_prefix}_{run}"
         prefixes: list[str] = [
             f"{filename_prefix}_{i:03d}" for i in range(1, len(panels) + 1)
         ]
-        return texts, prefixes, negative_prompt
+        return texts, prefixes, panels
 
     @classmethod
     def IS_CHANGED(cls, **inputs: object) -> float:
@@ -154,19 +174,14 @@ class PromptSequence:
         filename_prefix: str,
         negative_prompt: str = "",
         model: _Model | None = None,
-    ) -> tuple[list[str], list[str], str, _Model | None]:
+    ) -> tuple[list[str], list[str], str, _Model | None, list[str]]:
         """Keep panels in one job, add a run prefix and report native sampler progress."""
         texts: list[str]
         prefixes: list[str]
-        negative: str
-        texts, prefixes, negative = self.expand(
-            prompts, context, separator, filename_prefix, negative_prompt
+        panels: list[str]
+        texts, prefixes, panels = self._expand(
+            prompts, context, separator, filename_prefix, uuid.uuid4().hex
         )
-        run: str = uuid.uuid4().hex
-        prefixes = [
-            f"{filename_prefix}_{run}_{index:03d}"
-            for index in range(1, len(texts) + 1)
-        ]
         if model is not None:
             import comfy.patcher_extension
             import server
@@ -194,17 +209,17 @@ class PromptSequence:
                 "imagegen_sequence_progress",
                 sample,
             )
-        return texts, prefixes, negative, model
+        return texts, prefixes, negative_prompt, model, panels
 
 
-def _save_preview(
+def _save_scroll_image(
     destination: pathlib.Path,
     directory: pathlib.Path,
-    panels: list[tuple[int, str]],
+    panels: list[tuple[int, str, str]],
     workflow: object,
     prompt: dict[str, object],
 ) -> None:
-    """Compose the native image preview with ordered, individually captioned panels."""
+    """Compose a vertical image with each caption above its panel."""
     import comfy.cli_args
     import PIL.Image
     import PIL.ImageDraw
@@ -212,9 +227,8 @@ def _save_preview(
     import PIL.PngImagePlugin
 
     padding: int = 16
-    caption_height: int = 26
     dimensions: list[tuple[int, int]] = []
-    for _, filename in panels:
+    for _, filename, _ in panels:
         with PIL.Image.open(directory / filename) as image:
             scale: float = min(1.0, 1000 / image.width)
             dimensions.append(
@@ -223,27 +237,51 @@ def _save_preview(
                     max(1, round(image.height * scale)),
                 )
             )
+    width: int = max(760, max(width for width, _ in dimensions) + 2 * padding)
+    font: PIL.ImageFont.FreeTypeFont | PIL.ImageFont.ImageFont = (
+        PIL.ImageFont.load_default(size=15)
+    )
+    line_height: int = 23
+    captions: list[list[str]] = []
+    for number, filename, text in panels:
+        lines: list[str] = [f"{number}. {filename}"]
+        if text:
+            lines.extend(text.expandtabs(4).splitlines())
+        # Size columns from the widest glyph so even long unbroken words fit.
+        columns: int = int(
+            (width - 2 * padding)
+            / max(font.getlength(char) for char in set("".join(lines)))
+        )
+        captions.append(
+            [
+                wrapped
+                for line in lines
+                for wrapped in textwrap.wrap(line, width=columns) or [""]
+            ]
+        )
     image_height: int = sum(height for _, height in dimensions)
-    caption_space: int = padding + (caption_height + padding) * len(panels)
+    caption_space: int = padding + sum(
+        len(lines) * line_height + 2 * padding for lines in captions
+    )
     scale = min(1.0, max(1, 30000 - caption_space) / image_height)
     sizes: list[tuple[int, int]] = [
         (max(1, int(width * scale)), max(1, int(height * scale)))
         for width, height in dimensions
     ]
-    width: int = max(760, max(width for width, _ in sizes) + 2 * padding)
     with PIL.Image.new(
         "RGB",
         (width, caption_space + sum(height for _, height in sizes)),
         "#16181c",
     ) as preview:
         draw: PIL.ImageDraw.ImageDraw = PIL.ImageDraw.Draw(preview)
-        font: PIL.ImageFont.FreeTypeFont | PIL.ImageFont.ImageFont = (
-            PIL.ImageFont.load_default(size=13)
-        )
         top: int = padding
-        for (number, filename), (panel_width, panel_height) in zip(
-            panels, sizes, strict=True
+        for (_, filename, _), (panel_width, panel_height), lines in zip(
+            panels, sizes, captions, strict=True
         ):
+            for line in lines:
+                draw.text((padding, top), line, fill="#f3f4f6", font=font)
+                top += line_height
+            top += padding
             with PIL.Image.open(directory / filename) as image:
                 preview.paste(
                     image.resize(
@@ -252,14 +290,7 @@ def _save_preview(
                     ),
                     ((width - panel_width) // 2, top),
                 )
-            top += panel_height
-            draw.text(
-                (padding, top + 6),
-                f"{number}. {filename}",
-                fill="#f3f4f6",
-                font=font,
-            )
-            top += caption_height + padding
+            top += panel_height + padding
         metadata: PIL.PngImagePlugin.PngInfo = PIL.PngImagePlugin.PngInfo()
         if not comfy.cli_args.args.disable_metadata:
             metadata.add_text("prompt", json.dumps(prompt))
@@ -330,12 +361,44 @@ def _archive_references(
     return references
 
 
-def _gallery(panels: list[tuple[int, str]]) -> str:
+def _legacy_sequence_prompts(
+    prompt: dict[str, object], output_node: str, expanded: list[str]
+) -> list[str]:
+    """Recover captions from an older direct connection with literal context."""
+    output: object = prompt.get(output_node)
+    if isinstance(output, dict) and isinstance(output.get("inputs"), dict):
+        link: object = output["inputs"].get("panel_prompt")
+        if (
+            isinstance(link, list)
+            and len(link) == 2
+            and isinstance(link[0], str)
+        ):
+            source: object = prompt.get(link[0])
+            if (
+                link[1] == 0
+                and isinstance(source, dict)
+                and source.get("class_type") == "ImagegenPromptSequence"
+                and isinstance(source.get("inputs"), dict)
+            ):
+                context: object = source["inputs"].get("context")
+                if isinstance(context, str):
+                    shared: str = context.strip()
+                    if not shared:
+                        return expanded
+                    prefix: str = f"{shared}\n\n"
+                    return [
+                        text[len(prefix) :] if text.startswith(prefix) else ""
+                        for text in expanded
+                    ]
+    return [""] * len(expanded)
+
+
+def _gallery(panels: list[tuple[int, str, str]]) -> str:
     """Provide an offline vertical gallery alongside the original PNGs."""
     figures: str = "\n".join(
         f'<figure><img loading="lazy" src="images/{html.escape(filename, quote=True)}" '
         f'alt="Panel {number}"><figcaption>{number}. {html.escape(filename)}</figcaption></figure>'
-        for number, filename in panels
+        for number, filename, _ in panels
     )
     return (
         """<!doctype html>
@@ -353,12 +416,12 @@ figcaption { padding-top: .5rem; overflow-wrap: anywhere; }
 
 
 class _SavePromptSequence:
-    """Publish two native App outputs for one complete still-image sequence."""
+    """Publish a thumbnail, scroll image and ZIP for a still-image sequence."""
 
     INPUT_IS_LIST: bool = True
     """Receive the complete mapped outputs in prompt order."""
     OUTPUT_NODE: bool = True
-    """Expose the preview and archive to ComfyUI job history."""
+    """Expose the two images and archive to ComfyUI job history."""
     RETURN_TYPES: tuple[()] = ()
     """This terminal node only publishes UI files."""
     FUNCTION: str = "save"
@@ -376,6 +439,9 @@ class _SavePromptSequence:
                 "panel_prompt": ("STRING", {"forceInput": True}),
                 "negative_prompt": ("STRING", {"forceInput": True}),
             },
+            "optional": {
+                "sequence_prompt": ("STRING", {"forceInput": True}),
+            },
             "hidden": {
                 "prompt": "PROMPT",
                 "extra_pnginfo": "EXTRA_PNGINFO",
@@ -392,14 +458,19 @@ class _SavePromptSequence:
         prompt: list[dict[str, object]],
         extra_pnginfo: list[dict[str, object] | None],
         unique_id: list[str],
+        sequence_prompt: list[str] | None = None,
     ) -> dict[str, dict[str, list[dict[str, str]]]]:
-        """Write native PNGs, a captioned preview and a ZIP using the same run identity."""
+        """Publish the first image, captioned scroll and ZIP under one run identity."""
         import folder_paths
         import nodes
 
         if (
             not images
             or not (len(images) == len(filename_prefix) == len(panel_prompt))
+            or (
+                sequence_prompt is not None
+                and len(sequence_prompt) != len(images)
+            )
             or not all(
                 re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,112}", prefix)
                 for prefix in filename_prefix
@@ -421,13 +492,19 @@ class _SavePromptSequence:
             for node_id, node in prompt[0].items()
             if isinstance(node, dict)
         }
+        if sequence_prompt is None:
+            sequence_prompt = _legacy_sequence_prompts(
+                api_prompt, unique_id[0], panel_prompt
+            )
         run: str = filename_prefix[0].rsplit("_", 1)[0]
         output: pathlib.Path = pathlib.Path(
             folder_paths.get_output_directory()
         )
-        preview_name: str = f"{run}_preview.png"
+        output.mkdir(parents=True, exist_ok=True)
+        thumbnail_name: str = f"{run}_thumbnail.png"
+        scroll_name: str = f"{run}_scroll.png"
         archive_name: str = f"{run}.zip"
-        panels: list[tuple[int, str]] = []
+        panels: list[tuple[int, str, str]] = []
         settings: list[dict[str, object]] = []
         with tempfile.TemporaryDirectory(
             dir=output, prefix=".sequence-"
@@ -437,22 +514,32 @@ class _SavePromptSequence:
             results.mkdir()
             saver: nodes.SaveImage = nodes.SaveImage()
             saver.output_dir = directory
-            for number, (batch, prefix, text) in enumerate(
-                zip(images, filename_prefix, panel_prompt, strict=True), 1
+            for number, (batch, prefix, text, caption) in enumerate(
+                zip(
+                    images,
+                    filename_prefix,
+                    panel_prompt,
+                    sequence_prompt,
+                    strict=True,
+                ),
+                1,
             ):
                 saved: list[dict[str, str]] = saver.save_images(batch, prefix)[
                     "ui"
                 ]["images"]
                 names: list[str] = [item["filename"] for item in saved]
-                panels.extend((number, name) for name in names)
+                panels.extend((number, name, caption) for name in names)
                 settings.append(
                     {"panel": number, "prompt": text, "images": names}
                 )
-            _save_preview(
-                results / preview_name, scratch, panels, workflow, api_prompt
+            if not panels:
+                raise ValueError("The sequence contains no generated images.")
+            shutil.copyfile(scratch / panels[0][1], results / thumbnail_name)
+            _save_scroll_image(
+                results / scroll_name, scratch, panels, workflow, api_prompt
             )
             with zipfile.ZipFile(results / archive_name, "w") as archive:
-                for _, name in panels:
+                for _, name, _ in panels:
                     archive.write(scratch / name, f"images/{name}")
                 references: list[dict[str, str]] = _archive_references(
                     archive, api_prompt, unique_id[0]
@@ -497,10 +584,11 @@ class _SavePromptSequence:
             "ui": {
                 "images": [
                     {
-                        "filename": preview_name,
+                        "filename": name,
                         "subfolder": run,
                         "type": "output",
                     }
+                    for name in (thumbnail_name, scroll_name)
                 ],
                 "files": [
                     {

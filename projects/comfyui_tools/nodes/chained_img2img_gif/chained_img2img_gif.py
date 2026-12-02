@@ -68,7 +68,12 @@ def _sampling_inputs(conditioning: dict[str, object]) -> dict[str, object]:
         "scheduler": (comfy.samplers.KSampler.SCHEDULERS,),
         "denoise": (
             "FLOAT",
-            {"default": 0.45, "min": 0.0, "max": 1.0},
+            {
+                "default": 0.45,
+                "min": 0.0,
+                "max": 1.0,
+                "step": 0.01,
+            },
         ),
     }
 
@@ -233,9 +238,9 @@ class _ChainedImageToImageSequence(_SequenceSampler):
 
     INPUT_IS_LIST: bool = True
     """Receive the entire conditioning sequence in one call."""
-    OUTPUT_IS_LIST: tuple[bool] = (True,)
+    OUTPUT_IS_LIST: tuple[bool, ...] = (True,)
     """Return one image batch per prompt so the exporter can pair them."""
-    RETURN_TYPES: tuple[str] = ("IMAGE",)
+    RETURN_TYPES: tuple[str, ...] = ("IMAGE",)
     """Native panel image list."""
     FUNCTION: str = "generate"
     """Framework entry point."""
@@ -282,6 +287,90 @@ class _ChainedImageToImageSequence(_SequenceSampler):
             first_denoise=1.0,
         )
         return (frames,)
+
+
+class _SaveChainedImageToImageSequence(_ChainedImageToImageSequence):
+    """Generate and export a chained sequence in one output node."""
+
+    OUTPUT_NODE: bool = True
+    """Publish the complete run to ComfyUI job history."""
+    OUTPUT_IS_LIST: tuple[bool, ...] = ()
+    """The output node has no downstream sockets."""
+    RETURN_TYPES: tuple[str, ...] = ()
+    """Return file descriptors through the native UI result."""
+    FUNCTION: str = "generate_and_save"
+    """Framework entry point."""
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        """Reuse the sampler and exporter schemas with images supplied internally."""
+        import nodes
+
+        export: dict[str, dict[str, object]] = nodes.NODE_CLASS_MAPPINGS[
+            "ImagegenSavePromptSequence"
+        ].INPUT_TYPES()
+        sampling: dict[str, object] = _sampling_inputs(
+            {"positive": ("CONDITIONING",), "negative": ("CONDITIONING",)}
+        )
+        return {
+            **export,
+            "required": {
+                **sampling,
+                **{
+                    name: spec
+                    for name, spec in export["required"].items()
+                    if name != "images"
+                },
+            },
+        }
+
+    def generate_and_save(
+        self,
+        model: list[object],
+        positive: list[object],
+        negative: list[object],
+        latent_image: list[dict[str, torch.Tensor]],
+        vae: list[_VAE],
+        seed: list[int],
+        steps: list[int],
+        cfg: list[float],
+        sampler_name: list[str],
+        scheduler: list[str],
+        denoise: list[float],
+        filename_prefix: list[str],
+        panel_prompt: list[str],
+        negative_prompt: list[str],
+        prompt: list[dict[str, object]],
+        extra_pnginfo: list[dict[str, object] | None],
+        unique_id: list[str],
+        sequence_prompt: list[str] | None = None,
+    ) -> dict[str, dict[str, list[dict[str, str]]]]:
+        """Pass the decoded panels directly to the shared sequence exporter."""
+        import nodes
+
+        frames: list[torch.Tensor] = self.generate(
+            model,
+            positive,
+            negative,
+            latent_image,
+            vae,
+            seed,
+            steps,
+            cfg,
+            sampler_name,
+            scheduler,
+            denoise,
+        )[0]
+        return nodes.NODE_CLASS_MAPPINGS["ImagegenSavePromptSequence"]().save(
+            frames,
+            filename_prefix,
+            panel_prompt,
+            negative_prompt,
+            prompt,
+            extra_pnginfo,
+            unique_id,
+            sequence_prompt,
+        )
 
 
 class ChainedImageToImageGIF(_SequenceSampler):
@@ -534,6 +623,7 @@ class QwenChainedImageToImageGIF(ChainedImageToImageGIF):
 
 NODE_CLASS_MAPPINGS: dict[str, type[_SequenceSampler]] = {
     "ImagegenChainedImageToImageSequence": _ChainedImageToImageSequence,
+    "ImagegenSaveChainedImageToImageSequence": _SaveChainedImageToImageSequence,
     "ImagegenChainedImageToImageGIF": ChainedImageToImageGIF,
     "ImagegenQwenChainedImageToImageGIF": QwenChainedImageToImageGIF,
 }
@@ -541,6 +631,7 @@ NODE_CLASS_MAPPINGS: dict[str, type[_SequenceSampler]] = {
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
     "ImagegenChainedImageToImageSequence": "Chained Image to Image Sequence",
+    "ImagegenSaveChainedImageToImageSequence": "Generate and Save Chained Sequence",
     "ImagegenChainedImageToImageGIF": "Chained Image to Image GIF",
     "ImagegenQwenChainedImageToImageGIF": "Qwen Chained Image to Image GIF",
 }

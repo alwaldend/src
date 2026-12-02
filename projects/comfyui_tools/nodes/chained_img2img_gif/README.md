@@ -2,10 +2,12 @@
 title: Chained image to image GIF
 ---
 
-The same module provides `Chained Image to Image Sequence` for still images.
+The same module provides `Generate and Save Chained Sequence` for still images.
 Its first panel starts from noise and each subsequent panel edits the decoded
 previous image. All panels use the same seed. The denoise setting applies to
-the edits, and the still exporter receives one image per prompt.
+the edits and accepts hundredths. The output node passes one decoded image per
+prompt directly to the shared still exporter. Saved workflows can also use
+`Chained Image to Image Sequence` as an intermediate image node.
 
 This output node uses native ComfyUI sampling and VAE decoding to create one
 frame for each Prompt Sequence line. Each decoded frame is VAE-encoded as the input
