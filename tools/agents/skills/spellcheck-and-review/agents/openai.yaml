@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spellcheck and Review"
+  short_description: "Proofread prose and verify its factual claims"
+  default_prompt: "Use $spellcheck-and-review to proofread this text and verify its material claims."
