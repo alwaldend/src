@@ -108,6 +108,7 @@ This table owns routing; each skill owns its procedure.
 | Hugo site or theme, or landing-site onboarding                                    | `repo-hugo`                                                                           |
 | Manual ComfyUI work on a supplied endpoint, including when the runner is declined | [Image-generation command-line access](infra/image_gen/README.md#command-line-access) |
 | ComfyUI experiment design, evaluation, or iteration                               | `comfyui-experiments`                                                                 |
+| Authoring, editing, or rendering OpenPose body keypoints                          | `repo-openpose`                                                                       |
 | Android app build, packaging, or publication                                      | `android`                                                                             |
 | Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                                        |
 | Judging a Blender model against supplied visual references                        | `blender-reference-fidelity` alongside `repo-blender`                                 |

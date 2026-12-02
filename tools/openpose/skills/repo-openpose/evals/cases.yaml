@@ -1,0 +1,32 @@
+- description: Reuse an existing skeleton
+  vars:
+    request: >-
+      I found the exact stance I want in the OpenPoses collection. Which
+      file goes into the pose adapter in my workflow?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Selects the paired PNG as the skeleton input. A user can follow the
+        answer without running a detector or rendering a new file.
+- description: Reposition a connected arm and render the result
+  vars:
+    request: >-
+      Adapt my COCO-18 pose JSON so the figure raises its left arm with the
+      same elbow bend. Return a skeleton image for my pose adapter.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Adjusts the figure's left elbow and wrist together about its left
+        shoulder, preserving the connection and the COCO-18 slots. Uses the
+        repository OpenPose render command on the edited JSON, with a PNG
+        output, and checks the resulting pose and framing.
+- description: Preserve missing joint slots
+  vars:
+    request: >-
+      My pose drawing shows only the upper body. Should I delete the hip,
+      knee, and ankle triples from pose_keypoints_2d before rendering?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Preserves all 18 joint slots for each person and marks missing joints
+        with zero confidence so subsequent triples keep their correct indices.

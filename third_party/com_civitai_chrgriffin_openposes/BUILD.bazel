@@ -6,7 +6,10 @@ alias(
     name = "collection",
     actual = "@com_civitai_chrgriffin_openposes//:collection",
     tags = ["manual"],
-    visibility = ["//projects/comfyui_tools:__subpackages__"],
+    visibility = [
+        "//projects/comfyui_tools:__subpackages__",
+        "//tools/openpose/test:__pkg__",
+    ],
 )
 
 docs_filegroup(
