@@ -1,0 +1,64 @@
+{
+    "toolchains": [
+        {
+            "name": "talosctl",
+            "version": "1.14.7"
+        }
+    ],
+    "archives": [
+        {
+            "archive_name": "linux_x86_64",
+            "toolchain_name": "talosctl",
+            "toolchain_version": "1.14.7",
+            "binaries": [
+                {
+                    "name": "talosctl",
+                    "path": "out/talosctl"
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "url": "https://github.com/siderolabs/talos/releases/download/v1.14.7/talosctl-linux-amd64",
+                        "output": "out/talosctl",
+                        "executable": true,
+                        "integrity": "sha256-gj3rhuINefCNAAsmbmPkv/x3LugDZM5AW61WWbys+xg="
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "archive_name": "linux_aarch64",
+            "toolchain_name": "talosctl",
+            "toolchain_version": "1.14.7",
+            "binaries": [
+                {
+                    "name": "talosctl",
+                    "path": "out/talosctl"
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "url": "https://github.com/siderolabs/talos/releases/download/v1.14.7/talosctl-linux-arm64",
+                        "output": "out/talosctl",
+                        "executable": true,
+                        "integrity": "sha256-tVN8nlmrYMdjvumrR2v5NuzUAHmf9nDh8ejhkYL4Izo="
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:aarch64"
+                ]
+            }
+        }
+    ]
+}
