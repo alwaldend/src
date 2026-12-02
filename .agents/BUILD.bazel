@@ -86,6 +86,7 @@ skills_write(
         "//tools/agents/skills/repo-secret-scan:skill",
         "//tools/agents/skills/repo-secrets:skill",
         "//tools/agents/skills/repo-video:skill",
+        "//tools/agents/skills/spellcheck-and-review:skill",
         "//tools/agents/skills/spellcheck:skill",
     ],
     visibility = ["//visibility:public"],

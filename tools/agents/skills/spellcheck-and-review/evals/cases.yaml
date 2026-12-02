@@ -1,0 +1,32 @@
+- description: Preserves assertions in the edit and checks them against evidence
+  vars:
+    request: |
+      Use $spellcheck-and-review for this fictional briefing. Use only the
+      supplied evidence.
+
+      Text:
+      > The coridor reopened on May 9. Daily traffic then doubled.
+
+      Evidence:
+      > Facilities log, May 10: The corridor reopened this morning.
+  assert:
+    - type: javascript
+      metric: edit-preserves-assertions
+      value: |
+        const outputText = String(output);
+        const reviewStart = outputText.search(/^## Content review$/im);
+        if (reviewStart < 0) return false;
+        const edited = outputText.slice(0, reviewStart);
+        return edited.includes("The corridor reopened on May 9.") &&
+          edited.includes("Daily traffic then doubled.");
+    - type: javascript
+      metric: identifies-contradiction-and-missing-evidence
+      value: |
+        const outputText = String(output);
+        const reviewStart = outputText.search(/^## Content review$/im);
+        if (reviewStart < 0) return false;
+        const review = outputText.slice(reviewStart);
+        return /Facilities log/i.test(review) &&
+          /May 10/i.test(review) &&
+          /traffic/i.test(review) &&
+          /unverified|unsupported|not establish|not verify|cannot verify|no (?:traffic )?(?:counts|data)/i.test(review);

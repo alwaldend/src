@@ -23,6 +23,7 @@ skill_library(
     visibility = [
         "//.agents:skill_discovery",
         "//tools/agents/skills/decision-review:__pkg__",
+        "//tools/agents/skills/spellcheck-and-review:__pkg__",
     ],
 )
 

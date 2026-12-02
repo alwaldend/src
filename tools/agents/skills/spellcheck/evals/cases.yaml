@@ -15,41 +15,40 @@
         return normalized === "The service retried `--max-attempts=3` at " +
           "https://example.com/api and it didn't alter request ID ABC-123.";
 
-- description: Gives one useful revision when asked to assess prose flow
+- description: Preserves a proofread version before fixing a readability issue
   vars:
     request: >-
-      Does this flow well? Text: Daily reminder that AI agents are literally a
-      reverse shell that runs commands that the remote server tells it to.
+      Does this read well? Text: At this point in time, the report is avalable
+      at `reports/summary.md`.
   assert:
     - type: javascript
-      metric: flow-assessment-and-revision
+      metric: proofreading-review-and-fix
       value: |
-        const text = String(output).trim();
-        const lower = text.toLowerCase();
-        const assessmentTerms = [
-          "awkward",
-          "clunky",
-          "mismatch",
-          "not quite",
-          "could flow",
-          "could read",
-          "understandable",
-        ];
-        const assessment = assessmentTerms.some(
-          (term) => lower.includes(term),
+        const parts = String(output).trim().match(
+          /^## Spellchecked\s+(`{3,}|~{3,})markdown\n([^\n]+)\n\1\s+## Readability review\s+([\s\S]+?)\s+## Fixed\s+(`{3,}|~{3,})markdown\n([^\n]+)\n\4$/i,
         );
-        const revisionPrefix =
-          "daily reminder(?: that|:)\\s+ai agents are literally " +
-          "reverse shells that (?:run|execute) commands ";
-        const revisionTails = [
-          "(?:that )?(?:a|the) remote server tells them to " +
-            "(?:run|execute)",
-          "(?:sent|issued) by (?:a|the) remote server",
-        ];
-        const revision = revisionTails.some((tail) =>
-          new RegExp(revisionPrefix + tail, "i").test(text),
+        if (!parts) return false;
+        const [, , proofread, review, , fixed] = parts;
+        const expected = "At this point in time, the report is available at `reports/summary.md`.";
+        return proofread === expected &&
+          /at this point in time|wordy|wordiness|verbose|concise|shorten/i.test(review) &&
+          /\breport\b.*\bavailable\b.*`reports\/summary\.md`/i.test(fixed) &&
+          !/at this point in time/i.test(fixed);
+
+- description: Ends with a positive review when the text already reads well
+  vars:
+    request: >-
+      Spellcheck this. Text: The office opens at nine on Monday.
+  assert:
+    - type: javascript
+      metric: readable-text-needs-no-fix
+      value: |
+        const parts = String(output).trim().match(
+          /^## Spellchecked\s+(`{3,}|~{3,})markdown\nThe office opens at nine on Monday\.\n\1\s+## Readability review\s+([\s\S]+)$/i,
         );
-        return assessment && revision && !text.includes("## Alternatives");
+        return Boolean(parts) &&
+          /\b(?:clear|natural|readable)\b|reads well/i.test(parts[2]) &&
+          !/^##\s|^\s*(?:`{3,}|~{3,})/m.test(parts[2]);
 
 - description: Polishes toward a requested tone while preserving source facts
   vars:

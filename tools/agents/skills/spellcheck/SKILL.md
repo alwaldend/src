@@ -32,8 +32,8 @@ Choose the editing level from the request:
 - For a polish request, improve clarity, flow, concision, and the requested
   tone without changing meaning.
 - For a request asking whether text flows, reads naturally, or has an
-  appropriate tone, treat any recommended revision as polishing and apply the
-  same source-fidelity and protected-span constraints.
+  appropriate tone, proofread first and use the readability review to answer
+  the question. Treat any further revision as polishing.
 - For a rewrite request, freely add, remove, replace, reorder, or materially
   change the payload to produce the requested result. Match the requested
   tone. Rewrite lifts only the source-fidelity restrictions below; the user's
@@ -85,35 +85,35 @@ authorized for editing remain unchanged.
 
 ## Return the result
 
-The user's requested output format takes priority. Otherwise return the
-complete result first, under `## Spellchecked` for minimal proofreading,
-`## Polished` for polishing, or `## Rewritten` for rewriting, with each version
-in one fenced code block labeled `markdown`. When using a fence, choose
-backticks or tildes and a length that cannot be closed by any run of the same
-character in its contents.
+The user's requested output format takes priority. For proofreading and
+readability requests, use this order by default:
 
-After the result, briefly list objective corrections under `## Corrections`
-when that makes changes easier to review. When edits beyond the requested
-level would materially improve clarity, flow, concision, or tone, add
-`## Improvements` with up to three specific recommendations. Identify the
-issue and its effect, then provide concrete improved wording. Omit either
-section when it adds no value or conflicts with the user's requested format.
+1. **`## Spellchecked`**. Put the complete text with objective corrections
+   in one fenced code block labeled `markdown`. Reproduce already-correct
+   text unchanged.
+2. **`## Readability review`**. Give a brief verdict on how the proofread text
+   reads for its intended audience and purpose. Consider clarity, flow,
+   concision, and tone. Explain any concrete issue and its effect. If the
+   text already reads well, say so and omit the `Fixed` section.
+3. **`## Fixed`**. Include this section only if the review identifies a
+   material readability improvement. Put the complete revised text in one
+   fenced code block labeled `markdown`. Apply the polishing rules and
+   address the issue identified in the review.
 
-When the user asks whether text flows, reads naturally, or has an appropriate
-tone, lead with a concise assessment and provide one recommended revision when
-an improvement is material. Treat that revision as polishing. Explain the
-decisive issue briefly instead of offering several interchangeable phrasings.
+For explicit polish and rewrite requests, put the requested version first
+under `## Polished` or `## Rewritten` in one fenced code block labeled
+`markdown`. Include brief feedback when it helps the user review the changes.
+For every fenced block, choose backticks or tildes and a length that cannot
+be closed by any run of the same character in its contents.
 
 Provide multiple complete alternatives only when the user requests them or
 when they represent meaningful choices with distinct trade-offs. Label the
 distinction between those choices, preserve source fidelity when it applies,
 and never generate variants merely to fill a section.
 
-In proofreading mode, reproduce already-correct text unchanged as the primary
-result without inventing corrections. For long input, omit optional commentary
-before omitting requested content. Never silently truncate. If the complete
-requested result cannot fit, say so and ask to process the text in labeled
-chunks.
+For long input, omit optional commentary before omitting requested content.
+Never silently truncate. If the complete requested result cannot fit, say so
+and ask to process the text in labeled chunks.
 
 Use an explicitly requested feedback language. Otherwise use the request's
 language when clear, falling back to the dominant prose language. Preserve the

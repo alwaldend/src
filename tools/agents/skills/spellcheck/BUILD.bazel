@@ -17,7 +17,10 @@ skill_library(
             "evals/**",
         ],
     ),
-    visibility = ["//.agents:skill_discovery"],
+    visibility = [
+        "//.agents:skill_discovery",
+        "//tools/agents/skills/spellcheck-and-review:__pkg__",
+    ],
 )
 
 _EVAL_ENV = {
