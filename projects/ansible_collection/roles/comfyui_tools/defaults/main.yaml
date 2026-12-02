@@ -25,5 +25,7 @@ comfyui_tools_node_archives: {}
 # Controller files for locked requirements, native workflows and optional Video2X.
 comfyui_tools_python_requirements: ""
 comfyui_tools_workflows: []
+# Controller-side reference archives rooted relative to ComfyUI/input.
+comfyui_tools_input_archives: []
 comfyui_tools_required_nodes: []
 comfyui_tools_interpolation_source: ""

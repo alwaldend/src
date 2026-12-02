@@ -1,12 +1,15 @@
 package ansible
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -45,11 +48,20 @@ func TestProfileWorkflows(t *testing.T) {
 	}
 	profiles := registry["model_profiles"].(map[string]any)
 	installed := map[string]int{}
+	poseFiles := map[string]int{}
 	for name, raw := range profiles {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			workflows := filepath.Join(root, "ComfyUI", "user", "default", "workflows")
 			if err := os.MkdirAll(workflows, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			inputs := filepath.Join(root, "ComfyUI", "input")
+			if err := os.MkdirAll(inputs, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			upload := filepath.Join(inputs, "operator.png")
+			if err := os.WriteFile(upload, []byte("existing upload"), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			var selected map[string]any
@@ -152,6 +164,14 @@ func TestProfileWorkflows(t *testing.T) {
 			if err != nil {
 				t.Fatalf("local profile installation: %v\n%s", err, shortDiagnostics(output))
 			}
+			if content, err := os.ReadFile(upload); err != nil || string(content) != "existing upload" {
+				t.Fatalf("profile installation changed an existing input: %v", err)
+			}
+			if name == "anima" || name == "moss-image" {
+				poseFiles[name] = verifyPoseCollection(t, filepath.Join(packagedRoot, "files", "openposes.tar.gz"), inputs)
+			} else if entries, err := os.ReadDir(inputs); err != nil || len(entries) != 1 {
+				t.Fatalf("unexpected inputs installed for %s: %v", name, err)
+			}
 			if name == "noobai" {
 				if _, err := os.Stat(filepath.Join(root, "restarted")); err != nil {
 					t.Fatal("full installation did not restart the fixture")
@@ -199,7 +219,7 @@ func TestProfileWorkflows(t *testing.T) {
 		})
 	}
 	if directory := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); directory != "" {
-		evidence, err := json.Marshal(map[string]any{"installed_workflows": installed, "all_contents_preserved": true, "full_profile_with_local_substitutes": "noobai", "json_translation": "playbook", "live_operations": 0})
+		evidence, err := json.Marshal(map[string]any{"installed_workflows": installed, "installed_pose_files": poseFiles, "all_contents_preserved": true, "full_profile_with_local_substitutes": "noobai", "json_translation": "playbook", "live_operations": 0})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -207,6 +227,60 @@ func TestProfileWorkflows(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// verifyPoseCollection checks every installed PNG and JSON against its packaged source.
+func verifyPoseCollection(t *testing.T, archivePath, inputs string) int {
+	t.Helper()
+	archive, err := os.Open(archivePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer archive.Close()
+	compressed, err := gzip.NewReader(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer compressed.Close()
+	reader := tar.NewReader(compressed)
+	var jsonFiles, pngFiles int
+	for {
+		member, err := reader.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if member.Typeflag != tar.TypeReg {
+			continue
+		}
+		name := filepath.Clean(member.Name)
+		switch {
+		case filepath.Dir(name) == "." && strings.HasPrefix(name, "openposes_") && strings.HasSuffix(name, ".png"):
+			stem := strings.TrimSuffix(strings.TrimPrefix(name, "openposes_"), ".png")
+			if _, err := os.Stat(filepath.Join(inputs, "openposes", stem+".json")); err != nil {
+				t.Fatalf("missing JSON for %s: %v", name, err)
+			}
+			pngFiles++
+		case filepath.Dir(name) == "openposes" && strings.HasSuffix(name, ".json"):
+			jsonFiles++
+		default:
+			t.Fatalf("unexpected pose archive member %s", name)
+		}
+		source, err := io.ReadAll(reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		actual, err := os.ReadFile(filepath.Join(inputs, name))
+		if err != nil || !bytes.Equal(source, actual) {
+			t.Fatalf("installed pose %s differs from source: %v", name, err)
+		}
+	}
+	if pngFiles != 46 || jsonFiles != pngFiles {
+		t.Fatalf("installed %d PNGs and %d JSON files; expected 46 pairs", pngFiles, jsonFiles)
+	}
+	return pngFiles + jsonFiles
 }
 
 // shortDiagnostics bounds fixture failures and omits embedded Ansible module archives.

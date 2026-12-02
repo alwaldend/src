@@ -21,3 +21,8 @@
 
 - [x] 4.1 Install selected repository-built node archives before updating the node whitelist and restarting ComfyUI.
 - [x] 4.2 Verify the archive, NoobAI App and Tag Search through the packaged deployment fixture.
+
+## 5. Packaged reference inputs
+
+- [x] 5.1 Install caller-selected input archives with their workflows and preserve other ComfyUI inputs.
+- [x] 5.2 Verify selected and unselected input collections in the packaged local deployment fixture.

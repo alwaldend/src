@@ -231,8 +231,9 @@ not guarantee exact style isolation or character continuity.
 Select `anima` through the [Ansible model profile override](../ansible/README.md#run-the-playbook).
 The installer stages the public Anima Base v1 checkpoint, Qwen3 0.6B text
 encoder and shared Qwen Image VAE. The three files total about 5.6 GB. The
-profile uses the existing ComfyUI runtime and installs the first-party
-Prompt Sequence node.
+pose-guided workflow adds the 75 MB Preview-2 adapter and the matching
+`AnimaControlApply` node. The adapter publisher specifies noncommercial
+use of the weights. See the [adapter model card](https://huggingface.co/Claquasse/Anima-Control-Pose).
 
 Open the [Anima workflows and Apps](../../../projects/comfyui_tools/README.md#anima-base-v1)
 from the ComfyUI workflow library.
@@ -267,11 +268,13 @@ is available through its [hosted API](https://www.minimax.io/news/minimax-h3-ope
 
 ### MOSS-Image examples
 
-The selected `moss-image` profile downloads about 21.4 GB from
+The `moss-image` profile downloads about 21.4 GB from
 [Comfy-Org/MOSS-Image](https://huggingface.co/Comfy-Org/MOSS-Image/tree/2929efe3cdd506c0a430bcfca70a9a8d805cc095):
 SFT and Base INT8 denoisers, Qwen3.5 9B INT8, the small FLUX.2 VAE, and the
 edit and color/depth LoRAs. Files use immutable publisher URLs in the model catalog. All downloads are
-public; no model token, extra node pack or Python requirement is configured.
+public. The pose-guided workflow adds the 290 MB
+[SFT pose LoRA](https://huggingface.co/thedeoxen/MOSS-Image-pose-control-lora)
+and uses the native MOSS edit encoders.
 
 The six single-image examples cover SFT/Base text-to-image, SFT/Base layout guidance,
 image editing and prepared color/depth maps. The Base model is selected only by

@@ -129,6 +129,29 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     ],
     metadata: { last_node_id: 16, last_link_id: 23 },
   }),
+  'pose-guided': g.variant(self['image-edit'], {
+    removeNodes: [7],
+    removeLinks: [4, 12],
+    links: [[21, 14, 0, 8, 0]],
+    updates: {
+      '4': {
+        title: 'Prompt',
+        widgets_values: ['A full-body watercolor illustration of a dancer in a green coat on a sunlit stage.', 'ai-toolkit', 1],
+        properties: { evaluation: ['prompt'] },
+      },
+      '5': { widgets_values: [negative, 'ai-toolkit', 1], properties: { evaluation: ['negative_prompt'] } },
+      '8': { widgets_values: [42, 'fixed', 30, 4, 'euler', 'simple', 1] },
+      '10': { widgets_values: ['MOSS-Image/PoseGuided'] },
+      '11': { title: 'Pose skeleton PNG', widgets_values: ['openposes_dance_01.png', 'image'] },
+      '12': { widgets_values: ['nearest-exact', 1, 16] },
+      '14': { title: 'MOSS-Image SFT pose LoRA', widgets_values: [models.pose_lora, 1] },
+    },
+    metadata: { last_link_id: 21 },
+  }),
+  'pose-guided.app': g.app(self['pose-guided'], [
+    [11, 'image'],
+    [4, 'prompt', { height: 180, description: 'Describe the subject and scene.' }],
+  ], 10),
   'color-depth-control': g.variant(self['text-to-image'], {
     nodes: [
       n.node(11, 'LoadImage', ['color-map.png', 'image'], [0, 850], [340, 320], title='Prepared flat region colors, 1024 square', bindings=['reference_1']),

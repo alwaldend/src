@@ -1,4 +1,5 @@
 load("@rules_pkg//pkg:mappings.bzl", "REMOVE_BASE_DIRECTORY", "pkg_files")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("//projects/al:defs.bzl", "al_binary_run")
 load("//tools/ansible/rules:al_ansible_package.bzl", "al_ansible_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -41,11 +42,13 @@ al_binary_run(
 pkg_files(
     name = "assets",
     srcs = [
+        ":openposes.tar.gz",
         "//infra/image_gen:config.json",
         "//infra/image_gen:res4lyf-requirements.txt",
         "//projects/comfyui_tools:node_sources",
         "//projects/comfyui_tools/nodes/danbooru_tag_search:installation",
         "//projects/tf_modules/vastai_instance_imagegen_comfyui:runtime.json",
+        "//third_party/co_huggingface_claquasse_anima_control_pose:installation",
         "//third_party/com_github_k4yt3x_video2x:portable_appimage",
     ],
     prefix = "files",
@@ -55,8 +58,15 @@ pkg_files(
         "//infra/image_gen:res4lyf-requirements.txt": "res4lyf-requirements.txt",
         "//projects/comfyui_tools/nodes/danbooru_tag_search:installation": "danbooru_tag_search.tar.gz",
         "//projects/tf_modules/vastai_instance_imagegen_comfyui:runtime.json": "runtime.json",
+        "//third_party/co_huggingface_claquasse_anima_control_pose:installation": "anima_control_lora.tar.gz",
         "//third_party/com_github_k4yt3x_video2x:portable_appimage": "Video2X.AppImage",
     },
+)
+
+pkg_tar(
+    name = "openposes",
+    srcs = ["//third_party/com_civitai_chrgriffin_openposes:comfyui_inputs"],
+    extension = "tar.gz",
 )
 
 pkg_files(

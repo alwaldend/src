@@ -156,13 +156,26 @@ node and the repository-pinned vocabulary.
 ## Pose references
 
 The [OpenPoses Collection](../../third_party/com_civitai_chrgriffin_openposes/README.md)
-provides skeleton images and matching editable body keypoints for use with
-pose-conditioned workflows.
+provides 46 skeleton PNGs and matching editable COCO-18 body keypoints.
+With the `anima` or `moss-image` profile installed, open
+`anima-pose-guided.app` or `moss-image-pose-guided.app` in the workflow
+library. Choose a PNG from the image picker (start with
+`openposes_dance_01.png`), describe the character and scene, and run the App.
+Both workflows scale the pose to about one megapixel while preserving its
+aspect ratio and use that size for generation.
+
+To change the joints, edit a copy of the corresponding
+`ComfyUI/input/openposes/<stem>.json`, render it with the
+[OpenPose CLI](../../tools/openpose/README.md), and upload the resulting PNG.
+The installed collection supplies body joints only. The editable graphs use
+the [Anima Preview-2 pose adapter](https://huggingface.co/Claquasse/Anima-Control-Pose)
+and the [MOSS-Image-SFT pose adapter](https://huggingface.co/thedeoxen/MOSS-Image-pose-control-lora),
+respectively. Both start at strength 1. The MOSS workflow uses SFT.
 
 ## Anima Base v1
 
 Open the `.app.json` file for the App view or the matching `.json` file to
-edit the graph. Each starts at 1024 × 1024 with 30 Euler steps, the simple
+edit the graph. Text-to-image starts at 1024 × 1024 with 30 Euler steps, the simple
 scheduler and CFG 4. Anima accepts illustration descriptions, tags or both.
 [Anima model card](https://huggingface.co/circlestone-labs/Anima/blob/6e0b2da2112573380abfb6a1435a60a994b254f2/README.md)
 

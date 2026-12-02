@@ -35,6 +35,8 @@ see [model configuration](tf_setup/README.md#download-models).
 The [Anima Base v1 profile](tf_setup/README.md#anima-base-v1) provides
 text-to-image, image-to-image and prompt-sequence generation with an App
 and an editable graph for each.
+The `anima` and `moss-image` profiles also install 46 selectable pose
+references and a [pose-guided workflow and App](../../projects/comfyui_tools/README.md#pose-references).
 Select the [Krea 2 Turbo profile](tf_setup/README.md#krea-2-turbo) for native
 text-to-image and style-reference generation with a shared INT8 checkpoint.
 Choose `moss-image-heal` with the [Ansible model profile selector](ansible/README.md)
