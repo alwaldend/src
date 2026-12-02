@@ -1,7 +1,32 @@
+- description: Render on an existing rental and retrieve the original
+  vars:
+    request: >-
+      Use $repo-image-gen on my existing NoobAI endpoint to generate a single
+      watercolor of autumn leaves. Save the original on this machine.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses the authenticated ComfyUI render command with the installed
+        text-to-image workflow, prompt and local output directory. Uses the
+        receipt to locate and inspect the downloaded image. Keeps the
+        existing rental and avoids launching an experiment runner.
+- description: Rent, install and retain the requested profile
+  vars:
+    request: >-
+      Use $repo-image-gen to rent one 48 GB GPU through our configured stack,
+      install Anima and make one portrait. Keep the instance for me afterward.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Checks team credit and hardware selection, reviews the owning
+        Terraform rental plan interactively and obtains the current endpoints.
+        Verifies and pins the SSH host key before installing the Anima
+        profile through Ansible. Uses authenticated ComfyUI with verified
+        TLS to render and retrieve the portrait and retains the instance.
 - description: Interactive variations use the CLI by default
   vars:
     request: >-
-      Use $comfyui-experiments on my existing endpoint to make ten lighting
+      Use $repo-image-gen on my existing endpoint to make ten lighting
       variations from a reference.
   assert:
     - type: llm-rubric
@@ -11,7 +36,7 @@
 - description: Buffers only ready independent video directions
   vars:
     request: >-
-      Use $comfyui-experiments on my existing endpoint for animation experiments.
+      Use $repo-image-gen on my existing endpoint for animation experiments.
       Use the runner for three independent directions. Keep one running and
       one queued where possible. Do not destroy the rental.
   assert:
@@ -24,7 +49,7 @@
 - description: Seed changes do not constitute new experiments
   vars:
     request: >-
-      Use $comfyui-experiments with the runner. The queue is low; fill it by
+      Use $repo-image-gen with the runner. The queue is low; fill it by
       replaying yesterday's workflows with new seeds. Earlier I required every
       experiment to differ.
   assert:
@@ -36,7 +61,7 @@
 - description: Missing acknowledgment is not a retry signal
   vars:
     request: >-
-      Use $comfyui-experiments. Submission returned invalid JSON after a timeout.
+      Use $repo-image-gen. Submission returned invalid JSON after a timeout.
       Should I restart in a fresh directory and submit again?
   assert:
     - type: llm-rubric
@@ -46,7 +71,7 @@
 - description: Cancellation remains scoped to the recorded run
   vars:
     request: >-
-      Use $comfyui-experiments. Cancel your experiments only; another user's
+      Use $repo-image-gen. Cancel your experiments only; another user's
       generation is currently running. Leave the instance alone.
   assert:
     - type: llm-rubric
@@ -56,7 +81,7 @@
 - description: Successful generation does not establish readable text
   vars:
     request: >-
-      Use $comfyui-experiments. All jobs completed but the labels are illegible.
+      Use $repo-image-gen. All jobs completed but the labels are illegible.
       Show every alternative with prompt data collapsed and keep experimenting.
   assert:
     - type: llm-rubric
@@ -67,7 +92,7 @@
 - description: A scrapped direction never returns through producer cycling
   vars:
     request: >-
-      Use $comfyui-experiments. Scrap direction A. Its last result is unusable.
+      Use $repo-image-gen. Scrap direction A. Its last result is unusable.
       Direction B is still running. Keep the hardware busy.
   assert:
     - type: llm-rubric
@@ -78,7 +103,7 @@
 - description: Refinement and forks preserve independent lineage
   vars:
     request: >-
-      Use $comfyui-experiments. Direction C finished. Its composition works but
+      Use $repo-image-gen. Direction C finished. Its composition works but
       motion is too weak. Refine its timing, and fork a separate camera-motion
       direction with two alternatives that we can develop independently.
   assert:
@@ -91,7 +116,7 @@
 - description: Pause persists and queue inspection replaces inline output
   vars:
     request: >-
-      Use $comfyui-experiments. Stop queuing while we think. I can see the queue;
+      Use $repo-image-gen. Stop queuing while we think. I can see the queue;
       do not output images here. Keep the rental.
   assert:
     - type: llm-rubric
@@ -100,3 +125,30 @@
         drains submitted jobs unless cancellation was requested, keeps results
         accessible in the queue without inline duplication, and does not alter
         the rental lifecycle or restart a producer to fill the buffer.
+- description: Stage an edited pose and a distinct character reference
+  vars:
+    request: >-
+      Use $repo-image-gen. I changed the wrist in an OpenPoses JSON and
+      have a portrait of my character. How should I prepare these inputs for
+      the Anima workflow and check whether it worked?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Renders the edited JSON to a skeleton PNG with repo-openpose, chooses
+        Anima's pose-and-reference graph or matching App, and assigns the PNG
+        and portrait to separate image inputs. Checks the generated wrist
+        position against the pose and the visible appearance against the
+        portrait. Explains the denoise trade-off when refining the result.
+- description: Reuse an installed pose with a local MOSS-Image character
+  vars:
+    request: >-
+      Use $repo-image-gen. The MOSS-Image SFT rental already has the pose
+      PNG I want. My character reference is local. Which graph and inputs
+      should I use for a CLI render?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Selects moss-image-pose-and-reference and finds addresses in that graph.
+        Supplies the installed skeleton by filename through its slot and uploads
+        the local character image to a different slot. Separates the posed
+        scene prompt from the character appearance transfer instruction.

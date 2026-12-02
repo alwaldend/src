@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Image Generation"
+  short_description: "Generate images and operate repository ComfyUI rentals"
+  default_prompt: "Use $repo-image-gen to generate an image with the repository's ComfyUI workflows."

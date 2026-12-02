@@ -152,6 +152,45 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     [11, 'image'],
     [4, 'prompt', { height: 180, description: 'Describe the subject and scene.' }],
   ], 10),
+  'pose-and-reference':
+    local pose = self['pose-guided'];
+    local edit = g.variant(self['image-edit-two-references'], {
+      updates: {
+        '4': {
+          title: 'Character edit instruction',
+          widgets_values: ['Give the subject in Image 1 the face, hair and outfit from Image 2. Keep the body pose, framing, lighting and background of Image 1.', 'Moss-Image-Edit', 1],
+        },
+        '10': { widgets_values: ['MOSS-Image/PoseAndReference'] },
+        '15': { title: 'Character reference' },
+      },
+    });
+    // Both passes share the loaders and empty latent at the pose canvas size.
+    // The decoded pose (9) supplies the edit encoders’ first image (12).
+    local shared = { '1': 1, '2': 2, '3': 3, '6': 6, '12': 9 };
+    local editId(id) = std.get(shared, std.toString(id), 16 + id);
+    local editNodes = [4, 5, 7, 8, 9, 10, 14, 15, 16];
+    g.variant(pose, {
+      removeNodes: [10],
+      removeLinks: [10],
+      updates: { '4': { title: 'Pose and scene prompt' }, '11': { title: 'Pose skeleton' } },
+      nodes: [
+        node { id: editId(node.id), pos: [node.pos[0] + 2160, node.pos[1]], order: node.order + 16 }
+        for node in edit.nodes
+        if std.member(editNodes, node.id)
+      ],
+      links: [
+        [pose.last_link_id + link[0], editId(link[1]), link[2], editId(link[3]), link[4]]
+        for link in edit.links
+        if std.member(editNodes, link[3])
+      ],
+      metadata: { last_node_id: editId(edit.last_node_id), last_link_id: pose.last_link_id + edit.last_link_id },
+    }),
+  'pose-and-reference.app': g.app(self['pose-and-reference'], [
+    [11, 'image', { description: 'Choose a skeleton for the body pose and framing.' }],
+    [31, 'image', { description: 'Upload the character whose appearance you want to use.' }],
+    [4, 'prompt', { height: 180, description: 'Describe the posed subject and scene in Image 1.' }],
+    [20, 'prompt', { height: 180, description: 'Describe which details to copy from the character reference in Image 2.' }],
+  ], 26),
   'color-depth-control': g.variant(self['text-to-image'], {
     nodes: [
       n.node(11, 'LoadImage', ['color-map.png', 'image'], [0, 850], [340, 320], title='Prepared flat region colors, 1024 square', bindings=['reference_1']),

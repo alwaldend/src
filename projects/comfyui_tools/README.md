@@ -172,6 +172,19 @@ the [Anima Preview-2 pose adapter](https://huggingface.co/Claquasse/Anima-Contro
 and the [MOSS-Image-SFT pose adapter](https://huggingface.co/thedeoxen/MOSS-Image-pose-control-lora),
 respectively. Both start at strength 1. The MOSS workflow uses SFT.
 
+To supply a character image as well, choose the App for the installed profile.
+Select the skeleton for the pose, upload the character reference in the second
+image picker, and describe the desired scene.
+
+- `anima-pose-and-reference.app` scales and center-crops the character image
+  to the skeleton canvas and uses it as the starting image. Denoise starts at
+  0.65. Lower it to retain more of the source image, or raise it if the
+  original pose persists. Pose strength controls the skeleton separately.
+- `moss-image-pose-and-reference.app` generates a posed subject, then uses
+  that render as Image 1 and the character reference as Image 2 in a second
+  sampling pass. Use the edit instruction to specify which features to take
+  from Image 2, such as the hair, face or outfit.
+
 ## Anima Base v1
 
 Open the `.app.json` file for the App view or the matching `.json` file to
@@ -665,7 +678,7 @@ The [experiment runner](docs/experiments.md) maintains a configurable owned job
 buffer on an existing endpoint. External producers supply arbitrary native
 workflows and meaningful variations. It preserves original media, workflow
 snapshots, hashes and a resumable private journal, with no instance lifecycle
-operations. The [ComfyUI experiments skill](skills/comfyui-experiments/SKILL.md)
+operations. The [image generation skill](skills/repo-image-gen/SKILL.md)
 covers queue observation, feedback and result review.
 
 ## Evaluations

@@ -1,23 +1,4 @@
----
-name: comfyui-experiments
-description: >-
-  Develop ComfyUI experiment directions through evaluation, refinement,
-  forking and explicit rejection on an existing endpoint. Preserve original
-  outputs, lineage and job ownership. Deployment and model installation
-  belong to their infrastructure owner.
----
-
-# Develop ComfyUI experiments
-
-Use the [authenticated CLI](../../../../infra/image_gen/README.md#command-line-access)
-by default for edits, comparisons and finite batches. `render` stages inputs,
-waits and downloads the original. For a job that should outlive the client,
-submit the prepared workflow with `--json run --workflow`, save the returned
-prompt ID immediately, and use it with `jobs status` and `download`.
-Use the [experiment runner](../../docs/experiments.md) only when the user
-requests it. For authorized setup of a
-Vast.ai image-generation rental, follow the
-[rental SSH verification runbook](../../../../infra/image_gen/ansible/README.md#verify-the-rental-ssh-host-key).
+# Develop finite ComfyUI experiments
 
 ## Establish the contract and directions
 
