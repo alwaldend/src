@@ -1,0 +1,13 @@
+binary_toolchain_extension = use_extension(
+    "//tools/rules_binary_toolchain/rules:binary_toolchain_extension.bzl",
+    "binary_toolchain_extension",
+)
+binary_toolchain_extension.toolchains(
+    lock = "//third_party/com_github_siderolabs_talos:binary_toolchain.json",
+    toolchains_map = {
+        "talosctl": "com_github_siderolabs_talos",
+    },
+)
+use_repo(binary_toolchain_extension, "com_github_siderolabs_talos")
+
+register_toolchains("@com_github_siderolabs_talos//:all")
