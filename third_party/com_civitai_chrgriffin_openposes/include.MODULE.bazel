@@ -1,0 +1,12 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "com_civitai_chrgriffin_openposes",
+    build_file = "//third_party/com_civitai_chrgriffin_openposes:openposes.BUILD.bazel",
+    integrity = "sha256-TydAf9RnErXfswsfFSjw9HqpPgk2sAnzkTtfTmOeJ7o=",
+    type = "zip",
+    urls = [
+        "https://civitai.com/api/download/models/864685",
+        "https://openposes-storage.s3.ca-central-1.amazonaws.com/poses.zip",
+    ],
+)

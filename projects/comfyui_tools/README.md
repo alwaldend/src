@@ -153,6 +153,12 @@ Use the standalone [Danbooru Tag Search App](nodes/danbooru_tag_search/README.md
 to look up prompt tags. The optional installation bundle includes the search
 node and the repository-pinned vocabulary.
 
+## Pose references
+
+The [OpenPoses Collection](../../third_party/com_civitai_chrgriffin_openposes/README.md)
+provides skeleton images and matching editable body keypoints for use with
+pose-conditioned workflows.
+
 ## Anima Base v1
 
 Open the `.app.json` file for the App view or the matching `.json` file to
