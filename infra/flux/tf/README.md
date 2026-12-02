@@ -13,12 +13,18 @@ and images from Forgejo. Publish the [cert-manager](../../../third_party/io_cert
 and [Traefik](../../../third_party/io_traefik_traefik/README.md) mirrors before
 applying the root.
 
-After [bootstrapping K3s](../ansible/README.md), run Terraform from any
-host that can reach the VM's SSH port. AL obtains a Vault-signed SSH client
-certificate, verifies the VM's SSH host certificate, and opens the API
-forward on a private loopback port for the invocation. AL also fetches the
-Kubernetes server CA and a Vault OIDC ID token for Helm. The K3s bootstrap
-binding grants the Flux AppRole cluster administration through its Vault group.
+Bootstrap Kubernetes on the [Talos VM](../tf_setup/README.md) before using
+this root. Talos installs the cluster administrator binding for the Flux
+AppRole's Vault group during Kubernetes bootstrap. Run the workload
+targets from dev1, which can reach the private Kubernetes API on TCP 6443.
+AL reads the API endpoint and cluster CA published by the VM root to Vault.
+Helm connects directly and authenticates with a Vault OIDC ID token.
+
+The current control plane has the default `NoSchedule` taint. The workload
+stage needs a schedulable node for Flux and cert-manager. It also needs a
+Traefik configuration that satisfies Talos's baseline Pod Security policy,
+which rejects the release's current `hostNetwork` setting. Resolve these
+before applying the workload root.
 
 ```sh
 bazel run //infra/flux/tf:tf.plan
@@ -37,14 +43,12 @@ and browsers need to trust the Vault server CA. Outside those LANs, use
 [shared ingress](../../ingress/README.md) with a trusted client certificate.
 The Flux user group receives the Kubernetes `view` role.
 
-For the initial rollout, apply the [Flux AppRole root](../approle/README.md)
-before running the [K3s playbook](../ansible/README.md). Then apply the workload
-root. cert-manager uses a short-lived Flux service account token to renew the
-backend certificate through Vault, which validates the token over the private
-network. The workload plan needs the Vault OIDC client and the public API CA,
-both supplied by AL. After the workload apply, activate the
-[host HTTPS socket](../ansible/README.md#https-socket). When migrating the
-existing listener, TCP 443 is briefly unavailable between those stages.
+The [Flux AppRole root](../approle/README.md) supplies the Vault OIDC client.
+cert-manager uses a short-lived Flux service account token to renew the
+backend certificate through Vault. Vault validates the token against the
+same Kubernetes endpoint and cluster CA as Helm. The Traefik release
+listens on loopback TCP 8443. Operator access
+on the Talos VM needs an ingress listener on TCP 443 that reaches Traefik.
 
 Before applying [shared ingress](../../ingress/README.md), apply the
 [Flux DNS root](../dns/README.md) and verify that the `flux-operator` issuer and

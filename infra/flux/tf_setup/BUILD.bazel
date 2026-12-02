@@ -4,9 +4,15 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
+    "controlplane.yaml.tftpl",
     "main.tf",
-    "//infra/cloud_init:xen_linux",
+    "network.yaml.tftpl",
+    "vault.tf",
+    "//data/ssl/alwaldend.com:ica_servers",
+    "//infra/dev/dns:dnsconfig",
     "//infra/flux/dns:dnsconfig",
+    "//infra/vault/dns:dnsconfig",
+    "//infra/victoria_metrics/dns:dnsconfig",
 ]
 
 al_terraform_package(
@@ -15,9 +21,14 @@ al_terraform_package(
     data = _CONFIG + ["backend.tf"],
     plugin_labels = {
         "tf": "setup",
+        "vault_env": "default_default",
         "xoa_login": "1",
     },
-    providers = ["@terraform_provider_vatesfr_xenorchestra//:provider"],
+    providers = [
+        "@terraform_provider_hashicorp_vault//:provider",
+        "@terraform_provider_siderolabs_talos//:provider",
+        "@terraform_provider_vatesfr_xenorchestra//:provider",
+    ],
     test_kwargs = {
         "data": _CONFIG,
         "validate": True,

@@ -100,6 +100,14 @@ terraform_providers.archive(
     version = "6.10.2",
 )
 terraform_providers.archive(
+    name = "terraform_provider_siderolabs_talos",
+    integrity = "sha256-7uQ/L+N8dtXv5SvQ7B3bRqJaxEBtnP425I8rpeXsn40=",
+    platform = "linux_amd64",
+    source = "registry.terraform.io/siderolabs/talos",
+    urls = ["https://github.com/siderolabs/terraform-provider-talos/releases/download/v0.12.0/terraform-provider-talos_0.12.0_linux_amd64.zip"],
+    version = "0.12.0",
+)
+terraform_providers.archive(
     name = "terraform_provider_svalabs_forgejo",
     integrity = "sha256-EjS5uCbCBb5YL8ock8UbYiDby6Z8/0bOytGqnOkPoFY=",
     platform = "linux_amd64",
@@ -160,6 +168,7 @@ use_repo(
     "terraform_provider_hashicorp_tls",
     "terraform_provider_hashicorp_vault",
     "terraform_provider_integrations_github",
+    "terraform_provider_siderolabs_talos",
     "terraform_provider_svalabs_forgejo",
     "terraform_provider_telmate_proxmox",
     "terraform_provider_terraform_routeros_routeros",

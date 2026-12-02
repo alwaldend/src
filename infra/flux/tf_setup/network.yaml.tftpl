@@ -1,0 +1,11 @@
+version: 1
+config:
+  - type: physical
+    name: eth0
+    mac_address: "${mac}"
+    subnets:
+      - type: static
+        address: ${address}/24
+        gateway: 192.168.10.1
+        dns_nameservers:
+          - 192.168.10.1

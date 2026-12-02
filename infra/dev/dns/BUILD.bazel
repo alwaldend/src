@@ -23,6 +23,7 @@ filegroup(
         "//infra/dev/dns:__pkg__",
         "//infra/dev/tf_setup:__pkg__",
         "//infra/dns:__pkg__",
+        "//infra/flux/tf_setup:__pkg__",
         "//infra/vault/approles/src_infra_dev:__pkg__",
     ],
 )

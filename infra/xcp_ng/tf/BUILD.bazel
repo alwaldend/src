@@ -11,8 +11,7 @@ _PROVIDERS = [
 
 _CONFIGS = ["//infra/xcp_ng:al"]
 
-_DATA = [
-] + glob(["*.tf"])
+_DATA = glob(["*.tf"])
 
 _RUNTIME_DATA = _DATA + [
     "//tools/xo_config",

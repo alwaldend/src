@@ -13,7 +13,9 @@ terraform {
 
 provider "helm" {
   kubernetes = {
-    insecure = false
+    host                   = var.kubernetes_endpoint
+    cluster_ca_certificate = var.kubernetes_ca
+    insecure               = false
   }
 }
 

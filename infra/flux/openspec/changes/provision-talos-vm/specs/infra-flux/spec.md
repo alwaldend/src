@@ -1,0 +1,55 @@
+## MODIFIED Requirements
+
+### Requirement: Flux VM provisioning
+
+Flux SHALL use an invocation-scoped Xen Orchestra session issued for the
+Flux Vault AppRole to clone the pinned Talos NoCloud template. The VM
+provisioning root SHALL manage the cluster secrets, generate the Talos
+machine and client configurations, and publish the client configuration
+in the Flux AppRole's Vault KV.
+
+#### Scenario: Provision the guest
+
+- **WHEN** the Flux VM provisioning root is applied
+- **THEN** the VM uses the existing Flux host address and the Talos template
+- **AND** the VM receives its generated machine configuration at first boot
+- **AND** the client configuration from Vault authenticates to the Talos management API
+
+#### Scenario: Replace the provisioned guest
+
+- **WHEN** Terraform replaces the VM while retaining the managed cluster secrets
+- **THEN** the new VM boots with the same cluster identity
+- **AND** a subsequent plan reports no changes
+
+#### Scenario: Explicitly replace the cluster identity and VM
+
+- **WHEN** an operator requests replacement of both Terraform resources
+- **THEN** the replacement VM boots with fresh cluster credentials
+- **AND** the client configuration published to Vault authenticates with the new Talos CA
+
+#### Scenario: Restrict the Kubernetes API port
+
+- **WHEN** a client connects to TCP port `6443`
+- **THEN** the ingress rule permits node-local and pod traffic and the individual dev1, Vault, and VictoriaMetrics hosts
+- **AND** the node drops connections from other sources arriving on its VM network interface
+- **AND** the kubelet can use the anonymous `/livez` and `/readyz` probes
+
+### Requirement: Terraform workload lifecycle
+
+Terraform SHALL manage the Flux Operator and FluxInstance as ordered releases
+using a dedicated state backend.
+
+#### Scenario: Deploy to a bootstrapped cluster
+
+- **WHEN** an operator applies the workload root
+- **THEN** Terraform installs the mirrored operator and its CRDs before submitting the FluxInstance
+- **AND** the launcher connects to the private Kubernetes API with the generated cluster CA and a Vault OIDC token
+- **AND** Talos supplies the Flux Vault administrators' cluster role binding at Kubernetes bootstrap
+- **AND** the instance selects the mirrored Flux controller images
+
+## REMOVED Requirements
+
+### Requirement: Minimal K3s bootstrap
+
+**Reason**: The Flux VM boots Talos and receives its machine configuration on the NoCloud drive.
+**Migration**: Deliver the existing Kubernetes administrator binding through the Talos inline manifest at cluster bootstrap.
