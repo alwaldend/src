@@ -1,4 +1,5 @@
 // Compose native graphs with each connection defined in one edge table.
+local n = import 'nodes.libsonnet';
 local byId(nodes) = { [std.toString(node.id)]: node for node in nodes };
 local get(nodes, id) = byId(nodes)[std.toString(id)];
 {
@@ -52,6 +53,9 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
     local progressLinkId = std.foldl(function(maximum, id) std.max(maximum, id), [edge[0] for edge in base.links] + linkIds, 0) + 1;
     local widget(name) = { name: name, type: 'STRING', widget: { name: name } };
     local negativeInput = if negativeTextInput == null then textInput else negativeTextInput;
+    local export = save.type == 'SaveImage';
+    local output = if export then n.node(saveId, 'ImagegenSavePromptSequence', [], save.pos, [360, 116], title='Sequence preview and ZIP', order=save.order)
+    else { inputs: save.inputs + [widget('filename_prefix')] };
     self.variant(base, {
       nodes: [sequenceNode {
         widgets_values: sequenceNode.widgets_values + [if negative == null then '' else negative.widgets_values[0]],
@@ -59,19 +63,114 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
       }],
       updates: {
         [std.toString(positiveId)]: { inputs: positive.inputs + [widget(textInput)] },
-        [std.toString(saveId)]: { inputs: save.inputs + [widget('filename_prefix')] },
+        [std.toString(saveId)]: output,
       } + (if negative == null then {} else {
              [std.toString(negativeId)]: { inputs: negative.inputs + [widget(negativeInput)], title: 'Encode shared negative prompt' },
            }),
       links: [
-        [modelLink[0], modelLink[1], modelLink[2], sequenceNode.id, 0],
-        [progressLinkId, sequenceNode.id, 3, sampler.id, modelLink[4]],
-        [linkIds[0], sequenceNode.id, 0, positiveId, std.length(positive.inputs)],
-        [linkIds[1], sequenceNode.id, 1, saveId, std.length(save.inputs)],
-      ] + (if negative == null then [] else [[linkIds[2], sequenceNode.id, 2, negativeId, std.length(negative.inputs)]]),
+               [modelLink[0], modelLink[1], modelLink[2], sequenceNode.id, 0],
+               [progressLinkId, sequenceNode.id, 3, sampler.id, modelLink[4]],
+               [linkIds[0], sequenceNode.id, 0, positiveId, std.length(positive.inputs)],
+               [linkIds[1], sequenceNode.id, 1, saveId, std.length(save.inputs)],
+             ] + (if negative == null then [] else [[linkIds[2], sequenceNode.id, 2, negativeId, std.length(negative.inputs)]])
+             + (if !export then [] else [
+                  [progressLinkId + 1, sequenceNode.id, 0, saveId, 2],
+                  [progressLinkId + 2, sequenceNode.id, 2, saveId, 3],
+                ]),
       removeLinks: [modelLink[0]],
-      metadata: { last_node_id: std.max(sequenceNode.id, base.last_node_id), last_link_id: progressLinkId },
+      metadata: { last_node_id: std.max(sequenceNode.id, base.last_node_id), last_link_id: progressLinkId + (if export then 2 else 0) },
     }),
+
+  // Keep the original encoded source shared by every mapped sampler invocation.
+  referenceSequence(base, latentId, vaeId, vaeSlot, samplerId, sampling, appInputs, outputId, multiple=false)::
+    local latent = get(base.nodes, latentId);
+    local width = latent.widgets_values[0];
+    local height = latent.widgets_values[1];
+    local sampler = get(base.nodes, samplerId);
+    local first = base.last_node_id + 1;
+    local link = base.last_link_id + 1;
+    local source(id, filename, pos, title, slot) =
+      n.node(id, 'LoadImage', [filename, 'image'], pos, [330, 340], title=title, bindings=['reference_' + std.toString(slot)]);
+    local workflow = self.variant(base, {
+      removeNodes: [latentId],
+      removeLinks: [edge[0] for edge in base.links if edge[1] == latentId || edge[3] == latentId],
+      updates: {
+        [std.toString(samplerId)]: { widgets_values: sampler.widgets_values[0:6] + [if multiple then 0.7 else 0.65] },
+      },
+      nodes: [
+        source(first, 'reference-1.png', [0, -800], if multiple then 'Reference image 1' else 'Shared source image', 1),
+        n.node(first + 1, 'ImageScale', ['lanczos', width, height, 'center'], [380, -800], [320, 155], title='Reference canvas', bindings=['', 'width', 'height']),
+        n.node(first + 2, 'VAEEncode', [], [740, -730], [200, 80]),
+      ] + (if !multiple then [] else [
+             source(first + 3, 'reference-2.png', [0, -410], 'Reference image 2', 2),
+             n.node(first + 4, 'ImageScale', ['lanczos', width, height, 'center'], [380, -410], [320, 155]) {
+               inputs+: [
+                 { name: 'width', type: 'INT', widget: { name: 'width' } },
+                 { name: 'height', type: 'INT', widget: { name: 'height' } },
+               ],
+             },
+             n.node(first + 5, 'GetImageSize', [], [740, -880], [200, 80]),
+             n.node(first + 6, 'VAEEncode', [], [740, -400], [200, 80]),
+             n.node(first + 7, 'LatentBlend', [0.5], [990, -540], [240, 100], title='Blend reference latents'),
+           ]),
+      links: [
+        [link, first, 0, first + 1, 0],
+        [link + 1, first + 1, 0, first + 2, 0],
+        [link + 2, vaeId, vaeSlot, first + 2, 1],
+        [link + 3, first + (if multiple then 7 else 2), 0, samplerId, 3],
+      ] + (if !multiple then [] else [
+             [link + 4, first + 3, 0, first + 4, 0],
+             [link + 5, first + 1, 0, first + 5, 0],
+             [link + 6, first + 5, 0, first + 4, 1],
+             [link + 7, first + 5, 1, first + 4, 2],
+             [link + 8, first + 4, 0, first + 6, 0],
+             [link + 9, vaeId, vaeSlot, first + 6, 1],
+             [link + 10, first + 2, 0, first + 7, 0],
+             [link + 11, first + 6, 0, first + 7, 1],
+           ]),
+      metadata: {
+        last_node_id: first + (if multiple then 7 else 2),
+        last_link_id: link + (if multiple then 11 else 3),
+      },
+    });
+    local app = self.app(
+      workflow,
+      [[first, 'image']] + (if multiple then [[first + 3, 'image']] else []) + appInputs + [
+        [first + 1, 'width'],
+        [first + 1, 'height'],
+      ] + (if multiple then [[first + 7, 'blend_factor']] else []) + [[samplerId, 'denoise']] + sampling,
+      outputId
+    );
+    { workflow: workflow, app: app },
+
+  // Replace only sampling and decoding so the prompts and still-image exporter stay shared.
+  chainedSequence(base, samplerId, decoderId, outputId, appInputs)::
+    local sampler = get(base.nodes, samplerId);
+    local vae = [edge for edge in base.links if edge[3] == decoderId && edge[4] == 1][0];
+    local image = [edge for edge in base.links if edge[1] == decoderId && edge[3] == outputId][0];
+    local workflow = self.variant(base, {
+      updates: {
+        [std.toString(samplerId)]: n.node(
+          samplerId,
+          'ImagegenChainedImageToImageSequence',
+          sampler.widgets_values[0:6] + [0.45],
+          sampler.pos,
+          sampler.size,
+          title='Generate each panel from the previous result',
+          order=sampler.order
+        ),
+      },
+      removeNodes: [decoderId],
+      removeLinks: [edge[0] for edge in base.links if edge[1] == decoderId || edge[3] == decoderId],
+      links: [
+        [vae[0], vae[1], vae[2], samplerId, 4],
+        [image[0], samplerId, 0, outputId, image[4]],
+      ],
+    });
+    local app = self.app(workflow, appInputs + [[samplerId, 'denoise', {
+      description: 'Controls how much each panel changes the previous result. The first panel starts from noise.',
+    }]], outputId);
+    { workflow: workflow, app: app },
 
   render(spec)::
     local nodes = byId(spec.nodes);
