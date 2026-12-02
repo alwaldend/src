@@ -10,3 +10,18 @@ bytes, exact API settings and optional App metadata. A separate deterministic
 sampler fixture verified that the chained node used full denoise for the
 first panel and fed the decoded result into the next panel. The fixtures
 used no model weights.
+
+## 2. Output presentation and repeat runs
+
+- [x] 2.1 Export the first image as a thumbnail and caption the scroll image above each panel with its individual sequence prompt.
+- [x] 2.2 Export the chained panels within the sampler node and verify successive runs.
+- [x] 2.3 Accept fractional denoise values through the chained App control.
+
+The pinned frontend queued the generated Anima and MOSS-Image-heal graph
+variants twice each with a deterministic CPU sampler fixture and denoise set
+to 0.95 through the widget callback. The terminal node published a fresh
+thumbnail, scroll PNG and ZIP on every run. The thumbnail matched the first
+archived PNG byte for byte. The scroll PNG placed the sequence entries
+above the corresponding panels, and the archive retained the expanded prompts.
+The fixture replaced model loading and sampling and used the native queue,
+workflow serialization, chaining, decoding and export paths.

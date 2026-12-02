@@ -225,10 +225,11 @@ The sequence variants use the existing multiline Prompt Sequence node:
 - `moss-image-color-depth-prompt-sequence`
 
 Enter one panel prompt per nonempty line, shared context and shared negative
-text in Prompt Sequence. Each run displays panel progress and exports both a
-vertical preview and a ZIP with the ordered PNGs. Layout variants reuse the same box captions
-and positions; edit variants reuse the original reference for every instruction;
-control variants reuse the selected maps. Panels are independent generations,
+text in Prompt Sequence. Each run displays panel progress and exports a
+first-image thumbnail, a vertical scroll image and a ZIP with the ordered PNGs.
+Layout variants reuse the same box captions and positions. Edit variants reuse
+the original reference for every instruction.
+Control variants reuse the selected maps. Panels are independent generations,
 with no joint attention or guaranteed character continuity. Sampling defaults
 and reference requirements match the corresponding single-image examples.
 
@@ -489,9 +490,11 @@ as the character and image 2 as style. Juggernaut's native sequence uses shared 
 its style-sequence variant also reuses one reference image for style. Run a `prompt-sequence` workflow once for
 sequential panels named `comic_<run UUID>_001`, `comic_<run UUID>_002`, and so on.
 Each still sequence run has a unique prefix, including repeated runs with identical
-text. App Outputs shows the vertical PNG with the panel number and original
-filename below each image. Select the ZIP in the output history and use Download,
-or choose Download all for the run. The ZIP contains the original PNGs,
+text. App Outputs includes the first generated image as a standalone thumbnail
+and a vertical scroll PNG. The panel number, original filename, and individual
+sequence prompt appear above each panel in the scroll PNG. Select the ZIP in
+the output history and use Download, or choose Download all for the run.
+The ZIP contains the original PNGs,
 `prompts.json` with expanded prompts and the shared negative prompt,
 `api.json` with the submitted node settings, and `workflow.json` or
 `workflow.app.json` when the client submits an editable graph. It includes
@@ -512,6 +515,7 @@ Reference Apps center-crop uploads to the chosen canvas. The multi-reference
 App blends the encoded latents, with 0.5 giving both images equal weight.
 Lower denoise retains more of the starting image. The chained App uses the
 same seed throughout and applies its denoise control from the second panel.
+The control accepts hundredths, such as `0.95`.
 
 The sequence remains one native job. The sampler displays `Panel 2 of 3`
 alongside its step progress. Native list mapping reuses the shared conditioning

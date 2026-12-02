@@ -25,9 +25,12 @@ three output slots and still work; import the current workflow to add the model
 connection required for panel progress.
 
 `Save Prompt Sequence` collects the decoded image batches and the sequence's
-text and filenames in one call. It publishes the captioned PNG and ZIP as
-native ComfyUI outputs. The original images retain their sequence and batch
-order inside the archive.
+text and filenames in one call. It publishes the first generated PNG as a
+standalone thumbnail, a vertical scroll PNG, and a ZIP. The scroll image
+places the panel number, filename and sequence entry above each image. The
+sequence entry comes from the `sequence_prompt` output and excludes shared
+context and negative text. The original images retain their sequence and
+batch order inside the archive.
 
 See the [workflow instructions](../../README.md#prompt-sequences)
 for panel input and the boundary between shared references and panel continuity.

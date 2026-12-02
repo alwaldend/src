@@ -5,9 +5,12 @@ images and settings that produced them.
 
 ## What Changes
 
-- Publish a numbered vertical PNG and a ZIP for still-image prompt sequences.
+- Publish a first-image thumbnail, a ZIP, and a vertical PNG with panel
+  information above each image for still-image prompt sequences.
 - Offer distinct text-to-image, shared-source, multi-reference and chained
   image-to-image sequence Apps.
+- Export the chained App's decoded panels directly from its output node.
+- Accept denoise values in hundredths for the chained App.
 
 ## Capabilities
 
