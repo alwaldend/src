@@ -2,7 +2,6 @@ schema: spec-driven
 
 context: |
   This OpenSpec workspace belongs to infra/ceph in the alwaldend/src monorepo.
-  Read the repository AGENTS.md and this owner's README.md and build declarations.
   Keep this owner's requirements in openspec/specs and changes in openspec/changes
   below infra/ceph. Repository evolution belongs to
   infra/src/openspec.

@@ -27,3 +27,17 @@ When final verification fails after push and PR synchronization, the command SHA
 - **WHEN** review inventory changes during final verification
 - **THEN** the command reports `publication_verification_pending`, the known PR and candidate, and an error
 - **AND** continuation verifies without pushing or rerunning checks
+
+### Requirement: Inspect a Forgejo publication
+
+AL SHALL inspect the selected same-repository Forgejo remote using bounded read-only requests. The report SHALL identify the local and remote heads, the existing pull request and base, and the next action. An inconclusive response MUST NOT establish that creating a pull request is appropriate.
+
+#### Scenario: Recover after push
+
+- **WHEN** the feature and remote branch identify the same candidate and a complete pull request query finds no previous PR for the branch
+- **THEN** inspection reports that only PR creation remains in the publication sequence
+
+#### Scenario: Verify an existing pull request
+
+- **WHEN** the local and remote heads, open pull request head, requested base and projected title and body agree
+- **THEN** the report confirms publication metadata and directs the caller to inspect review feedback

@@ -152,6 +152,14 @@ group is confirmed stopped before the timeout response settles.
 - `git_worktree`: read-only branch, status, log, and comparison snapshots.
 - `network_probe`: DNS, TCP/TLS, and HTTP diagnostics.
 
+`repo_context_get` returns the nearest ancestor `README.md` and
+`openspec/config.yaml` in `nearestReadme` and `openSpecConfig`. Each
+is a workspace-relative path or `null` when absent. A full instruction
+document includes its SHA-256 digest. Pass previously received digests in
+`known_instruction_digests`, keyed by instruction path, to receive an
+`unchanged` marker for matching documents. New or modified policies still
+return their content within the requested byte budget.
+
 These were selected from aggregate recurring task categories in recent local
 sessions. No transcript content, credentials, or private outputs are included.
 

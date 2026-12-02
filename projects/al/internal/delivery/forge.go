@@ -15,21 +15,37 @@ type remoteRepository struct {
 }
 
 type providerReport struct {
-	RemoteRepository           remoteRepository `json:"remote_repository"`
-	ProviderHint               string           `json:"provider_hint"`
-	AdapterAvailable           bool             `json:"adapter_available"`
-	GitTransport               string           `json:"git_transport"`
-	DeliveryTransportAvailable bool             `json:"delivery_transport_available"`
+	RemoteRepository remoteRepository `json:"remote_repository"`
+	ProviderHint     string           `json:"provider_hint"`
+	// PublicationInspection identifies the read-only Forgejo publication command.
+	PublicationInspection      bool   `json:"forgejo_publication_inspection_available,omitempty"`
+	AdapterAvailable           bool   `json:"adapter_available"`
+	GitTransport               string `json:"git_transport"`
+	DeliveryTransportAvailable bool   `json:"delivery_transport_available"`
 }
 
 func providerForRepository(repository remoteRepository) (string, bool) {
+	if repository.supportsForgejoInspection() {
+		return "forgejo", false
+	}
 	switch strings.ToLower(repository.Host) {
 	case "github.com":
 		return "github", true
-	case "codeberg.org", "forgejo.alwaldend.com", "git.alwaldend.com":
+	case "git.alwaldend.com":
 		return "forgejo", false
 	default:
 		return "unknown", false
+	}
+}
+
+// supportsForgejoInspection identifies direct API hosts. The legacy Git hostname
+// redirects to different forges depending on the caller's DNS view.
+func (r remoteRepository) supportsForgejoInspection() bool {
+	switch strings.ToLower(r.Host) {
+	case "codeberg.org", "forgejo.alwaldend.com":
+		return true
+	default:
+		return false
 	}
 }
 

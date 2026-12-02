@@ -1,13 +1,31 @@
 # Forgejo compatibility workflow
 
-Except for its required read-only `provider` command, do not invoke
-`al delivery` for a Forgejo remote until it has a Forgejo adapter. Use
-`$al-rebase` for exact ref discovery, synchronization, rebasing, and
-an exact-lease push. Use
-the repository-pinned `fj` CLI for Forgejo operations. An already-authenticated
-host installation is preferred; the configured-instance Vault wrapper remains
-available as `bazel run //tools/fj -- ...`. An unavailable AL adapter does not
-authorize publishing to a GitHub mirror.
+Run `al delivery provider --remote <remote>` to select the forge. When it
+reports `forgejo_publication_inspection_available`, inspect the publication
+with the same selection and expected base:
+
+```sh
+al delivery inspect-publication --remote origin --base master
+```
+
+The legacy `git.alwaldend.com` hostname redirects to different forges in local and public DNS. Use the existing Git and fj inspection procedure for a remote on that alias.
+
+The report includes the local and remote candidate OIDs, the remote base OID,
+and same-repository PR identities across open and closed history.
+`next_action: create_pull_request` identifies an already-pushed single commit
+on the selected base without a matching PR. After confirming ownership,
+passing checks and local review, proceed directly to `fj pr create`.
+`inspect_branch` requires reconciling Git evidence. `inspect_pull_request`
+requires resolving the reported PR state or metadata. `inspect_reviews` means
+the branch, PR head, base name, title and body match the local candidate.
+Read remote feedback separately. An API error leaves publication unverified.
+
+AL reads the selected host's HTTPS API. Public repositories support anonymous
+reads. For authorized private reads, supply the existing `FORGEJO_API_TOKEN`
+and its matching HTTPS origin in `FORGEJO_HOST` through the credential
+provider. The read-only command accepts no credentials on its command line.
+Use `$al-rebase` for synchronization and exact-lease Git publication. Use the
+repository-pinned `fj` CLI for Forgejo mutations.
 
 ## Authentication and command context
 
@@ -82,8 +100,8 @@ trailer in the same block as the final LLM disclaimer. Preserve other
 co-authors. Resolve malformed or multiple values before committing. Inspect
 the committed trailers with `git show -s --format='%(trailers:only)' HEAD`.
 
-Use `fj pr search` and `pr view` to inspect candidate pull requests before
-creating one. Create the exact-head pull request only when its absence is
+Use the structured inspection above before creating a PR. Use `fj pr view`
+for additional human-readable context. Create the exact-head pull request only when its absence is
 clear. For an agent-owned pull request, set the title from Git's `%s` and the
 body from `%b`, replacing only its final commit-disclaimer line with the pull
 request disclaimer. Use `pr edit` for those fields; preserve human-authored

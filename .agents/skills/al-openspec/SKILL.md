@@ -21,7 +21,10 @@ Vault module work in `infra/vault/openspec/`. `infra/src/openspec/` owns the
 repository's shared evolution and contracts. Keep requirements with their
 owners when work spans components.
 
-Reuse a matching active change before creating another. Resume from its tasks,
+Use the repository launcher's `list-work` command to find unfinished tasks
+and existing evidence files in the selected owner. A fully checked task list
+still requires an acceptance decision. Reuse a matching active change before
+creating another. Resume from its tasks,
 design, and linked evidence, then recheck mutable inputs. Keep task state and
 acceptance evidence there; raw logs and caches belong under ignored `out/<task>/`.
 For a record without a behavioral delta, set `skip_specs: true` in its
@@ -30,7 +33,8 @@ is context, not a second writable task record.
 
 ## Invoke the pinned CLI
 
-Run from the root Bazel workspace with `al-bazel` and `repo-bazel`.
+Run existing targets from the root Bazel workspace with `al-bazel`. Use
+`repo-bazel` when changing build declarations or selecting validation scope.
 Translate every upstream `openspec <arguments>` example into:
 
 ```sh

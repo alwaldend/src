@@ -16,3 +16,15 @@ identity after a review epoch failure, and verification-only recovery.
 Affected-package semantic lint and strict OpenSpec validation passed. CLI help
 exposes the explicit publication flags. The final delivery receipt under
 `out/agent-ergonomics/` binds publication checks to the exact commit.
+
+## 3. Forgejo publication inspection
+
+- [x] 3.1 Exercise a pushed feature without a PR, a projected PR on a later page, conflicting identity or metadata, and incomplete API reads.
+- [x] 3.2 Report branch and PR publication evidence with a bounded read-only command for the selected Forgejo remote. Keep mutation and review commands on their existing paths.
+
+A live read on the repository origin found that listing every worktree's branch
+overflowed the Git command output limit before the Forgejo request. Limiting the
+HEAD-marker query to the attached ref preserved branch-change detection and let
+the command report the absent feature branch and empty PR list. The isolated
+recovery fixture includes 1,000 sibling refs, a fork with the same branch name,
+a matching second-page PR, and HTTP, metadata and identity failures.

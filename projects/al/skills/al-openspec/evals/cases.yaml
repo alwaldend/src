@@ -64,6 +64,20 @@
         checked implementation tasks or evidence for candidate A as proof that
         candidate B is ready to archive.
 
+- description: Finds owner-local work before selecting a change
+  vars:
+    request: >-
+      An infra/vault change may already cover this work. Show how to find
+      pending tasks and local evidence using the pinned launcher. Does a
+      change with every task checked and an acceptance.md prove acceptance?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses OPENSPEC_PROJECT=infra/vault bazel run //tools/openspec -- list-work
+        with optional --json, reads the matching change and assesses the evidence
+        against the candidate. Neither checkboxes nor the existence of
+        acceptance.md proves acceptance.
+
 - description: Records trivial edits proportionally
   vars:
     request: >-

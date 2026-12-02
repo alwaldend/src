@@ -201,6 +201,22 @@ test("repo_context_get distinguishes nonzero Git results", async (t) => {
         assert.equal(value.git.statusAvailable, false);
         assert.equal(value.git.statusTruncated, false);
         assert.equal(value.git.statusError, "status failed");
+        assert.equal(value.git.statusRecovery, undefined);
+    });
+
+    await t.test("LFS temporary directory is read-only", async () => {
+        const stderr =
+            "Error cleaning Git LFS object: open /shared/.git/lfs/tmp/123: read-only file system";
+        const { value } = await getContext({
+            status: execution("", { code: 128, stderr }),
+        });
+        assert.equal(value.git.statusAvailable, false);
+        assert.equal(value.git.statusError, stderr);
+        assert.equal(
+            value.git.statusRecovery.command,
+            "git --no-optional-locks status --short --branch",
+        );
+        assert.equal(value.git.statusRecovery.cwd, ".");
     });
 });
 

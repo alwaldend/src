@@ -474,34 +474,24 @@ func (g *gitRepository) branchHead(
 	if err := g.requireCompleteHistory(ctx); err != nil {
 		return "", "", err
 	}
-	result, err := g.run(
-		ctx,
-		"for-each-ref",
-		"--format=%(HEAD)%00%(refname)%00%(objectname)",
-		"refs/heads",
-	)
+	// Narrow the atomic HEAD marker and object-ID observation to the attached
+	// branch. Linked worktrees share all refs, which can exceed the output limit.
+	branchRef, err := g.text(ctx, "symbolic-ref", "--quiet", "HEAD")
+	if err != nil {
+		return "", "", fmt.Errorf("read attached branch: %w", err)
+	}
+	if !strings.HasPrefix(branchRef, "refs/heads/") {
+		return "", "", fmt.Errorf("HEAD is not attached to a local branch")
+	}
+	result, err := g.run(ctx, "for-each-ref", "--count=1", "--format=%(HEAD)%00%(refname)%00%(objectname)", branchRef)
 	if err != nil {
 		return "", "", fmt.Errorf("resolve current branch and HEAD: %w", err)
 	}
-	var branchRef string
-	var head string
-	for _, line := range strings.Split(strings.TrimSuffix(result.Stdout, "\n"), "\n") {
-		fields := strings.Split(line, "\x00")
-		if len(fields) != 3 {
-			return "", "", fmt.Errorf("Git returned malformed branch metadata")
-		}
-		if fields[0] != "*" {
-			continue
-		}
-		if branchRef != "" {
-			return "", "", fmt.Errorf("Git reported multiple current branches")
-		}
-		branchRef = fields[1]
-		head = fields[2]
-	}
-	if !strings.HasPrefix(branchRef, "refs/heads/") || !isObjectID(head) {
+	fields := strings.Split(strings.TrimSuffix(result.Stdout, "\n"), "\x00")
+	if len(fields) != 3 || fields[0] != "*" || fields[1] != branchRef || !isObjectID(fields[2]) {
 		return "", "", fmt.Errorf("HEAD is detached or changed while being read")
 	}
+	head := fields[2]
 	branch := strings.TrimPrefix(branchRef, "refs/heads/")
 	if err := g.checkBranch(ctx, branch); err != nil {
 		return "", "", err

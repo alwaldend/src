@@ -105,6 +105,12 @@ grandfathered. They are not precedent for new paths. Do not broaden a focused
 change into an unrelated migration; when the task already moves the affected
 source, place it in the current role-based layout and update its references.
 
+When moving existing files, check the paths that runtime and development tools
+resolve outside the build graph. Resolve each affected bind mount, entry point,
+or configuration path from the consumer's actual working directory. Exercise
+the affected workflow when available and record which paths you verified when
+the full runtime is unavailable.
+
 ## Reference the conventions selectively
 
 The official Go guide documents the `cmd` and `internal` roles used here:

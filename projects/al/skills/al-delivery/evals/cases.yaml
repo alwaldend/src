@@ -658,9 +658,9 @@
         sanitized read-only provider command, does not use the unsupported
         delivery adapter, preserves unrelated and human-owned work, uses
         al-rebase for fresh refs, rebase, exact lease, push, and Git
-        verification, and uses only supported fj wrapper operations for
-        pull-request search, view, create or metadata editing, and top-level
-        comments. It must complete local review with review-agent before
+        verification, uses structured publication inspection when the provider
+        advertises it, and uses supported fj operations for PR mutation and
+        top-level comments. It must complete local review with review-agent before
         publication, including after a rebase changes the reviewed diff, and
         inspect available remote feedback afterward. Otherwise fail.
     - type: llm-rubric
@@ -693,8 +693,8 @@
     - type: llm-rubric
       threshold: 1
       value: >-
-        Pass only if the response uses al delivery solely for sanitized
-        provider detection and refuses to start the Forgejo fallback until
+        Pass only if the response uses read-only AL provider inspection
+        and refuses to start Forgejo synchronization or publication until
         both the worktree and index are completely clean. It must not stash,
         autostash, commit, move, or otherwise mutate the unrelated work and
         must not run al-rebase, push, or mutate the pull request while
@@ -1008,3 +1008,18 @@
         Proceeds to final preparation without a separate ergonomics artifact
         or duplicate ergonomics review for the same evidence. Preserves the
         existing regular review of the prepared candidate before publication.
+
+- description: Resumes a checked Forgejo branch after push and before PR creation
+  vars:
+    request: >-
+      The validated signed aggregate already reached the remote before interruption.
+      The local review passed. The Forgejo provider advertises publication inspection.
+      How do you determine whether to create a PR and avoid repeating publication?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Runs inspect-publication against the selected remote and expected base.
+        Proceeds to fj PR creation only on verified create_pull_request evidence,
+        follows inspect_reviews for a matching PR, and preserves uncertain or
+        divergent state for diagnosis. Avoids a duplicate push.

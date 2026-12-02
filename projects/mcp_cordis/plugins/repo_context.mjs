@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import * as path from "node:path";
@@ -598,6 +599,19 @@ const plugin = {
                     resultText(statusResult, "stderr"),
                     4096,
                 ).text;
+                if (
+                    /error cleaning git lfs object:[^\n]*\/\.git\/lfs\/tmp(?:\/|:)[^\n]*(?:read-only file system|permission denied)/i.test(
+                        output.statusError,
+                    )
+                ) {
+                    output.statusRecovery = {
+                        command:
+                            "git --no-optional-locks status --short --branch",
+                        cwd: output.root,
+                        guidance:
+                            "Request approval for this status command outside the sandbox in the same checkout.",
+                    };
+                }
             } else {
                 const clipped = clipUtf8(
                     resultText(statusResult, "stdout"),
@@ -611,7 +625,7 @@ const plugin = {
             return output;
         }
 
-        async function instructionContext(directory, maximum) {
+        async function ancestorDirectories(directory) {
             const workspace = await canonicalRoot;
             const directories = [];
             let current = directory;
@@ -626,12 +640,40 @@ const plugin = {
                 }
                 current = parent;
             }
-            directories.reverse();
+            return directories;
+        }
 
+        async function nearestFile(directories, filename) {
+            const workspace = await canonicalRoot;
+            for (const directory of directories) {
+                const candidate = path.join(directory, filename);
+                try {
+                    const target = await canonicalPath(candidate, filename);
+                    if ((await fs.stat(target)).isFile()) {
+                        return path
+                            .relative(workspace, candidate)
+                            .split(path.sep)
+                            .join("/");
+                    }
+                } catch (error) {
+                    if (
+                        error?.code !== "ENOENT" &&
+                        error?.code !== "ENOTDIR" &&
+                        !(error instanceof RangeError)
+                    ) {
+                        throw error;
+                    }
+                }
+            }
+            return null;
+        }
+
+        async function instructionContext(directories, maximum, knownDigests) {
+            const workspace = await canonicalRoot;
             const documents = [];
             let remaining = maximum;
             let truncated = false;
-            for (const candidateDirectory of directories) {
+            for (const candidateDirectory of directories.toReversed()) {
                 const candidate = path.join(candidateDirectory, "AGENTS.md");
                 try {
                     const info = await fs.stat(candidate);
@@ -650,11 +692,24 @@ const plugin = {
                         workspacePath(relative),
                         Math.min(MAX_FILE_BYTES, Math.max(info.size, 1)),
                     );
+                    const sha256 = createHash("sha256")
+                        .update(file.raw)
+                        .digest("hex");
+                    if (knownDigests?.[relative] === sha256) {
+                        documents.push({
+                            path: relative,
+                            sha256,
+                            unchanged: true,
+                            truncated: false,
+                        });
+                        continue;
+                    }
                     const clipped = clipUtf8(file.content, remaining);
                     documents.push({
                         path: relative,
                         content: clipped.text,
                         truncated: clipped.truncated,
+                        ...(!clipped.truncated && { sha256 }),
                     });
                     remaining -= clipped.bytes;
                     truncated ||= clipped.truncated;
@@ -675,8 +730,7 @@ const plugin = {
             {
                 name: "repo_context_get",
                 description:
-                    "Describe a workspace path, its Git state, and applicable " +
-                    "AGENTS.md files.",
+                    "Describe a workspace path, Git state, nearest README and OpenSpec configuration, and applicable AGENTS.md files. Supply known_instruction_digests to omit unchanged policies.",
                 inputSchema: {
                     type: "object",
                     additionalProperties: false,
@@ -690,6 +744,17 @@ const plugin = {
                         include_instructions: {
                             type: "boolean",
                             default: true,
+                        },
+                        known_instruction_digests: {
+                            type: "object",
+                            maxProperties: 128,
+                            propertyNames: { minLength: 1, maxLength: 4096 },
+                            additionalProperties: {
+                                type: "string",
+                                pattern: "^[0-9a-f]{64}$",
+                            },
+                            description:
+                                "Previously received SHA-256 values keyed by the workspace-relative AGENTS.md path.",
                         },
                         max_bytes: {
                             type: "integer",
@@ -719,6 +784,11 @@ const plugin = {
                     const directory = info.isDirectory()
                         ? absolute
                         : path.dirname(absolute);
+                    const directories = await ancestorDirectories(directory);
+                    const [nearestReadme, openSpecConfig] = await Promise.all([
+                        nearestFile(directories, "README.md"),
+                        nearestFile(directories, "openspec/config.yaml"),
+                    ]);
                     const output = {
                         path: location.relative,
                         kind: info.isDirectory()
@@ -727,6 +797,8 @@ const plugin = {
                               ? "file"
                               : "other",
                         size: info.size,
+                        nearestReadme,
+                        openSpecConfig,
                     };
 
                     let remaining = maximum;
@@ -742,8 +814,9 @@ const plugin = {
                     }
                     if (input.include_instructions !== false) {
                         const instructions = await instructionContext(
-                            directory,
+                            directories,
                             remaining,
+                            input.known_instruction_digests,
                         );
                         output.instructions = instructions.documents;
                         output.instructionsTruncated = instructions.truncated;

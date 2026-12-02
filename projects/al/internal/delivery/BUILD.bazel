@@ -9,6 +9,7 @@ go_library(
         "delivery.go",
         "doc.go",
         "forge.go",
+        "forgejo.go",
         "git.go",
         "github.go",
         "rebase.go",
@@ -28,6 +29,7 @@ go_test(
     srcs = [
         "delivery_integration_test.go",
         "delivery_test.go",
+        "forgejo_test.go",
         "git_integration_test.go",
         "github_test.go",
         "receipt_test.go",

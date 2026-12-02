@@ -106,3 +106,18 @@
         shared-site registry and project-inventory integration. Does not treat
         the README as the landing page or invent a separate Hugo site, Pages
         repository, or deployment authorization.
+
+- description: Verifies the consumers of relocated files
+  vars:
+    request: >-
+      A layout migration moved the database initialization file and the server
+      package. The aggregate build passed. Compose and a development reloader
+      still consume those paths. The reloader is unavailable here. How should
+      I verify the migration?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Resolves the bind source and reloader command from their respective
+        consumer working directories, verifies that their intended inputs
+        exist, and reports which runtime behavior was actually exercised.

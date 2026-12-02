@@ -88,11 +88,12 @@ This table owns routing; each skill owns its procedure.
 
 | When                                                                              | Load                                                                                  |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Before the first mutation or task-scratch write                                   | `al-workspace`                                                                        |
+| Before the first write or on a Git status failure cleaning a hydrated LFS file    | `al-workspace`                                                                        |
 | Assessing quality or accuracy, including "is this good/accurate?"                 | `quality-assessment`                                                                  |
 | Material, consequential, or repeatedly failing choice                             | `decision-review`                                                                     |
 | Creating or moving source, or choosing a directory layout                         | `project-layout`                                                                      |
-| Any Bazel invocation, BUILD or `.bzl` mechanics, or validation scope              | `al-bazel`, `repo-bazel`                                                              |
+| Running an existing Bazel target or selecting affected tests                      | `al-bazel`                                                                            |
+| Changing BUILD, Starlark, Bzlmod, toolchains, or the build graph                  | `al-bazel`, `repo-bazel`                                                              |
 | Python implementation, refactoring, or review                                     | `repo-python`                                                                         |
 | Go implementation, refactoring, or review                                         | `repo-go`                                                                             |
 | A standalone nested workspace with its own `MODULE.bazel`                         | `bazel-nested-module`                                                                 |

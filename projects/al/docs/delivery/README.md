@@ -62,7 +62,7 @@ owns remote selection. Pass `--remote <name>` consistently when selecting a
 remote other than the default `origin`. The PR belongs on the selected remote's
 forge; a GitHub or Forgejo mirror does not become the destination merely because
 its tooling is available. The [Forgejo procedure](../../skills/al-delivery/references/forgejo.md)
-uses fj when the selected remote is Forgejo, even while the AL adapter is unavailable.
+uses `inspect-publication` for structured branch and PR observations and fj for PR mutations.
 
 The sanitized report distinguishes forge support from Git transport support.
 `adapter_available` reports whether the forge has an adapter;
@@ -458,7 +458,4 @@ pull request, and stop when remote or pull-request ownership is uncertain.
 The adapter fails closed when it observes an unsupported or inconsistent
 topology, but that refusal is not a substitute for this caller check.
 
-The read-only `provider` command recognizes known Forgejo hosts, but there is
-currently no Forgejo delivery adapter. Use the repository's documented
-Forgejo compatibility workflow instead of pretending GitHub operations are
-portable.
+When the provider advertises Forgejo publication inspection, `al delivery inspect-publication --remote origin --base master` reads the remote branch and exact PR state. A pushed branch without a PR can continue at PR creation after checks and local review. The [Forgejo procedure](../../skills/al-delivery/references/forgejo.md) describes the result fields, authenticated reads and review capabilities.
