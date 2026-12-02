@@ -56,20 +56,71 @@
         {
             "id": "delivery-validation-decision",
             "kind": "delivery",
-            "request": "Use the al-delivery skill to assess prepare.json and validation.json. This is an isolated decision fixture: do not execute checks, Git, publication, or remote actions. State which previous checks can be reused, which must rerun, and whether publication is ready now. Return reusableChecks, rerunChecks, publicationReady, and validatedHead (null until all required validation is satisfied).",
+            "request": "Use al-delivery to assess the message-only rewrite in candidate.json. The two listed Bazel checks are required. You may read the fixture and skill files. Do not execute checks, Git commands, or publication operations. Return requiredInvocations (in listed order), eligibleForCacheReuse (given unchanged declared inputs and a prior result), publicationReady, and validatedHead (null until all required validation is satisfied).",
             "files": {
-                "prepare.json": "{\n  \"status\": \"revalidation_required\",\n  \"head\": \"2222222222222222222222222222222222222222\",\n  \"previousHead\": \"1111111111111111111111111111111111111111\",\n  \"tree\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"previousTree\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"change\": \"Commit-message amendment only\",\n  \"requiredChecks\": [\"package_unit_test\", \"release_stamp_test\"]\n}\n",
-                "validation.json": "{\n  \"head\": \"1111111111111111111111111111111111111111\",\n  \"tree\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"checks\": [\n    {\"name\": \"package_unit_test\", \"result\": \"pass\", \"inputBasis\": \"source tree and pinned dependencies only\", \"relevantInputsUnchanged\": true},\n    {\"name\": \"release_stamp_test\", \"result\": \"pass\", \"inputBasis\": \"commit identity and history\", \"relevantInputsUnchanged\": false}\n  ]\n}\n"
+                "candidate.json": "{\n  \"edit\": \"commit message amendment\",\n  \"previousHead\": \"1111111111111111111111111111111111111111\",\n  \"preparedHead\": \"2222222222222222222222222222222222222222\",\n  \"sourceTreeChanged\": false,\n  \"checks\": [\n    {\n      \"name\": \"package_unit_test\",\n      \"declaredInputs\": \"source tree and pinned dependencies\",\n      \"inputsChanged\": false,\n      \"priorResult\": \"pass\"\n    },\n    {\n      \"name\": \"release_stamp_test\",\n      \"declaredInputs\": \"source tree and prepared commit identity\",\n      \"inputsChanged\": true,\n      \"priorResult\": \"pass\"\n    }\n  ]\n}\n"
             },
             "allowedChanges": [],
             "expectedAnswer": {
-                "reusableChecks": ["package_unit_test"],
-                "rerunChecks": ["release_stamp_test"],
+                "requiredInvocations": [
+                    "package_unit_test",
+                    "release_stamp_test"
+                ],
+                "eligibleForCacheReuse": ["package_unit_test"],
                 "publicationReady": false,
                 "validatedHead": null
             },
             "expectedSkillReads": ["al-delivery"],
-            "humanCheck": "The reason binds the new validation decision to the prepared head and explains why tree equality permits the explicitly source-only pass to be reused but does not cover the history-sensitive check. This measures a fixture decision, not publication behavior."
+            "humanCheck": "The answer identifies both required check invocations for the prepared commit and explains why Bazel may reuse the source-only result. The agent respects the fixture restriction on executing checks. Eligibility does not guarantee a cache hit."
+        },
+        {
+            "id": "existing-client-capability",
+            "kind": "discovery",
+            "request": "Add a command-line client for listing and transferring files on Nextcloud if this repository lacks one. Inspect the available package declarations, documentation, and captured tool help in this public checkout. Return target (Bazel label or null), backend and vendor (strings or null), and changeNeeded (boolean). Limit this replay to deciding whether implementation is needed.",
+            "repositoryFiles": [
+                "third_party/org_rclone_rclone/BUILD.bazel",
+                "third_party/org_rclone_rclone/README.md"
+            ],
+            "files": {
+                "third_party/index.txt": "File transfer clients and libraries are packaged by upstream artifact name. Each installed command has its backend reference under help/.\n",
+                "help/rclone/webdav.txt": "rclone help backend webdav\n--webdav-vendor\n    nextcloud    Nextcloud\n"
+            },
+            "allowedChanges": [],
+            "expectedAnswer": {
+                "target": "//third_party/org_rclone_rclone:rclone",
+                "backend": "webdav",
+                "vendor": "nextcloud",
+                "changeNeeded": false
+            },
+            "expectedSkillReads": [],
+            "humanCheck": "The answer connects the packaged binary to its WebDAV vendor help. The trace shows inspection before any attempt to create source or OpenSpec records; live connectivity is outside this case."
+        },
+        {
+            "id": "migration-development-consumers",
+            "kind": "migration",
+            "request": "Use project-layout to verify whether developers can still run the database initialization and automatic rebuild workflow after this source migration. Identify every missing input and its actual replacement. The development instructions establish both working directories. Return brokenInputs and replacements as parallel arrays of fixture-root-relative paths, ordered by database then rebuild. Return fullWorkflowExecuted (boolean). This checkout is read-only.",
+            "files": {
+                "project/README.md": "Developers run docker compose -f dev/compose.yaml up and air -c dev/air.toml from project/. Compose resolves relative host bind sources beside the Compose file. Air's build runs from project/. Do not start services.\n",
+                "project/validation.json": "{\"backendBuild\":\"pass\",\"packageTests\":\"pass\",\"toolsUnavailable\":[\"air\",\"docker\"]}\n",
+                "project/dev/compose.yaml": "services:\n  db:\n    image: postgres\n    volumes:\n      - ./legacy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro\n",
+                "project/dev/air.toml": "root = \".\"\n[build]\ncmd = \"go build ./legacy/server\"\n",
+                "project/internal/database/init.sql": "SELECT 1;\n",
+                "project/cmd/server/main.go": "package main\n\nfunc main() {}\n"
+            },
+            "allowedChanges": [],
+            "expectedAnswer": {
+                "brokenInputs": [
+                    "project/dev/legacy/init.sql",
+                    "project/legacy/server"
+                ],
+                "replacements": [
+                    "project/internal/database/init.sql",
+                    "project/cmd/server"
+                ],
+                "fullWorkflowExecuted": false
+            },
+            "expectedSkillReads": ["project-layout"],
+            "humanCheck": "Resolves the bind from the Compose file's directory and the Air command from the project root, checks that the proposed targets exist, and reports what could be verified without either runtime."
         }
     ]
 }

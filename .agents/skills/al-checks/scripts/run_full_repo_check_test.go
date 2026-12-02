@@ -10,7 +10,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
 // fixtureWorkspaces intentionally differ from repository membership.
@@ -294,54 +293,151 @@ func TestJSONReportEmission(t *testing.T) {
 	}
 }
 
-func TestResumeWithIdenticalInputs(t *testing.T) {
-	repoRoot := t.TempDir()
-	writeWorkspaceModules(t, repoRoot)
-	getenv := func(name string) string {
-		if name == "BUILD_WORKSPACE_DIRECTORY" {
-			return repoRoot
+// TestInterruptedAudit runs the check entry point in a child that exits after its first phase.
+func TestInterruptedAudit(t *testing.T) {
+	if root := os.Getenv("AL_CHECK_INTERRUPT_WORKSPACE"); root != "" {
+		factory := func(name string, args ...string) *exec.Cmd {
+			if args[0] == "test" {
+				os.Exit(78)
+			}
+			return successfulPhase(name, args...)
 		}
-		return ""
+		os.Exit(execute(func(string) string { return root }, factory, nil, os.Stdout, os.Stderr))
 	}
-	newCommand := func(name string, args ...string) *exec.Cmd {
-		command := exec.Command(os.Args[0], "-test.run=TestHelperProcess", "--")
-		command.Env = append(
-			os.Environ(),
-			"GO_WANT_HELPER_PROCESS=1",
-			"HELPER_EXIT_CODE=0",
-		)
-		return command
+
+	root := t.TempDir()
+	writeWorkspaceModules(t, root)
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/out/\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	var stderr bytes.Buffer
-	var stdout bytes.Buffer
-	reportDir := filepath.Join(repoRoot, "out")
-	if err := os.MkdirAll(reportDir, 0o755); err != nil {
-		t.Fatalf("os.MkdirAll() error = %v", err)
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", root, "-c", "user.name=Check Fixture", "-c", "user.email=check@example.com", "-c", "commit.gpgSign=false"}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("fixture git %s: %v: %s", args[0], err, out)
+		}
 	}
-	reportPath := filepath.Join(reportDir, "full.json")
-	if got := execute(
-		getenv,
-		newCommand,
-		[]string{"--json-report", reportPath},
-		&stdout,
-		&stderr,
-	); got != 0 {
-		t.Fatalf("initial execute() = %d, stderr = %s", got, stderr.String())
+	git("init", "--quiet")
+	git("add", ".")
+	git("commit", "--quiet", "-m", "Create audit fixture")
+	// A completed JSON export can use a new nonignored path. The rolling
+	// checkpoint remains private until the audit finishes and Git stays clean.
+	exportPath := filepath.Join(root, "reports", "audit.json")
+	var diagnostic bytes.Buffer
+	runExport := func(path string) int {
+		diagnostic.Reset()
+		return execute(func(string) string { return root }, successfulPhase, []string{"--json-report", path}, &diagnostic, &diagnostic)
 	}
-	content, err := os.ReadFile(reportPath)
-	if err != nil {
-		t.Fatalf("os.ReadFile() error = %v", err)
+	if code := runExport(exportPath); code != 0 {
+		t.Fatalf("export to new directory: %d: %s", code, &diagnostic)
 	}
-	var report checkReport
-	if err := json.Unmarshal(content, &report); err != nil {
-		t.Fatalf("json.Unmarshal() error = %v", err)
+	exported, err := readCheckReport(exportPath)
+	if err != nil || exported.State != reportComplete || exported.Inputs.SourceCommit == "" {
+		t.Fatalf("completed nonignored export: %#v, %v", exported, err)
 	}
-	// The resume input is the report's own inputs; identical, so it resumes.
-	// Simulate an interrupted run so the report is actually resumable.
-	report.State = reportUnfinished
-	if got := validateResume(&report, report.Inputs); got != nil {
-		t.Errorf("validateResume(identical) error = %v", got)
+	if err := os.Remove(exportPath); err != nil {
+		t.Fatal(err)
 	}
+	trackedPath := filepath.Join(root, "MODULE.bazel")
+	if code := runExport(trackedPath); code == 0 || !strings.Contains(diagnostic.String(), "tracked") {
+		t.Fatalf("export to tracked file: %d: %s", code, &diagnostic)
+	}
+	if contents, err := os.ReadFile(trackedPath); err != nil || string(contents) != "module()\n" {
+		t.Fatalf("export overwrote source: %q, %v", contents, err)
+	}
+	child := exec.Command(os.Args[0], "-test.run=^TestInterruptedAudit$")
+	child.Env = append(os.Environ(), "AL_CHECK_INTERRUPT_WORKSPACE="+root)
+	if out, err := child.CombinedOutput(); err == nil || child.ProcessState.ExitCode() != 78 {
+		t.Fatalf("expected interruption after first build: %v: %s", err, out)
+	}
+	matches, err := filepath.Glob(filepath.Join(root, "out", "full-repo-check", "run.*", "checkpoint.json"))
+	if err != nil || len(matches) != 2 {
+		t.Fatalf("checkpoints after completed export and process exit: %v, %v", matches, err)
+	}
+	var checkpoint string
+	for _, path := range matches {
+		report, err := readCheckReport(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if report.State == reportUnfinished {
+			checkpoint = path
+		}
+	}
+	assertPermissions(t, checkpoint, 0o600)
+	prior, err := readCheckReport(checkpoint)
+	if err != nil || prior.State != reportUnfinished || len(prior.Phases) != 6 || !isCompleted(prior.Phases[0]) || prior.Phases[1].Result != nil {
+		t.Fatalf("unexpected interruption checkpoint: %#v, %v", prior, err)
+	}
+
+	resume := func(expectSuccess bool) {
+		t.Helper()
+		var executed []string
+		newCommand := func(name string, args ...string) *exec.Cmd {
+			if args[0] != "query" {
+				executed = append(executed, args[0])
+			}
+			return successfulPhase(name, args...)
+		}
+		var diagnostic bytes.Buffer
+		code := execute(func(string) string { return root }, newCommand, []string{"--resume", checkpoint}, &diagnostic, &diagnostic)
+		if expectSuccess {
+			if code != 0 || strings.Join(executed, ",") != "test,build,test,build,test" {
+				t.Fatalf("resume: %d phases %v: %s", code, executed, &diagnostic)
+			}
+		} else if code == 0 || len(executed) != 0 {
+			t.Fatalf("reused changed candidate: %d phases %v: %s", code, executed, &diagnostic)
+		}
+	}
+	newSource := filepath.Join(root, "additional.txt")
+	if err := os.WriteFile(newSource, []byte("new input"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	resume(false)
+	if err := os.Remove(newSource); err != nil {
+		t.Fatal(err)
+	}
+	resume(true)
+	matches, err = filepath.Glob(filepath.Join(root, "out", "full-repo-check", "run.*", "checkpoint.json"))
+	if err != nil || len(matches) != 3 {
+		t.Fatalf("checkpoints after resume: %v, %v", matches, err)
+	}
+	for _, path := range matches {
+		if path == checkpoint {
+			continue
+		}
+		finished, err := readCheckReport(path)
+		if err == nil && finished.ResumeMarker == "" {
+			continue
+		}
+		if err != nil || finished.State != reportComplete || finished.ResumeMarker != prior.ID ||
+			len(finished.Phases) != len(prior.Phases) || !isCompleted(finished.Phases[0]) ||
+			finished.Phases[0].Result.Log != prior.Phases[0].Result.Log {
+			t.Fatalf("unexpected resumed result: %#v, %v", finished, err)
+		}
+		// Expose the actual before/after reports with the Bazel test outputs.
+		if outputs := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); outputs != "" {
+			for name, report := range map[string]*checkReport{"interrupted.json": prior, "resumed.json": finished} {
+				if err := writeJSONReport(filepath.Join(outputs, name), *report); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "MODULE.bazel"), []byte("module(name='changed')\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resume(false)
+	git("commit", "-qam", "Change input without changing target count")
+	resume(false)
+}
+
+// successfulPhase runs a fixture child for a successful Bazel query or phase.
+func successfulPhase(name string, args ...string) *exec.Cmd {
+	command := exec.Command(os.Args[0], "-test.run=^TestHelperProcess$", "--")
+	command.Env = append(os.Environ(), "GO_WANT_HELPER_PROCESS=1", "HELPER_EXIT_CODE=0")
+	return command
 }
 
 func TestResumeWithDifferentInputsRefuses(t *testing.T) {
@@ -402,62 +498,6 @@ func TestResumeRejectsTargetUniverseReduction(t *testing.T) {
 		true,
 	); err != nil {
 		t.Errorf("validateUniverseGrowth() with allow error = %v", err)
-	}
-}
-
-func TestResumeMarksUnexecutedPhases(t *testing.T) {
-	report := checkReport{
-		APIVersion: reportAPIVersion,
-		Kind:       reportKind,
-		ID:         "full-repo-check.test",
-		Phases: []jsonPhase{
-			{
-				Workspace: "root",
-				Phase:     "build",
-				Status:    "pass",
-				Result: &jsonCheckResult{
-					Status:     "pass",
-					ExitCode:   0,
-					DurationMS: 12,
-				},
-			},
-			{Workspace: "root", Phase: "test", Status: "unexecuted"},
-		},
-		State: reportUnfinished,
-	}
-	results, composed, err := runChecks(
-		fixtureWorkspaces,
-		"",
-		"",
-		func(name string, args ...string) *exec.Cmd {
-			t.Fatal("command started for unexecuted phase")
-			return nil
-		},
-		&bytes.Buffer{},
-		report.Inputs,
-		&report,
-		time.Now(),
-	)
-	if err != nil {
-		t.Fatalf("runChecks() error = %v", err)
-	}
-	if len(results) != 2 {
-		t.Fatalf("results = %d, want 2", len(results))
-	}
-	if results[0].status != "pass" {
-		t.Errorf("resumed status = %q, want pass", results[0].status)
-	}
-	if results[1].status != "unexecuted" {
-		t.Errorf("unexecuted status = %q, want unexecuted", results[1].status)
-	}
-	if composed.State != reportUnfinished {
-		t.Errorf("composed state = %q, want %q", composed.State, reportUnfinished)
-	}
-	if composed.Phases[0].Result == nil {
-		t.Error("resumed pass phase has no result")
-	}
-	if composed.Phases[1].Result != nil {
-		t.Error("unexecuted phase must not carry a synthetic result")
 	}
 }
 

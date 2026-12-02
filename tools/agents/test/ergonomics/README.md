@@ -4,28 +4,46 @@ title: Agent ergonomics comparison fixtures
 
 # Agent ergonomics comparison fixtures
 
-These four public cases measure bounded question answering, a local prose
-edit, resumption after a changed postcondition, and a delivery validation
-decision. They complement the existing Promptfoo skill suites. A successful
+These six public cases cover bounded question answering, a local prose
+edit, resumption after a changed postcondition, delivery validation,
+discovery of an existing capability, and migration of development inputs.
+They complement the existing Promptfoo skill suites. A successful
 configuration check does not run these cases; a successful delivery decision
 does not establish that Git publication or review handling works.
 
 ## Run a paired comparison
 
-Use the same case definitions, subject model, tool permissions, and prompt
-template for each revision. Freeze both instruction bundles before starting.
-Stage only `AGENTS.md`, a catalog of skill names and descriptions, and complete
-skill bundles, preserving relative reference paths. Record the originating
-commit and a digest of the exact staged bytes. The candidate may initially be
-identified by a source digest; bind its result to the final commit only after
-confirming that its relevant inputs did not change.
+Use the same coordinator, case definitions, subject model, tool permissions,
+and prompt template for each revision. Stage the two checkout roots with
+the commands below. Each must contain the reviewed root policy, generated
+discovery and canonical skill directories. Record the commit for each
+checkout, or for an uncommitted candidate record its staged input digest.
 
-For each case and revision, create a fresh task-local run directory containing
-`instructions/` and `fixture/`. Copy only the case's `files` map into the
-fixture. Keep `cases.json`, acceptance criteria, baseline answers, and other
-runs outside the subject's input scope. Substitute the absolute run directory
-and the case's `request` into `subject-prompt.txt`; retain that exact prompt.
-Start a fresh subject without conversation history. Prefer alternating
+```sh
+case_id=existing-client-capability
+runs="$PWD/out/ergonomics-comparison"
+mkdir -p "$runs"
+bazel run //tools/agents/test/ergonomics:replay -- stage "$baseline_checkout" "$case_id" "$runs/base"
+bazel run //tools/agents/test/ergonomics:replay -- stage "$candidate_checkout" "$case_id" "$runs/candidate"
+```
+
+The coordinator reserves a fresh directory, stages the case files and
+any named repository documents alongside the skill bundle, and writes
+`prompt.txt` and a coordinator-only `receipt.json` outside `subject/`.
+The receipt identifies the case, prompt, and original file tree by SHA-256.
+Give each fresh subject just its prompt and access to its own `subject/`.
+Save its final JSON answer outside that directory. Score both runs:
+
+```sh
+bazel run //tools/agents/test/ergonomics:replay -- score "$runs/base" "$runs/base/answer.json"
+bazel run //tools/agents/test/ergonomics:replay -- score "$runs/candidate" "$runs/candidate/answer.json"
+```
+
+Use fresh run directories for `migration-development-consumers` and for
+each repetition. The command exits unsuccessfully for incorrect answer
+keys or unexpected file outcomes. Review the explanation and inspect the
+provider activity separately to establish routing and authority. Each
+unobserved verdict stays null. Prefer alternating
 revision order or running each pair concurrently. Record the actual order;
 an unbalanced smoke run cannot support a duration comparison.
 

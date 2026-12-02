@@ -47,6 +47,25 @@ description: >-
    credentials, secret-scanner candidates, private infrastructure values, and
    other sensitive data.
 
+### Resume after interruption
+
+The launcher prints the private checkpoint path before starting the first build.
+After a process interruption, resume from that file:
+
+```sh
+out/al-checks/run_full_repo_check --resume out/full-repo-check/run.RUN_ID/checkpoint.json
+```
+
+Use the printed path for the interrupted run. The new run writes its own
+checkpoint and retains completed phases and their original logs. An in-progress
+phase executes again. The checkpoint must identify the same clean Git commit,
+workspace plan and target counts. If counts grow on that candidate,
+`--allow-universe-growth` rechecks each workspace whose count increased.
+Use ordinary full checks for dirty worktrees or older reports without a source
+identity. Use `--json-report PATH` to export the final JSON report to a
+task-owned file. The checker protects Git-tracked destinations. The rolling
+checkpoint stays at the printed run-directory path.
+
 Do not add Build Event Protocol output, invocation environment dumps, or
 machine-local settings. The Bazel logs are sufficient for diagnostics, and raw
 BEP can contain the client environment.

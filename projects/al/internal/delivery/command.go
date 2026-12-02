@@ -65,6 +65,7 @@ func newRootCommand(
 	root.AddCommand(
 		newProviderCommand(ctx, config, getenv, stdout, runner),
 		newInspectCommand(ctx, config, getenv, stdout, runner),
+		newInspectPublicationCommand(ctx, config, getenv, stdout, runner, nil),
 		newRewriteAuthorizeCommand(ctx, config, getenv, stdout, runner),
 		newPrepareCommand(ctx, config, getenv, stdout, runner),
 		newPublishCommand(ctx, config, getenv, stdout, runner),
@@ -176,18 +177,28 @@ func newProviderCommand(
 	}
 }
 
-func inspectProvider(
-	ctx context.Context,
-	config deliveryConfig,
-	getenv func(string) string,
-	runner commandRunner,
-) (*providerReport, error) {
+// deliveryRemote binds local inspection and both selected endpoints to one repository.
+type deliveryRemote struct {
+	// remote identifies the configured Git remote.
+	remote string
+	// git is the selected local checkout.
+	git *gitRepository
+	// identity is the verified fetch and push repository.
+	identity remoteRepository
+	// fetchURL retains the captured fetch endpoint for transport selection.
+	fetchURL string
+	// pushURL retains the captured push endpoint for transport selection.
+	pushURL string
+}
+
+// captureDeliveryRemote resolves and compares both raw endpoints without exposing credentials.
+func captureDeliveryRemote(ctx context.Context, config deliveryConfig, getenv func(string) string, runner commandRunner) (deliveryRemote, error) {
 	remote := strings.TrimSpace(config.Remote)
 	if remote == "" {
 		remote = "origin"
 	}
 	if err := validateRemoteName(remote); err != nil {
-		return nil, err
+		return deliveryRemote{}, err
 	}
 	repository, err := openGitRepository(
 		ctx,
@@ -197,25 +208,40 @@ func inspectProvider(
 		runner,
 	)
 	if err != nil {
-		return nil, err
+		return deliveryRemote{}, err
 	}
 	fetchURL, pushURL, err := repository.remoteURLs(ctx, remote)
 	if err != nil {
-		return nil, err
+		return deliveryRemote{}, err
 	}
 	fetchRepository, err := parseRemoteRepository(fetchURL)
 	if err != nil {
-		return nil, fmt.Errorf("parse fetch remote: %w", err)
+		return deliveryRemote{}, fmt.Errorf("parse fetch remote: %w", err)
 	}
 	pushRepository, err := parseRemoteRepository(pushURL)
 	if err != nil {
-		return nil, fmt.Errorf("parse push remote: %w", err)
+		return deliveryRemote{}, fmt.Errorf("parse push remote: %w", err)
 	}
 	if !sameRemoteRepository(fetchRepository, pushRepository) {
-		return nil, fmt.Errorf(
+		return deliveryRemote{}, fmt.Errorf(
 			"fetch and push URLs identify different repositories",
 		)
 	}
+	return deliveryRemote{remote: remote, git: repository, identity: fetchRepository, fetchURL: fetchURL, pushURL: pushURL}, nil
+}
+
+func inspectProvider(
+	ctx context.Context,
+	config deliveryConfig,
+	getenv func(string) string,
+	runner commandRunner,
+) (*providerReport, error) {
+	selectedRemote, err := captureDeliveryRemote(ctx, config, getenv, runner)
+	if err != nil {
+		return nil, fmt.Errorf("identify delivery remote: %w", err)
+	}
+	fetchRepository := selectedRemote.identity
+	fetchURL, pushURL := selectedRemote.fetchURL, selectedRemote.pushURL
 	provider, available := providerForRepository(fetchRepository)
 	selected := strings.ToLower(strings.TrimSpace(config.Forge))
 	if selected != "" && selected != "auto" {
@@ -243,6 +269,7 @@ func inspectProvider(
 	return &providerReport{
 		RemoteRepository:           fetchRepository,
 		ProviderHint:               provider,
+		PublicationInspection:      fetchRepository.supportsForgejoInspection(),
 		AdapterAvailable:           available,
 		GitTransport:               gitTransport,
 		DeliveryTransportAvailable: deliveryTransportAvailable,

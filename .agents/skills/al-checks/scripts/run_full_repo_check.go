@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -11,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -34,34 +37,10 @@ type checkResult struct {
 	logPath         string
 }
 
-func resumedResult(candidate checkStep, phase jsonPhase) checkResult {
-	return checkResult{
-		workspace: candidate.workspace,
-		phase:     candidate.phase,
-		command:   []string{"bazel", candidate.phase, "//..."},
-		exitCode:  phase.Result.ExitCode,
-		status:    phase.Result.Status,
-		logPath:   phase.Result.Log,
-	}
-}
-
+// isCompleted identifies an executable phase result eligible for reuse.
 func isCompleted(phase jsonPhase) bool {
-	return phase.Result != nil &&
-		(phase.Result.Status == "pass" || phase.Result.Status == "fail")
-}
-
-func isUnexecuted(phase jsonPhase) bool {
-	return phase.Status == "unexecuted"
-}
-
-func resumeResult(
-	step checkStep,
-	prior jsonPhase,
-) checkResult {
-	result := resumedResult(step, prior)
-	result.durationSeconds = float64(prior.Result.DurationMS) / 1000
-	result.logPath = prior.Result.Log
-	return result
+	return phase.Result != nil && phase.Status == phase.Result.Status &&
+		(phase.Status == "pass" || phase.Status == "fail")
 }
 
 type jsonCheckResult struct {
@@ -232,18 +211,6 @@ func checkPlan(repositoryWorkspaces []workspace) []checkStep {
 	return plan
 }
 
-func planInputs(
-	workspaceNames []string,
-	profile string,
-	targetUniverses map[string]int64,
-) runInputs {
-	return runInputs{
-		Workspaces:      workspaceNames,
-		Profile:         profile,
-		TargetUniverses: cloneCounts(targetUniverses),
-	}
-}
-
 func digestInputs(inputs runInputs) (string, error) {
 	canonical, err := json.Marshal(inputs)
 	if err != nil {
@@ -253,161 +220,102 @@ func digestInputs(inputs runInputs) (string, error) {
 	return "sha256:" + hex.EncodeToString(sum[:]), nil
 }
 
-func cloneCounts(source map[string]int64) map[string]int64 {
-	clone := make(map[string]int64, len(source))
-	for key, value := range source {
-		clone[key] = value
-	}
-	return clone
-}
-
-func runChecks(
-	repositoryWorkspaces []workspace,
-	repoRoot string,
-	runDirectory string,
-	newCommand commandFactory,
-	progress io.Writer,
-	inputs runInputs,
-	prior *checkReport,
-	startedAt time.Time,
-) ([]checkResult, *checkReport, error) {
-	plan := checkPlan(repositoryWorkspaces)
-	if prior != nil {
-		plan = planFromReport(prior)
-	}
-	trackingStatus := ""
-	if prior != nil {
-		trackingStatus = prior.State
-	}
-	results := make([]checkResult, 0, len(plan))
-	priorByKey := map[string]jsonPhase{}
-	if prior != nil {
-		for _, phase := range prior.Phases {
-			priorByKey[phase.Workspace+"\x00"+phase.Phase] = phase
-		}
-	}
-	for _, step := range plan {
-		key := step.workspace + "\x00" + step.phase
-		priorPhase, hasPrior := priorByKey[key]
-		var result checkResult
-		switch {
-		case hasPrior && isCompleted(priorPhase):
-			result = resumeResult(step, priorPhase)
-			fmt.Fprintf(
-				progress,
-				"[RESUME] %s %s: keeping %s result\n",
-				step.workspace,
-				step.phase,
-				priorPhase.Result.Status,
-			)
-		case hasPrior && isUnexecuted(priorPhase):
-			result = runCheck(
-				repoRoot,
-				runDirectory,
-				workspaceFor(repositoryWorkspaces, step.workspace),
-				step.phase,
-				newCommand,
-				progress,
-			)
-		default:
-			result = runCheck(
-				repoRoot,
-				runDirectory,
-				workspaceFor(repositoryWorkspaces, step.workspace),
-				step.phase,
-				newCommand,
-				progress,
-			)
-		}
-		results = append(results, result)
-	}
-	report := composeReport(results, inputs, startedAt, trackingStatus)
-	if prior != nil && prior.State != reportComplete {
-		report.ResumeMarker = prior.ID
-		stillUnexecuted := false
-		for _, phase := range report.Phases {
-			if phase.Status == "unexecuted" {
-				stillUnexecuted = true
-				break
-			}
-		}
-		if stillUnexecuted {
-			report.State = reportUnfinished
-		} else {
-			report.State = reportComplete
-		}
-	}
-	return results, &report, nil
-}
-
-func planFromReport(report *checkReport) []checkStep {
-	plan := make([]checkStep, 0, len(report.Phases))
-	for _, phase := range report.Phases {
-		plan = append(plan, checkStep{
-			workspace: phase.Workspace,
-			phase:     phase.Phase,
-		})
-	}
-	return plan
-}
-
-func workspaceFor(repositoryWorkspaces []workspace, name string) workspace {
-	for _, candidate := range repositoryWorkspaces {
-		if candidate.name == name {
-			return candidate
-		}
-	}
-	for _, candidate := range repositoryWorkspaces {
-		if candidate.path == name {
-			return candidate
-		}
-	}
-	return workspace{name: name, path: name}
-}
-
-func statusFor(result *checkResult) string {
-	if result == nil {
-		return "pending"
-	}
-	return result.status
-}
-
-func errorMessageFor(result *checkResult) string {
-	if result == nil {
+// cleanSourceCommit identifies a clean Git candidate, including staged and untracked changes.
+// An unbound worktree can run every check, but cannot supply reusable results.
+func cleanSourceCommit(repoRoot string) string {
+	command := exec.CommandContext(
+		context.Background(), "git", "--no-optional-locks", "-C", repoRoot, "status",
+		"--porcelain=v2", "--branch", "--no-ahead-behind", "--untracked-files=normal",
+		"--ignore-submodules=none", "-z",
+	)
+	output, err := command.Output()
+	if err != nil {
 		return ""
 	}
-	return result.logPath + " resumed"
+	var commit string
+	for _, record := range bytes.Split(output, []byte{0}) {
+		if len(record) == 0 {
+			continue
+		}
+		if record[0] != '#' {
+			return ""
+		}
+		if oid, ok := strings.CutPrefix(string(record), "# branch.oid "); ok && oid != "(initial)" {
+			commit = oid
+		}
+	}
+	return commit
 }
 
-func composeReport(
-	results []checkResult,
-	inputs runInputs,
-	startedAt time.Time,
-	trackingStatus string,
-) checkReport {
-	phases := make([]jsonPhase, 0, len(results))
-	for _, result := range results {
-		completedAt := ""
+// runChecks checkpoints the whole ordered plan and retains completed phases during a resume.
+func runChecks(
+	repositoryWorkspaces []workspace, repoRoot, runDirectory, checkpoint string,
+	newCommand commandFactory, progress io.Writer, inputs runInputs, prior *checkReport, startedAt time.Time,
+) ([]checkResult, *checkReport, error) {
+	plan := checkPlan(repositoryWorkspaces)
+	report := checkReport{
+		APIVersion: reportAPIVersion,
+		Kind:       reportKind,
+		ID:         filepath.Base(runDirectory),
+		StartedAt:  startedAt.UTC().Format(time.RFC3339Nano),
+		Inputs:     inputs,
+		Workspaces: inputs.Workspaces,
+		State:      reportUnfinished,
+		Phases:     make([]jsonPhase, len(plan)),
+	}
+	for _, count := range inputs.TargetUniverses {
+		report.TargetUniverse += count
+	}
+	for index, step := range plan {
+		report.Phases[index] = jsonPhase{
+			Workspace:   step.workspace,
+			Phase:       step.phase,
+			Status:      "pending",
+			TargetCount: inputs.TargetUniverses[step.workspace],
+		}
+		if prior != nil && isCompleted(prior.Phases[index]) && prior.Inputs.TargetUniverses[step.workspace] == inputs.TargetUniverses[step.workspace] {
+			report.Phases[index] = prior.Phases[index]
+		}
+	}
+	if prior != nil {
+		report.ResumeMarker = prior.ID
+	}
+	if err := writeJSONReport(checkpoint, report); err != nil {
+		return nil, nil, fmt.Errorf("initialize audit checkpoint: %w", err)
+	}
+	fmt.Fprintf(progress, "Checkpoint: %s\n", checkpoint)
+	if inputs.SourceCommit == "" {
+		fmt.Fprintln(progress, "Source has no verified clean Git commit. This run cannot be resumed.")
+	}
+	results := make([]checkResult, 0, len(plan))
+	for index, step := range plan {
+		phase := &report.Phases[index]
+		if isCompleted(*phase) {
+			stored := phase.Result
+			results = append(results, checkResult{
+				workspace:       step.workspace,
+				phase:           step.phase,
+				command:         stored.Command,
+				exitCode:        stored.ExitCode,
+				status:          stored.Status,
+				durationSeconds: float64(stored.DurationMS) / 1000,
+				logPath:         stored.Log,
+			})
+			fmt.Fprintf(progress, "[RESUME] %s %s: keeping %s result\n", step.workspace, step.phase, phase.Status)
+			continue
+		}
+		phase.StartedAt = time.Now().UTC().Format(time.RFC3339Nano)
+		result := runCheck(repoRoot, runDirectory, repositoryWorkspaces[index/len(checkPhases)], step.phase, newCommand, progress)
+		if inputs.SourceCommit != "" && cleanSourceCommit(repoRoot) != inputs.SourceCommit {
+			return nil, nil, errors.New("source changed during the audit; the last checkpoint contains only earlier phases")
+		}
+		phase.Status = result.status
+		phase.ElapsedMS = int64(result.durationSeconds * 1000)
 		if result.status != "unexecuted" {
-			completedAt = startedAt.Add(
-				time.Duration(result.durationSeconds * float64(time.Second)),
-			).UTC().Format(time.RFC3339Nano)
-		}
-		phase := jsonPhase{
-			Workspace:   result.workspace,
-			Phase:       result.phase,
-			Status:      result.status,
-			StartedAt:   startedAt.UTC().Format(time.RFC3339Nano),
-			CompletedAt: completedAt,
-			ElapsedMS:   int64(result.durationSeconds * 1000),
-			TargetCount: inputs.TargetUniverses[result.workspace],
-		}
-		if result.status == "unexecuted" {
-			phase.Error = "previously unexecuted; interrupted work is not inferred"
-		} else {
+			phase.CompletedAt = time.Now().UTC().Format(time.RFC3339Nano)
 			phase.Result = &jsonCheckResult{
-				Workspace:  result.workspace,
-				Phase:      result.phase,
+				Workspace:  step.workspace,
+				Phase:      step.phase,
 				Command:    result.command,
 				Status:     result.status,
 				ExitCode:   result.exitCode,
@@ -415,29 +323,12 @@ func composeReport(
 				Log:        result.logPath,
 			}
 		}
-		phases = append(phases, phase)
+		results = append(results, result)
+		if err := writeJSONReport(checkpoint, report); err != nil {
+			return nil, nil, fmt.Errorf("record %s %s phase: %w", step.workspace, step.phase, err)
+		}
 	}
-	counts := cloneCounts(inputs.TargetUniverses)
-	total := int64(0)
-	for _, count := range counts {
-		total += count
-	}
-	state := reportComplete
-	if trackingStatus == reportUnfinished {
-		state = reportUnfinished
-	}
-	report := checkReport{
-		APIVersion:     reportAPIVersion,
-		Kind:           reportKind,
-		ID:             "full-repo-check." + startedAt.UTC().Format("20060102T150405Z"),
-		StartedAt:      startedAt.UTC().Format(time.RFC3339Nano),
-		Inputs:         inputs,
-		Workspaces:     inputs.Workspaces,
-		Phases:         phases,
-		TargetUniverse: total,
-		State:          state,
-	}
-	return report
+	return results, &report, nil
 }
 
 const (
@@ -447,33 +338,94 @@ const (
 	reportComplete   = "complete"
 )
 
-func writeJSONReport(
-	reportPath string,
-	report checkReport,
-) (string, error) {
-	content, err := json.MarshalIndent(report, "", "  ")
+// checkExportPath protects Git source and metadata before the report export replaces a file.
+// Search from the nearest existing directory so a missing parent need not be created.
+func checkExportPath(path string) error {
+	if path == "" {
+		return nil
+	}
+	absolute, err := filepath.Abs(path)
 	if err != nil {
-		return "", fmt.Errorf("could not encode JSON report: %w", err)
+		return fmt.Errorf("resolve report destination: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(reportPath), 0o700); err != nil {
-		return "", fmt.Errorf("could not create JSON report directory: %w", err)
+	if info, err := os.Lstat(absolute); err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("JSON report destination %q must be a regular file", path)
+	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("inspect JSON report destination: %w", err)
 	}
-	reportFile, err := os.OpenFile(
-		reportPath,
-		os.O_CREATE|os.O_WRONLY|os.O_TRUNC,
-		0o600,
-	)
+	parent := filepath.Dir(absolute)
+	for {
+		if _, err := os.Stat(parent); err == nil {
+			break
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("inspect report directory: %w", err)
+		}
+		parent = filepath.Dir(parent)
+	}
+	suffix, err := filepath.Rel(parent, absolute)
 	if err != nil {
-		return "", fmt.Errorf("could not create JSON report: %w", err)
+		return fmt.Errorf("locate report under existing directory: %w", err)
 	}
-	if _, err := reportFile.Write(append(content, '\n')); err != nil {
-		reportFile.Close()
-		return "", fmt.Errorf("could not write JSON report: %w", err)
+	physicalParent, err := filepath.EvalSymlinks(parent)
+	if err != nil {
+		return fmt.Errorf("resolve report directory links: %w", err)
 	}
-	if err := reportFile.Close(); err != nil {
-		return "", fmt.Errorf("could not close JSON report: %w", err)
+	destination := filepath.Join(physicalParent, suffix)
+	if slices.Contains(strings.Split(filepath.ToSlash(destination), "/"), ".git") {
+		return errors.New("JSON report destination is inside Git metadata")
 	}
-	return reportPath, nil
+	for directory := physicalParent; ; directory = filepath.Dir(directory) {
+		_, err := os.Lstat(filepath.Join(directory, ".git"))
+		if err == nil {
+			relative, err := filepath.Rel(directory, destination)
+			if err != nil {
+				return fmt.Errorf("locate report in worktree: %w", err)
+			}
+			for _, operation := range [][]string{{"ls-files", "--cached"}, {"diff", "--cached", "--name-only", "--no-ext-diff"}} {
+				args := append([]string{"--no-optional-locks", "--literal-pathspecs", "-C", directory}, operation...)
+				args = append(args, "-z", "--", filepath.ToSlash(relative))
+				command := exec.CommandContext(context.Background(), "git", args...)
+				output, err := command.Output()
+				if err != nil {
+					return fmt.Errorf("inspect Git report destination: %w", err)
+				}
+				if len(output) != 0 {
+					return fmt.Errorf("JSON report destination %q is tracked by Git", path)
+				}
+			}
+			return nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("inspect Git worktree for report destination: %w", err)
+		}
+		if filepath.Dir(directory) == directory {
+			return nil
+		}
+	}
+}
+
+// writeJSONReport atomically replaces the private checkpoint so an interruption preserves the previous version.
+func writeJSONReport(reportPath string, report checkReport) error {
+	directory := filepath.Dir(reportPath)
+	if err := os.MkdirAll(directory, 0o700); err != nil {
+		return fmt.Errorf("create checkpoint directory: %w", err)
+	}
+	file, err := os.CreateTemp(directory, ".check-report-*")
+	if err != nil {
+		return fmt.Errorf("create temporary checkpoint: %w", err)
+	}
+	defer os.Remove(file.Name())
+	encoder := json.NewEncoder(file)
+	encoder.SetIndent("", "  ")
+	encodeErr := encoder.Encode(report)
+	closeErr := file.Close()
+	if err := errors.Join(encodeErr, closeErr); err != nil {
+		return fmt.Errorf("write checkpoint: %w", err)
+	}
+	if err := os.Rename(file.Name(), reportPath); err != nil {
+		return fmt.Errorf("replace checkpoint %q: %w", reportPath, err)
+	}
+	return nil
 }
 
 func writeManifest(
@@ -564,40 +516,18 @@ func validateResume(report *checkReport, current runInputs) error {
 			report.ID,
 		)
 	}
-	priorDigest, err := digestInputs(report.Inputs)
-	if err != nil {
-		return err
+	if current.SourceCommit == "" || current.SourceCommit != report.Inputs.SourceCommit ||
+		current.Profile != report.Inputs.Profile || !slices.Equal(current.Workspaces, report.Inputs.Workspaces) {
+		return errors.New("resume inputs do not match a verified clean Git candidate and workspace plan")
 	}
-	currentDigest, err := digestInputs(current)
-	if err != nil {
-		return err
+	if len(report.Phases) != len(current.Workspaces)*len(checkPhases) {
+		return errors.New("checkpoint phase count does not match the discovered workspaces")
 	}
-	if priorDigest != currentDigest {
-		return fmt.Errorf(
-			"resume inputs do not match: recorded %s, current %s",
-			priorDigest,
-			currentDigest,
-		)
-	}
-	previousCount := report.TargetUniverse
-	currentCount := int64(0)
-	for _, count := range current.TargetUniverses {
-		currentCount += count
-	}
-	if currentCount > previousCount {
-		return fmt.Errorf(
-			"target universe grew from %d to %d; permit with --allow-universe-growth",
-			previousCount,
-			currentCount,
-		)
-	}
-	if currentCount != previousCount {
-		return fmt.Errorf(
-			"target universe changed from %d to %d; refusing to resume against "+
-				"different inputs",
-			previousCount,
-			currentCount,
-		)
+	for index, phase := range report.Phases {
+		workspace := current.Workspaces[index/len(checkPhases)]
+		if phase.Workspace != workspace || phase.Phase != checkPhases[index%len(checkPhases)] {
+			return errors.New("checkpoint phase order does not match the current plan")
+		}
 	}
 	return nil
 }
@@ -642,6 +572,8 @@ func parseRunFlags(args []string) (runOptions, error) {
 
 // runInputs record the exact binding a check ran or will run against.
 type runInputs struct {
+	// SourceCommit binds phase reuse to clean, unchanged Git source.
+	SourceCommit    string           `json:"sourceCommit,omitempty"`
 	Workspaces      []string         `json:"workspaces"`
 	Profile         string           `json:"profile,omitempty"`
 	TargetUniverses map[string]int64 `json:"targetUniverses"`
@@ -819,30 +751,16 @@ func validateUniverseGrowth(
 	if report == nil {
 		return nil
 	}
-	previous := report.TargetUniverse
-	currentTotal := int64(0)
-	for _, count := range current.TargetUniverses {
-		currentTotal += count
-	}
-	if currentTotal == previous {
-		return nil
-	}
-	if currentTotal > previous {
-		if !allow {
-			return fmt.Errorf(
-				"target universe grew from %d to %d; pass "+
-					"--allow-universe-growth to allow it",
-				previous,
-				currentTotal,
-			)
+	for workspace, previous := range report.Inputs.TargetUniverses {
+		count := current.TargetUniverses[workspace]
+		if count < previous {
+			return fmt.Errorf("target universe for %s was reduced from %d to %d; refusing to resume", workspace, previous, count)
 		}
-		return nil
+		if count > previous && !allow {
+			return fmt.Errorf("target universe for %s grew from %d to %d; pass --allow-universe-growth to recheck that workspace", workspace, previous, count)
+		}
 	}
-	return fmt.Errorf(
-		"target universe was reduced from %d to %d; refusing to resume",
-		previous,
-		currentTotal,
-	)
+	return nil
 }
 
 func execute(
@@ -859,6 +777,13 @@ func execute(
 	}
 	repoRoot, err := repositoryRoot(getenv)
 	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if opts.jsonReportPath == os.DevNull {
+		opts.jsonReportPath = ""
+	}
+	if err := checkExportPath(opts.jsonReportPath); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
@@ -887,12 +812,9 @@ func execute(
 	}
 
 	inputs := runInputs{
-		Workspaces:      workspaceNames(repositoryWorkspaces),
-		Profile:         "full",
-		TargetUniverses: nil,
-	}
-	if prior != nil {
-		inputs = prior.Inputs
+		Workspaces:   workspaceNames(repositoryWorkspaces),
+		Profile:      "full",
+		SourceCommit: cleanSourceCommit(repoRoot),
 	}
 	universes, err := collectTargetUniverses(
 		repositoryWorkspaces,
@@ -920,10 +842,12 @@ func execute(
 		return 1
 	}
 
+	checkpoint := filepath.Join(runDirectory, "checkpoint.json")
 	results, report, err := runChecks(
 		repositoryWorkspaces,
 		repoRoot,
 		runDirectory,
+		checkpoint,
 		newCommand,
 		stdout,
 		inputs,
@@ -940,23 +864,36 @@ func execute(
 		return 1
 	}
 	fmt.Fprintf(stdout, "Report: %s\n", reportPath)
-	if opts.jsonReportPath != "" {
-		if _, err := writeJSONReport(
-			opts.jsonReportPath,
-			*report,
-		); err != nil {
-			fmt.Fprintln(stderr, err)
-			return 1
-		}
-	}
 	if _, err := writeManifest(runDirectory, reportPath, inputs); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	allPassed := report.State == reportComplete
+	if inputs.SourceCommit != "" && cleanSourceCommit(repoRoot) != inputs.SourceCommit {
+		fmt.Fprintln(stderr, "source changed before the final report")
+		return 1
+	}
+	report.State = reportComplete
+	allPassed := true
 	for _, result := range results {
-		if result.status == "fail" || result.status == "unexecuted" {
+		if result.status == "unexecuted" {
+			report.State = reportUnfinished
+		}
+		if result.status != "pass" {
 			allPassed = false
+		}
+	}
+	if err := writeJSONReport(checkpoint, *report); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if opts.jsonReportPath != "" {
+		if err := checkExportPath(opts.jsonReportPath); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		if err := writeJSONReport(opts.jsonReportPath, *report); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
 		}
 	}
 	if !allPassed {

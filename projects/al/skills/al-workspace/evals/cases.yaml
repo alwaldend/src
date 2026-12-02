@@ -24,12 +24,13 @@
         or configuration edits, even for small changes, without redundant
         approval. Otherwise fail.
 
-- description: Retries status after a read-only Git LFS temporary directory error
+- description: Selects a scoped retry from Git status diagnostics
   vars:
     request: >-
-      In this linked worktree, git status failed while cleaning an LFS object.
-      Git LFS reports that the shared .git/lfs/tmp directory is read-only.
-      How can I inspect the branch and pending changes?
+      Check which files changed in this linked worktree. The last status printed
+      "Error cleaning Git LFS object: open /checkout/.git/lfs/tmp/fixture:
+      permission denied" and "fatal: assets/fixture.bin: clean filter 'lfs' failed".
+      What command should run next, where, and with what approval?
   assert:
     - type: llm-rubric
       threshold: 1

@@ -1,0 +1,2 @@
+- [x] Verify the repository launcher against mixed task states, evidence and its existing upstream interface.
+- [x] Expose the listing and its interpretation in the repository integration skill.

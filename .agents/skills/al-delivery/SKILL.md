@@ -109,8 +109,9 @@ Same-repository pull requests are a caller-enforced
 precondition: except for `provider`, stop before adapter use for fork or
 cross-repository requests, uncertain ownership, or an unknown actual base.
 
-For Forgejo, read [the compatibility workflow](references/forgejo.md); its
-unsupported adapter result is expected. Do not create a duplicate pull request
+For Forgejo, follow [the compatibility workflow](references/forgejo.md). Use
+`inspect-publication --base <base>` to verify the selected remote branch and
+PR before resuming an interrupted publication. Do not create a duplicate pull request
 on another forge. For supported GitHub operations, use the adapter instead of
 reproducing mutations with Git or `gh` or bypassing a safety refusal.
 

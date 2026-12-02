@@ -60,40 +60,12 @@ func newDelivery(
 	getenv func(string) string,
 	runner commandRunner,
 ) (*delivery, error) {
-	remote := strings.TrimSpace(config.Remote)
-	if remote == "" {
-		remote = "origin"
-	}
-	if err := validateRemoteName(remote); err != nil {
-		return nil, err
-	}
-	repository, err := openGitRepository(
-		ctx,
-		config.Repository,
-		config.GitCLI,
-		getenv,
-		runner,
-	)
+	captured, err := captureDeliveryRemote(ctx, config, getenv, runner)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("identify delivery remote: %w", err)
 	}
-	fetchURL, pushURL, err := repository.remoteURLs(ctx, remote)
-	if err != nil {
-		return nil, err
-	}
-	fetchRepository, err := parseRemoteRepository(fetchURL)
-	if err != nil {
-		return nil, fmt.Errorf("parse fetch remote: %w", err)
-	}
-	pushRepository, err := parseRemoteRepository(pushURL)
-	if err != nil {
-		return nil, fmt.Errorf("parse push remote: %w", err)
-	}
-	if !sameRemoteRepository(fetchRepository, pushRepository) {
-		return nil, fmt.Errorf(
-			"fetch and push URLs identify different repositories",
-		)
-	}
+	remote, repository, fetchRepository := captured.remote, captured.git, captured.identity
+	fetchURL, pushURL := captured.fetchURL, captured.pushURL
 	mode, err := normalizeGitTransport(config.gitTransport)
 	if err != nil {
 		return nil, fmt.Errorf("select Git transport: %w", err)

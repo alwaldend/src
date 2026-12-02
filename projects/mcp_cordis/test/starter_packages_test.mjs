@@ -100,6 +100,42 @@ test("checked-in starter packages execute through Cordis", async (t) => {
     });
     assert.equal(context.value.path, ".");
     assert.equal(context.value.instructions[0].path, "AGENTS.md");
+    const rootPolicy = context.value.instructions[0];
+    assert.match(rootPolicy.sha256, /^[0-9a-f]{64}$/);
+    assert.equal(context.value.nearestReadme, "README.md");
+    assert.equal(context.value.openSpecConfig, null);
+    const component = "projects/mcp_cordis";
+    await mkdir(join(destination, "openspec"));
+    await writeFile(
+        join(destination, "openspec", "config.yaml"),
+        "schema: spec-driven\n",
+    );
+    await writeFile(join(destination, "README.md"), "component\n");
+    await writeFile(join(destination, "AGENTS.md"), "nearer policy\n");
+    async function componentContext() {
+        const result = await runtime.invoke({
+            scope: "project",
+            packageName: "repo_context",
+            tool: "repo_context_get",
+            arguments: {
+                path: component + "/openspec/config.yaml",
+                include_git: false,
+                known_instruction_digests: { "AGENTS.md": rootPolicy.sha256 },
+            },
+        });
+        return result.value;
+    }
+    const reused = await componentContext();
+    assert.equal(reused.instructions[0].unchanged, true);
+    assert.equal(reused.instructions[0].content, undefined);
+    assert.equal(reused.instructions[1].content, "nearer policy\n");
+    assert.equal(reused.nearestReadme, component + "/README.md");
+    assert.equal(reused.openSpecConfig, component + "/openspec/config.yaml");
+    await writeFile(join(root, "AGENTS.md"), "revised policy\n");
+    assert.equal(
+        (await componentContext()).instructions[0].content,
+        "revised policy\n",
+    );
 
     const search = await runtime.invoke({
         scope: "project",

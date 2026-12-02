@@ -22,3 +22,8 @@ None.
 ## Impact
 
 The delivery command, integration fixtures, and owning README. No dependencies or live host changes.
+
+Forgejo operators need the same ability to resume after a push. Extend the
+read-only inspection surface to correlate the local candidate with the selected
+Forgejo branch and its pull request, including the case where PR creation is
+still outstanding.

@@ -1,0 +1,1 @@
+Use the SHA-256 digest of complete instruction bytes. A match is scoped to the instruction path. Search the selected path’s ancestors within the active checkout for documentation pointers and report missing files explicitly. Preserve Git’s existing status and truncation results and provide a recovery hint only for a matching LFS temporary-file failure.

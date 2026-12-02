@@ -2,8 +2,9 @@
 name: al-workspace
 description: >-
   Establish an isolated task workspace before the first mutation or
-  task-scratch write. Use to verify checkout isolation, select or reuse a
-  dedicated feature branch in its own linked worktree, select the required
+  task-scratch write and recover from Git LFS status failures. Use to verify
+  checkout isolation, select or reuse a dedicated feature branch in its own
+  linked worktree, select the required
   OpenSpec change, keep task downloads,
   reports, logs, caches, and temporary files under ignored workspace scratch,
   and preserve unrelated work. It does not own secret handling, delivery,
@@ -25,6 +26,14 @@ authority.
    git rev-parse --show-toplevel --abbrev-ref HEAD --git-dir --git-common-dir
    ```
 
+   To inspect pending changes, run `git --no-optional-locks status --short --branch`
+   inside the sandbox. If Git LFS reports a clean-filter failure opening a
+   temporary file under the shared `lfs/tmp` directory with `read-only file system`
+   or `permission denied`, request approval to repeat that exact status command
+   outside the sandbox in the same worktree. Keep the LFS filters and storage
+   settings intact so clean hydrated files and edits are reported accurately.
+   Diagnose other Git errors using their own diagnostics.
+
 2. Require a dedicated feature branch in its own linked worktree for any task
    that can modify repository files or task-owned scratch. Do not create
    another worktree or switch branches when the task already supplies one.
@@ -40,11 +49,6 @@ authority.
 6. Preserve unrelated work. Never discard, auto-stash, commit, or rewrite
    shared, human-owned, unrelated, or ambiguous history while preparing a
    workspace.
-
-When you need `git status`, run it inside the sandbox first. If Git LFS
-reports that the shared `.git/lfs/tmp` directory is read-only, request approval to run
-`git --no-optional-locks status --short --branch` outside the sandbox in the
-same worktree. Keep that approval scoped to the status check.
 
 ## Select the required OpenSpec change
 

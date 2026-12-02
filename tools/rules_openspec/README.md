@@ -25,6 +25,15 @@ OPENSPEC_PROJECT=tools/agents bazel run //tools/openspec -- list --specs --json
 OPENSPEC_PROJECT=infra/vault bazel run //tools/openspec -- list --specs --json
 ```
 
+For resume and acceptance review, run
+`OPENSPEC_PROJECT=<owner> bazel run //tools/openspec -- list-work`.
+This read-only repository command lists unfinished tasks first, followed by
+changes without recorded tasks and changes with every task checked. Each row
+includes the owner-relative change directory and any conventional top-level
+evidence or review filenames. Acceptance stays unverified until the reader
+checks the evidence against the candidate. Use `list-work --json` for the
+counts and paths as data. The upstream `list` command retains its native output.
+
 `OPENSPEC_PROJECT` is a repository launcher setting, not an upstream CLI flag.
 It is relative to the enclosing repository root, and OpenSpec reads and writes
 that owner's source artifacts directly. Standalone nested projects use the

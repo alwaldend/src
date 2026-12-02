@@ -11,3 +11,7 @@ The repository's agent instructions group all Blender work under a reference-mat
 ## Impact
 
 The root policy and the repository-evolution OpenSpec prompt change.
+
+## Bazel skill routing
+
+Use the invocation skill for existing targets and add the build-system skill for graph changes. Remove repeated global reading instructions from owner configurations so the task-specific policy in the root applies consistently.

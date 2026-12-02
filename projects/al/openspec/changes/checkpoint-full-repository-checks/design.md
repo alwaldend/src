@@ -1,0 +1,3 @@
+The runner records the initial plan and publishes each result with a same-directory atomic rename. A checkpoint binds to a clean Git commit. A dirty checkout or unavailable Git identity still permits an ordinary audit. Its results cannot be reused on resume. The checker validates the ordered phase plan against workspace discovery and the current source identity before reusing prior work. Logs stay in the original run directories.
+
+Failure cases include termination during the second phase, a source change with an identical target count, a new untracked input, incomplete or incompatible prior input evidence, and a requested report path that cannot be written.
