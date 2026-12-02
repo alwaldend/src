@@ -6,7 +6,7 @@ job plus a configurable pending buffer after warm-up, independently observes
 completion and downloads original media. It does not provision instances,
 install models or manage credentials. The caller supplies an authenticated CLI
 and a producer containing a finite set of ready candidates. The
-[experiment skill](../skills/comfyui-experiments/SKILL.md) owns the direction,
+[experiment skill](../skills/repo-image-gen/SKILL.md) owns the direction,
 evaluation, scrap/refine/fork procedure. Queue buffering schedules ready work;
 it does not evaluate outputs or authorize endless successor generation.
 
@@ -154,5 +154,5 @@ duplicate rejection, restart without resubmission, concurrent-controller
 exclusion, lost acknowledgments, explicit producer exhaustion, cleanup errors,
 owned cancellation, failed jobs and escaping media. They emit JSON receipts
 under Bazel's undeclared test outputs. They use no live endpoint, credentials
-or rentals. The [agent skill](../skills/comfyui-experiments/SKILL.md) covers
+or rentals. The [agent skill](../skills/repo-image-gen/SKILL.md) covers
 useful variations, feedback, queue observation and visual review.

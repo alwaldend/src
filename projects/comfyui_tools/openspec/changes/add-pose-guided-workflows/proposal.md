@@ -7,6 +7,8 @@ MOSS-Image SFT need model-specific conditioning to generate an image from one.
 
 - Provide a pose-guided workflow and matching App for each of the two models.
 - Expose a pose image and a prompt, using a deployed PNG as the initial example.
+- Add a separate workflow and App for each profile that also accepts a character reference.
+- Expand the existing ComfyUI experiment skill into the `repo-image-gen` guide for rental, application setup, rendering and evaluation.
 
 ## Capabilities
 

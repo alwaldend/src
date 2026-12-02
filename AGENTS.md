@@ -107,7 +107,7 @@ This table owns routing; each skill owns its procedure.
 | Workflow changes, reusable CI commands, or CI diagnostics                         | `repo-ci`                                                                             |
 | Hugo site or theme, or landing-site onboarding                                    | `repo-hugo`                                                                           |
 | Manual ComfyUI work on a supplied endpoint, including when the runner is declined | [Image-generation command-line access](infra/image_gen/README.md#command-line-access) |
-| ComfyUI experiment design, evaluation, or iteration                               | `comfyui-experiments`                                                                 |
+| ComfyUI image generation, image-generation rentals, pose guidance or experiments  | `repo-image-gen`                                                                      |
 | Authoring, editing, or rendering OpenPose body keypoints                          | `repo-openpose`                                                                       |
 | Android app build, packaging, or publication                                      | `android`                                                                             |
 | Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                                        |

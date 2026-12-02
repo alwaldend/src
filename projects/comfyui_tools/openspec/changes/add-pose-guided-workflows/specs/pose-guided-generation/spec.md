@@ -11,3 +11,13 @@ and a text prompt.
 - **WHEN** a user opens the pose-guided workflow or its App and chooses a skeleton PNG
 - **THEN** the graph routes the image through the matching pose adapter and
   samples from the user's prompt at the selected framing.
+
+### Requirement: Combine a pose with a character image
+
+Each profile SHALL provide an editable workflow and matching App with separate
+inputs for the skeleton and the character reference.
+
+#### Scenario: Change the pose of a referenced character
+
+- **WHEN** a user selects a skeleton, uploads a character image, enters a prompt and runs the App
+- **THEN** the workflow uses both images in their respective roles and saves the final image.

@@ -6,6 +6,8 @@ function(models)
   local prompt = quality + ', anime illustration of a blue mail robot crossing a stone bridge above a mountain stream, soft morning light and clear silhouettes';
   local negative = 'worst quality, low quality, score_1, score_2, blurry, jpeg artifacts, watermark';
   local sampler = [0, 'randomize', 30, 4, 'euler', 'simple'];
+  local poseSampler = [0, 'randomize', 30, 4, 'er_sde', 'simple'];
+  local poseDimensions = [{ name: field, type: 'INT', widget: { name: field } } for field in ['width', 'height']];
   local samplingInputs = [[7, 'seed'], [7, 'steps'], [7, 'cfg']];
   local sequenceInputs = [
     [10, 'prompts', { height: 180, description: 'Enter one prompt per nonempty line.' }],
@@ -53,9 +55,9 @@ function(models)
         '4': { widgets_values: [quality + ', full-body anime illustration of a dancer wearing a blue jacket and white sneakers on a sunlit stage'] },
         '6': {
           title: 'Output size from pose map',
-          inputs: [{ name: field, type: 'INT', widget: { name: field } } for field in ['width', 'height']],
+          inputs: poseDimensions,
         },
-        '7': { widgets_values: [0, 'randomize', 30, 4, 'er_sde', 'simple', 1] },
+        '7': { widgets_values: poseSampler + [1] },
         '9': { widgets_values: ['Anima/PoseGuided'] },
       },
       nodes: [
@@ -87,6 +89,38 @@ function(models)
       [10, 'image'],
       [4, 'text', { height: 180, description: 'Describe the character, clothing, and scene.' }],
       [15, 'strength'],
+    ], 9),
+    'pose-and-reference': g.variant(self['pose-guided'], {
+      removeNodes: [6],
+      removeLinks: [12, 13],
+      updates: {
+        '4': { widgets_values: [quality + ', full-body anime illustration of the character in the reference image, soft daylight'] },
+        '7': { widgets_values: poseSampler + [0.65] },
+        '9': { widgets_values: ['Anima/PoseAndReference'] },
+        '10': { title: 'Target pose', widgets_values: ['openposes_tpose_01.png', 'image'] },
+      },
+      nodes: [
+        n.node(17, 'LoadImage', ['anima-reference.png', 'image'], [0, 1070], [330, 330], title='Character reference', bindings=['reference_2']),
+        n.node(18, 'ImageScale', ['lanczos', 1024, 1024, 'center'], [380, 1070], [330, 155], title='Fit character reference to pose canvas') {
+          inputs+: poseDimensions,
+        },
+        n.node(6, 'VAEEncode', [], [760, 1070], [320, 80], title='Encode character reference as starting latent'),
+      ],
+      links: [
+        [21, 17, 0, 18, 0],
+        [22, 12, 0, 18, 1],
+        [23, 12, 1, 18, 2],
+        [24, 18, 0, 6, 0],
+        [25, 3, 0, 6, 1],
+      ],
+      metadata: { last_node_id: 18, last_link_id: 25 },
+    }),
+    'pose-and-reference.app': g.app(self['pose-and-reference'], [
+      [10, 'image', { description: 'Select the target skeleton PNG.' }],
+      [17, 'image', { description: 'Upload or select the character image to start from.' }],
+      [4, 'text', { height: 180, description: 'Describe the character, clothing, and scene.' }],
+      [15, 'strength', { description: 'Set how strongly the skeleton guides the pose.' }],
+      [7, 'denoise', { description: 'Lower values preserve more of the character image. Higher values allow larger pose changes.' }],
     ], 9),
     'image-to-image': g.variant(self['text-to-image'], {
       removeNodes: [6],
