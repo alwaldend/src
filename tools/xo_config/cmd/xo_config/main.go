@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
@@ -207,35 +208,67 @@ func inspect(r *rpc, out io.Writer) error {
 
 // run dispatches a scoped configuration or read-only inspection command.
 func run(args []string, out io.Writer) error {
-	if len(args) == 0 || (len(args) != 1 && !(len(args) == 2 && args[0] == "import-template")) || (args[0] != "oidc-identities" && args[0] != "inspect" && args[0] != "apply-oidc" && args[0] != "register-host" && args[0] != "import-template" && args[0] != "ensure-cache-storage") {
-		return errors.New("usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage [image-path]")
+	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage [--vhd] [image-path]"
+	if len(args) == 0 {
+		return errors.New(usage)
 	}
-	if args[0] == "oidc-identities" {
+	command := args[0]
+	importing := command == "import-template"
+	defaultVHD := importing && len(args) == 3 && args[1] == "--vhd"
+	switch command {
+	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage":
+		if len(args) != 1 && !(importing && len(args) == 2) && !defaultVHD {
+			return errors.New(usage)
+		}
+	default:
+		return errors.New(usage)
+	}
+	if command == "oidc-identities" {
 		return externalOIDCIdentities(os.Stdin, out)
+	}
+	var options templateOptions
+	if importing {
+		imagePath := os.Getenv("XO_TEMPLATE_IMAGE")
+		if len(args) > 1 {
+			imagePath = args[len(args)-1]
+		}
+		options = templateOptionsFromEnv(imagePath)
+		if defaultVHD && options.Format == "" {
+			options.Format = "vhd"
+		}
+		inputFormat, err := templateConversionInput(options.Image, options.Format)
+		if err != nil {
+			return fmt.Errorf("select template disk format: %w", err)
+		}
+		if inputFormat != "" {
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+			defer cancel()
+			cleanup, err := prepareTemplateDisk(ctx, &options, inputFormat)
+			if err != nil {
+				return fmt.Errorf("prepare template disk: %w", err)
+			}
+			defer cleanup()
+		}
 	}
 	r, err := connect(os.Getenv("XOA_URL"), os.Getenv("XOA_TOKEN"))
 	if err != nil {
 		return err
 	}
 	defer r.conn.Close()
-	if args[0] == "inspect" {
+	if command == "inspect" {
 		return inspect(r, out)
 	}
-	if args[0] == "ensure-cache-storage" {
+	if command == "ensure-cache-storage" {
 		if err := ensureCacheStorage(r, out); err != nil {
 			return fmt.Errorf("ensure cache storage: %w", err)
 		}
 		return nil
 	}
-	if args[0] == "register-host" {
+	if command == "register-host" {
 		return registerHostEnv(r, out)
 	}
-	if args[0] == "import-template" {
-		imagePath := os.Getenv("XO_TEMPLATE_IMAGE")
-		if len(args) == 2 {
-			imagePath = args[1]
-		}
-		return importTemplateEnv(r, imagePath, out)
+	if importing {
+		return importTemplateWithUpload(r, options, out)
 	}
 	return applyOIDC(r, os.Getenv("XO_OIDC_CONFIGURATION"), out)
 }

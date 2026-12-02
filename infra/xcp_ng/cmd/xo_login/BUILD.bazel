@@ -53,11 +53,11 @@ go_library(
     importpath = "git.alwaldend.com/alwaldend/src/infra/xcp_ng/cmd/xo_login",
     visibility = ["//visibility:private"],
     deps = [
-        "//infra/xcp_ng/internal/oidclogin",
         "//projects/al/api/al_proto",
         "//projects/al/pkg/al",
         "//projects/al/pkg/al_plugin",
         "//projects/al/pkg/lifecycle",
+        "//tools/xo_config/pkg/oidclogin",
         "@com_github_hashicorp_vault_api//:api",
     ],
 )

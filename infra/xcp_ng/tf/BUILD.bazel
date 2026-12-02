@@ -15,7 +15,7 @@ _DATA = [
 ] + glob(["*.tf"])
 
 _RUNTIME_DATA = _DATA + [
-    "//infra/xcp_ng/cmd/xo_config",
+    "//tools/xo_config",
 ]
 
 al_terraform_package(

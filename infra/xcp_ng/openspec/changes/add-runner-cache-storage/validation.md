@@ -1,10 +1,10 @@
 # Validation
 
 The retained isolated TLS JSON-RPC fixture passed through
-`//infra/xcp_ng/cmd/xo_config:xo_config_test`. It covers missing/ambiguous
+`//tools/xo_config/cmd/xo_config:xo_config_test`. It covers missing/ambiguous
 inventory, conflicts, creation and matching repetition, lost creation response,
 wrong postconditions, API failures and credential exclusion. Bazel retains the
-repeatable result in `bazel-testlogs/infra/xcp_ng/cmd/xo_config/xo_config_test/test.xml`.
+repeatable result in `bazel-testlogs/tools/xo_config/cmd/xo_config/xo_config_test/test.xml`.
 The helper no longer includes the Ansible cache-device command.
 
 The bootstrap UNC path now matches the AppRole-prefixed NAS share

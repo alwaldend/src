@@ -39,6 +39,94 @@ func TestTemplateChecksumBeforeMutation(t *testing.T) {
 	}
 }
 
+// TestConvertedTemplateRepeat verifies that a fresh VHD conversion identifies
+// the same template by the compressed source digest.
+func TestConvertedTemplateRepeat(t *testing.T) {
+	data := make([]byte, 512)
+	copy(data, "conectix")
+	path := filepath.Join(t.TempDir(), "image.vhd")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	hash := sha256.Sum256(data)
+	sourceDigest := strings.Repeat("a", 64)
+	marker := "Managed by infra/xcp_ng import-template; vhd source-sha256=" + sourceDigest
+	objects := map[string]templateObject{
+		"vm":  {ID: "vm", Type: "VM-template", Name: "talos", PowerState: "Halted", Description: marker, VBDs: []string{"vbd"}},
+		"vbd": {Type: "VBD", VM: "vm", VDI: "vdi", Bootable: true, Position: "0"},
+		"vdi": {Type: "VDI", Name: "talos boot", SR: "sr", Description: marker},
+	}
+	r := fakeRPC(t, func(method string, _ json.RawMessage) (any, any) {
+		if method != "xo.getAllObjects" {
+			t.Errorf("unexpected mutation %s", method)
+		}
+		return objects, nil
+	})
+	options := templateOptions{Image: path, Digest: hex.EncodeToString(hash[:]), SourceDigest: sourceDigest, Format: "vhd", SR: "sr", Base: "base", Name: "talos"}
+	var output bytes.Buffer
+	if err := importTemplate(r, options, nil, &output); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.String(), "verified existing") || !strings.Contains(output.String(), sourceDigest) {
+		t.Fatalf("unexpected result: %s", output.String())
+	}
+}
+
+// TestTemplateConversionInput exercises routing for both source formats and
+// preserves the direct upload path for already prepared VHDs.
+func TestTemplateConversionInput(t *testing.T) {
+	for _, test := range []struct {
+		name, path, output, want string
+		header                   []byte
+	}{
+		{name: "compressed raw", path: "disk.raw.xz", want: "raw.xz"},
+		{name: "Fedora", path: "disk.qcow2.iso", output: "vhd", want: "qcow2", header: []byte{'Q', 'F', 'I', 0xfb}},
+		{name: "prepared VHD", path: "disk.vhd", output: "vhd", header: []byte("conectix")},
+		{name: "default QCOW2", path: "disk.qcow2", header: []byte{'Q', 'F', 'I', 0xfb}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), test.path)
+			if err := os.WriteFile(path, test.header, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			got, err := templateConversionInput(path, test.output)
+			if err != nil || got != test.want {
+				t.Fatalf("conversion input = %q, %v; want %q", got, err, test.want)
+			}
+		})
+	}
+}
+
+// TestConversionRejectsDependentQCOW2 prevents conversion from reading files
+// outside the checksum-verified source image.
+func TestConversionRejectsDependentQCOW2(t *testing.T) {
+	for _, field := range []struct {
+		name   string
+		offset int
+		value  byte
+	}{
+		{name: "backing file", offset: 15, value: 1},
+		{name: "external data", offset: 79, value: 4},
+	} {
+		t.Run(field.name, func(t *testing.T) {
+			header := make([]byte, 104)
+			copy(header, "QFI\xfb")
+			header[7] = 3
+			header[field.offset] = field.value
+			path := filepath.Join(t.TempDir(), "disk.qcow2")
+			if err := os.WriteFile(path, header, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			digest := sha256.Sum256(header)
+			options := templateOptions{Image: path, Digest: hex.EncodeToString(digest[:]), SR: "sr", Base: "base", Name: "disk"}
+			_, err := prepareTemplateDisk(t.Context(), &options, "qcow2")
+			if err == nil || !strings.Contains(err.Error(), "self-contained") {
+				t.Fatalf("expected rejection before conversion, got %v", err)
+			}
+		})
+	}
+}
+
 func TestTemplateUploadBoundaryAndRedaction(t *testing.T) {
 	path, digest := testImage(t)
 	f, err := checkedImage(path, digest)

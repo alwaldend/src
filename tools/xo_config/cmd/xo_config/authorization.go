@@ -13,7 +13,7 @@ import (
 	"os"
 	"time"
 
-	"git.alwaldend.com/alwaldend/src/infra/xcp_ng/internal/oidclogin"
+	"git.alwaldend.com/alwaldend/src/tools/xo_config/pkg/oidclogin"
 )
 
 type authorization struct {

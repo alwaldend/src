@@ -168,12 +168,12 @@ al_binary_run(
 al_binary_run(
     name = "xo_inspect",
     args = [
-        "$(rootpath //infra/xcp_ng/cmd/xo_config)",
+        "$(rootpath //tools/xo_config)",
         "inspect",
     ],
     configs = [":al"],
     data = [
-        "//infra/xcp_ng/cmd/xo_config",
+        "//tools/xo_config",
     ],
     plugin_labels = {"xoa": "1"},
 )
@@ -181,12 +181,12 @@ al_binary_run(
 al_binary_run(
     name = "xo_register_host",
     args = [
-        "$(rootpath //infra/xcp_ng/cmd/xo_config)",
+        "$(rootpath //tools/xo_config)",
         "register-host",
     ],
     configs = [":al"],
     data = [
-        "//infra/xcp_ng/cmd/xo_config",
+        "//tools/xo_config",
     ],
     plugin_labels = {
         "xoa": "1",
@@ -197,14 +197,31 @@ al_binary_run(
 al_binary_run(
     name = "xo_import_template",
     args = [
-        "$(rootpath //infra/xcp_ng/cmd/xo_config)",
+        "$(rootpath //tools/xo_config)",
         "import-template",
+        "--vhd",
         "$(rootpath //third_party/org_fedora_cloud)",
     ],
     configs = [":al"],
     data = [
-        "//infra/xcp_ng/cmd/xo_config",
         "//third_party/org_fedora_cloud",
+        "//tools/xo_config",
+    ],
+    plugin_labels = {"xoa": "1"},
+)
+
+al_binary_run(
+    name = "xo_import_talos_template",
+    args = [
+        "$(rootpath //tools/xo_config)",
+        "import-template",
+        "--vhd",
+        "$(rootpath //third_party/com_github_siderolabs_talos:nocloud_amd64_image)",
+    ],
+    configs = [":al"],
+    data = [
+        "//third_party/com_github_siderolabs_talos:nocloud_amd64_image",
+        "//tools/xo_config",
     ],
     plugin_labels = {"xoa": "1"},
 )
@@ -212,12 +229,12 @@ al_binary_run(
 al_binary_run(
     name = "xo_import_prepared_template",
     args = [
-        "$(rootpath //infra/xcp_ng/cmd/xo_config)",
+        "$(rootpath //tools/xo_config)",
         "import-template",
     ],
     configs = [":al"],
     data = [
-        "//infra/xcp_ng/cmd/xo_config",
+        "//tools/xo_config",
     ],
     plugin_labels = {"xoa": "1"},
 )
