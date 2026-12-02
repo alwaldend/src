@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository OpenPose"
+  short_description: "Edit body keypoints and render OpenPose skeleton maps"
+  default_prompt: "Use $repo-openpose to edit a body pose and render a skeleton PNG."
