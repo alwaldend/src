@@ -35,11 +35,15 @@
     "first_party_nodes": {
         "prompt_sequence": {
             "source": "prompt_sequence.py",
-            "node_classes": ["ImagegenPromptSequence"]
+            "node_classes": [
+                "ImagegenPromptSequence",
+                "ImagegenSavePromptSequence"
+            ]
         },
         "chained_img2img_gif": {
             "source": "chained_img2img_gif.py",
             "node_classes": [
+                "ImagegenChainedImageToImageSequence",
                 "ImagegenChainedImageToImageGIF",
                 "ImagegenQwenChainedImageToImageGIF"
             ]

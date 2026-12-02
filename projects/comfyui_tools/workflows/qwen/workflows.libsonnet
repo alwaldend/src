@@ -149,7 +149,10 @@ function(models) {
     ],
     metadata: { last_link_id: 54, last_node_id: 32 },
   }),
-  'keyframe-sequence': g.sequence(self['keyframe-edit'],
+  'keyframe-sequence': g.sequence(g.variant(self['keyframe-edit'], {
+                                    removeNodes: [30],
+                                    removeLinks: [52],
+                                  }),
                                   n.node(33, 'ImagegenPromptSequence', ['Gently flatten the existing palm against the yellow hair. Keep the natural fingers and bare forearm.\nRelax the existing hand back into its original resting pose.', 'Edit the supplied crop. Preserve the exact camera, framing, plush face, background and forearm origin. Keep the bare arm and natural fingers. Change only the existing hand and wrist to this pose:', 'line', 'keyframe'], [0, -500], [680, 400], indexed=false, title='Independent keyframes: inspect each pose before GIF assembly', order=0),
                                   8,
                                   9,

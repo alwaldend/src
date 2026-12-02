@@ -1,4 +1,4 @@
-"""Chain native img2img latent samples and save a looping GIF with installed Pillow.
+"""Chain native img2img samples for still sequences and looping GIFs.
 
 ComfyUI owns model loading, conditioning, sampling and interruption. This output
 node only sequences those operations and serializes the generated RGB frames.
@@ -44,35 +44,42 @@ class _Result(typing.TypedDict):
     """All generated frames as one native IMAGE batch."""
 
 
+def _sampling_inputs(conditioning: dict[str, object]) -> dict[str, object]:
+    """Declare the shared sampler sockets and widget settings."""
+    import comfy.samplers
+
+    return {
+        "model": ("MODEL",),
+        **conditioning,
+        "latent_image": ("LATENT",),
+        "vae": ("VAE",),
+        "seed": (
+            "INT",
+            {
+                "default": 0,
+                "min": 0,
+                "max": 0xFFFFFFFFFFFFFFFF,
+                "control_after_generate": True,
+            },
+        ),
+        "steps": ("INT", {"default": 40, "min": 1, "max": 10000}),
+        "cfg": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0}),
+        "sampler_name": (comfy.samplers.KSampler.SAMPLERS,),
+        "scheduler": (comfy.samplers.KSampler.SCHEDULERS,),
+        "denoise": (
+            "FLOAT",
+            {"default": 0.45, "min": 0.0, "max": 1.0},
+        ),
+    }
+
+
 def _input_types(
     conditioning: dict[str, object], extra_inputs: dict[str, object]
 ) -> dict[str, object]:
     """Build the ordered native socket and widget schema for both GIF nodes."""
-    import comfy.samplers
-
     return {
         "required": {
-            "model": ("MODEL",),
-            **conditioning,
-            "latent_image": ("LATENT",),
-            "vae": ("VAE",),
-            "seed": (
-                "INT",
-                {
-                    "default": 0,
-                    "min": 0,
-                    "max": 0xFFFFFFFFFFFFFFFF,
-                    "control_after_generate": True,
-                },
-            ),
-            "steps": ("INT", {"default": 40, "min": 1, "max": 10000}),
-            "cfg": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0}),
-            "sampler_name": (comfy.samplers.KSampler.SAMPLERS,),
-            "scheduler": (comfy.samplers.KSampler.SCHEDULERS,),
-            "denoise": (
-                "FLOAT",
-                {"default": 0.45, "min": 0.0, "max": 1.0},
-            ),
+            **_sampling_inputs(conditioning),
             "fps": ("FLOAT", {"default": 6.0, "min": 0.1, "max": 60.0}),
             "filename_prefix": ("STRING", {"default": "animation"}),
             **extra_inputs,
@@ -91,7 +98,193 @@ def _input_types(
     }
 
 
-class ChainedImageToImageGIF:
+class _SequenceSampler:
+    """Shared generation loop for image sequences and animated GIFs."""
+
+    def _sample_frames(
+        self,
+        model: list[object],
+        positive: list[object],
+        negative: list[object],
+        latent_image: list[dict[str, torch.Tensor]],
+        vae: list[_VAE],
+        seed: list[int],
+        steps: list[int],
+        cfg: list[float],
+        sampler_name: list[str],
+        scheduler: list[str],
+        denoise: list[float],
+        unique_id: list[str] | None = None,
+        frame_source: list[str] | None = None,
+        frame_seed_mode: list[str] | None = None,
+        frame_inputs: typing.Callable[
+            [int, torch.Tensor | None],
+            tuple[object, object, dict[str, torch.Tensor]],
+        ]
+        | None = None,
+        first_denoise: float | None = None,
+    ) -> list[torch.Tensor]:
+        """Sample ordered frames using original or previous decoded pixels."""
+        if not positive or len(negative) not in (1, len(positive)):
+            raise ValueError(
+                "Supply frame prompts and either one shared negative or one per frame."
+            )
+        for values in (
+            model,
+            latent_image,
+            vae,
+            seed,
+            steps,
+            cfg,
+            sampler_name,
+            scheduler,
+            denoise,
+        ):
+            if len(values) != 1:
+                raise ValueError(
+                    "Model, latent and sampling settings must each have one shared value."
+                )
+        if not 0 <= denoise[0] <= 1:
+            raise ValueError("Use denoise between zero and one.")
+        source: str = (
+            "previous"
+            if frame_source is None
+            else (frame_source[0] if len(frame_source) == 1 else "")
+        )
+        seed_mode: str = (
+            "increment"
+            if frame_seed_mode is None
+            else (frame_seed_mode[0] if len(frame_seed_mode) == 1 else "")
+        )
+        if source not in ("previous", "original") or seed_mode not in (
+            "increment",
+            "fixed",
+        ):
+            raise ValueError(
+                "Select one valid frame source and frame seed mode."
+            )
+        current: dict[str, torch.Tensor] = latent_image[0]
+        if current["samples"].shape[0] != 1:
+            raise ValueError(
+                "Use a single initial image, with latent batch size one."
+            )
+
+        import nodes
+
+        frames: list[torch.Tensor] = []
+        for index, conditioning in enumerate(positive):
+            if source == "original":
+                current = {
+                    name: value.clone() if torch.is_tensor(value) else value
+                    for name, value in latent_image[0].items()
+                }
+            if unique_id and "server" in sys.modules:
+                import server
+
+                server.PromptServer.instance.send_progress_text(
+                    f"Frame {index + 1} of {len(positive)}",
+                    unique_id[0],
+                    server.PromptServer.instance.client_id,
+                )
+            negative_conditioning: object = negative[
+                0 if len(negative) == 1 else index
+            ]
+            if frame_inputs is not None:
+                conditioning, negative_conditioning, current = frame_inputs(
+                    index, frames[-1] if frames else None
+                )
+            elif source == "previous" and frames:
+                current = dict(latent_image[0])
+                current.update(nodes.VAEEncode().encode(vae[0], frames[-1])[0])
+            current = nodes.common_ksampler(
+                model[0],
+                (seed[0] + (index if seed_mode == "increment" else 0))
+                % (2**64),
+                steps[0],
+                cfg[0],
+                sampler_name[0],
+                scheduler[0],
+                conditioning,
+                negative_conditioning,
+                current,
+                denoise=first_denoise
+                if index == 0 and first_denoise is not None
+                else denoise[0],
+            )[0]
+            decoded: torch.Tensor = (
+                nodes.VAEDecode()
+                .decode(vae[0], current)[0]
+                .detach()
+                .cpu()
+                .float()
+            )
+            if decoded.shape[0] != 1 or (
+                frames and decoded.shape != frames[0].shape
+            ):
+                raise ValueError(
+                    "Every generated frame must have the same dimensions and batch size one."
+                )
+            frames.append(decoded)
+        return frames
+
+
+class _ChainedImageToImageSequence(_SequenceSampler):
+    """Start from noise and use the previous decoded panel for each edit."""
+
+    INPUT_IS_LIST: bool = True
+    """Receive the entire conditioning sequence in one call."""
+    OUTPUT_IS_LIST: tuple[bool] = (True,)
+    """Return one image batch per prompt so the exporter can pair them."""
+    RETURN_TYPES: tuple[str] = ("IMAGE",)
+    """Native panel image list."""
+    FUNCTION: str = "generate"
+    """Framework entry point."""
+    CATEGORY: str = "imagegen/workflow"
+    """Menu location shared with the sequence nodes."""
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        """Accept native text conditioning and an empty starting latent."""
+        return {
+            "required": _sampling_inputs(
+                {"positive": ("CONDITIONING",), "negative": ("CONDITIONING",)}
+            )
+        }
+
+    def generate(
+        self,
+        model: list[object],
+        positive: list[object],
+        negative: list[object],
+        latent_image: list[dict[str, torch.Tensor]],
+        vae: list[_VAE],
+        seed: list[int],
+        steps: list[int],
+        cfg: list[float],
+        sampler_name: list[str],
+        scheduler: list[str],
+        denoise: list[float],
+    ) -> tuple[list[torch.Tensor]]:
+        """Generate the first panel at full denoise and edit subsequent panels."""
+        frames: list[torch.Tensor] = self._sample_frames(
+            model,
+            positive,
+            negative,
+            latent_image,
+            vae,
+            seed,
+            steps,
+            cfg,
+            sampler_name,
+            scheduler,
+            denoise,
+            frame_seed_mode=["fixed"],
+            first_denoise=1.0,
+        )
+        return (frames,)
+
+
+class ChainedImageToImageGIF(_SequenceSampler):
     """Sample ordered frame poses with shared model and noise/reference controls."""
 
     INPUT_IS_LIST: bool = True
@@ -141,12 +334,18 @@ class ChainedImageToImageGIF:
         | None = None,
     ) -> _Result:
         """Sample each pose from the selected latent and publish one complete GIF."""
-        if not positive or len(negative) not in (1, len(positive)):
+        if not filename_prefix or not re.fullmatch(
+            r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", filename_prefix[0]
+        ):
             raise ValueError(
-                "Supply frame prompts and either one shared negative or one per frame."
+                "Use a filename prefix containing only letters, digits, underscores and hyphens."
             )
-        for values in (
+        if len(fps) != 1 or not 0 < fps[0] <= 60:
+            raise ValueError("Use a positive frame rate up to 60.")
+        frames: list[torch.Tensor] = self._sample_frames(
             model,
+            positive,
+            negative,
             latent_image,
             vae,
             seed,
@@ -155,101 +354,11 @@ class ChainedImageToImageGIF:
             sampler_name,
             scheduler,
             denoise,
-            fps,
-        ):
-            if len(values) != 1:
-                raise ValueError(
-                    "Model, latent and sampling settings must each have one shared value."
-                )
-        if not filename_prefix or not re.fullmatch(
-            r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", filename_prefix[0]
-        ):
-            raise ValueError(
-                "Use a filename prefix containing only letters, digits, underscores and hyphens."
-            )
-        if not 0 < fps[0] <= 60 or not 0 <= denoise[0] <= 1:
-            raise ValueError(
-                "Use a positive frame rate up to 60 and denoise between zero and one."
-            )
-        source: str = (
-            "previous"
-            if frame_source is None
-            else (frame_source[0] if len(frame_source) == 1 else "")
+            unique_id,
+            frame_source,
+            frame_seed_mode,
+            _frame_inputs,
         )
-        seed_mode: str = (
-            "increment"
-            if frame_seed_mode is None
-            else (frame_seed_mode[0] if len(frame_seed_mode) == 1 else "")
-        )
-        if source not in ("previous", "original") or seed_mode not in (
-            "increment",
-            "fixed",
-        ):
-            raise ValueError(
-                "Select one valid frame source and frame seed mode."
-            )
-        current: dict[str, torch.Tensor] = latent_image[0]
-        if current["samples"].shape[0] != 1:
-            raise ValueError(
-                "Use a single initial image, with latent batch size one."
-            )
-
-        import folder_paths
-        import nodes
-
-        frames: list[torch.Tensor] = []
-        for index, conditioning in enumerate(positive):
-            if source == "original":
-                current = {
-                    name: value.clone() if torch.is_tensor(value) else value
-                    for name, value in latent_image[0].items()
-                }
-            if unique_id and "server" in sys.modules:
-                import server
-
-                server.PromptServer.instance.send_progress_text(
-                    f"Frame {index + 1} of {len(positive)}",
-                    unique_id[0],
-                    server.PromptServer.instance.client_id,
-                )
-            negative_conditioning: object = negative[
-                0 if len(negative) == 1 else index
-            ]
-            if _frame_inputs is not None:
-                conditioning, negative_conditioning, current = _frame_inputs(
-                    index, frames[-1] if frames else None
-                )
-            elif source == "previous" and frames:
-                current = dict(latent_image[0])
-                current.update(nodes.VAEEncode().encode(vae[0], frames[-1])[0])
-            current = nodes.common_ksampler(
-                model[0],
-                (seed[0] + (index if seed_mode == "increment" else 0))
-                % (2**64),
-                steps[0],
-                cfg[0],
-                sampler_name[0],
-                scheduler[0],
-                conditioning,
-                negative_conditioning,
-                current,
-                denoise=denoise[0],
-            )[0]
-            decoded: torch.Tensor = (
-                nodes.VAEDecode()
-                .decode(vae[0], current)[0]
-                .detach()
-                .cpu()
-                .float()
-            )
-            if decoded.shape[0] != 1 or (
-                frames and decoded.shape != frames[0].shape
-            ):
-                raise ValueError(
-                    "Every generated frame must have the same dimensions and batch size one."
-                )
-            frames.append(decoded)
-
         images: torch.Tensor = torch.cat(frames, dim=0)
         pictures: list[PIL.Image.Image] = [
             PIL.Image.fromarray(
@@ -280,6 +389,8 @@ class ChainedImageToImageGIF:
             ):
                 encoded.write(block)
         encoded.write(b";")
+
+        import folder_paths
 
         root: pathlib.Path = pathlib.Path(
             folder_paths.get_output_directory()
@@ -421,13 +532,15 @@ class QwenChainedImageToImageGIF(ChainedImageToImageGIF):
         )
 
 
-NODE_CLASS_MAPPINGS: dict[str, type[ChainedImageToImageGIF]] = {
+NODE_CLASS_MAPPINGS: dict[str, type[_SequenceSampler]] = {
+    "ImagegenChainedImageToImageSequence": _ChainedImageToImageSequence,
     "ImagegenChainedImageToImageGIF": ChainedImageToImageGIF,
     "ImagegenQwenChainedImageToImageGIF": QwenChainedImageToImageGIF,
 }
-"""Native registry for the generic and Qwen chained-frame output nodes."""
+"""Native registry for chained still and GIF generation."""
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
+    "ImagegenChainedImageToImageSequence": "Chained Image to Image Sequence",
     "ImagegenChainedImageToImageGIF": "Chained Image to Image GIF",
     "ImagegenQwenChainedImageToImageGIF": "Qwen Chained Image to Image GIF",
 }

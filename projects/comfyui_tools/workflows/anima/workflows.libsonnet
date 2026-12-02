@@ -7,7 +7,16 @@ function(models)
   local negative = 'worst quality, low quality, score_1, score_2, blurry, jpeg artifacts, watermark';
   local sampler = [0, 'randomize', 30, 4, 'euler', 'simple'];
   local samplingInputs = [[7, 'seed'], [7, 'steps'], [7, 'cfg']];
+  local sequenceInputs = [
+    [10, 'prompts', { height: 180, description: 'Enter one prompt per nonempty line.' }],
+    [10, 'context', { height: 100, description: 'Add details shared by every panel.' }],
+    [10, 'negative_prompt', { height: 100, description: 'Describe what to avoid in every panel.' }],
+  ];
+  local textSequenceInputs = sequenceInputs + [[6, 'width'], [6, 'height']] + samplingInputs;
   {
+    local imageSequence = g.referenceSequence(self['prompt-sequence'], 6, 3, 0, 7, samplingInputs, sequenceInputs, 9),
+    local referenceSequence = g.referenceSequence(self['prompt-sequence'], 6, 3, 0, 7, samplingInputs, sequenceInputs, 9, multiple=true),
+    local chainedSequence = g.chainedSequence(self['prompt-sequence'], 7, 8, 9, textSequenceInputs),
     'text-to-image': {
       config: {},
       extra: { ds: { offset: [40, 40], scale: 0.65 } },
@@ -87,11 +96,11 @@ function(models)
       9,
       [10, 11, 12]
     ),
-    'prompt-sequence.app': g.app(self['prompt-sequence'], [
-      [10, 'prompts', { height: 180, description: 'Each nonempty line generates one image per run.' }],
-      [10, 'context', { height: 100, description: 'Add details shared by every panel.' }],
-      [10, 'negative_prompt', { height: 100, description: 'Describe what to avoid in every panel.' }],
-      [6, 'width'],
-      [6, 'height'],
-    ] + samplingInputs, 9),
+    'prompt-sequence.app': g.app(self['prompt-sequence'], textSequenceInputs, 9),
+    'multi-reference-prompt-sequence': referenceSequence.workflow,
+    'multi-reference-prompt-sequence.app': referenceSequence.app,
+    'image-to-image-prompt-sequence': imageSequence.workflow,
+    'image-to-image-prompt-sequence.app': imageSequence.app,
+    'chained-image-to-image-prompt-sequence': chainedSequence.workflow,
+    'chained-image-to-image-prompt-sequence.app': chainedSequence.app,
   }

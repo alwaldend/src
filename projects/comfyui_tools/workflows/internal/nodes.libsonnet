@@ -56,17 +56,20 @@ local ports = {
   ImageScaleToTotalPixels: { inputs: [{ name: 'image', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImageScaleToMaxDimension: { inputs: [{ name: 'image', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImagegenPromptSequence: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'prompt', type: 'STRING' }, { name: 'filename_prefix', type: 'STRING' }, { name: 'negative_prompt', type: 'STRING' }, { name: 'model', type: 'MODEL' }] },
+  ImagegenSavePromptSequence: { inputs: [{ name: 'images', type: 'IMAGE' }, { name: 'filename_prefix', type: 'STRING' }, { name: 'panel_prompt', type: 'STRING' }, { name: 'negative_prompt', type: 'STRING' }], outputs: [] },
   ImagegenReferenceImages: { inputs: [], outputs: [{ name: 'references', type: 'IMAGE' }, { name: 'continuation_image', type: 'IMAGE' }] },
   ImagegenScenePrompts: { inputs: [], outputs: [{ name: 'shared_prompt', type: 'STRING' }, { name: 'actions', type: 'STRING' }] },
   ImagegenOptionalLora: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'clip', type: 'CLIP' }], outputs: [{ name: 'MODEL', type: 'MODEL' }, { name: 'CLIP', type: 'CLIP' }] },
   ImagegenImageSequence: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'clip', type: 'CLIP' }, { name: 'vae', type: 'VAE' }, { name: 'continuation_image', type: 'IMAGE', shape: 7 }, { name: 'control_net', type: 'CONTROL_NET', shape: 7 }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImagegenQwenChainedImageToImageGIF: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'prompts', type: 'STRING' }, { name: 'negative_prompt', type: 'STRING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'vae', type: 'VAE' }, { name: 'clip', type: 'CLIP' }, { name: 'reference_image', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImagegenChainedImageToImageGIF: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'vae', type: 'VAE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
+  ImagegenChainedImageToImageSequence: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'vae', type: 'VAE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImageBatch: { inputs: [{ name: 'image1', type: 'IMAGE' }, { name: 'image2', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   IPAdapterModelLoader: { inputs: [], outputs: [{ name: 'IPADAPTER', type: 'IPADAPTER' }] },
   IPAdapterAdvanced: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'ipadapter', type: 'IPADAPTER' }, { name: 'image', type: 'IMAGE' }, { name: 'clip_vision', type: 'CLIP_VISION' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
   KSampler: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'latent_image', type: 'LATENT' }], outputs: [{ name: 'LATENT', type: 'LATENT' }] },
   KSamplerSelect: { inputs: [], outputs: [{ name: 'SAMPLER', type: 'SAMPLER' }] },
+  LatentBlend: { inputs: [{ name: 'samples1', type: 'LATENT' }, { name: 'samples2', type: 'LATENT' }], outputs: [{ name: 'LATENT', type: 'LATENT' }] },
   LoadImage: { inputs: [], outputs: [{ name: 'IMAGE', type: 'IMAGE' }, { name: 'MASK', type: 'MASK' }] },
   MiniMaxH3ImageToVideo: {
     inputs: [
@@ -134,6 +137,7 @@ local gif = sampler + ['fps', 'filename_prefix', 'frame_source', 'frame_seed_mod
 local latent = ['width', 'height', 'batch_size'];
 local evaluation = {
   KSampler: sampler,
+  ImagegenChainedImageToImageSequence: sampler,
   ImagegenChainedImageToImageGIF: gif,
   ImagegenQwenChainedImageToImageGIF: gif,
   ImagegenPromptSequence: ['frames', 'prompt', 'separator', 'filename_prefix', 'negative_prompt'],

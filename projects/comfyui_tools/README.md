@@ -66,9 +66,9 @@ default to avoid mixing float32 reference features with its float64 SDXL branch.
 `noobai` and `illustrious` provide the same seven SDXL workflow purposes
 as Juggernaut. NoobAI also provides
 `noobai-image-to-image-prompt-sequence`: enter one prompt per nonempty line in
-Prompt Sequence; every image starts from the same original reference. It saves
-separate PNGs with shared negative text, a panel counter and unique grouped
-filenames. Adjust output dimensions in ImageScale and denoise in KSampler
+Prompt Sequence; every image starts from the same original reference. It exports
+a preview and ZIP with the individual PNGs. Adjust output dimensions in
+ImageScale and denoise in KSampler
 (default 0.65). They reuse the shared SDXL builder, style patcher and approved
 IP-Adapter/CLIP vision weights. Native graphs start at 30 Euler ancestral/normal
 steps and CFG 5.5; NoobAI uses neutral tag-style starting prompts. These are
@@ -164,8 +164,10 @@ scheduler and CFG 4. Anima accepts illustration descriptions, tags or both.
 - `anima-image-to-image` takes a source image and a prompt describing the
   desired result. The graph resizes and center-crops the source to the chosen
   dimensions. Denoise starts at 0.65.
-- `anima-prompt-sequence` takes one prompt per nonempty line and optional shared
-  context. The graph saves one image per prompt in order with grouped filenames.
+- `anima-prompt-sequence` starts from noise and takes one prompt per nonempty
+  line with optional shared context.
+- `anima-multi-reference-prompt-sequence` starts each panel from the same blend
+  of two uploaded reference images. Its App exposes the blend and denoise controls.
 
 See the [Anima profile](../../infra/image_gen/tf_setup/README.md#anima-base-v1)
 for managed installation.
@@ -223,8 +225,8 @@ The sequence variants use the existing multiline Prompt Sequence node:
 - `moss-image-color-depth-prompt-sequence`
 
 Enter one panel prompt per nonempty line, shared context and shared negative
-text in Prompt Sequence. One Run saves ordered PNGs with a fresh grouped filename
-prefix and displays panel progress. Layout variants reuse the same box captions
+text in Prompt Sequence. Each run displays panel progress and exports both a
+vertical preview and a ZIP with the ordered PNGs. Layout variants reuse the same box captions
 and positions; edit variants reuse the original reference for every instruction;
 control variants reuse the selected maps. Panels are independent generations,
 with no joint attention or guaranteed character continuity. Sampling defaults
@@ -256,13 +258,16 @@ images, 25 ER-SDE/simple steps and CFG 2.5.
 - `moss-image-heal-text-to-image` generates one image from a prompt.
 - `moss-image-heal-layout-guided` uses the editable bounding-box canvas in Graph Mode.
 - `moss-image-heal-prompt-sequence` generates independent panels from one prompt
-  per nonempty line with optional shared context and negative text.
+  per nonempty line with optional shared context and negative text. It starts
+  from noise.
+- `moss-image-heal-multi-reference-prompt-sequence` uses two uploaded reference
+  images for the initial latent of every panel.
 
-The text-to-image and prompt-sequence graphs also have `.app.json` variants
-with prompt, size and sampling controls and a gallery for saved images.
+The text-to-image and both prompt-sequence graphs also have `.app.json` variants
+with prompt, size and sampling controls.
 The sequence requires the first-party [Prompt Sequence node](nodes/prompt_sequence/README.md).
 The [image-generation Ansible profile](../../infra/image_gen/ansible/README.md)
-installs the models, node and all five files.
+installs the models, node and workflow files.
 
 ## MiniMax H3 Video
 
@@ -483,12 +488,34 @@ For Flux/Qwen, shared context describes image 1
 as the character and image 2 as style. Juggernaut's native sequence uses shared textual character and style descriptions;
 its style-sequence variant also reuses one reference image for style. Run a `prompt-sequence` workflow once for
 sequential panels named `comic_<run UUID>_001`, `comic_<run UUID>_002`, and so on.
-Each run has a unique prefix, including repeated runs with identical text. The
-sequence remains one native job so its media outputs remain grouped. The native
-sampler displays `Panel 2 of 3` alongside its step progress; current workflows
-connect the sequence node's optional MODEL path to enable that counter. Sampling batch size
-remains one; native list mapping reuses the shared conditioning. Panels do not inherit
-previous-panel composition or story state. The node requires no external package.
+Each still sequence run has a unique prefix, including repeated runs with identical
+text. App Outputs shows the vertical PNG with the panel number and original
+filename below each image. Select the ZIP in the output history and use Download,
+or choose Download all for the run. The ZIP contains the original PNGs,
+`prompts.json` with expanded prompts and the shared negative prompt,
+`api.json` with the submitted node settings, and `workflow.json` or
+`workflow.app.json` when the client submits an editable graph. It includes
+available file-backed references. After extracting it, open `index.html`
+to browse the full-size images in order.
+
+Anima and MOSS-Image-heal each offer four sequence Apps, with the model name
+before the filename suffix.
+
+| App suffix                                        | Starting image for each prompt                                                      |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `prompt-sequence.app.json`                        | Fresh noise for every panel                                                         |
+| `image-to-image-prompt-sequence.app.json`         | The same uploaded source image for every panel                                      |
+| `multi-reference-prompt-sequence.app.json`        | A blend of the same two uploaded images for every panel                             |
+| `chained-image-to-image-prompt-sequence.app.json` | Fresh noise for the first panel, the preceding generated image for each later panel |
+
+Reference Apps center-crop uploads to the chosen canvas. The multi-reference
+App blends the encoded latents, with 0.5 giving both images equal weight.
+Lower denoise retains more of the starting image. The chained App uses the
+same seed throughout and applies its denoise control from the second panel.
+
+The sequence remains one native job. The sampler displays `Panel 2 of 3`
+alongside its step progress. Native list mapping reuses the shared conditioning
+in the independent still sequences. The nodes use ComfyUI's installed libraries.
 The `JSON` separator remains available for lists saved by the former custom editor.
 
 Use `chroma-hd-image-to-image-gif` to animate from an initial image, with one

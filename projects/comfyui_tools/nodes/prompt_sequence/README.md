@@ -2,10 +2,9 @@
 title: ComfyUI workflow nodes
 ---
 
-This package owns the `Prompt Sequence` implementation, its
-native multiline text box and offline checks. In `line` mode, each nonempty line
-is one panel; blank and whitespace-only lines are ignored. Terraform stages its Python source through the existing native
-ComfyUI provisioner; the repository Python library is only for offline checking.
+This package owns the `Prompt Sequence` and `Save Prompt Sequence` nodes.
+In `line` mode, each nonempty line is one panel. Blank and whitespace-only
+lines are ignored. The image-generation installer stages the runtime module.
 One optional multiline negative prompt is shared across every panel without
 splitting or adding the positive context. It is appended to the existing inputs;
 the third output is scalar text, while prompt and filename outputs retain their
@@ -23,6 +22,12 @@ input/output. A wrapper on a cloned native model patcher displays `Panel 2 of 3`
 as native sampler progress text while the sampler's step counter continues to
 work. Sampling and conditioning are unchanged. Older graphs retain their first
 three output slots and still work; import the current workflow to add the model
-connection required for panel progress. No browser extension is installed.
+connection required for panel progress.
+
+`Save Prompt Sequence` collects the decoded image batches and the sequence's
+text and filenames in one call. It publishes the captioned PNG and ZIP as
+native ComfyUI outputs. The original images retain their sequence and batch
+order inside the archive.
+
 See the [workflow instructions](../../README.md#prompt-sequences)
 for panel input and the boundary between shared references and panel continuity.

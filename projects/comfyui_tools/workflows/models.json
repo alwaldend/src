@@ -7,14 +7,20 @@
                 "anima-image-to-image",
                 "anima-image-to-image.app",
                 "anima-prompt-sequence",
-                "anima-prompt-sequence.app"
+                "anima-prompt-sequence.app",
+                "anima-multi-reference-prompt-sequence",
+                "anima-multi-reference-prompt-sequence.app",
+                "anima-image-to-image-prompt-sequence",
+                "anima-image-to-image-prompt-sequence.app",
+                "anima-chained-image-to-image-prompt-sequence",
+                "anima-chained-image-to-image-prompt-sequence.app"
             ],
             "components": {
                 "checkpoint": "anima-base-v1.0.safetensors",
                 "text_encoder": "qwen_3_06b_base.safetensors",
                 "vae": "qwen_image_vae.safetensors"
             },
-            "first_party_nodes": ["prompt_sequence"]
+            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
         "krea-2": {
             "workflows": [
@@ -79,14 +85,20 @@
                 "moss-image-heal-text-to-image.app",
                 "moss-image-heal-layout-guided",
                 "moss-image-heal-prompt-sequence",
-                "moss-image-heal-prompt-sequence.app"
+                "moss-image-heal-prompt-sequence.app",
+                "moss-image-heal-multi-reference-prompt-sequence",
+                "moss-image-heal-multi-reference-prompt-sequence.app",
+                "moss-image-heal-image-to-image-prompt-sequence",
+                "moss-image-heal-image-to-image-prompt-sequence.app",
+                "moss-image-heal-chained-image-to-image-prompt-sequence",
+                "moss-image-heal-chained-image-to-image-prompt-sequence.app"
             ],
             "components": {
                 "checkpoint": "moss_image_heal_int8_convrot.safetensors",
                 "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
                 "vae": "flux2-vae_small.safetensors"
             },
-            "first_party_nodes": ["prompt_sequence"]
+            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
         "chroma-hd": {
             "workflows": [
