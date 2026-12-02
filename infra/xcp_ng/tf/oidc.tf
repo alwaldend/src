@@ -6,7 +6,7 @@ data "xenorchestra_pools" "all" {
 }
 
 locals {
-  xo_config_binary = abspath("${path.module}/../cmd/xo_config/xo_config_/xo_config")
+  xo_config_binary = abspath("${path.module}/../../../tools/xo_config/cmd/xo_config/xo_config_/xo_config")
   oidc_authorization = {
     admin_group = "src_infra_xcp_ng_admins"
     user_group  = "src_infra_xcp_ng_users"

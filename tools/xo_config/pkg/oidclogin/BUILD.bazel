@@ -1,23 +1,27 @@
 load("@rules_go//go:def.bzl", "go_library", "go_test")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
-package(transitive_visibility = "//infra:transitive_consumers")
+package(transitive_visibility = "//tools:transitive_consumers")
 
 docs_filegroup(
     name = "docs",
     srcs = [],
-    visibility = ["//infra/xcp_ng:__pkg__"],
+    visibility = ["//tools/xo_config:__pkg__"],
 )
 
 go_library(
     name = "oidclogin",
     srcs = [
+        "doc.go",
         "login.go",
         "scope.go",
         "session.go",
     ],
-    importpath = "git.alwaldend.com/alwaldend/src/infra/xcp_ng/internal/oidclogin",
-    visibility = ["//infra/xcp_ng:__subpackages__"],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/xo_config/pkg/oidclogin",
+    visibility = [
+        "//infra/xcp_ng/cmd/xo_login:__pkg__",
+        "//tools/xo_config/cmd/xo_config:__pkg__",
+    ],
     deps = ["@org_golang_x_net//websocket"],
 )
 

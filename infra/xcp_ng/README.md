@@ -137,7 +137,7 @@ without credentials or plugin configuration:
 XOA_URL=wss://xoa.xcp-ng.alwaldend.com bazel run //infra/xcp_ng:xo_inspect
 bazel run //infra/xcp_ng/tf:tf.plan
 bazel run //infra/xcp_ng/tf:tf.apply
-bazel test //infra/xcp_ng/tf:tf_tests.fmt_test //infra/xcp_ng/cmd/xo_config:xo_config_test
+bazel test //infra/xcp_ng/tf:tf_tests.fmt_test //tools/xo_config/cmd/xo_config:xo_config_test
 ```
 
 Formatting and helper tests run without live authentication. See
@@ -156,59 +156,37 @@ already connected host unchanged. Duplicate registrations are rejected.
 `XCPNG_INSECURE=true` explicitly allows the host's bootstrap certificate;
 `XOA_INSECURE=true` separately controls verification of XO's certificate.
 
-`//infra/xcp_ng:xo_import_template` imports the repository-pinned image from
-`//third_party/org_fedora_cloud` through XO's disk-upload API. Supply
-`XO_TEMPLATE_SHA256` from the image's pinned checksum, `XO_TEMPLATE_SR`,
-`XO_BASE_TEMPLATE_ID` (a diskless Generic Linux BIOS template), and
-`XO_TEMPLATE_NAME`, together with `XOA_URL`. The host must support QCOW2
-imports. The command verifies the image before creating anything, creates an
-unbooted template with only a boot disk at device 0, and verifies the final
-disk layout. It rejects incomplete or conflicting prior imports for inspection.
-This keeps cloud-init fresh for cloned VMs and prevents empty CD drives from
-shifting the Forgejo data disks to unexpected device names.
+### Template import
 
-Older XO releases, including 5.192.1, require VHD rather than QCOW2 uploads.
-For those releases, convert the pinned image to dynamic VHD in task-private
-scratch, verify the decoded contents against the original with `qemu-img
-compare`, and record the converter version and converted file's SHA256.
-Use `//infra/xcp_ng:xo_import_prepared_template` with `XO_TEMPLATE_IMAGE`
-set to the absolute converted path, `XO_TEMPLATE_FORMAT=vhd`, and
-`XO_TEMPLATE_SHA256` set to the converted checksum. The other inputs are
-the same as for the pinned-image importer.
+The Fedora and Talos targets both run `xo_config import-template` and default
+to VHD for this Xen Orchestra deployment. The CLI converts Fedora's QCOW2
+disk with host `qemu-img`. For a compressed raw disk it uses host `xz` first.
+It verifies the converted disk contents and prepares files in a private
+temporary directory under `TMPDIR` when set. Allow at least 5 GiB of free
+space when preparing the Talos image.
 
-An interrupted import can resume on an inspected empty, halted task VM by
-setting `XO_TEMPLATE_RESUME_ID`, `XO_TEMPLATE_PREVIOUS_FORMAT`, and
-`XO_TEMPLATE_PREVIOUS_SHA256` to its exact prior identity and image marker.
-Resume preserves that VM and refuses any attached disk or network interface.
+Supply `XOA_URL`, `XO_TEMPLATE_SR`, `XO_BASE_TEMPLATE_ID` (a diskless
+Generic Linux BIOS template), and `XO_TEMPLATE_NAME` for either image.
+
+For Fedora Cloud, run `bazel run //infra/xcp_ng:xo_import_template` with
+`XO_TEMPLATE_SHA256` set to the pinned source QCOW2 digest. If your Xen
+Orchestra supports direct QCOW2 uploads, set `XO_TEMPLATE_FORMAT=qcow2`.
 
 ### Talos template
 
-The [pinned Talos disk](../../third_party/com_github_siderolabs_talos/README.md)
-already contains Talos Linux and the Xen guest agent. The deployed XO
-multipart upload accepts VHD for boot disks. Decompress the Image Factory raw
-disk, convert it to dynamic VHD and verify that the disk contents match:
+Run `bazel run //infra/xcp_ng:xo_import_talos_template` for the pinned
+Talos NoCloud disk with the Xen guest agent. Bazel verifies the compressed
+source. Supply the machine YAML through NoCloud when cloning the resulting
+VM template.
 
-```sh
-(
-  set -eu
-  talos_image_target=//third_party/com_github_siderolabs_talos:nocloud_amd64_image
-  bazel build "$talos_image_target"
-  talos_image_path=$(bazel cquery --output=files "$talos_image_target")
-  talos_execution_root=$(bazel info execution_root)
-  talos_scratch="$PWD/out/talos-template"
-  mkdir -p "$talos_scratch"
-  xz -dc "$talos_execution_root/$talos_image_path" > "$talos_scratch/talos.raw"
-  qemu-img convert -f raw -O vpc -o subformat=dynamic,force_size=on \
-    "$talos_scratch/talos.raw" "$talos_scratch/talos.vhd"
-  qemu-img compare -f raw -F vpc "$talos_scratch/talos.raw" "$talos_scratch/talos.vhd"
-  sha256sum "$talos_scratch/talos.vhd"
-)
-```
+For an existing prepared image, use `//infra/xcp_ng:xo_import_prepared_template`
+with its absolute `XO_TEMPLATE_IMAGE` path, `XO_TEMPLATE_FORMAT`, and
+`XO_TEMPLATE_SHA256`. This remains the path for a template originally
+imported from a manually prepared VHD and identified by that VHD's digest.
 
-For an authorized upload, use `//infra/xcp_ng:xo_import_prepared_template`
-with `XO_TEMPLATE_IMAGE` pointing to the absolute VHD path,
-`XO_TEMPLATE_FORMAT=vhd` and `XO_TEMPLATE_SHA256` set to the last command's
-digest. Supply the same XO endpoint, storage and base-template inputs as
-above, and name the template `talos-v1.14.7-nocloud.templates.xcp-ng.alwaldend.com`.
-When creating a VM from the template, supply its Talos machine YAML through
-the per-VM NoCloud config drive.
+The CLI leaves imported templates unbooted and verifies that the boot disk is
+at device 0. For a CLI-converted disk, repeat runs match the source digest
+and disk layout. To resume an inspected, empty and halted VM with that same
+source marker, supply its exact `XO_TEMPLATE_RESUME_ID`. For a prior
+prepared-image import also supply `XO_TEMPLATE_PREVIOUS_FORMAT` and
+`XO_TEMPLATE_PREVIOUS_SHA256`.

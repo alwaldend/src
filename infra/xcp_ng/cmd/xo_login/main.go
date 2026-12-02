@@ -14,11 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"git.alwaldend.com/alwaldend/src/infra/xcp_ng/internal/oidclogin"
 	"git.alwaldend.com/alwaldend/src/projects/al/api/al_proto"
 	"git.alwaldend.com/alwaldend/src/projects/al/pkg/al"
 	"git.alwaldend.com/alwaldend/src/projects/al/pkg/al_plugin"
 	"git.alwaldend.com/alwaldend/src/projects/al/pkg/lifecycle"
+	"git.alwaldend.com/alwaldend/src/tools/xo_config/pkg/oidclogin"
 )
 
 // config selects the XO endpoint and the invocation's Vault authentication.

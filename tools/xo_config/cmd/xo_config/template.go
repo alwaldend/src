@@ -18,8 +18,12 @@ import (
 )
 
 type (
-	templateOptions struct{ Image, Digest, SR, Base, Name, Format, ResumeID, PreviousDigest, PreviousFormat string }
-	templateObject  struct {
+	templateOptions struct {
+		Image, Digest, SR, Base, Name, Format, ResumeID, PreviousDigest, PreviousFormat string
+		// SourceDigest identifies a prepared disk independently of VHD metadata.
+		SourceDigest string
+	}
+	templateObject struct {
 		ID          string   `json:"id"`
 		Type        string   `json:"type"`
 		Name        string   `json:"name_label"`
@@ -228,6 +232,9 @@ func importTemplate(r *rpc, options templateOptions, upload func(string, *os.Fil
 	}
 	defer f.Close()
 	description := "Managed by infra/xcp_ng import-template; " + options.Format + " sha256=" + options.Digest
+	if options.SourceDigest != "" {
+		description = "Managed by infra/xcp_ng import-template; vhd source-sha256=" + options.SourceDigest
+	}
 	objects, err := templateInventory(r)
 	if err != nil {
 		return err
@@ -245,11 +252,16 @@ func importTemplate(r *rpc, options templateOptions, upload func(string, *os.Fil
 	var vmID string
 	if existing != nil {
 		if err := verifyTemplate(objects, *existing, options, description); err == nil {
+			if options.SourceDigest != "" {
+				return json.NewEncoder(out).Encode(map[string]string{"template_id": existing.ID, "source_sha256": options.SourceDigest, "status": "verified existing"})
+			}
 			return json.NewEncoder(out).Encode(map[string]string{"template_id": existing.ID, "sha256": options.Digest, "status": "verified existing"})
 		}
 		previousDigest, digestErr := hex.DecodeString(options.PreviousDigest)
 		previousMarker := "Managed by infra/xcp_ng import-template; " + options.PreviousFormat + " sha256=" + options.PreviousDigest
-		if options.ResumeID == "" || existing.ID != options.ResumeID || existing.Type != "VM" || existing.PowerState != "Halted" || len(existing.VBDs) != 0 || len(existing.VIFs) != 0 || existing.Description != previousMarker || digestErr != nil || len(previousDigest) != sha256.Size || (options.PreviousFormat != "qcow2" && options.PreviousFormat != "vhd") {
+		matchesPrevious := existing.Description == previousMarker && digestErr == nil && len(previousDigest) == sha256.Size && (options.PreviousFormat == "qcow2" || options.PreviousFormat == "vhd")
+		matchesSource := options.SourceDigest != "" && existing.Description == description
+		if options.ResumeID == "" || existing.ID != options.ResumeID || existing.Type != "VM" || existing.PowerState != "Halted" || len(existing.VBDs) != 0 || len(existing.VIFs) != 0 || !(matchesPrevious || matchesSource) {
 			return errors.New("incomplete template requires an exact resume ID and previous image marker on a halted VM with zero VBDs and VIFs")
 		}
 		vmID = existing.ID
@@ -346,10 +358,20 @@ func importTemplate(r *rpc, options templateOptions, upload func(string, *os.Fil
 	if err != nil {
 		return err
 	}
-	return json.NewEncoder(out).Encode(map[string]any{"template_id": vmID, "disk_id": vdiID, "sha256": options.Digest, "status": "created and verified", "empty_cd_delete_error_verified": deletionErrorVerified})
+	result := map[string]any{"template_id": vmID, "disk_id": vdiID, "sha256": options.Digest, "status": "created and verified", "empty_cd_delete_error_verified": deletionErrorVerified}
+	if options.SourceDigest != "" {
+		result["source_sha256"] = options.SourceDigest
+	}
+	return json.NewEncoder(out).Encode(result)
 }
 
-func importTemplateEnv(r *rpc, imagePath string, out io.Writer) error {
+// templateOptionsFromEnv reads the settings shared by both template import commands.
+func templateOptionsFromEnv(imagePath string) templateOptions {
+	return templateOptions{Image: imagePath, Digest: os.Getenv("XO_TEMPLATE_SHA256"), SR: os.Getenv("XO_TEMPLATE_SR"), Base: os.Getenv("XO_BASE_TEMPLATE_ID"), Name: os.Getenv("XO_TEMPLATE_NAME"), Format: os.Getenv("XO_TEMPLATE_FORMAT"), ResumeID: os.Getenv("XO_TEMPLATE_RESUME_ID"), PreviousDigest: os.Getenv("XO_TEMPLATE_PREVIOUS_SHA256"), PreviousFormat: os.Getenv("XO_TEMPLATE_PREVIOUS_FORMAT")}
+}
+
+// importTemplateWithUpload streams the verified disk to the XO upload endpoint.
+func importTemplateWithUpload(r *rpc, options templateOptions, out io.Writer) error {
 	origin, err := url.Parse(os.Getenv("XOA_URL"))
 	if err != nil {
 		return errors.New("invalid XOA_URL")
@@ -361,7 +383,6 @@ func importTemplateEnv(r *rpc, imagePath string, out io.Writer) error {
 	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: os.Getenv("XOA_INSECURE") == "true"}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport, Timeout: 30 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	options := templateOptions{Image: imagePath, Digest: os.Getenv("XO_TEMPLATE_SHA256"), SR: os.Getenv("XO_TEMPLATE_SR"), Base: os.Getenv("XO_BASE_TEMPLATE_ID"), Name: os.Getenv("XO_TEMPLATE_NAME"), Format: os.Getenv("XO_TEMPLATE_FORMAT"), ResumeID: os.Getenv("XO_TEMPLATE_RESUME_ID"), PreviousDigest: os.Getenv("XO_TEMPLATE_PREVIOUS_SHA256"), PreviousFormat: os.Getenv("XO_TEMPLATE_PREVIOUS_FORMAT")}
 	return importTemplate(r, options, func(location string, f *os.File) (string, error) {
 		return uploadTemplateDisk(client, origin, location, f)
 	}, out)
