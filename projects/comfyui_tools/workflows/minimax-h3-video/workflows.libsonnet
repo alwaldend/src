@@ -1,5 +1,14 @@
 local g = import '../internal/graph.libsonnet';
 local n = import '../internal/nodes.libsonnet';
+local sequenceControls = [
+  [15, 'string', { height: 200, description: 'Enter one shot per line. Each shot continues from the final frame of the previous shot.' }],
+  [1, 'unet_name', { description: 'Select the installed H3 video denoiser.' }],
+  [5, 'width'],
+  [5, 'height'],
+  [5, 'length', { description: 'Number of frames per shot at 24 fps.' }],
+  [7, 'steps'],
+  [9, 'noise_seed'],
+];
 
 function(models) {
   'text-to-video': {
@@ -92,15 +101,7 @@ function(models) {
       ],
       metadata: { last_node_id: 23, last_link_id: 29, extra: { ds: { offset: [1520, 660], scale: 0.45 } } },
     }),
-  'prompt-sequence.app': g.app(self['prompt-sequence'], [
-    [15, 'string', { height: 200, description: 'Enter one shot per line. Each shot continues from the final frame of the previous shot.' }],
-    [1, 'unet_name', { description: 'Select the installed H3 video denoiser.' }],
-    [5, 'width'],
-    [5, 'height'],
-    [5, 'length', { description: 'Number of frames per shot at 24 fps.' }],
-    [7, 'steps'],
-    [9, 'noise_seed'],
-  ], 14),
+  'prompt-sequence.app': g.app(self['prompt-sequence'], sequenceControls, 14),
   'first-last-frame': g.variant(self['text-to-video'], {
     nodes: [
       n.node(15, 'LoadImage', ['first-frame.png', 'image'], [0, 630], [400, 300], title='Upload the first frame'),
@@ -165,4 +166,46 @@ function(models) {
       extra: { ds: { offset: [80, 390], scale: 0.55 } },
     },
   }),
+  'reference-to-video-prompt-sequence':
+    local sequence = self['prompt-sequence'];
+    local reference = { [std.toString(node.id)]: node for node in self['reference-to-video'].nodes };
+    local shotPrompts = [node for node in sequence.nodes if node.id == 15][0];
+    local example = 'The subject from <Picture 1> arrives in the setting from <Picture 2>. The camera follows at walking speed.\nThe same subject from <Picture 1> pauses to look around the setting from <Picture 2>. Natural ambient sound continues.';
+    g.variant(sequence, {
+      nodes: [
+        reference['15'] { id: 24, order: 23, pos: [0, 670] },
+        reference['16'] { id: 25, order: 24, pos: [460, 670] },
+        n.node(26, 'MiniMaxH3AddGuide', [0], [980, 670], [330, 210], title='Anchor frame zero to the preceding shot'),
+        n.node(27, 'ComfySwitchNode', [false], [1370, 670], [330, 120], title='Use frame guidance after the first shot') {
+          inputs: [super.inputs[0] { type: 'CONDITIONING' }, super.inputs[1] { type: 'CONDITIONING' }, super.inputs[2]],
+          outputs: [super.outputs[0] { type: 'CONDITIONING' }],
+        },
+      ],
+      updates: {
+        '1': reference['1'],
+        '5': reference['5'] { inputs+: [{ name: 'prompt', type: 'STRING', widget: { name: 'prompt' } }] },
+        '14': { widgets_values: ['video/minimax-h3-reference-to-video-prompt-sequence', 'mp4', 'h264'] },
+        '15': { widgets_values: [example] + shotPrompts.widgets_values[1:] },
+      },
+      removeLinks: [4, 24, 25],
+      links: [
+        [4, 27, 0, 6, 1],
+        [24, 20, 0, 5, std.length(reference['5'].inputs)],
+        [25, 18, 4, 26, 4],
+        [30, 4, 0, 5, 2],
+        [31, 24, 0, 5, 3],
+        [32, 25, 0, 5, 4],
+        [33, 5, 0, 26, 0],
+        [34, 3, 0, 26, 2],
+        [35, 5, 1, 26, 1],
+        [36, 26, 0, 27, 0],
+        [37, 5, 0, 27, 1],
+        [38, 18, 1, 27, 2],
+      ],
+      metadata: { last_node_id: 27, last_link_id: 38 },
+    }),
+  'reference-to-video-prompt-sequence.app': g.app(self['reference-to-video-prompt-sequence'], [
+    [24, 'image', { description: 'Upload Picture 1. Refer to it as <Picture 1> in the shot prompts.' }],
+    [25, 'image', { description: 'Upload Picture 2. Refer to it as <Picture 2> in the shot prompts.' }],
+  ] + sequenceControls, 14),
 }

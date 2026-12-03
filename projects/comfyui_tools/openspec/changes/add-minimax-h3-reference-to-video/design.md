@@ -32,3 +32,7 @@ Inspection confirmed the two reference inputs, shared encoder and VAEs, Turbo
 switch and step counts, and stereo MP4 output wiring. Both FL2VA workflows
 still select the original denoiser. The packaged profile maps all six weights
 to the existing installer.
+
+## Reference-conditioned shot sequence
+
+Resolve both pictures in stable upload order on each iteration. Generate the opening shot from the references and its prompt. For subsequent shots, add the preceding shot’s last frame as an H3 guide at frame zero. Collect the clips and stereo audio through the existing prompt-sequence loop.
