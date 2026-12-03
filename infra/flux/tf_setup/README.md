@@ -7,6 +7,8 @@ This root provisions two Talos NoCloud VMs on XCP-ng through Xen Orchestra.
 `worker1.flux.alwaldend.com` joins as a schedulable worker. Both nodes use
 `https://flux.alwaldend.com:6443` as the cluster endpoint. Deploy the private
 node records through [Flux DNS](../dns/README.md) before provisioning.
+The worker's container runtime uses the Vault server CA to verify the
+Forgejo image registry.
 The VM template lookup and the Flux resource set specify the same Talos
 template label directly.
 
