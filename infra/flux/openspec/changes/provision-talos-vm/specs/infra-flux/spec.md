@@ -16,6 +16,11 @@ in the Flux AppRole's Vault KV.
 - **AND** the client configuration from Vault authenticates to the Talos management API
 - **AND** the setup root bootstraps etcd on the control-plane node with the generated Talos client credentials
 
+#### Scenario: Resolve the private Vault issuer
+
+- **WHEN** a new or replacement control plane starts for the first time
+- **THEN** Talos uses the DC1 resolver for DNS, including discovery of the Vault OIDC issuer
+
 #### Scenario: Replace the provisioned guest
 
 - **WHEN** Terraform replaces the VM while retaining the managed cluster secrets

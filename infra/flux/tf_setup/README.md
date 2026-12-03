@@ -26,6 +26,12 @@ the single control-plane VM replaces its etcd disk, so the setup root
 bootstraps a new cluster on the replacement. The cluster secrets are reused
 unless they are explicitly replaced.
 
+The node uses the DC1 resolver at `192.168.10.1` for private DNS, including
+the Vault OIDC issuer. Talos reads `ResolverConfig` from the generated
+machine configuration on first boot. Edits to the resolver take effect on
+the next explicitly provisioned replacement VM. The running guest keeps its
+current DNS settings.
+
 The Talos ingress rule restricts the Kubernetes API on TCP port `6443`.
 It permits node-local and pod traffic, the dev1 deployment host, Vault for
 TokenReview, and VictoriaMetrics for monitoring. The external clients are

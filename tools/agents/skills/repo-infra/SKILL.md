@@ -83,8 +83,8 @@ environment support or aliases need different identities in the same process.
 
 Read [references/terraform.md](references/terraform.md) for the stage choice,
 module conventions, text-mode interactive review, format/plan targets, and
-state-migration rules. It also covers creation-only bootstrap through packaged
-local tools when an existing provider lacks a small operation. Apply the root
+state-migration rules. It also covers first-boot VM configuration and
+creation-only bootstrap through packaged local tools. Apply the root
 `AGENTS.md` plan-artifact policy. Treat
 `tf.apply`, `destroy`, `import`, and state operations as mutating.
 

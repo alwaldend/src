@@ -14,6 +14,10 @@ Render the site-specific machine settings from YAML templates. Limit TCP
 port `6443` to node-local and pod traffic, dev1, Vault, and VictoriaMetrics.
 The kubelet uses anonymous `/livez` and `/readyz` health checks.
 
+Set the node's upstream DNS in a Talos `ResolverConfig` on the NoCloud drive.
+The guest reads it at provisioning. Later DNS changes take effect when the
+VM is explicitly replaced.
+
 Verify the node responds to the Talos management API with its client
 credentials. The setup root bootstraps etcd through the authenticated Talos
 API. It ties the cluster resource to the VM ID because replacing the only

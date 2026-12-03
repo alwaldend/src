@@ -65,6 +65,14 @@ match the operation. A Terraform plan must leave live systems unchanged.
 
 ## Bootstrap through a packaged local tool
 
+When a VM reads a configuration drive at first boot, put guest settings in
+the boot configuration if they can take effect at the next VM replacement.
+For example, the [Flux Talos VM](../../../../../infra/flux/tf_setup/README.md)
+receives its DNS resolver in the generated machine configuration. Editing
+the seed leaves the running guest's settings in place. Document when the guest
+reads the seed and what an explicitly requested replacement does to its disks.
+A guest that already has the desired settings needs no reconciliation hook.
+
 When the pinned provider lacks a small operation, a checked-in local tool can
 be simpler than adding a provider or introducing an Ansible controller. Package
 it with Bazel, include the executable and its runfiles in the owning Terraform
