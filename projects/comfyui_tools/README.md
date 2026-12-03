@@ -206,17 +206,28 @@ for managed installation.
 
 ## Krea 2 Turbo
 
-- `krea-2-text-to-image.json` and `krea-2-text-to-image.app.json` generate an
-  image from a prompt. The App exposes the prompt, output size and seed.
-- `krea-2-style-reference.json` generates a new scene guided by an uploaded
-  image. Select the image in **Style reference**, describe the new scene in
-  **Prompt and style conditioning**, and set the output width and height.
+The `krea-2` profile installs an editable graph and a matching ComfyUI App
+for each workflow below. Open `krea-2-<purpose>.json` in Graph Mode or
+`krea-2-<purpose>.app.json` in App Mode.
 
-Both workflows share the Turbo INT8 ConvRot checkpoint and start at 1024 × 1024
-with eight Euler steps, the simple scheduler and CFG 1. The style graph uses the
-Krea 2 style-reference LoRA at strength 1. Both graphs encode the prompt
-directly. See the [ComfyUI model card and templates](https://huggingface.co/Comfy-Org/Krea-2/tree/588feaf955b08b9ac4723eeb751752ab045dba71)
-and the [rental profile](../../infra/image_gen/tf_setup/README.md#krea-2-turbo).
+| Purpose                                                        | Input and behavior                                                                                                                     |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `text-to-image`                                                | Generate a new image from a prompt.                                                                                                    |
+| `image-to-image`                                               | Resize and center-crop a source image, then vary it according to the prompt. Lower denoise preserves more of the source.               |
+| `style-reference`, `two-style-reference`                       | Generate a new scene from noise, using one or two uploaded images to guide its style.                                                  |
+| `prompt-sequence`                                              | Generate independent panels from noise, one per prompt.                                                                                |
+| `image-to-image-prompt-sequence`                               | Start each panel from the same uploaded image.                                                                                         |
+| `multi-reference-prompt-sequence`                              | Start each panel from a blend of two uploaded images. Adjust the blend and denoise to control how much of each source carries through. |
+| `chained-image-to-image-prompt-sequence`                       | Start the first panel from noise and each subsequent panel from the preceding result.                                                  |
+| `style-prompt-sequence`, `two-style-reference-prompt-sequence` | Start each panel from noise and reuse the same one or two style references throughout.                                                 |
+
+The default canvas is 1024 × 1024. Sampling uses the Turbo INT8 ConvRot
+checkpoint with eight Euler steps, the simple scheduler and CFG 1.
+Style workflows apply the Krea 2 style-reference LoRA. For sequences, enter
+one prompt per nonempty line and put details that apply to every panel in
+the shared context. See [prompt sequences](#prompt-sequences) for output
+files and the [rental profile](../../infra/image_gen/tf_setup/README.md#krea-2-turbo)
+for installation.
 
 ## MOSS-Image examples
 
@@ -533,7 +544,7 @@ The ZIP contains the original PNGs,
 available file-backed references. After extracting it, open `index.html`
 to browse the full-size images in order.
 
-Anima and MOSS-Image-heal each offer four sequence Apps, with the model name
+Anima, Krea 2 Turbo and MOSS-Image-heal each offer these four sequence Apps, with the model name
 before the filename suffix.
 
 | App suffix                                        | Starting image for each prompt                                                      |

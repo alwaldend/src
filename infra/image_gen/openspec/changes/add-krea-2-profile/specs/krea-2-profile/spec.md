@@ -8,3 +8,4 @@ The installer SHALL support an opt-in Krea 2 Turbo profile with public revision-
 
 - **WHEN** the Ansible installer is invoked with the `krea-2` model profile
 - **THEN** it SHALL install the selected Krea 2 Turbo assets and place the packaged Krea 2 workflows in the ComfyUI workflow library
+- **AND** it SHALL install the repository nodes used by the profile's sequence workflows

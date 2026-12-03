@@ -246,9 +246,11 @@ checkpoint, Qwen3-VL 4B FP8 encoder, Qwen Image VAE and style-reference LoRA.
 The existing `48gb` hardware profile is the target for this preset. Peak VRAM
 and generation speed on that rental remain unmeasured.
 
-The pinned ComfyUI runtime supplies the native nodes for all three saved files.
+Ansible installs the saved workflows and the repository's prompt-sequence
+nodes together. A sequence can start each image from noise, reuse the same
+source image, or apply one or two style references to each prompt.
 See the [Krea 2 workflow guide](../../../projects/comfyui_tools/README.md#krea-2-turbo)
-for text-to-image and style-reference inputs.
+for inputs and sampling controls.
 
 ### MiniMax H3 Video
 

@@ -33,7 +33,24 @@
             "workflows": [
                 "krea-2-text-to-image",
                 "krea-2-text-to-image.app",
-                "krea-2-style-reference"
+                "krea-2-image-to-image",
+                "krea-2-image-to-image.app",
+                "krea-2-style-reference",
+                "krea-2-style-reference.app",
+                "krea-2-two-style-reference",
+                "krea-2-two-style-reference.app",
+                "krea-2-prompt-sequence",
+                "krea-2-prompt-sequence.app",
+                "krea-2-image-to-image-prompt-sequence",
+                "krea-2-image-to-image-prompt-sequence.app",
+                "krea-2-multi-reference-prompt-sequence",
+                "krea-2-multi-reference-prompt-sequence.app",
+                "krea-2-chained-image-to-image-prompt-sequence",
+                "krea-2-chained-image-to-image-prompt-sequence.app",
+                "krea-2-style-prompt-sequence",
+                "krea-2-style-prompt-sequence.app",
+                "krea-2-two-style-reference-prompt-sequence",
+                "krea-2-two-style-reference-prompt-sequence.app"
             ],
             "components": {
                 "checkpoint": "krea2_turbo_int8_convrot.safetensors",
@@ -41,7 +58,7 @@
                 "vae": "qwen_image_vae.safetensors",
                 "lora": "krea2_style_reference.safetensors"
             },
-            "first_party_nodes": []
+            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
         "minimax-h3-video": {
             "workflows": [
