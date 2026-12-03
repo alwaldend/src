@@ -91,4 +91,4 @@ spec:
         serviceAccountRef:
           name: {{ .Values.serviceAccount }}
           audiences:
-            - https://kubernetes.default.svc.cluster.local
+            - {{ required "kubernetesAudience is required" .Values.kubernetesAudience | quote }}

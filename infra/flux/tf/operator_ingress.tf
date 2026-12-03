@@ -34,6 +34,7 @@ locals {
 
 resource "vault_kubernetes_auth_backend_config" "operator_issuer" {
   backend              = local.operator_issuer.vaultAuth
+  issuer               = var.kubernetes_endpoint
   kubernetes_host      = var.kubernetes_endpoint
   kubernetes_ca_cert   = var.kubernetes_ca
   disable_local_ca_jwt = true
@@ -54,6 +55,7 @@ resource "helm_release" "operator_ingress" {
       vaultCA              = file(local.vault_ca_path)
       certManagerName      = helm_release.cert_manager.name
       certManagerNamespace = helm_release.cert_manager.namespace
+      kubernetesAudience   = var.kubernetes_endpoint
     }),
   ]
 
