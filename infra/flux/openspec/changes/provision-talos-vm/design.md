@@ -15,7 +15,10 @@ port `6443` to node-local and pod traffic, dev1, Vault, and VictoriaMetrics.
 The kubelet uses anonymous `/livez` and `/readyz` health checks.
 
 Verify the node responds to the Talos management API with its client
-credentials. Kubernetes bootstrap and workload deployment follow separately.
+credentials. The setup root bootstraps etcd through the authenticated Talos
+API. It ties the cluster resource to the VM ID because replacing the only
+control-plane VM also replaces its etcd disk. Workload deployment follows
+after the Kubernetes API is ready.
 The [workload root](../../../tf/README.md) needs schedulable capacity and a
 Pod Security-compatible Traefik service that accepts HTTPS on port 443.
 

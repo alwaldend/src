@@ -13,10 +13,10 @@ and images from Forgejo. Publish the [cert-manager](../../../third_party/io_cert
 and [Traefik](../../../third_party/io_traefik_traefik/README.md) mirrors before
 applying the root.
 
-Bootstrap Kubernetes on the [Talos VM](../tf_setup/README.md) before using
-this root. Talos installs the cluster administrator binding for the Flux
-AppRole's Vault group during Kubernetes bootstrap. Run the workload
-targets from dev1, which can reach the private Kubernetes API on TCP 6443.
+Apply the [VM setup root](../tf_setup/README.md) to bootstrap Kubernetes
+and check API readiness before using this root. Talos installs the cluster
+administrator binding for the Flux AppRole's Vault group during bootstrap.
+Run the workload targets from dev1, which can reach the private Kubernetes API on TCP 6443.
 AL reads the API endpoint and cluster CA published by the VM root to Vault.
 Helm connects directly and authenticates with a Vault OIDC ID token.
 

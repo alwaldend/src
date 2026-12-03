@@ -117,3 +117,14 @@ resource "xenorchestra_vm" "flux" {
     create = "20m"
   }
 }
+
+resource "talos_cluster" "flux" {
+  node                    = local.record.address
+  endpoint                = local.hostname
+  client_configuration_wo = talos_machine_secrets.flux.client_configuration
+  kubernetes_version      = data.talos_machine_configuration.flux.kubernetes_version
+
+  lifecycle {
+    replace_triggered_by = [xenorchestra_vm.flux.id]
+  }
+}
