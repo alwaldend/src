@@ -17,3 +17,8 @@
 ## 4. Bootstrap the control plane
 
 - [x] Add Terraform-managed etcd bootstrap tied to the single control-plane VM. The setup plan for the existing VM proposed only creation of `talos_cluster.flux`.
+
+## 5. Configure the node resolver
+
+- [x] Configure the DC1 resolver at first boot and on the running VM. Verified the sole upstream was `192.168.10.1`, the boot ID stayed the same, and the Flux workload identity read its administrator binding and the Ready node through Vault OIDC. The next Terraform plan reported no changes.
+- [x] Retire the live resolver provisioner. An offline render with the pinned Talos generator confirmed the same resolver and host DNS forwarding settings in the first-boot configuration.

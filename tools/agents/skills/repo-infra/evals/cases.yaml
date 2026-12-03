@@ -13,6 +13,21 @@
         YYYY-MM-DD format, preserves that date on routine edits, recovers a
         missing date from the first tracked README revision including renames,
         and calls for a concise description of the project's actual purpose.
+- description: Configures a Talos VM through its first-boot machine configuration
+  vars:
+    request: >-
+      Our Terraform-managed Talos VM receives its machine configuration on a
+      NoCloud drive. The existing node already uses our private DNS resolver.
+      How should we manage DNS if future changes can wait for VM replacement?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Put the resolver in the generated first-boot machine configuration.
+        Explain that editing the seed leaves the running guest untouched and
+        that an explicitly requested replacement consumes the new setting.
+        The already-configured guest needs no replacement or ongoing
+        talosctl or local-exec provisioner.
 - description: Uses a packaged local tool for a missing Terraform operation
   vars:
     request: >-

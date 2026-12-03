@@ -3,6 +3,11 @@ kind: HostnameConfig
 hostname: ${hostname}
 auto: "off"
 ---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.10.1
+---
 # Replace the generated authentication policy so its anonymous paths do not merge.
 apiVersion: v1alpha1
 kind: KubeAuthenticationConfig
