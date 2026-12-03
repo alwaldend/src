@@ -63,6 +63,8 @@
         "minimax-h3-video": {
             "workflows": [
                 "minimax-h3-video-text-to-video",
+                "minimax-h3-video-prompt-sequence",
+                "minimax-h3-video-prompt-sequence.app",
                 "minimax-h3-video-first-last-frame",
                 "minimax-h3-video-reference-to-video"
             ],

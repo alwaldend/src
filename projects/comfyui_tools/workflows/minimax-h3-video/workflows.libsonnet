@@ -45,6 +45,62 @@ function(models) {
       [17, 13, 0, 14, 0],
     ],
   },
+  'prompt-sequence':
+    local base = self['text-to-video'];
+    local example = 'A small sailboat crosses a lake at sunrise. Water laps against the hull.\nThe boat reaches a wooden dock and the sailor lowers the sail. Gulls call overhead.';
+    g.variant(base, {
+      nodes: [
+        n.node(15, 'RegexExtract', [example, @'\S[^\r\n]*', 'All Matches', false, false, false, 1], [-1440, -600], [440, 350], title='Shot prompts in order'),
+        n.node(16, 'RegexReplace', ['', @'[^\n]+(?:\n|$)', 'x', false, false, false, 0], [-940, -600], [340, 300], title='Count one marker per shot'),
+        n.node(17, 'StringLength', [''], [-540, -600], [250, 90], title='Number of shots'),
+        n.node(18, 'StartLoop', ['simple', 1, false], [-220, -600], [300, 180], title='Generate each shot in order') {
+          outputs: super.outputs[:4] + [super.outputs[4] { type: 'IMAGE' }],
+        },
+        n.node(19, 'StringFormat', [@'\A(?:[^\n]*\n){{{a}}}([^\n]+)'], [150, -600], [340, 155], title='Select the current line') {
+          inputs: [super.inputs[0] { type: 'INT' }],
+        },
+        n.node(20, 'RegexExtract', ['', '', 'First Group', false, false, false, 1], [550, -600], [340, 280], title='Current shot prompt'),
+        n.node(21, 'ImageFromBatch', [-1, 1], [2000, -250], [280, 110], title='Last frame of this shot'),
+        n.node(22, 'EndLoop', [true], [2340, -180], [320, 130], title='Collect clips and carry the last frame') {
+          inputs: [super.inputs[0] { type: 'VIDEO' }, super.inputs[1] { type: 'IMAGE' }],
+          outputs: [super.outputs[0] { type: 'VIDEO' }],
+        },
+        n.node(23, 'ConcatenateVideo', ['auto'], [2720, -180], [300, 140], title='Join clips with their audio'),
+      ],
+      updates: {
+        '5': {
+          title: 'Condition this shot on its prompt and preceding frame',
+          inputs: base.nodes[4].inputs + [{ name: 'prompt', type: 'STRING', widget: { name: 'prompt' } }],
+        },
+        '14': { pos: [3080, -180], widgets_values: ['video/minimax-h3-prompt-sequence', 'mp4', 'h264'] },
+      },
+      removeLinks: [17],
+      links: [
+        [17, 23, 0, 14, 0],
+        [18, 15, 0, 16, 0],
+        [19, 16, 0, 17, 0],
+        [20, 17, 0, 18, 2],
+        [21, 18, 0, 19, 0],
+        [22, 19, 0, 20, 1],
+        [23, 15, 0, 20, 0],
+        [24, 20, 0, 5, 4],
+        [25, 18, 4, 5, 2],
+        [26, 11, 0, 21, 0],
+        [27, 21, 0, 22, 1],
+        [28, 13, 0, 22, 0],
+        [29, 22, 0, 23, 0],
+      ],
+      metadata: { last_node_id: 23, last_link_id: 29, extra: { ds: { offset: [1520, 660], scale: 0.45 } } },
+    }),
+  'prompt-sequence.app': g.app(self['prompt-sequence'], [
+    [15, 'string', { height: 200, description: 'Enter one shot per line. Each shot continues from the final frame of the previous shot.' }],
+    [1, 'unet_name', { description: 'Select the installed H3 video denoiser.' }],
+    [5, 'width'],
+    [5, 'height'],
+    [5, 'length', { description: 'Number of frames per shot at 24 fps.' }],
+    [7, 'steps'],
+    [9, 'noise_seed'],
+  ], 14),
   'first-last-frame': g.variant(self['text-to-video'], {
     nodes: [
       n.node(15, 'LoadImage', ['first-frame.png', 'image'], [0, 630], [400, 300], title='Upload the first frame'),

@@ -317,6 +317,14 @@ installs the models, node and workflow files.
 
 - [Text to video](workflows/minimax-h3-video/minimax-h3-video-text-to-video.json)
   starts from an editable example prompt.
+- [Prompt sequence](workflows/minimax-h3-video/minimax-h3-video-prompt-sequence.app.json)
+  takes one shot per nonempty line in a single text box. The first shot starts
+  from text. Each later shot uses the preceding shot’s final frame as its
+  opening image. Select the installed H3 denoiser in the App.
+  One run saves the shots in order as one MP4 with their
+  generated audio. Frame count and sampling settings apply to each shot.
+  The [editable graph](workflows/minimax-h3-video/minimax-h3-video-prompt-sequence.json)
+  exposes the loop and the frame connection.
 - [First and last frame](workflows/minimax-h3-video/minimax-h3-video-first-last-frame.json)
   takes two uploaded images. Select one in each labeled image loader and edit
   the prompt to describe the transition. Match the images' aspect ratio to the
@@ -327,10 +335,10 @@ installs the models, node and workflow files.
   additional image, video, and audio connections. Enable four-step Turbo to
   apply the Ref2VA LoRA and switch from 20 to 4 sampling steps.
 
-All three workflows start at 864×480 and save an MP4 with stereo audio at
+The H3 workflows start at 864×480 and save an MP4 with stereo audio at
 24 fps. Reference to video starts at 124 frames. The FL2VA workflows start at
 107 frames. The deployment profile installs both denoisers, the shared encoder
-and VAEs, the Turbo LoRA, and the three native ComfyUI workflows.
+and VAEs, the Turbo LoRA, and the native ComfyUI workflows.
 
 ## Workflow source and generation
 

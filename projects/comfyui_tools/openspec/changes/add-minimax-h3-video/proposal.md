@@ -20,3 +20,7 @@ None.
 ## Impact
 
 Bazel publishes both workflow files to the existing application installer.
+
+## Prompt sequence extension
+
+Expose the first-frame conditioning path in a multiline prompt App so a sequence of shots can continue from one another and play as one video.
