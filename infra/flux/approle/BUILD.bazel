@@ -25,6 +25,7 @@ _CONFIG = [
     "main.tf",
     "operator_issuer.tf",
     "variables.tf",
+    "//infra/flux:ingress_access",
     "//infra/flux:operator_issuer",
     "//infra/flux/dns:dnsconfig",
     "//infra/vault/tf:dns_access",
