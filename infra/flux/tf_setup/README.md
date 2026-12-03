@@ -21,7 +21,10 @@ at first boot, so the Talos management API starts with mutual TLS. The protected
 Terraform state contains the cluster secrets and the NoCloud user-data.
 Terraform publishes the client configuration, Kubernetes API endpoint, and
 Kubernetes CA in the Flux AppRole's Vault KV.
-Replacing the VM alone reuses the cluster secrets.
+Terraform then uses the Talos management API to bootstrap etcd. Replacing
+the single control-plane VM replaces its etcd disk, so the setup root
+bootstraps a new cluster on the replacement. The cluster secrets are reused
+unless they are explicitly replaced.
 
 The Talos ingress rule restricts the Kubernetes API on TCP port `6443`.
 It permits node-local and pod traffic, the dev1 deployment host, Vault for
@@ -62,7 +65,8 @@ bazel run //infra/flux/tf_setup:tf_setup.apply -- \
 
 Check the node's Talos version over mutual TLS. The Vault reader streams
 the client configuration to the pinned client, including the endpoint and
-node name. This check covers the management API before Kubernetes bootstrap.
+node name. This checks the management API. Before deploying workloads,
+check Kubernetes readiness at `/readyz` on the private API endpoint.
 
 ```sh
 bazel run //infra/flux:talos_config_get | \

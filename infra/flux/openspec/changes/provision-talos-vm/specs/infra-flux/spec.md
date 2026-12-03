@@ -14,11 +14,13 @@ in the Flux AppRole's Vault KV.
 - **THEN** the VM uses the existing Flux host address and the Talos template
 - **AND** the VM receives its generated machine configuration at first boot
 - **AND** the client configuration from Vault authenticates to the Talos management API
+- **AND** the setup root bootstraps etcd on the control-plane node with the generated Talos client credentials
 
 #### Scenario: Replace the provisioned guest
 
 - **WHEN** Terraform replaces the VM while retaining the managed cluster secrets
 - **THEN** the new VM boots with the same cluster identity
+- **AND** Terraform bootstraps etcd on its new boot disk
 - **AND** a subsequent plan reports no changes
 
 #### Scenario: Explicitly replace the cluster identity and VM
