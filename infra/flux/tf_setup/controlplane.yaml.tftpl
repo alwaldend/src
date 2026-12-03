@@ -1,0 +1,77 @@
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: ${hostname}
+auto: "off"
+---
+# Replace the generated authentication policy so its anonymous paths do not merge.
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+configuration:
+  apiVersion: apiserver.config.k8s.io/v1
+  kind: AuthenticationConfiguration
+  anonymous:
+    enabled: true
+    conditions:
+      - path: /livez
+      - path: /readyz
+  jwt:
+    - issuer:
+        url: ${jsonencode(oidc_issuer)}
+        audiences:
+          - ${jsonencode(oidc_client_id)}
+        certificateAuthority: |
+          ${indent(10, oidc_ca)}
+      claimMappings:
+        username:
+          claim: sub
+          prefix: "vault:"
+        groups:
+          claim: groups
+          prefix: "vault:"
+---
+# Use the running Image Factory version and extensions on reinstall.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+reboot: true
+provisioning:
+  diskSelector:
+    match: 'disk.dev_path == "/dev/sda"'
+  wipe: false
+---
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kubernetes-api
+portSelector:
+  protocol: tcp
+  ports:
+    - 6443
+ingress:
+  - subnet: ${dev_address}/32
+  - subnet: ${vault_address}/32
+  - subnet: ${metrics_address}/32
+  - subnet: 10.244.0.0/16 # Talos IPv4 pod network
+---
+apiVersion: v1alpha1
+kind: KubeInlineManifestConfig
+name: flux-vault-administrators
+manifest: |
+  apiVersion: rbac.authorization.k8s.io/v1
+  kind: ClusterRoleBinding
+  metadata:
+    name: flux-vault-administrators
+  roleRef:
+    apiGroup: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: cluster-admin
+  subjects:
+    - apiGroup: rbac.authorization.k8s.io
+      kind: Group
+      name: "vault:src_infra_flux_admins"

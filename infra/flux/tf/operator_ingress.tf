@@ -1,6 +1,11 @@
+variable "kubernetes_endpoint" {
+  type        = string
+  description = "Private HTTPS endpoint of the Flux Kubernetes API."
+}
+
 variable "kubernetes_ca" {
   type        = string
-  description = "Public K3s API CA published by the bootstrap role."
+  description = "PEM-encoded Kubernetes API CA published by the Talos VM root."
 }
 
 variable "operator_oidc_client_id" {
@@ -29,7 +34,7 @@ locals {
 
 resource "vault_kubernetes_auth_backend_config" "operator_issuer" {
   backend              = local.operator_issuer.vaultAuth
-  kubernetes_host      = "https://${local.dns_records.host1.A.address}:6443"
+  kubernetes_host      = var.kubernetes_endpoint
   kubernetes_ca_cert   = var.kubernetes_ca
   disable_local_ca_jwt = true
 }
