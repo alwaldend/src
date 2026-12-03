@@ -1,0 +1,54 @@
+flowchart LR
+    subgraph flux["Flux"]
+        direction TB
+        helm["Terraform + Helm · dev1<br/>Kubernetes API via Vault OIDC"]
+        registry["Forgejo Helm registry"]
+        browser("DC1 browser")
+        ingress["Traefik on worker1<br/>HTTPS NodePort 30443"]
+        operator["Flux Operator<br/>Reconciler and Web UI"]
+        instance["FluxInstance/flux<br/>Kubernetes resource"]
+        controllers["Flux controllers<br/>Source, Kustomize, Helm,<br/>notifications and images"]
+        vault["Vault OIDC"]
+        certmanager["cert-manager"]
+        pki["Vault PKI"]
+        cert["TLS Secret<br/>flux-operator-tls"]
+
+        helm -->|Fetches charts| registry
+        helm -->|Installs| operator
+        helm -->|Creates| instance
+        operator -->|Watches| instance
+        operator -->|Deploys and updates| controllers
+        browser -->|Opens UI| ingress
+        ingress -->|Proxies requests| operator
+        browser -->|Signs in| vault
+        operator -->|Exchanges code| vault
+        ingress -->|Reads TLS Secret| cert
+        certmanager -->|Writes certificate and key| cert
+        certmanager -->|Requests signing| pki
+    end
+
+    subgraph kubernetes["Kubernetes"]
+        direction LR
+        setup["Terraform · tf_setup<br/>Vault-backed state"]
+        xo["Xen Orchestra<br/>XCP-ng"]
+
+        subgraph control["controlplane1 · Talos control-plane VM"]
+            talos["Talos OS<br/>Management API"]
+            scheduler["Scheduler and<br/>controller manager"]
+            api["Kubernetes API server<br/>flux.alwaldend.com:6443"]
+            etcd[("etcd")]
+            scheduler -->|Watches cluster state| api
+            api -->|Reads and writes| etcd
+        end
+        subgraph worker["worker1 · Talos worker VM"]
+            workerOS["Talos OS"]
+            kubelet["Kubelet<br/>Runs assigned Flux pods"]
+            workerOS -->|Starts| kubelet
+        end
+
+        setup -->|Defines both VMs| xo
+        xo -->|Boots with NoCloud| workerOS
+        xo -->|Boots with NoCloud| talos
+        setup -.->|Bootstraps etcd via mTLS| talos
+        kubelet -->|Registers node and watches assignments| api
+    end
