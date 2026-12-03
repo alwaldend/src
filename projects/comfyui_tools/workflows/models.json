@@ -66,7 +66,9 @@
                 "minimax-h3-video-prompt-sequence",
                 "minimax-h3-video-prompt-sequence.app",
                 "minimax-h3-video-first-last-frame",
-                "minimax-h3-video-reference-to-video"
+                "minimax-h3-video-reference-to-video",
+                "minimax-h3-video-reference-to-video-prompt-sequence",
+                "minimax-h3-video-reference-to-video-prompt-sequence.app"
             ],
             "components": {
                 "checkpoint": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",

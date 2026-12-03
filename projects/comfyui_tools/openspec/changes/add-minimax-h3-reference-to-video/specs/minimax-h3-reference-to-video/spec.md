@@ -18,3 +18,12 @@ the Ref2VA checkpoint, and the Turbo LoRA alongside the existing workflows.
 
 - **WHEN** the operator enables Turbo
 - **THEN** the workflow selects the Turbo LoRA and four sampling steps
+
+### Requirement: Reference-conditioned shot sequence
+
+The H3 catalog SHALL provide a workflow and an App that use the same two ordered picture references on every nonempty prompt line and save the shots with stereo audio in one MP4.
+
+#### Scenario: Direct consecutive shots with shared pictures
+
+- **WHEN** an operator uploads two pictures and enters two shot prompts separated by a blank line
+- **THEN** each shot SHALL receive both pictures in the same order, and only the second shot SHALL receive the preceding shot’s final frame as a guide at frame zero

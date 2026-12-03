@@ -89,6 +89,17 @@ local ports = {
   KSamplerSelect: { inputs: [], outputs: [{ name: 'SAMPLER', type: 'SAMPLER' }] },
   LatentBlend: { inputs: [{ name: 'samples1', type: 'LATENT' }, { name: 'samples2', type: 'LATENT' }], outputs: [{ name: 'LATENT', type: 'LATENT' }] },
   LoadImage: { inputs: [], outputs: [{ name: 'IMAGE', type: 'IMAGE' }, { name: 'MASK', type: 'MASK' }] },
+  MiniMaxH3AddGuide: {
+    inputs: [
+      { name: 'positive', type: 'CONDITIONING' },
+      { name: 'latent', type: 'LATENT' },
+      { name: 'vae', type: 'VAE', shape: 7 },
+      { name: 'audio_vae', type: 'VAE', shape: 7 },
+      { name: 'image', type: 'IMAGE', shape: 7 },
+      { name: 'audio', type: 'AUDIO', shape: 7 },
+    ],
+    outputs: [{ name: 'positive', type: 'CONDITIONING' }],
+  },
   MiniMaxH3ImageToVideo: {
     inputs: [
       { name: 'clip', type: 'CLIP' },

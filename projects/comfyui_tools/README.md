@@ -325,6 +325,13 @@ installs the models, node and workflow files.
   generated audio. Frame count and sampling settings apply to each shot.
   The [editable graph](workflows/minimax-h3-video/minimax-h3-video-prompt-sequence.json)
   exposes the loop and the frame connection.
+- [Reference prompt sequence](workflows/minimax-h3-video/minimax-h3-video-reference-to-video-prompt-sequence.app.json)
+  takes two uploaded pictures and one shot per nonempty line. Use `<Picture 1>`
+  and `<Picture 2>` in the prompts, for example to identify a subject and
+  setting. Both pictures guide every shot. From the second shot onward, the
+  previous shot’s final frame also anchors the opening frame. The
+  [editable graph](workflows/minimax-h3-video/minimax-h3-video-reference-to-video-prompt-sequence.json)
+  exposes the reference and continuity inputs.
 - [First and last frame](workflows/minimax-h3-video/minimax-h3-video-first-last-frame.json)
   takes two uploaded images. Select one in each labeled image loader and edit
   the prompt to describe the transition. Match the images' aspect ratio to the
@@ -336,7 +343,7 @@ installs the models, node and workflow files.
   apply the Ref2VA LoRA and switch from 20 to 4 sampling steps.
 
 The H3 workflows start at 864×480 and save an MP4 with stereo audio at
-24 fps. Reference to video starts at 124 frames. The FL2VA workflows start at
+24 fps. The reference workflows start at 124 frames per shot. The FL2VA workflows start at
 107 frames. The deployment profile installs both denoisers, the shared encoder
 and VAEs, the Turbo LoRA, and the native ComfyUI workflows.
 

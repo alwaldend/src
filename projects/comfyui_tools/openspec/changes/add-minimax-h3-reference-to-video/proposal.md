@@ -18,3 +18,7 @@ The MiniMax H3 profile needs reference-conditioned generation for guiding a new 
 ## Impact
 
 The existing profile installs about 23 GB of additional weights alongside the FL2VA workflows.
+
+## Reference-conditioned shot sequence
+
+Add a workflow and App for directing several consecutive shots from two shared picture references and a multiline prompt.
