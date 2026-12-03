@@ -64,7 +64,7 @@ resource "helm_release" "operator" {
       enabled = true
       rbac    = { createRoles = false }
       config = {
-        baseURL = "https://${local.operator_hostname}"
+        baseURL = "https://${local.operator_hostname}:${local.ingress_access.nodePort}"
         authentication = {
           type = "OAuth2"
           oauth2 = {

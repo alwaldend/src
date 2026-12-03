@@ -56,22 +56,18 @@ resource "helm_release" "traefik" {
       repository = "${local.mirror_owner}/${basename(one(local.traefik.images).repository)}"
       tag        = "${one(local.traefik.images).tag}@${one(local.traefik.images).digest}"
     }
-    hostNetwork = true
-    deployment = {
-      dnsPolicy = "ClusterFirstWithHostNet"
+    nodeSelector = {
+      "kubernetes.io/hostname" = split(".", local.dns_records.worker1.A.name)[0]
     }
     ports = {
       web       = null
-      websecure = { port = local.ingress_access.backendPort, hostIP = "127.0.0.1" }
-      traefik   = { hostIP = "127.0.0.1" }
-      metrics   = { hostIP = "127.0.0.1" }
-    }
-    updateStrategy = {
-      type          = "Recreate"
-      rollingUpdate = null
+      websecure = { nodePort = local.ingress_access.nodePort }
     }
     service = {
-      enabled = false
+      spec = {
+        type                  = "NodePort"
+        externalTrafficPolicy = "Local"
+      }
     }
   })]
 }
