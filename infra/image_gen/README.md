@@ -37,8 +37,9 @@ text-to-image, image-to-image and prompt-sequence generation with an App
 and an editable graph for each.
 The `anima` and `moss-image` profiles also install 46 selectable pose
 references and a [pose-guided workflow and App](../../projects/comfyui_tools/README.md#pose-references).
-Select the [Krea 2 Turbo profile](tf_setup/README.md#krea-2-turbo) for native
-text-to-image and style-reference generation with a shared INT8 checkpoint.
+The [Krea 2 Turbo profile](tf_setup/README.md#krea-2-turbo) supports text-to-image,
+image-to-image and generation guided by one or two style references. Its
+prompt-sequence workflows reuse the selected inputs across a series of images.
 Choose `moss-image-heal` with the [Ansible model profile selector](ansible/README.md)
 to install the pinned INT8 ConvRot checkpoint, the shared MOSS encoder and VAE,
 and the [Heal workflows and Apps](../../projects/comfyui_tools/README.md#moss-image-heal).
