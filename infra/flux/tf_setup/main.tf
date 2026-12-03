@@ -61,6 +61,7 @@ locals {
     }
   }
   kubernetes_endpoint = "https://${local.records.ha1.A.name}.alwaldend.com:6443"
+  server_ca           = trimspace(file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt"))
 }
 
 resource "talos_machine_secrets" "flux" {
@@ -82,12 +83,14 @@ data "talos_machine_configuration" "flux" {
     each.value.machine_type == "controlplane" ? split("\n---\n", templatefile("${path.module}/controlplane.yaml.tftpl", {
       oidc_issuer     = var.oidc_issuer
       oidc_client_id  = var.oidc_client_id
-      oidc_ca         = trimspace(file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt"))
+      oidc_ca         = local.server_ca
       dev_address     = jsondecode(file("${path.module}/../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address
       vault_address   = jsondecode(file("${path.module}/../../vault/dns/dnsconfig.json")).records.host1.A.address
       metrics_address = jsondecode(file("${path.module}/../../victoria_metrics/dns/dnsconfig.json")).records.local.A.address
       worker_address  = local.nodes.worker1.address
-    })) : [],
+      })) : [templatefile("${path.module}/worker.yaml.tftpl", {
+      server_ca = local.server_ca
+    })],
   )
 }
 

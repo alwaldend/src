@@ -9,6 +9,7 @@ _CONFIG = [
     "main.tf",
     "network.yaml.tftpl",
     "vault.tf",
+    "worker.yaml.tftpl",
     "//data/ssl/alwaldend.com:ica_servers",
     "//infra/dev/dns:dnsconfig",
     "//infra/flux/dns:dnsconfig",

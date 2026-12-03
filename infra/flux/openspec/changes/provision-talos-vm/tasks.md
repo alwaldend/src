@@ -27,3 +27,4 @@
 
 - [x] Supply role-based private DNS and first-boot configurations for `controlplane1` and `worker1` from the existing cluster identity.
 - [x] Deploy the DNS records, replace the control-plane VM and its etcd disk, and provision the worker. The private Kubernetes API reported both nodes Ready, the control plane tainted, and the worker uncordoned with no scheduling taints. Both Terraform roots reported no changes.
+- [x] Include the Forgejo registry's private CA in the worker's boot configuration.

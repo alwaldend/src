@@ -27,6 +27,7 @@ in the Flux AppRole's Vault KV.
 - **THEN** `worker1` joins `controlplane1` through the stable Kubernetes endpoint with a worker machine configuration generated from the existing cluster secrets
 - **AND** the worker can schedule ordinary workloads while the control plane retains its scheduling taint
 - **AND** the control-plane firewall admits the worker's individual address on TCP 6443
+- **AND** the worker verifies the Forgejo registry with the Vault server CA when pulling container images
 
 #### Scenario: Replace the provisioned guest
 
