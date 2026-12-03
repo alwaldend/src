@@ -13,3 +13,7 @@ ComfyUI 0.44.0 provides native FL2VA conditioning, sampling, and video output.
 
 Offline checks can establish graph and installation compatibility. Duration,
 memory use, and visual continuity require a live GPU render.
+
+## Chained prompt sequence
+
+Use the installed ComfyUI loop and text nodes to iterate over nonempty lines. Carry the last decoded image into H3's optional first-frame input. Collect each clip with its own audio and concatenate the clips in line order before saving. Both catalog entries use the same execution graph.
