@@ -20,11 +20,11 @@ Run the workload targets from dev1, which can reach the private Kubernetes API o
 AL reads the API endpoint and cluster CA published by the VM root to Vault.
 Helm connects directly and authenticates with a Vault OIDC ID token.
 
-The current control plane has the default `NoSchedule` taint. The workload
-stage needs a schedulable node for Flux and cert-manager. It also needs a
-Traefik configuration that satisfies Talos's baseline Pod Security policy,
-which rejects the release's current `hostNetwork` setting. Resolve these
-before applying the workload root.
+The control plane retains the default `NoSchedule` taint. The setup root
+provisions `worker1` for Flux and cert-manager. Verify that the worker is
+Ready before applying the workload root. Traefik still needs an ingress
+configuration that satisfies Talos's baseline Pod Security policy, which
+rejects the release's current `hostNetwork` setting.
 
 ```sh
 bazel run //infra/flux/tf:tf.plan

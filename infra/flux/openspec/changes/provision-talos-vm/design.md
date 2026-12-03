@@ -11,7 +11,7 @@ Flux Vault KV path. Workload deployments use the private endpoint with Vault
 OIDC. The protected Vault backend stores the machine secrets and VM provider state.
 
 Render the site-specific machine settings from YAML templates. Limit TCP
-port `6443` to node-local and pod traffic, dev1, Vault, and VictoriaMetrics.
+port `6443` to node-local and pod traffic, the worker, dev1, Vault, and VictoriaMetrics.
 The kubelet uses anonymous `/livez` and `/readyz` health checks.
 
 Set the node's upstream DNS in a Talos `ResolverConfig` on the NoCloud drive.
@@ -23,6 +23,9 @@ credentials. The setup root bootstraps etcd through the authenticated Talos
 API. It ties the cluster resource to the VM ID because replacing the only
 control-plane VM also replaces its etcd disk. Workload deployment follows
 after the Kubernetes API is ready.
+Use role-based hostnames for the control plane and worker. Both nodes use the
+same cluster endpoint and receive role-specific machine configurations. Only
+the control plane bootstraps etcd.
 The [workload root](../../../tf/README.md) needs schedulable capacity and a
 Pod Security-compatible Traefik service that accepts HTTPS on port 443.
 

@@ -1,9 +1,16 @@
 {
     "records": {
-        "host1": {
+        "controlplane1": {
             "A": {
-                "name": "host1.flux",
+                "name": "controlplane1.flux",
                 "address": "192.168.10.60"
+            },
+            "dsp": ["dc1"]
+        },
+        "worker1": {
+            "A": {
+                "name": "worker1.flux",
+                "address": "192.168.10.61"
             },
             "dsp": ["dc1"]
         },

@@ -5,6 +5,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
     "controlplane.yaml.tftpl",
+    "machine.yaml.tftpl",
     "main.tf",
     "network.yaml.tftpl",
     "vault.tf",

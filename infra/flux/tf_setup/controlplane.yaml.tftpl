@@ -1,13 +1,3 @@
-apiVersion: v1alpha1
-kind: HostnameConfig
-hostname: ${hostname}
-auto: "off"
----
-apiVersion: v1alpha1
-kind: ResolverConfig
-nameservers:
-  - address: 192.168.10.1
----
 # Replace the generated authentication policy so its anonymous paths do not merge.
 apiVersion: v1alpha1
 kind: KubeAuthenticationConfig
@@ -38,19 +28,6 @@ configuration:
           claim: groups
           prefix: "vault:"
 ---
-# Use the running Image Factory version and extensions on reinstall.
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-$patch: delete
----
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-reboot: true
-provisioning:
-  diskSelector:
-    match: 'disk.dev_path == "/dev/sda"'
-  wipe: false
----
 apiVersion: v1alpha1
 kind: NetworkRuleConfig
 name: kubernetes-api
@@ -62,6 +39,7 @@ ingress:
   - subnet: ${dev_address}/32
   - subnet: ${vault_address}/32
   - subnet: ${metrics_address}/32
+  - subnet: ${worker_address}/32
   - subnet: 10.244.0.0/16 # Talos IPv4 pod network
 ---
 apiVersion: v1alpha1
