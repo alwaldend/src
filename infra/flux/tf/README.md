@@ -44,6 +44,8 @@ The Flux user group receives the Kubernetes `view` role.
 The [Flux AppRole root](../approle/README.md) supplies the Vault OIDC client.
 cert-manager uses a short-lived Flux service account token to renew the
 backend certificate through Vault. Vault validates the token against the
-same Kubernetes endpoint and cluster CA as Helm. Verify that the
-`flux-operator` issuer and `flux-operator-tls` certificate are ready in
-`flux-system` after applying the workload root.
+same Kubernetes endpoint and cluster CA as Helm. Talos uses the endpoint
+as both the token issuer and the Kubernetes API audience. Vault verifies the
+issuer and uses the API audience for its TokenReview request.
+Verify that the `flux-operator` issuer and `flux-operator-tls` certificate are
+ready in `flux-system` after applying the workload root.

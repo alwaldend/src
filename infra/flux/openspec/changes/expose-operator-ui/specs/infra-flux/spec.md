@@ -17,3 +17,5 @@ and Kubernetes read-only permissions.
 - **WHEN** cert-manager reconciles the Operator ingress certificate
 - **THEN** it uses a short-lived Kubernetes service account token to
   authenticate to the Vault signing role for the Operator hostname
+- **AND** the token includes the Talos Kubernetes API audience for Vault's TokenReview request
+- **AND** Vault checks the Talos service account issuer

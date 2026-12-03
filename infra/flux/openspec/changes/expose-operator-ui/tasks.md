@@ -8,3 +8,4 @@
 - [x] 1.6 Generate horizontal, vertical, and 3D variants with one Vault node.
 - [x] 1.7 Arrange the 3D views from browser ingress down to the Operator and Kubernetes API.
 - [x] 1.8 Use the worker's HTTPS NodePort and align the Vault callback with the LAN URL.
+- [x] 1.9 Match the cert-manager token audience and Vault issuer validation to the Talos cluster endpoint.
