@@ -17,15 +17,15 @@ then installs Flux through the private Kubernetes API.
 - [AppRole](approle/README.md) manages the Vault identity used for DNS, Xen
   Orchestra login, workload authentication, and Terraform state.
 
-## Previous K3s deployment
+## Architecture
 
-[![K3s network showing browser access, Vault sign-in and certificate renewal, and Terraform and Forgejo deployment paths](docs/assets/network.svg)](docs/assets/network.svg)
+The Kubernetes API server, scheduler, controller manager, and etcd run on
+`controlplane1`. The kubelet on `worker1` registers with the API server and
+runs the Flux pods assigned to it.
 
-The three Vault nodes show the same service from different network paths.
-[Vertical network diagram](docs/assets/network-vertical.svg) ·
-[Interactive 3D network diagram](docs/assets/network.3d.html)
+Helm installs the Flux Operator and creates the `flux` FluxInstance through
+the private Kubernetes API. The Operator watches that resource and reconciles
+the Flux controller deployments. Each arrow starts at the component taking
+the named action.
 
-Views with one Vault node are available in
-[horizontal](docs/assets/network-single-vault.svg),
-[vertical](docs/assets/network-single-vault-vertical.svg), and
-[interactive 3D](docs/assets/network-single-vault.3d.html) layouts.
+[![Kubernetes node placement and Flux deployment, reconciliation, and LAN access](docs/assets/architecture.svg)](docs/assets/architecture.svg)
