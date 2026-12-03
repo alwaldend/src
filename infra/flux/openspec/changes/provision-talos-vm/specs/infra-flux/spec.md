@@ -21,6 +21,13 @@ in the Flux AppRole's Vault KV.
 - **WHEN** a new or replacement control plane starts for the first time
 - **THEN** Talos uses the DC1 resolver for DNS, including discovery of the Vault OIDC issuer
 
+#### Scenario: Join a worker
+
+- **WHEN** Terraform provisions the Flux nodes
+- **THEN** `worker1` joins `controlplane1` through the stable Kubernetes endpoint with a worker machine configuration generated from the existing cluster secrets
+- **AND** the worker can schedule ordinary workloads while the control plane retains its scheduling taint
+- **AND** the control-plane firewall admits the worker's individual address on TCP 6443
+
 #### Scenario: Replace the provisioned guest
 
 - **WHEN** Terraform replaces the VM while retaining the managed cluster secrets
@@ -37,7 +44,7 @@ in the Flux AppRole's Vault KV.
 #### Scenario: Restrict the Kubernetes API port
 
 - **WHEN** a client connects to TCP port `6443`
-- **THEN** the ingress rule permits node-local and pod traffic and the individual dev1, Vault, and VictoriaMetrics hosts
+- **THEN** the ingress rule permits node-local and pod traffic and the individual worker, dev1, Vault, and VictoriaMetrics hosts
 - **AND** the node drops connections from other sources arriving on its VM network interface
 - **AND** the kubelet can use the anonymous `/livez` and `/readyz` probes
 

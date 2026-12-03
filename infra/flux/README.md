@@ -8,7 +8,7 @@ tags:
   - vault
 ---
 
-The [Talos VM](tf_setup/README.md) runs on XCP-ng. During Kubernetes
+The [Talos control plane and worker](tf_setup/README.md) run on XCP-ng. During Kubernetes
 bootstrap, Talos installs the cluster administrator binding for the Flux
 deployment AppRole's Vault group. The [workload root](tf/README.md)
 then installs Flux through the private Kubernetes API.

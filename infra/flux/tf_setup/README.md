@@ -1,9 +1,12 @@
 ---
-title: Flux XCP-ng VM
+title: Flux XCP-ng nodes
 ---
 
-This root provisions the Talos NoCloud control-plane VM on XCP-ng through
-Xen Orchestra. It reads the host address from [Flux DNS](../dns/dnsconfig.json).
+This root provisions two Talos NoCloud VMs on XCP-ng through Xen Orchestra.
+`controlplane1.flux.alwaldend.com` runs the API server and etcd.
+`worker1.flux.alwaldend.com` joins as a schedulable worker. Both nodes use
+`https://flux.alwaldend.com:6443` as the cluster endpoint. Deploy the private
+node records through [Flux DNS](../dns/README.md) before provisioning.
 The VM template lookup and the Flux resource set specify the same Talos
 template label directly.
 
@@ -14,7 +17,7 @@ backend uses the same AppRole and the dedicated `tf_backend/xcp_ng_setup`
 path.
 
 The Talos Terraform provider manages the cluster secrets and generates the
-control-plane machine configuration and the administrator's `talosconfig`.
+role-specific machine configurations and the administrator's `talosconfig`.
 Terraform renders the site's Talos settings from YAML templates. Xen
 Orchestra supplies the resulting machine configuration on the NoCloud drive
 at first boot, so the Talos management API starts with mutual TLS. The protected
@@ -33,7 +36,7 @@ the next explicitly provisioned replacement VM. The running guest keeps its
 current DNS settings.
 
 The Talos ingress rule restricts the Kubernetes API on TCP port `6443`.
-It permits node-local and pod traffic, the dev1 deployment host, Vault for
+It permits node-local and pod traffic, the worker, the dev1 deployment host, Vault for
 TokenReview, and VictoriaMetrics for monitoring. The external clients are
 allowed by individual host address. Kubernetes permits anonymous health
 requests to `/livez` and `/readyz` for the kubelet probes. Access to
@@ -59,14 +62,17 @@ bazel run //infra/flux/tf_setup:tf_setup.plan
 bazel run //infra/flux/tf_setup:tf_setup.apply
 ```
 
-For a fresh cluster identity on a new VM, request both replacements in
-the same apply. This destroys the current VM and boot disk and issues
-new cluster credentials. Terraform publishes the new client configuration
-to the existing Vault path.
+To rebuild only the control plane with the existing cluster identity, request
+`-replace='xenorchestra_vm.flux["controlplane1"]'`. This destroys its etcd
+disk and all Kubernetes state on it. To rotate the cluster identity as well,
+recreate both VMs and the cluster secrets together so the worker boots with
+the new credentials. Terraform publishes the client configuration to Vault.
 
 ```sh
 bazel run //infra/flux/tf_setup:tf_setup.apply -- \
-  -replace=talos_machine_secrets.flux -replace=xenorchestra_vm.flux
+  -replace=talos_machine_secrets.flux \
+  '-replace=xenorchestra_vm.flux["controlplane1"]' \
+  '-replace=xenorchestra_vm.flux["worker1"]'
 ```
 
 Check the node's Talos version over mutual TLS. The Vault reader streams

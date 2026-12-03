@@ -22,3 +22,8 @@
 
 - [x] Configure the DC1 resolver at first boot and on the running VM. Verified the sole upstream was `192.168.10.1`, the boot ID stayed the same, and the Flux workload identity read its administrator binding and the Ready node through Vault OIDC. The next Terraform plan reported no changes.
 - [x] Retire the live resolver provisioner. An offline render with the pinned Talos generator confirmed the same resolver and host DNS forwarding settings in the first-boot configuration.
+
+## 6. Provision a worker
+
+- [x] Supply role-based private DNS and first-boot configurations for `controlplane1` and `worker1` from the existing cluster identity.
+- [x] Deploy the DNS records, replace the control-plane VM and its etcd disk, and provision the worker. The private Kubernetes API reported both nodes Ready, the control plane tainted, and the worker uncordoned with no scheduling taints. Both Terraform roots reported no changes.

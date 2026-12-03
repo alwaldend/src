@@ -1,0 +1,22 @@
+apiVersion: v1alpha1
+kind: HostnameConfig
+hostname: ${hostname}
+auto: "off"
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  - address: 192.168.10.1
+---
+# Use the running Image Factory version and extensions on reinstall.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+reboot: true
+provisioning:
+  diskSelector:
+    match: 'disk.dev_path == "/dev/sda"'
+  wipe: false
