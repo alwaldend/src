@@ -56,7 +56,8 @@ func (r *rpc) call(method string, params any, result any) error {
 	return fmt.Errorf("%s: response notification limit reached", method)
 }
 
-func connect(endpoint, token string) (*rpc, error) {
+// connect opens an authenticated XO session without exposing connection details.
+func connect(ctx context.Context, endpoint, token string, insecure bool) (*rpc, error) {
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Scheme != "wss" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return nil, errors.New("XOA_URL must be a wss URL without credentials, query or fragment")
@@ -75,10 +76,10 @@ func connect(endpoint, token string) (*rpc, error) {
 		return nil, errors.New("invalid websocket configuration")
 	}
 	cfg.Dialer = &net.Dialer{Timeout: 15 * time.Second}
-	if os.Getenv("XOA_INSECURE") == "true" {
+	if insecure {
 		cfg.TlsConfig = &tls.Config{InsecureSkipVerify: true}
 	} // Explicit bootstrap opt-in, matching the provider.
-	conn, err := websocket.DialConfig(cfg)
+	conn, err := cfg.DialContext(ctx)
 	if err != nil {
 		return nil, errors.New("connecting to XO failed")
 	}
@@ -206,106 +207,9 @@ func inspect(r *rpc, out io.Writer) error {
 	return json.NewEncoder(out).Encode(map[string]any{"objects": selected, "plugins": ps, "groups": groups, "servers": servers})
 }
 
-// run dispatches local disk conversion, scoped configuration, and inventory commands.
-func run(args []string, out io.Writer) error {
-	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage|ensure-smb-storage|find-smb-storage|ensure-image-vm|find-boot-vhd|publish-vhd|convert-vhd [arguments]"
-	if len(args) == 0 {
-		return errors.New(usage)
-	}
-	command := args[0]
-	importing := command == "import-template"
-	defaultVHD := importing && len(args) == 3 && args[1] == "--vhd"
-	switch command {
-	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage", "ensure-smb-storage", "find-smb-storage", "ensure-image-vm", "find-boot-vhd":
-		if len(args) != 1 && !(importing && len(args) == 2) && !defaultVHD {
-			return errors.New(usage)
-		}
-	case "publish-vhd":
-		if len(args) != 3 {
-			return errors.New("usage: xo_config publish-vhd IMAGE SHA256")
-		}
-	case "convert-vhd":
-		if len(args) != 3 {
-			return errors.New("usage: xo_config convert-vhd RAW OUTPUT.vhd")
-		}
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-		defer cancel()
-		if err := convertRawVHD(ctx, args[1], args[2], out); err != nil {
-			return fmt.Errorf("convert raw disk: %w", err)
-		}
-		return nil
-	default:
-		return errors.New(usage)
-	}
-	if command == "oidc-identities" {
-		return externalOIDCIdentities(os.Stdin, out)
-	}
-	if command == "find-smb-storage" {
-		return externalSmbStorage(os.Stdin, out)
-	}
-	var options templateOptions
-	if importing {
-		imagePath := os.Getenv("XO_TEMPLATE_IMAGE")
-		if len(args) > 1 {
-			imagePath = args[len(args)-1]
-		}
-		options = templateOptionsFromEnv(imagePath)
-		if defaultVHD && options.Format == "" {
-			options.Format = "vhd"
-		}
-		inputFormat, err := templateConversionInput(options.Image, options.Format)
-		if err != nil {
-			return fmt.Errorf("select template disk format: %w", err)
-		}
-		if inputFormat != "" {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-			defer cancel()
-			cleanup, err := prepareTemplateDisk(ctx, &options, inputFormat)
-			if err != nil {
-				return fmt.Errorf("prepare template disk: %w", err)
-			}
-			defer cleanup()
-		}
-	}
-	r, err := connect(os.Getenv("XOA_URL"), os.Getenv("XOA_TOKEN"))
-	if err != nil {
-		return err
-	}
-	defer r.conn.Close()
-	if command == "find-boot-vhd" {
-		return readPublishedVHD(r, os.Stdin, out)
-	}
-	if command == "ensure-image-vm" || command == "publish-vhd" {
-		return withVMOperationLock(command, func() error {
-			return withDiskUpload(func(upload func(string, *os.File) (string, error)) error {
-				if command == "ensure-image-vm" {
-					return ensureImageVM(r, os.Getenv("XO_VM_BOOT_SHA256"), os.Getenv("XO_VM_BOOT_VDI"), out, upload)
-				}
-				return publishVMImage(r, args[1], args[2], out, upload)
-			})
-		})
-	}
-	if command == "inspect" {
-		return inspect(r, out)
-	}
-	if command == "ensure-cache-storage" || command == "ensure-smb-storage" {
-		if err := ensureStorageFromEnv(r, out, command); err != nil {
-			return fmt.Errorf("ensure SMB storage: %w", err)
-		}
-		return nil
-	}
-	if command == "register-host" {
-		return registerHostEnv(r, out)
-	}
-	if importing {
-		return importTemplateWithUpload(r, options, out)
-	}
-	return applyOIDC(r, os.Getenv("XO_OIDC_CONFIGURATION"), out)
-}
-
+// main executes the selected command and reports failure with a nonzero exit.
 func main() {
-	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	if err := newCommand().Execute(); err != nil {
 		os.Exit(1)
 	}
 }

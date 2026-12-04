@@ -136,7 +136,7 @@ func TestTemplateUploadBoundaryAndRedaction(t *testing.T) {
 	defer f.Close()
 	origin, _ := url.Parse("https://xo.test/")
 	for _, location := range []string{"https://evil.test/capability", "http://xo.test/capability", "//evil.test/capability", "https://user@xo.test/capability"} {
-		if _, err := uploadTemplateDisk(nil, origin, location, f); err == nil {
+		if _, err := uploadTemplateDisk(t.Context(), nil, origin, location, f); err == nil {
 			t.Errorf("accepted foreign upload URL %s", location)
 		}
 	}
@@ -164,7 +164,7 @@ func TestTemplateUploadBoundaryAndRedaction(t *testing.T) {
 		}
 		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"error":{"message":"private-capability"}}`)), Header: http.Header{}, Request: req}, nil
 	})}
-	_, err = uploadTemplateDisk(client, origin, "/upload/private-capability", f)
+	_, err = uploadTemplateDisk(t.Context(), client, origin, "/upload/private-capability", f)
 	if err == nil || strings.Contains(err.Error(), "private-capability") {
 		t.Fatalf("unsafe error: %v", err)
 	}

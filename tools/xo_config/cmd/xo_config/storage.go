@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -81,21 +82,29 @@ func (s smbRepository) verify(sr *storageObject, createdID string) error {
 	return nil
 }
 
-// ensureStorageFromEnv accepts the original runner cache settings and the per-AppRole settings.
-func ensureStorageFromEnv(r *rpc, out io.Writer, command string) error {
-	if command == "ensure-cache-storage" {
-		repository := smbRepository{
-			name: os.Getenv("XO_CACHE_SR"), share: os.Getenv("XO_CACHE_SMB_SHARE"), user: os.Getenv("XO_CACHE_SMB_USER"),
-		}
-		return ensureSmbStorage(r, out, repository, os.Getenv("XO_CACHE_HOST"), os.Getenv("XO_CACHE_SMB_PASSWORD"))
+// ensureCacheStorageFromEnv provisions the runner cache repository from the environment.
+func ensureCacheStorageFromEnv(r *rpc, out io.Writer) error {
+	repository := smbRepository{
+		name: os.Getenv("XO_CACHE_SR"), share: os.Getenv("XO_CACHE_SMB_SHARE"), user: os.Getenv("XO_CACHE_SMB_USER"),
 	}
+	if err := ensureSmbStorage(r, out, repository, os.Getenv("XO_CACHE_HOST"), os.Getenv("XO_CACHE_SMB_PASSWORD")); err != nil {
+		return fmt.Errorf("ensure runner cache repository: %w", err)
+	}
+	return nil
+}
+
+// ensureSmbStorageFromEnv provisions an AppRole repository from the environment.
+func ensureSmbStorageFromEnv(r *rpc, out io.Writer) error {
 	repository := smbRepository{
 		name: os.Getenv("XO_SMB_SR"), pool: os.Getenv("XO_SMB_POOL"), share: os.Getenv("XO_SMB_SHARE"), user: os.Getenv("XO_SMB_USER"),
 	}
 	if repository.pool == "" {
 		return errors.New("XO_SMB_POOL is required")
 	}
-	return ensureSmbStorage(r, out, repository, os.Getenv("XO_SMB_HOST"), os.Getenv("XO_SMB_PASSWORD"))
+	if err := ensureSmbStorage(r, out, repository, os.Getenv("XO_SMB_HOST"), os.Getenv("XO_SMB_PASSWORD")); err != nil {
+		return fmt.Errorf("ensure AppRole repository: %w", err)
+	}
+	return nil
 }
 
 // ensureSmbStorage creates absent storage and preserves matching owned storage.
@@ -161,7 +170,7 @@ func ensureSmbStorage(r *rpc, out io.Writer, repository smbRepository, hostName,
 }
 
 // externalSmbStorage returns a verified repository ID through Terraform's read-only external protocol.
-func externalSmbStorage(in io.Reader, out io.Writer) error {
+func externalSmbStorage(ctx context.Context, in io.Reader, out io.Writer) error {
 	var query map[string]string
 	if err := json.NewDecoder(io.LimitReader(in, 1<<16)).Decode(&query); err != nil {
 		return errors.New("invalid SMB repository query")
@@ -171,10 +180,7 @@ func externalSmbStorage(in io.Reader, out io.Writer) error {
 		(query["insecure"] != "true" && query["insecure"] != "false") {
 		return errors.New("missing SMB repository identity or invalid TLS mode")
 	}
-	if err := os.Setenv("XOA_INSECURE", query["insecure"]); err != nil {
-		return fmt.Errorf("set XO TLS mode: %w", err)
-	}
-	r, err := connect(query["url"], os.Getenv("XOA_TOKEN"))
+	r, err := connect(ctx, query["url"], os.Getenv("XOA_TOKEN"), query["insecure"] == "true")
 	if err != nil {
 		return fmt.Errorf("connect to XO for SMB repository lookup: %w", err)
 	}

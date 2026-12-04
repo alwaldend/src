@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -125,20 +126,20 @@ func applyAuthorization(r *rpc, raw, configuration string) (resultErr error) {
 
 // externalOIDCIdentities implements Terraform external's string-map protocol.
 // Authentication stays in the process environment, outside the query/state.
-func externalOIDCIdentities(in io.Reader, out io.Writer) error {
+func externalOIDCIdentities(ctx context.Context, in io.Reader, out io.Writer) error {
 	var query map[string]string
 	if json.NewDecoder(io.LimitReader(in, 1<<16)).Decode(&query) != nil || query["url"] == "" || query["issuer"] == "" || (query["insecure"] != "true" && query["insecure"] != "false") {
 		return errors.New("invalid OIDC identity query")
 	}
-	if err := os.Setenv("XOA_INSECURE", query["insecure"]); err != nil {
-		return errors.New("setting XO TLS mode failed")
-	}
-	r, err := connect(query["url"], os.Getenv("XOA_TOKEN"))
+	r, err := connect(ctx, query["url"], os.Getenv("XOA_TOKEN"), query["insecure"] == "true")
 	if err != nil {
-		return err
+		return fmt.Errorf("connect to XO for OIDC identity lookup: %w", err)
 	}
 	defer r.conn.Close()
-	return writeOIDCIdentities(r, "oidc:"+query["issuer"], query["admin_group"], out)
+	if err := writeOIDCIdentities(r, "oidc:"+query["issuer"], query["admin_group"], out); err != nil {
+		return fmt.Errorf("write synchronized OIDC identities: %w", err)
+	}
+	return nil
 }
 
 // Bind the immutable Vault OIDC subject, not a mutable username or inherited group.
