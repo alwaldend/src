@@ -26,10 +26,20 @@ at first boot, so the Talos management API starts with mutual TLS. The protected
 Terraform state contains the cluster secrets and the NoCloud user-data.
 Terraform publishes the client configuration, Kubernetes API endpoint, and
 Kubernetes CA in the Flux AppRole's Vault KV.
-Terraform then uses the Talos management API to bootstrap etcd. Replacing
-the single control-plane VM replaces its etcd disk, so the setup root
-bootstraps a new cluster on the replacement. The cluster secrets are reused
-unless they are explicitly replaced.
+Terraform then uses the Talos management API to bootstrap etcd.
+
+Each node has three virtual disks in the XCP-ng `Local storage` repository.
+
+| Disk                 | Capacity | Talos volumes                                           |
+| -------------------- | -------- | ------------------------------------------------------- |
+| Boot                 | 20 GiB   | Talos installation and `STATE`                          |
+| Talos data           | 24 GiB   | `EPHEMERAL` (`/var`)                                    |
+| Kubernetes node data | 32 GiB   | `KUBELET` on both nodes and `ETCD` on the control plane |
+
+Talos provisions these volumes on first boot. Replacing a VM replaces its
+disks. Replacing the control plane discards its etcd data, so the setup root
+bootstraps a new cluster. The cluster secrets are reused unless they are
+explicitly replaced.
 
 The node uses the DC1 resolver at `192.168.10.1` for private DNS, including
 the Vault OIDC issuer. Talos reads `ResolverConfig` from the generated
@@ -66,7 +76,11 @@ bazel run //infra/flux/tf_setup:tf_setup.apply
 
 To rebuild only the control plane with the existing cluster identity, request
 `-replace='xenorchestra_vm.flux["controlplane1"]'`. This destroys its etcd
-disk and all Kubernetes state on it. To rotate the cluster identity as well,
+disk and all Kubernetes state on it. To rebuild both nodes with the existing
+cluster identity, pass the same flag for `worker1` in the same apply. Reconcile
+the [workload root](../tf/README.md) once both nodes are Ready.
+
+To rotate the cluster identity as well,
 recreate both VMs and the cluster secrets together so the worker boots with
 the new credentials. Terraform publishes the client configuration to Vault.
 

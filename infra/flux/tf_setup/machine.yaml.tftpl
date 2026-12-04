@@ -20,3 +20,30 @@ provisioning:
   diskSelector:
     match: 'disk.dev_path == "/dev/sda"'
   wipe: false
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: '!system_disk && !disk.readonly && !disk.cdrom && disk.size == ${talos_data_disk_gib}u * GiB'
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: KUBELET
+provisioning:
+  diskSelector:
+    match: '!system_disk && !disk.readonly && !disk.cdrom && disk.size == ${node_data_disk_gib}u * GiB'
+  minSize: 1GiB
+%{ if is_control_plane ~}
+  maxSize: 8GiB
+---
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: ETCD
+provisioning:
+  diskSelector:
+    match: '!system_disk && !disk.readonly && !disk.cdrom && disk.size == ${node_data_disk_gib}u * GiB'
+  minSize: 2GiB
+  maxSize: 20GiB
+%{ endif ~}
