@@ -25,18 +25,17 @@ variable "forgejo_signing_public_key" {
   type        = string
 }
 
-resource "terraform_data" "forgejo_signing_key" {
-  triggers_replace = trimspace(var.forgejo_signing_public_key)
+module "signing_key" {
+  source = "../../tf_modules/gitlab_signing_key"
+
+  api_url    = local.gitlab_api_url
+  title      = "Forgejo commit signing"
+  public_key = var.forgejo_signing_public_key
 
   depends_on = [gitlab_user_sshkey.vault_user]
+}
 
-  provisioner "local-exec" {
-    interpreter = [abspath("${path.module}/../../../tools/gitlab/cmd/signing_key/signing_key")]
-    command     = "ensure"
-    environment = {
-      GITLAB_API_URL            = local.gitlab_api_url
-      GITLAB_SIGNING_KEY_TITLE  = "Forgejo commit signing"
-      GITLAB_SIGNING_PUBLIC_KEY = self.triggers_replace
-    }
-  }
+moved {
+  from = terraform_data.forgejo_signing_key
+  to   = module.signing_key.terraform_data.forgejo_signing_key
 }

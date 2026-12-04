@@ -60,5 +60,5 @@ its configured filter and schedule.
 
 ```sh
 bazel run //infra/forgejo/tf_mirrors:tf.apply -- \
-  '-replace=terraform_data.push_mirror["alwaldend/src:gitlab_mlops_module_3"]'
+  '-replace=module.push_mirrors.terraform_data.push_mirror["alwaldend/src:gitlab_mlops_module_3"]'
 ```

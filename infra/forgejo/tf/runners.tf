@@ -1,5 +1,4 @@
 locals {
-  runner_registration_tool = abspath("${path.module}/../cmd/runner_registration/runner_registration")
   runner_registrations = {
     secure1 = {
       # Registration consumes an existing repository; use catalog metadata so

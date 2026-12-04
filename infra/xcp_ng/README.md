@@ -32,7 +32,7 @@ Named NAS ACLs grant parent traversal and cache modification; namespace share
 ACLs prevent connection to the development namespace share. Jobs and guest
 configuration receive no SMB credential; XAPI retains its mount credential.
 
-The pinned provider lacks an SR resource. `terraform_data.runner_cache` therefore
+The pinned provider lacks an SR resource. `module.runner_cache` therefore
 invokes the existing XO helper's `ensure-cache-storage` command once under the
 Terraform backend lock. It creates absent storage, verifies its type, pool and
 ownership marker, and preserves a matching repository on an explicit rerun.
@@ -99,14 +99,14 @@ before the XO configuration. The callback is
 `https://xoa.xcp-ng.alwaldend.com/signin/oidc/callback`.
 
 XO must have the `auth-oidc` plugin installed and trust Vault's CA. The
-Terraform provider has no plugin resource, so `terraform_data.oidc` invokes
+Terraform provider has no plugin resource, so `module.oidc` invokes
 the packaged Go JSON-RPC helper directly, without a shell. It configures
 Vault discovery, the client, and the `user groups` scopes, enables autoload,
 and verifies the plugin is loaded. The OIDC client secret remains sensitive
 and is stored in the Vault-protected Terraform state. The provisioner signs
 the XCP-ng AppRole in through Vault to create the synchronized OIDC groups.
 Plugin reconciliation runs when configuration or the helper binary changes,
-without native drift refresh. Use `-replace=terraform_data.oidc` to reapply
+without native drift refresh. Use `-replace=module.oidc.terraform_data.oidc` to reapply
 after manual plugin drift.
 
 Native `xenorchestra_acl` resources manage the administrators group's pool

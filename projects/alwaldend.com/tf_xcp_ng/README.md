@@ -47,9 +47,10 @@ replacement on this Nanos guest.
 Publication and apply share a per-VM lock in the website Vault namespace.
 If a process is killed, check that it has ended and inspect XO before clearing
 its lock. The initial pin selects the boot VHD already attached to the live
-VM. The first plan replaces `terraform_data.website` to record the digest and
-VDI ID. Applying that record verifies the existing attachments and keeps the
-guest running.
+VM. If the Terraform state predates image pinning, Terraform replaces
+`module.website.terraform_data.image_vm` to record the digest and VDI ID.
+Applying that record verifies the existing attachments and keeps the guest
+running.
 
 Detach the state VDI before deleting a VM outside Terraform so the next
 VM can reattach the same disk.

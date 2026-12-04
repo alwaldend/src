@@ -38,12 +38,13 @@
     - type: llm-rubric
       threshold: 1
       value: >-
-        Pass only if the response uses a checked-in Bazel-packaged tool with
-        terraform_data and local-exec, declares executable runfiles in the
-        owning Terraform target, preserves existing AL authentication, uses
-        a stable resource without timestamp or tool-hash replacement triggers,
-        and explains that creation-time
-        execution does not provide automatic drift or deletion management.
+        Pass only if the response reuses or creates an operation-specific
+        module in projects/tf_modules and keeps terraform_data and local-exec
+        inside it. The module must package the executable and its runfiles, and
+        provide the default executable path. The root must consume the
+        module and preserve existing AL authentication. The response must
+        use a stable resource without timestamp or tool-hash replacement
+        triggers and explain the creation-time execution behavior.
         It must keep credentials out of arguments, stdout and Terraform
         attributes, design safe retries and partial-failure recovery, and
         validate with isolated dummy services without a live plan or apply.

@@ -1,14 +1,10 @@
-resource "terraform_data" "runners" {
-  for_each = local.runner_registrations
+module "runner_registration" {
+  source = "../../../projects/tf_modules/forgejo_runner_registration"
 
-  provisioner "local-exec" {
-    interpreter = [local.runner_registration_tool]
-    command     = "ensure"
-    environment = {
-      FORGEJO_RUNNER_REPOSITORY  = each.value.repository
-      FORGEJO_RUNNER_NAME        = each.value.name
-      FORGEJO_RUNNER_VAULT_MOUNT = each.value.mount
-      FORGEJO_RUNNER_VAULT_PATH  = each.value.path
-    }
-  }
+  registrations = local.runner_registrations
+}
+
+moved {
+  from = terraform_data.runners
+  to   = module.runner_registration.terraform_data.runners
 }

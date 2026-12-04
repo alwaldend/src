@@ -28,7 +28,6 @@ variable "website_storage_repository_name" {
 }
 
 locals {
-  xo_config         = abspath("${path.module}/../../../tools/xo_config/cmd/xo_config/xo_config_/xo_config")
   boot_image_sha256 = lower(var.boot_image_sha256)
 }
 
@@ -48,36 +47,16 @@ data "xenorchestra_resource_set" "site" {
   name = "src_projects_alwaldend_com"
 }
 
-data "external" "boot_image" {
-  program = [local.xo_config, "find-boot-vhd"]
-  query = {
-    sr     = data.xenorchestra_sr.site.id
-    sha256 = local.boot_image_sha256
-  }
-}
+module "website" {
+  source = "../../tf_modules/xenorchestra_image_vm"
 
-# The XO provider exposes a VM disk's VDI ID as a read-only field.
-resource "terraform_data" "website" {
-  triggers_replace = {
-    boot_disk_id = data.external.boot_image.result.boot_disk_id
-    sha256       = local.boot_image_sha256
-  }
-
-  provisioner "local-exec" {
-    interpreter = [local.xo_config]
-    command     = "ensure-image-vm"
-    environment = {
-      XO_VM_BOOT_SHA256       = local.boot_image_sha256
-      XO_VM_BOOT_VDI          = data.external.boot_image.result.boot_disk_id
-      XO_VM_SR                = data.xenorchestra_sr.site.id
-      XO_VM_NETWORK           = data.xenorchestra_network.site.id
-      XO_VM_TEMPLATE          = data.xenorchestra_template.bios.id
-      XO_VM_RESOURCE_SET      = data.xenorchestra_resource_set.site.id
-      XO_VM_STATE_LABEL       = "site-acme"
-      XO_VM_STATE_MARKER      = "alwaldend.com ACME state\n"
-      XO_VM_STATE_MARKER_FILE = "website-acme-volume"
-      XO_VM_EAB_PATH          = "pki/ica_servers/roles/src_projects_alwaldend_com_nanos_pki_server/acme/new-eab"
-    }
-    quiet = true
-  }
+  boot_image_sha256     = local.boot_image_sha256
+  storage_repository_id = data.xenorchestra_sr.site.id
+  network_id            = data.xenorchestra_network.site.id
+  template_id           = data.xenorchestra_template.bios.id
+  resource_set_id       = data.xenorchestra_resource_set.site.id
+  state_label           = "site-acme"
+  state_marker          = "alwaldend.com ACME state\n"
+  state_marker_file     = "website-acme-volume"
+  acme_eab_path         = "pki/ica_servers/roles/src_projects_alwaldend_com_nanos_pki_server/acme/new-eab"
 }

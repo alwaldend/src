@@ -1,11 +1,11 @@
-# Bootstrap terraform_data.oidc before the first full plan so these synchronized
-# groups exist. Import pre-existing helper-managed ACLs by their XO acl.get IDs;
+# Bootstrap module.oidc.terraform_data.oidc before the first full plan so the
+# synchronized groups exist. Import pre-existing helper-managed ACLs by their XO acl.get IDs;
 # adoption does not recreate or interrupt access.
 locals {
-  oidc_groups = jsondecode(data.external.oidc_identities.result.groups)
+  oidc_groups = jsondecode(module.oidc.identities.groups)
   pool_ids    = toset([for pool in data.xenorchestra_pools.all.pools : pool.id])
   existing_pool_admin_acl_ids = {
-    for pool_id, acl_id in jsondecode(data.external.oidc_identities.result.pool_admin_acl_ids) : pool_id => acl_id
+    for pool_id, acl_id in jsondecode(module.oidc.identities.pool_admin_acl_ids) : pool_id => acl_id
     if contains(local.pool_ids, pool_id)
   }
 }

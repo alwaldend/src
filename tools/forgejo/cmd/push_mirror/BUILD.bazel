@@ -17,7 +17,7 @@ go_binary(
     name = "push_mirror",
     out = "push_mirror",
     embed = [":push_mirror_lib"],
-    visibility = ["//infra/forgejo/tf_mirrors:__pkg__"],
+    visibility = ["//projects/tf_modules/forgejo_push_mirror:__pkg__"],
 )
 
 go_test(

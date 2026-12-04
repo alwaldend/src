@@ -34,7 +34,7 @@ the same existing VMs are found through names.
 Native `xenorchestra_acl.pool_administrator` resources manage the synchronized
 administrators group's permissions on connected pools. The read-only helper
 identifies existing matching ACLs, and an `import` block adopts them without
-recreating access. Fresh installations must bootstrap `terraform_data.oidc`
+recreating access. Fresh installations must bootstrap `module.oidc.terraform_data.oidc`
 before the full plan so the synchronized groups exist. There is no shared
 pool-view grant and the helper performs no ACL writes.
 

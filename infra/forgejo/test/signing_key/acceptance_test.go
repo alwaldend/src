@@ -148,10 +148,16 @@ func TestBootstrap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(directory, "bootstrap.tf"), declaration, 0o600); err != nil {
+	module := filepath.Join(directory, "bootstrap")
+	if err := os.Mkdir(module, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	configuration := map[string]any{"locals": map[string]any{"signing_key_tool": tool, "signing_key_mount": "secrets", "signing_key_path": "fixture/signing"}}
+	if err := os.WriteFile(filepath.Join(module, "main.tf"), declaration, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	configuration := map[string]any{"module": map[string]any{"signing_key": map[string]any{
+		"source": "./bootstrap", "tool": tool, "mount": "secrets", "path": "fixture/signing",
+	}}}
 	raw, err := json.Marshal(configuration)
 	if err != nil {
 		t.Fatal(err)
@@ -164,7 +170,7 @@ func TestBootstrap(t *testing.T) {
 		t.Fatal(err)
 	}
 	record = nil
-	for index, args := range [][]string{{"init", "-backend=false"}, {"plan"}, {"apply"}, {"apply"}, {"apply", "-replace=terraform_data.commit_signing"}, {"apply", "-replace=terraform_data.commit_signing_public"}} {
+	for index, args := range [][]string{{"init", "-backend=false"}, {"plan"}, {"apply"}, {"apply"}, {"apply", "-replace=module.signing_key.terraform_data.commit_signing"}, {"apply", "-replace=module.signing_key.terraform_data.commit_signing_public"}} {
 		previousReads, previousWrites := reads, writes
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		command := exec.CommandContext(ctx, terraform, append([]string{"--chdir", directory}, args...)...)

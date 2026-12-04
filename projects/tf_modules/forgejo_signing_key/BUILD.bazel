@@ -1,0 +1,16 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/tf_modules:__pkg__"],
+)
+
+filegroup(
+    name = "forgejo_signing_key",
+    srcs = ["main.tf"],
+    data = ["//tools/vault/cmd/ssh_key"],
+    visibility = ["//:__subpackages__"],
+)
