@@ -21,7 +21,8 @@ preferring native provider environment variables over redundant credential
 inputs, retaining explicit inputs for distinct aliased identities,
 reviewing the plan held by an interactive apply, reporting incompatible
 saved-plan-only targets without bypassing them, and reviewing remaining work
-after partial failure. Normal text in agent transcripts is intentional;
+after partial failure, including when a necessary prerequisite apply leaves
+a full plan still to be completed. Normal text in agent transcripts is intentional;
 durable evidence contains only sanitized summaries.
 Migration cases require removal of completed temporary import and moved blocks
 and a no-change plan without them, while preserving unapplied transitions when
