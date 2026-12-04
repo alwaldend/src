@@ -1,0 +1,56 @@
+load("//projects/al:defs.bzl", "al_config")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_DATA = glob(["*.tf"]) + ["//projects/tf_modules/truenas_dataset"]
+
+vault_tf_backend(
+    name = "storage_backend",
+    extends = "//infra/nas:truenas_backend",
+    labels = {"tf": "xcp_ng_vm_storage"},
+    path = "alwaldend.com/vault1/approles/src_infra_nas/tf_backend/xcp_ng_vm_storage",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":storage_backend",
+        "//infra/nas:al",
+    ],
+)
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _DATA,
+    plugin_labels = {
+        "tf": "xcp_ng_vm_storage",
+        "truenas": "",
+        "vault_env": "default_default",
+    },
+    providers = [
+        "@terraform_provider_hashicorp_vault//:provider",
+        "@terraform_provider_truenas_truenas//:provider",
+    ],
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "validate": ["validate"],
+        },
+        "data": [path for path in _DATA if path != "backend.tf"],
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/nas:__pkg__"],
+)

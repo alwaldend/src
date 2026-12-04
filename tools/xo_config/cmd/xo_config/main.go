@@ -208,7 +208,7 @@ func inspect(r *rpc, out io.Writer) error {
 
 // run dispatches a scoped configuration or read-only inspection command.
 func run(args []string, out io.Writer) error {
-	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage [--vhd] [image-path]"
+	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage|ensure-smb-storage|find-smb-storage [--vhd] [image-path]"
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
@@ -216,7 +216,7 @@ func run(args []string, out io.Writer) error {
 	importing := command == "import-template"
 	defaultVHD := importing && len(args) == 3 && args[1] == "--vhd"
 	switch command {
-	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage":
+	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage", "ensure-smb-storage", "find-smb-storage":
 		if len(args) != 1 && !(importing && len(args) == 2) && !defaultVHD {
 			return errors.New(usage)
 		}
@@ -225,6 +225,9 @@ func run(args []string, out io.Writer) error {
 	}
 	if command == "oidc-identities" {
 		return externalOIDCIdentities(os.Stdin, out)
+	}
+	if command == "find-smb-storage" {
+		return externalSmbStorage(os.Stdin, out)
 	}
 	var options templateOptions
 	if importing {
@@ -258,9 +261,9 @@ func run(args []string, out io.Writer) error {
 	if command == "inspect" {
 		return inspect(r, out)
 	}
-	if command == "ensure-cache-storage" {
-		if err := ensureCacheStorage(r, out); err != nil {
-			return fmt.Errorf("ensure cache storage: %w", err)
+	if command == "ensure-cache-storage" || command == "ensure-smb-storage" {
+		if err := ensureStorageFromEnv(r, out, command); err != nil {
+			return fmt.Errorf("ensure SMB storage: %w", err)
 		}
 		return nil
 	}

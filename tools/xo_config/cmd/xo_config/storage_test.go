@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -117,6 +118,53 @@ func TestCacheStorageLifecycle(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(directory, "cache-storage.json"), []byte("{\"create_operations\":1,\"repeat_operations\":0,\"transport\":\"isolated TLS JSON-RPC\"}\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// TestAppRoleStorageLifecycle verifies that the scoped lookup returns only the provisioned repository.
+func TestAppRoleStorageLifecycle(t *testing.T) {
+	f := newStorageFixture(t)
+	t.Setenv("XO_SMB_HOST", "host.example.test")
+	t.Setenv("XO_SMB_POOL", "pool")
+	t.Setenv("XO_SMB_SR", "Runner cache")
+	t.Setenv("XO_SMB_SHARE", "//nas.example.test/cache")
+	t.Setenv("XO_SMB_USER", "cache-user")
+	t.Setenv("XO_SMB_PASSWORD", "fixture-private-password")
+	query := map[string]string{
+		"url": os.Getenv("XOA_URL"), "insecure": "true", "pool": "pool",
+		"name": "Runner cache", "share": "//nas.example.test/cache",
+	}
+	var out bytes.Buffer
+	check := func() error {
+		t.Helper()
+		out.Reset()
+		var input bytes.Buffer
+		if err := json.NewEncoder(&input).Encode(query); err != nil {
+			t.Fatal(err)
+		}
+		return externalSmbStorage(&input, &out)
+	}
+	if err := check(); err == nil || f.creates != 0 {
+		t.Fatal("lookup of absent storage must fail without creating it")
+	}
+	t.Setenv("XO_SMB_POOL", "other-pool")
+	storageCommand(t, "ensure-smb-storage", true)
+	if f.creates != 0 {
+		t.Fatal("bootstrap created storage in a pool outside its configured scope")
+	}
+	t.Setenv("XO_SMB_POOL", "pool")
+	storageCommand(t, "ensure-smb-storage", false)
+	storageCommand(t, "ensure-smb-storage", false)
+	if err := check(); err != nil {
+		t.Fatalf("lookup verified repository: %v", err)
+	}
+	var result map[string]string
+	if err := json.Unmarshal(out.Bytes(), &result); err != nil || len(result) != 1 || result["id"] != "sr" || f.creates != 1 {
+		t.Fatal("lookup did not return exactly the repository created by the bootstrap")
+	}
+	f.objects["sr"]["name_description"] = "Unrelated repository"
+	if err := check(); err == nil || out.Len() != 0 || f.creates != 1 {
+		t.Fatal("lookup accepted conflicting storage or attempted to change it")
 	}
 }
 
