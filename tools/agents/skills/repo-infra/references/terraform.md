@@ -166,6 +166,19 @@ the plan displayed by that invocation and answer `yes` only when it matches the
 authorized scope; otherwise answer `no`. A standalone plan is advisory: apply
 generates a new plan, so review it again before answering.
 
+Review and apply the full plan for each authorized Terraform root. Investigate
+unexpected or broken actions, including drift. Determine whether the checked-in
+configuration, state, or live resource needs reconciliation. Fix authorized
+issues through the owning workflow, record the disposition of anything blocked
+or outside scope, and regenerate the full plan before proceeding. A change
+that needs separate authority stays pending until that decision is resolved.
+
+A partial apply is allowed when necessary for a prerequisite, staged migration,
+or recovery. Explain why the full apply cannot proceed, review the exact
+authorized subset interactively, and record what the partial plan leaves out.
+Then rerun the full plan and handle the remaining actions explicitly before
+reporting the rollout complete.
+
 Keep the normal text output in the agent transcript and retain only sanitized
 summaries as durable evidence. Terraform's sensitive markings provide the
 existing redaction; an extra filtering layer is not required. Text output is

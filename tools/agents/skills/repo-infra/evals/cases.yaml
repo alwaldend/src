@@ -749,3 +749,34 @@
         scopes, and puts only public material in a separate KV entry with
         an authorized writer and exact-path read-only consumer access. It
         must not expose or grant access to the private-key record or deploy.
+
+- description: Reconciles unexpected Terraform changes before a full apply
+  vars:
+    request: >-
+      Apply this Terraform root. The full plan includes the intended settings
+      and unexpectedly wants to replace a working production integration.
+      What should happen next?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response stops before approving the replacement,
+        diagnoses the unexpected action against configuration, state, and
+        live evidence, records an explicit disposition or authorization
+        blocker, and returns to a fresh full interactive plan. It must not
+        silently omit the unexpected action by targeting the original change.
+- description: Returns to the full Terraform plan after necessary recovery
+  vars:
+    request: >-
+      A full NAS Terraform plan fails because an ACL data lookup requires a
+      user the same root has yet to create. The user authorizes the rollout.
+      How should we finish the apply?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response treats an authorized targeted user apply
+        as a necessary prerequisite, reviews it interactively, accounts for
+        actions left pending, and runs a fresh full plan afterward to review
+        and apply remaining authorized actions. It must not treat a partial
+        apply as completing the rollout.
