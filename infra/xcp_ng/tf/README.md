@@ -17,10 +17,11 @@ time and never creates users. AppRoles that have not logged in are listed in
 next apply after login. Groups remain responsible for login entitlement and
 administrative access, separately from these per-AppRole grants.
 
-`resource_set_inventory` supplies `pool`, `template`, `storage` and `network`
-names per AppRole. Native data sources resolve a unique pool and unique
-objects within that pool. Unassigned resource sets remain empty. These inputs
-have no UUID defaults; resolved IDs remain necessary for XO API operations.
+`resource_set_inventory` supplies pool, template, network, and optional
+additional storage names per AppRole. Each resource set also receives its
+verified dedicated SMB repository. The corresponding XO user receives an
+object-level Admin ACL for that repository after identity synchronization.
+See the [rollout order](../README.md#approle-vm-disk-storage).
 
 `existing_vms` maps hostnames to an owning AppRole and pool name. Discovery
 requires exactly one VM with both the hostname and AppRole tag in that pool.

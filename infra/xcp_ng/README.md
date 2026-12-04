@@ -12,14 +12,14 @@ entity in Vault's `approles` group, following `infra/pve/tf`. Resource sets
 are the XO grouping and delegation mechanism; XCP-ng host pools represent
 physical clusters and are not created per AppRole.
 
-`resource_set_inventory` assigns a pool, template, storage repository and
-network by name to each AppRole. Native provider lookups resolve their IDs
-and reject ambiguous matches. Forgejo and OpenHands have assignments by default;
-other sets remain empty. Subjects are the exact synchronized OIDC users
+`resource_set_inventory` assigns a pool, template, network and optional
+additional storage repository by name. Native provider lookups resolve their IDs
+and reject ambiguous matches. Each AppRole also receives its own storage
+repository. Subjects are the exact synchronized OIDC users
 selected by Vault issuer and immutable AppRole entity UUID. Bootstrap has
 synchronized the 18 AppRole users; new AppRoles need their first OIDC login
 before Terraform can bind their sets. `resource_set_cpu_limit` defaults to
-32 CPUs per set. Creating a set does not allocate CPUs or storage.
+32 CPUs per set. Creating a set does not allocate CPUs or reserve disk capacity.
 
 The development resource set additionally receives the dedicated `Runner cache`
 SMB storage repository. The existing host has the SMB3 driver and client. The
@@ -48,6 +48,30 @@ Before deployment, apply Vault groups/grants, the shared NAS root, and
 `//infra/nas/approles/src_infra_dev:tf.apply` for the namespace and runner share,
 before this root.
 The complete runner VM apply and guest mount follow in `infra/dev`. This source change does not deploy any of them.
+
+## AppRole VM disk storage
+
+The shared XCP-ng pool has a dedicated SMB storage repository for each
+canonical Vault AppRole. The repository name matches its
+[NAS export](../nas/xcp_ng_vm_storage/README.md). XO includes the repository in
+the AppRole's resource set and grants Admin on that repository to its exact
+synchronized OIDC user. This permits standalone VHD import with the AppRole's
+XO session. Resource-set VM creation and disk attachment still require the
+corresponding VM permissions. Template conversion requires pool administration.
+The website's resource set uses the Generic Linux BIOS base template.
+
+Apply the NAS VM storage stage before `//infra/xcp_ng/tf:tf.apply`. First OIDC
+login can occur before or after provisioning. If the XO user is absent during
+provisioning, the next apply after login binds its permissions.
+
+The creation-only SMB helper verifies a repository's pool, driver, and
+ownership marker before reusing it. The Terraform lookup checks the same
+properties before assigning the repository to an AppRole. A conflicting
+repository fails the lookup. The helper does not reconcile mounts or remove
+storage when an AppRole leaves the group. Retire backing storage through an
+explicit retention decision.
+
+## Xen Orchestra configuration
 
 The provider is pinned to `vatesfr/xenorchestra` 0.41.0. The single
 `infra/xcp_ng/BUILD.bazel` configuration supplies administrator authentication for

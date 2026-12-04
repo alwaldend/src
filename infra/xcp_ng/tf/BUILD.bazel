@@ -22,7 +22,7 @@ al_terraform_package(
     configs = _CONFIGS,
     data = _RUNTIME_DATA,
     plugin_labels = {
-        "runner_cache": "1",
+        "smb_storage": "1",
         "xcp_ng_tf": "1",
         "xoa": "1",
         "vault_env": "xcp_ng",

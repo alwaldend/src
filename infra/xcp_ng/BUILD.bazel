@@ -89,19 +89,27 @@ al_inject(
 )
 
 al_inject(
-    name = "runner_cache_credentials",
-    labels = {"runner_cache": "1"},
+    name = "smb_storage_credentials",
+    labels = {"smb_storage": "1"},
     res_env = {
         "XO_CACHE_SMB_USER": {
             "value": "{{ .Last.Data.username }}",
-            "deps": ["runner_cache_credentials"],
+            "deps": ["smb_storage_credentials"],
         },
         "XO_CACHE_SMB_PASSWORD": {
             "value": "{{ .Last.Data.password }}",
-            "deps": ["runner_cache_credentials"],
+            "deps": ["smb_storage_credentials"],
+        },
+        "XO_SMB_USER": {
+            "value": "{{ .Last.Data.username }}",
+            "deps": ["smb_storage_credentials"],
+        },
+        "XO_SMB_PASSWORD": {
+            "value": "{{ .Last.Data.password }}",
+            "deps": ["smb_storage_credentials"],
         },
     },
-    res_kv = {"runner_cache_credentials": {
+    res_kv = {"smb_storage_credentials": {
         "mount": "secrets",
         "path": "alwaldend.com/vault1/shared/read/approle/src_infra_xcp_ng/nas",
         "vault_auth": "xcp_ng",
@@ -123,7 +131,7 @@ al_config(
     configs = [
         ":auth.xcp_ng",
         ":env_xcp_ng",
-        ":runner_cache_credentials",
+        ":smb_storage_credentials",
         ":tf_backend",
         ":xcpng_host_login",
         ":xoa_login",

@@ -56,65 +56,145 @@ func namedStorageObject(objects map[string]storageObject, kind, name string) (*s
 	return found, nil
 }
 
-// ensureCacheStorage creates an absent SMB SR and preserves matching owned SRs.
-// Terraform's backend lock serializes callers; this command does not lock XO.
-func ensureCacheStorage(r *rpc, out io.Writer) error {
-	hostName, name := os.Getenv("XO_CACHE_HOST"), os.Getenv("XO_CACHE_SR")
-	share, user, password := os.Getenv("XO_CACHE_SMB_SHARE"), os.Getenv("XO_CACHE_SMB_USER"), os.Getenv("XO_CACHE_SMB_PASSWORD")
-	if hostName == "" || name == "" || !strings.HasPrefix(share, "//") || user == "" || password == "" {
-		return errors.New("XO_CACHE_HOST, XO_CACHE_SR and SMB share, user and password are required")
+// smbRepository identifies the physical pool and the provisioner's ownership marker.
+type smbRepository struct {
+	// name is the Xen Orchestra storage repository label.
+	name string
+	// pool is the expected pool ID.
+	pool string
+	// share is the SMB UNC path.
+	share string
+	// user is the hypervisor's SMB account name.
+	user string
+}
+
+// marker identifies the repository's owner and backing export.
+func (s smbRepository) marker() string {
+	return "Managed by infra/xcp_ng/tf: " + s.share + " (" + s.user + ")"
+}
+
+// verify rejects storage whose type, pool, ownership or creation ID differs.
+func (s smbRepository) verify(sr *storageObject, createdID string) error {
+	if sr.SRType != "smb" || !sr.Shared || sr.Pool != s.pool || sr.Description != s.marker() || (createdID != "" && sr.ID != createdID) {
+		return errors.New("SMB repository conflicts with its expected type, pool, ownership or creation identity")
 	}
-	marker := "Managed by infra/xcp_ng/tf: " + share + " (" + user + ")"
+	return nil
+}
+
+// ensureStorageFromEnv accepts the original runner cache settings and the per-AppRole settings.
+func ensureStorageFromEnv(r *rpc, out io.Writer, command string) error {
+	if command == "ensure-cache-storage" {
+		repository := smbRepository{
+			name: os.Getenv("XO_CACHE_SR"), share: os.Getenv("XO_CACHE_SMB_SHARE"), user: os.Getenv("XO_CACHE_SMB_USER"),
+		}
+		return ensureSmbStorage(r, out, repository, os.Getenv("XO_CACHE_HOST"), os.Getenv("XO_CACHE_SMB_PASSWORD"))
+	}
+	repository := smbRepository{
+		name: os.Getenv("XO_SMB_SR"), pool: os.Getenv("XO_SMB_POOL"), share: os.Getenv("XO_SMB_SHARE"), user: os.Getenv("XO_SMB_USER"),
+	}
+	if repository.pool == "" {
+		return errors.New("XO_SMB_POOL is required")
+	}
+	return ensureSmbStorage(r, out, repository, os.Getenv("XO_SMB_HOST"), os.Getenv("XO_SMB_PASSWORD"))
+}
+
+// ensureSmbStorage creates absent storage and preserves matching owned storage.
+// Terraform's backend lock serializes callers; this command does not lock XO.
+func ensureSmbStorage(r *rpc, out io.Writer, repository smbRepository, hostName, password string) error {
+	if hostName == "" || repository.name == "" || !strings.HasPrefix(repository.share, "//") || repository.user == "" || password == "" {
+		return errors.New("host, repository name, and SMB share, user and password are required")
+	}
 	objects, err := storageInventory(r)
 	if err != nil {
-		return fmt.Errorf("inspect cache repository: %w", err)
+		return fmt.Errorf("inspect SMB repository: %w", err)
 	}
 	host, err := namedStorageObject(objects, "host", hostName)
 	if err != nil {
-		return fmt.Errorf("select cache host: %w", err)
+		return fmt.Errorf("select storage host: %w", err)
 	}
-	if host == nil || host.Pool == "" {
-		return errors.New("cache host is absent or has no pool")
+	if host == nil || host.Pool == "" || (repository.pool != "" && host.Pool != repository.pool) {
+		return errors.New("storage host is absent or does not belong to the expected pool")
 	}
-	sr, err := namedStorageObject(objects, "SR", name)
+	repository.pool = host.Pool
+
+	sr, err := namedStorageObject(objects, "SR", repository.name)
 	if err != nil {
-		return fmt.Errorf("select cache repository: %w", err)
+		return fmt.Errorf("select SMB repository: %w", err)
 	}
 	createdID := ""
 	if sr == nil {
 		if err := r.call("sr.createSmb", map[string]any{
-			"host": host.ID, "nameLabel": name, "nameDescription": marker,
-			"server": share, "user": user, "password": password,
+			"host": host.ID, "nameLabel": repository.name, "nameDescription": repository.marker(),
+			"server": repository.share, "user": repository.user, "password": password,
 		}, &createdID); err != nil {
 			// A failed response can follow a successful create. Never create twice
 			// in one invocation; the next authorized run rediscovers owned storage.
-			return fmt.Errorf("create cache repository; inspect before retrying: %w", err)
+			return fmt.Errorf("create SMB repository; inspect before retrying: %w", err)
 		}
 		if createdID == "" {
-			return errors.New("cache repository creation returned no ID")
+			return errors.New("SMB repository creation returned no ID")
 		}
 	}
 	for attempt := 0; attempt < 20; attempt++ {
 		if sr != nil {
-			if sr.SRType != "smb" || !sr.Shared || sr.Pool != host.Pool || sr.Description != marker || (createdID != "" && sr.ID != createdID) {
-				return errors.New("cache repository conflicts with its expected type, pool, ownership or creation identity")
+			if err := repository.verify(sr, createdID); err != nil {
+				return fmt.Errorf("verify SMB repository: %w", err)
 			}
 			if err := json.NewEncoder(out).Encode(map[string]string{"id": sr.ID, "name": sr.Name}); err != nil {
-				return fmt.Errorf("write cache repository result: %w", err)
+				return fmt.Errorf("write SMB repository result: %w", err)
 			}
 			return nil
 		}
 		objects, err = storageInventory(r)
 		if err != nil {
-			return fmt.Errorf("verify cache repository: %w", err)
+			return fmt.Errorf("verify SMB repository: %w", err)
 		}
-		sr, err = namedStorageObject(objects, "SR", name)
+		sr, err = namedStorageObject(objects, "SR", repository.name)
 		if err != nil {
-			return fmt.Errorf("verify unique cache repository: %w", err)
+			return fmt.Errorf("verify unique SMB repository: %w", err)
 		}
 		if sr == nil {
 			time.Sleep(500 * time.Millisecond)
 		}
 	}
-	return errors.New("cache repository did not appear within the bounded verification window")
+	return errors.New("SMB repository did not appear within the bounded verification window")
+}
+
+// externalSmbStorage returns a verified repository ID through Terraform's read-only external protocol.
+func externalSmbStorage(in io.Reader, out io.Writer) error {
+	var query map[string]string
+	if err := json.NewDecoder(io.LimitReader(in, 1<<16)).Decode(&query); err != nil {
+		return errors.New("invalid SMB repository query")
+	}
+	repository := smbRepository{name: query["name"], pool: query["pool"], share: query["share"], user: os.Getenv("XO_SMB_USER")}
+	if repository.name == "" || repository.pool == "" || !strings.HasPrefix(repository.share, "//") || repository.user == "" ||
+		(query["insecure"] != "true" && query["insecure"] != "false") {
+		return errors.New("missing SMB repository identity or invalid TLS mode")
+	}
+	if err := os.Setenv("XOA_INSECURE", query["insecure"]); err != nil {
+		return fmt.Errorf("set XO TLS mode: %w", err)
+	}
+	r, err := connect(query["url"], os.Getenv("XOA_TOKEN"))
+	if err != nil {
+		return fmt.Errorf("connect to XO for SMB repository lookup: %w", err)
+	}
+	defer r.conn.Close()
+	objects, err := storageInventory(r)
+	if err != nil {
+		return fmt.Errorf("inspect SMB repositories: %w", err)
+	}
+	sr, err := namedStorageObject(objects, "SR", repository.name)
+	if err != nil {
+		return fmt.Errorf("select SMB repository: %w", err)
+	}
+	if sr == nil {
+		return errors.New("expected SMB repository is absent")
+	}
+	if err := repository.verify(sr, ""); err != nil {
+		return fmt.Errorf("verify SMB repository: %w", err)
+	}
+	if err := json.NewEncoder(out).Encode(map[string]string{"id": sr.ID}); err != nil {
+		return fmt.Errorf("write SMB repository ID: %w", err)
+	}
+	return nil
 }

@@ -28,7 +28,10 @@ vault_tf_backend(
     name = "truenas_backend",
     labels = {"tf": "truenas"},
     path = "alwaldend.com/vault1/approles/src_infra_nas/tf_backend/truenas",
-    visibility = ["//infra/nas/approles:__subpackages__"],
+    visibility = [
+        "//infra/nas/approles:__subpackages__",
+        "//infra/nas/xcp_ng_vm_storage:__pkg__",
+    ],
 )
 
 al_inject(
