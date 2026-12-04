@@ -9,7 +9,6 @@ _DATA = glob([
     "tests/*.tftest.hcl",
 ]) + [
     "//infra/download/dns:dnsconfig",
-    "//infra/dns/dns:dnsconfig",
     "//infra/cloud_init:xen_linux",
     "//infra/xcp_ng/cmd/xo_login",
 ]

@@ -206,9 +206,9 @@ func inspect(r *rpc, out io.Writer) error {
 	return json.NewEncoder(out).Encode(map[string]any{"objects": selected, "plugins": ps, "groups": groups, "servers": servers})
 }
 
-// run dispatches a scoped configuration or read-only inspection command.
+// run dispatches local disk conversion, scoped configuration, and inventory commands.
 func run(args []string, out io.Writer) error {
-	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage|ensure-smb-storage|find-smb-storage [--vhd] [image-path]"
+	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage|ensure-smb-storage|find-smb-storage|ensure-state-vm|deploy-vhd|convert-vhd [arguments]"
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
@@ -216,10 +216,24 @@ func run(args []string, out io.Writer) error {
 	importing := command == "import-template"
 	defaultVHD := importing && len(args) == 3 && args[1] == "--vhd"
 	switch command {
-	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage", "ensure-smb-storage", "find-smb-storage":
+	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage", "ensure-smb-storage", "find-smb-storage", "ensure-state-vm":
 		if len(args) != 1 && !(importing && len(args) == 2) && !defaultVHD {
 			return errors.New(usage)
 		}
+	case "deploy-vhd":
+		if len(args) != 3 {
+			return errors.New("usage: xo_config deploy-vhd IMAGE SHA256")
+		}
+	case "convert-vhd":
+		if len(args) != 3 {
+			return errors.New("usage: xo_config convert-vhd RAW OUTPUT.vhd")
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		if err := convertRawVHD(ctx, args[1], args[2], out); err != nil {
+			return fmt.Errorf("convert raw disk: %w", err)
+		}
+		return nil
 	default:
 		return errors.New(usage)
 	}
@@ -258,6 +272,16 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	defer r.conn.Close()
+	if command == "ensure-state-vm" || command == "deploy-vhd" {
+		return withVMOperationLock(command, func() error {
+			return withDiskUpload(func(upload func(string, *os.File) (string, error)) error {
+				if command == "ensure-state-vm" {
+					return ensureStateVM(r, out, upload)
+				}
+				return deployVMImage(r, args[1], args[2], out, upload)
+			})
+		})
+	}
 	if command == "inspect" {
 		return inspect(r, out)
 	}

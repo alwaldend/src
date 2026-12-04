@@ -5,10 +5,11 @@ delivered configuration. The infrastructure procedure must include cleanup.
 
 ## What Changes
 
-Require removal of temporary import and moved blocks after the authorized
-migration, followed by an owning no-change plan. Preserve necessary pending
-migrations and report their incomplete status without inventing deployment
-authority. This is a procedure correction with no infrastructure deployment.
+Require removal of temporary `import`, `moved`, and `removed` blocks and
+one-time migration resources after the authorized migration. Clean up code
+and build inputs used only by the migration. Verify an owning no-change plan
+from the final source and reconcile any leftover state-only helper through
+an authorized, reviewed apply. Preserve transitions required by pending states.
 
 ## Impact
 

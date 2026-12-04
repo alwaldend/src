@@ -11,8 +11,9 @@ tags:
 ---
 
 Alwaldend.com is the repository's main website and documentation site. It
-uses Hugo with Docsy to publish project documentation through the local and
-public [download servers](../../infra/download/README.md).
+uses Hugo with Docsy. The [local Nanos VM](tf_xcp_ng/README.md) serves the DC1
+website, and the [public Download server](../../infra/download/README.md) serves
+the published website in Yandex.
 
 ## Historical www architecture
 
@@ -270,6 +271,11 @@ The tag index wraps its items, and `/404.html` offers links back to the site.
 
 ## Deployment
 
+Build and deploy boot images for the local website with the Bazel targets in
+the [XCP-ng deployment guide](tf_xcp_ng/README.md). Terraform provisions the
+VM and its persistent ACME disk. The release procedure below publishes the
+bundle for the public website.
+
 Prepare a clean nightly or release version using the
 [release workflow](../../projects/al/README.md), then build a portable website
 release bundle from the repository root:
@@ -287,7 +293,8 @@ payloads. Release artifacts remain on the download server. The release target
 requires release configuration. Building
 it does not connect to a host or publish anything.
 
-With repository Vault authentication available, publish the bundle to XCP-ng:
+With repository Vault authentication available, publish the bundle to the
+local Download service:
 
 ```sh
 bazel run //infra/download:publish.local -- \
@@ -299,7 +306,7 @@ bazel run //infra/download:website.activate.local -- \
   --release_dir "$PWD/bazel-bin/projects/alwaldend.com/release"
 ```
 
-After local verification, use `//infra/download:sync.yandex` to mirror local
+After verifying the published bundle, use `//infra/download:sync.yandex` to mirror local
 content to the public host. The wrappers inject short-lived SSH credentials and
 strict host trust. AL owns immutable publication; synchronization is the download
 component's explicit authoritative Ansible operation. See

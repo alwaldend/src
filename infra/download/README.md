@@ -16,7 +16,7 @@ they do not establish current deployment or service health.
 
 ## Content and publication
 
-Each VM has a 100 GiB Btrfs content disk mounted at `/srv/download`:
+Each Download VM has a 100 GiB Btrfs content disk mounted at `/srv/download`:
 
 ```text
 projects/<project>/releases/<version>/<uploaded files>
@@ -32,9 +32,11 @@ state/
 and `infra/`. All three namespaces return JSON listings for directories.
 Publish assembled public output to `/srv/download/infra/<component>/` using
 the publisher account. This directory is a content-disk publication root,
-separate from repository source. `alwaldend.com` serves the selected
-extracted website. `www.alwaldend.com` redirects permanently to the apex,
-preserving the path and query. Staging and service state have no public route.
+separate from repository source. The public `alwaldend.com` serves the selected
+extracted website in Yandex. The local website runs on the dedicated
+[Nanos VM](../../projects/alwaldend.com/tf_xcp_ng/README.md).
+`www.alwaldend.com` redirects permanently to the apex, preserving the path and
+query. Staging and service state have no public route.
 Directory listings never use a release's `index.html` as an index page.
 
 `fdroid.alwaldend.com` follows the download hostname in both DNS views.
@@ -237,16 +239,15 @@ root reads another root's complete Terraform state.
 - `infra/dns` retains apex, mail, and `www` ownership. Its public apex follows
   `download.alwaldend.com`. The public
   `download.alwaldend.com` name follows the component's Yandex host.
-  Its local apex A record is the canonical VM address consumed by
-  Terraform. The unique local host CNAME and download alias follow that local
-  apex. Endpoint changes therefore have one maintained input per environment.
+  The local Download alias follows the Download VM's inventory hostname,
+  whose A record provides its canonical address to Terraform.
   Ansible connects by inventory FQDN, without parsing DNS source.
   Old Pages A/AAAA records are removed through staged owner cutovers;
   unrelated mail and staging records remain.
 - `ansible` mounts storage, configures SSH and service access, labels static
   content for SELinux, and deploys the shared Traefik and Nginx roles.
 
-The local address `192.168.10.66` comes from the apex DNS declaration and is
+The local address `192.168.10.66` comes from the Download DNS declaration and is
 assigned to the managed XCP-ng VM. The cloud image defaults to the immutable Fedora 43 image
 already used by `infra/threexui`; local provisioning uses Fedora 44.
 
@@ -306,11 +307,8 @@ own approved scope.
    Yandex folder assignment through `infra/yandex_cloud/org1/tf` as well.
 3. Review and apply `//infra/download/local:tf.plan`/`tf.apply` and
    `//infra/download/yandex:tf.plan`/`tf.apply` independently.
-4. Prepare the dc1 apex A record through `infra/dns/tf` while preserving
-   public Pages records, following the [local DNS procedure](dns/README.md#local-dns-preparation).
-   Apply `//infra/download/dns:tf.plan`/`tf.apply` to establish cloud delegation
-   and host/service aliases. Verify both inventory FQDNs before Ansible. The
-   local website is in maintenance until host configuration and publication.
+4. Apply `//infra/download/dns:tf.plan`/`tf.apply` to establish cloud delegation
+   and host/service aliases. Verify both inventory FQDNs before Ansible.
 5. Run `//infra/download/ansible:ansible.local` or `:ansible.yandex`. There
    is deliberately no unqualified command that configures both environments.
    Bootstrap host-key trust through the existing SSH procedure before the

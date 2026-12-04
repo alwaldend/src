@@ -72,6 +72,12 @@ between the two independent stores.
 - **THEN** public answers identify Yandex and local answers identify XCP-ng
 - **AND** neither view points to the shared ingress component
 
+#### Scenario: Change the local website destination
+
+- **WHEN** the DC1 apex selects the dedicated website VM
+- **THEN** the local Download VM address SHALL come from its inventory hostname record
+- **AND** the DC1 Download and F-Droid names SHALL continue to resolve to that Download VM
+
 ### Requirement: Public release files and directory data
 
 The public storage layout SHALL be
@@ -100,8 +106,8 @@ available file sizes. Index files SHALL NOT suppress release listings.
 ### Requirement: Selected website serving
 
 Extracted website content SHALL reside in
-`sites/<project>/releases/<version>/`. The main website SHALL serve the release
-selected by `sites/alwaldend.com/current` at `https://alwaldend.com`.
+`sites/<project>/releases/<version>/`. The public main website SHALL serve the
+release selected by `sites/alwaldend.com/current` at `https://alwaldend.com`.
 Selection SHALL NOT change the public URL or remove its downloadable archive.
 Only designated website archives require extraction; regular release files
 SHALL be served unchanged.

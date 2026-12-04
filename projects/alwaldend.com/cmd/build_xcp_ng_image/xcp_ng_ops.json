@@ -1,0 +1,32 @@
+{
+    "Env": {
+        "SITE_ACME_DIRECTORY": "https://vault.alwaldend.com:8200/v1/pki/ica_servers/roles/src_projects_alwaldend_com_nanos_pki_server/acme/directory",
+        "SITE_TLS_DOMAIN": "alwaldend.com",
+        "SITE_TLS_REDIRECT_DOMAIN": "www.alwaldend.com",
+        "SSL_CERT_FILE": "/etc/ssl/certs/root_ca.crt"
+    },
+    "Klibs": ["ntp"],
+    "ManifestPassthrough": {
+        "ntp_servers": ["${SITE_NTP_SERVER}"],
+        "ntp_reset_threshold": "1"
+    },
+    "MapDirs": {
+        "${SITE_VAULT_CA}": "/etc/ssl/certs"
+    },
+    "Mounts": {
+        "site-acme": "/data"
+    },
+    "NanosVersion": "0.1.56",
+    "NameServers": ["192.168.10.1"],
+    "RunConfig": {
+        "Imagename": "alwaldend-com-xcp-ng",
+        "Nics": [
+            {
+                "IPAddress": "${SITE_IPV4}",
+                "Netmask": "255.255.255.0",
+                "Gateway": "192.168.10.1"
+            }
+        ],
+        "ShowErrors": true
+    }
+}

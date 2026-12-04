@@ -55,8 +55,8 @@ func verifyStandaloneQCOW2(file *os.File) error {
 	return nil
 }
 
-// templateDigest hashes a local disk file for verification and provenance.
-func templateDigest(path string) (string, error) {
+// diskDigest hashes a local disk file for verification and provenance.
+func diskDigest(path string) (string, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return "", fmt.Errorf("open image %q: %w", path, err)
@@ -67,6 +67,63 @@ func templateDigest(path string) (string, error) {
 		return "", fmt.Errorf("hash image %q: %w", path, err)
 	}
 	return hex.EncodeToString(digest.Sum(nil)), nil
+}
+
+// localDiskPath resolves paths supplied to commands launched through Bazel.
+func localDiskPath(path string) string {
+	workingDirectory := os.Getenv("BUILD_WORKING_DIRECTORY")
+	if filepath.IsAbs(path) || workingDirectory == "" {
+		return path
+	}
+	return filepath.Join(workingDirectory, path)
+}
+
+// writeVerifiedVHD converts a disk to dynamic VHD and verifies the guest-visible data.
+// Its caller owns the output path and cleanup after a failed conversion.
+func writeVerifiedVHD(ctx context.Context, inputFormat, image, vhdPath string) error {
+	convert := exec.CommandContext(ctx, "qemu-img", "convert", "-f", inputFormat, "-O", "vpc", "-o", "subformat=dynamic,force_size=on", image, vhdPath)
+	convert.Env = []string{"LC_ALL=C"}
+	convert.Stderr = os.Stderr
+	if err := convert.Run(); err != nil {
+		return fmt.Errorf("convert source disk to VHD with qemu-img: %w", err)
+	}
+	compare := exec.CommandContext(ctx, "qemu-img", "compare", "-f", inputFormat, "-F", "vpc", image, vhdPath)
+	compare.Env = []string{"LC_ALL=C"}
+	compare.Stdout = os.Stderr
+	compare.Stderr = os.Stderr
+	if err := compare.Run(); err != nil {
+		return fmt.Errorf("verify converted VHD with qemu-img: %w", err)
+	}
+	return nil
+}
+
+// convertRawVHD publishes a verified raw disk conversion without replacing an existing file.
+func convertRawVHD(ctx context.Context, image, destination string, out io.Writer) error {
+	image, destination = localDiskPath(image), localDiskPath(destination)
+	directory, err := os.MkdirTemp(filepath.Dir(destination), ".vhd-conversion-")
+	if err != nil {
+		return fmt.Errorf("stage disk conversion for %q: %w", destination, err)
+	}
+	defer func() {
+		if err := os.RemoveAll(directory); err != nil {
+			fmt.Fprintln(os.Stderr, "remove disk conversion directory:", err)
+		}
+	}()
+	staged := filepath.Join(directory, "disk.vhd")
+	if err := writeVerifiedVHD(ctx, "raw", image, staged); err != nil {
+		return fmt.Errorf("prepare VHD from %q: %w", image, err)
+	}
+	digest, err := diskDigest(staged)
+	if err != nil {
+		return fmt.Errorf("identify converted VHD: %w", err)
+	}
+	if err := os.Link(staged, destination); err != nil {
+		return fmt.Errorf("publish VHD %q: %w", destination, err)
+	}
+	if _, err := fmt.Fprintf(out, "%s  %s\n", digest, destination); err != nil {
+		return fmt.Errorf("write VHD checksum: %w", err)
+	}
+	return nil
 }
 
 // prepareTemplateDisk creates an uploadable VHD and verifies its guest-visible data.
@@ -91,7 +148,7 @@ func prepareTemplateDisk(ctx context.Context, options *templateOptions, inputFor
 		}
 		sourceDigest = strings.ToLower(options.Digest)
 	} else {
-		sourceDigest, err = templateDigest(image)
+		sourceDigest, err = diskDigest(image)
 		if err != nil {
 			return nil, fmt.Errorf("identify compressed source disk: %w", err)
 		}
@@ -133,20 +190,10 @@ func prepareTemplateDisk(ctx context.Context, options *templateOptions, inputFor
 	}
 
 	vhdPath := filepath.Join(directory, "disk.vhd")
-	convert := exec.CommandContext(ctx, "qemu-img", "convert", "-f", inputFormat, "-O", "vpc", "-o", "subformat=dynamic,force_size=on", image, vhdPath)
-	convert.Env = []string{"LC_ALL=C"}
-	convert.Stderr = os.Stderr
-	if err := convert.Run(); err != nil {
-		return nil, fmt.Errorf("convert source disk to VHD with qemu-img: %w", err)
+	if err := writeVerifiedVHD(ctx, inputFormat, image, vhdPath); err != nil {
+		return nil, fmt.Errorf("prepare template VHD: %w", err)
 	}
-	compare := exec.CommandContext(ctx, "qemu-img", "compare", "-f", inputFormat, "-F", "vpc", image, vhdPath)
-	compare.Env = []string{"LC_ALL=C"}
-	compare.Stdout = os.Stderr
-	compare.Stderr = os.Stderr
-	if err := compare.Run(); err != nil {
-		return nil, fmt.Errorf("verify converted VHD with qemu-img: %w", err)
-	}
-	digest, err := templateDigest(vhdPath)
+	digest, err := diskDigest(vhdPath)
 	if err != nil {
 		return nil, fmt.Errorf("identify converted VHD: %w", err)
 	}

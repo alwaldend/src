@@ -123,17 +123,24 @@ recovery.
 
 ## Complete one-time migrations
 
-Use temporary `import` and `moved` blocks only while reconciling state. After
-the authorized migration succeeds, verify the final state addresses, remove
-those blocks, format and validate the configuration, and run the owning
-no-change plan without them before final handoff. Do not retain temporary
-blocks as migration history; keep a sanitized receipt in the owning change.
+Keep `import`, `moved`, `removed`, and one-time migration resources only while
+the affected states need them. Once the authorized migration succeeds in every
+affected state, verify the final addresses and expected live resources. Remove
+the temporary declarations and any files, helpers, and Bazel inputs used only
+by the migration before final handoff. Keep a sanitized receipt in the owning
+OpenSpec change.
+
+Format and validate the cleaned source, then run the owning full plan. If it
+proposes removing a completed state-only helper such as `terraform_data`,
+verify that there is no destroy-time provisioner or live resource change.
+Reconcile that entry through the reviewed apply when authorized and re-run
+the full plan. The final plan must show no changes.
 
 Do not remove a still-required migration or apply it merely to satisfy cleanup
 when live mutation is outside the granted scope. Record the pending migration
 and cleanup prerequisite, preserve its safe transition, and report reconciliation
-as incomplete. A permanent compatibility migration needs an explicit maintained
-requirement; a completed one-time reconciliation does not establish one.
+as incomplete. Retaining a compatibility declaration requires an explicit,
+maintained requirement.
 
 ## Validate without mutation
 
