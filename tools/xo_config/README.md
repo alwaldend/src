@@ -12,15 +12,19 @@ verifies its guest-visible data with host `qemu-img`. It publishes the verified
 VHD at a new path and prints its SHA-256. This command runs locally without XO
 credentials.
 
-`ensure-state-vm` creates a new VM halted and attaches its persistent state
-VHD at position 1. Supply `XO_VM_NAME`, `XO_VM_TEMPLATE`, `XO_VM_NETWORK`,
-`XO_VM_SR`, and `XO_VM_RESOURCE_SET`. It verifies existing VMs and their state disk.
+`publish-vhd IMAGE SHA256` verifies a boot VHD and imports it into the
+repository named by `XO_VM_SR_NAME`. `XO_VM_NAME` scopes the image label and
+ownership marker. Repeat publication reuses the VDI for the same digest.
 
-`deploy-vhd IMAGE SHA256` installs a boot VHD on the managed VM identified by
-`XO_VM_NAME`. It imports the verified image into the persistent disk's SR,
-attaches it at position 0, verifies both attachments, and starts the VM. For
-replacements, it imports the new image before shutting down the VM and retains
-the previous boot VHD for rollback. Unrecognized attachments stop the operation.
+`find-boot-vhd` accepts a Terraform external data query with `sr` and `sha256`
+and returns the verified `boot_disk_id` from XO inventory.
+
+`ensure-image-vm` reconciles the VM selected by `XO_VM_NAME` through Terraform.
+Supply `XO_VM_TEMPLATE`, `XO_VM_NETWORK`, `XO_VM_SR`, `XO_VM_RESOURCE_SET`,
+and the planned image in `XO_VM_BOOT_VDI` and `XO_VM_BOOT_SHA256`. It verifies
+the selected image before provisioning, attaches the boot VHD at position 0
+and the persistent disk at position 1, then starts the VM. Boot replacements
+retain the earlier boot VDI. Unrecognized attachments stop the operation.
 Set `XO_VM_BOOT_FORCE_SHUTDOWN=true` only for guests whose XO integration
 requires a hard shutdown to switch boot disks.
 
@@ -29,6 +33,6 @@ Provide a prebuilt state VHD and digest through `XO_VM_STATE_IMAGE` and
 `XO_VM_STATE_MARKER_FILE`, `XO_VM_STATE_MARKER`, and `XO_VM_STATE_TMPDIR` to
 build a TFS seed at apply time. `XO_VM_EAB_PATH` optionally inserts a one-time
 Vault ACME binding using the caller's scoped Vault session. Seed products
-are staged privately and removed after upload. Both commands use the same
+are staged privately and removed after upload. Publication and apply use the same
 `XO_VM_LOCK_PATH` in the caller's `secrets` KV v2 namespace to serialize VM
 operations across provisioning and deployment.

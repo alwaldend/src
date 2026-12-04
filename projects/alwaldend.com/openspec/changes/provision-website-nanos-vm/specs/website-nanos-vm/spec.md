@@ -6,7 +6,7 @@ The project SHALL provision a Nanos guest and a persistent TFS state disk on its
 
 #### Scenario: The website VM boots
 
-- **WHEN** the Bazel deploy target supplies a verified VHD to a VM provisioned with its labeled state disk
+- **WHEN** Terraform applies a configuration that selects a verified published VHD
 - **THEN** the VM SHALL have both disks attached before start and the guest SHALL serve HTTPS using its state disk as the ACME cache
 
 #### Scenario: Provisioning is retried
@@ -16,13 +16,13 @@ The project SHALL provision a Nanos guest and a persistent TFS state disk on its
 
 #### Scenario: The website boot image changes
 
-- **WHEN** the operator deploys a verified boot VHD with a new digest through Bazel
+- **WHEN** the operator changes the Terraform pin to a different published boot VHD and applies the plan
 - **THEN** the helper SHALL replace the boot attachment and retain the same state disk and previous boot VHD
 
 #### Scenario: Release the image independently
 
-- **WHEN** the operator builds or deploys a website VHD
-- **THEN** the artifact workflow SHALL operate independently of Terraform and releasing a new image SHALL leave the infrastructure configuration unchanged
+- **WHEN** the operator builds or publishes a website VHD through Bazel
+- **THEN** the artifact workflow SHALL operate independently of Terraform and leave the running VM and its attachments unchanged
 
 #### Scenario: Serve the permanent local website
 

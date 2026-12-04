@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -9,15 +10,17 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 )
 
-// TestProvisionAndDeployVHD exercises the separate operations against one XO inventory.
-func TestProvisionAndDeployVHD(t *testing.T) {
+// TestPublishAndEnsureImageVM exercises release and rollout against one XO inventory.
+func TestPublishAndEnsureImageVM(t *testing.T) {
 	name, sr := "site.example", "sr"
 	t.Setenv("XO_VM_NAME", name)
 	t.Setenv("XO_VM_SR", sr)
+	t.Setenv("XO_VM_SR_NAME", "site disks")
 	t.Setenv("XO_VM_TEMPLATE", "template")
 	t.Setenv("XO_VM_NETWORK", "network")
 	t.Setenv("XO_VM_RESOURCE_SET", "resource-set")
@@ -27,7 +30,7 @@ func TestProvisionAndDeployVHD(t *testing.T) {
 	firstImage, firstDigest := writeVMTestVHD(t, 2)
 	secondImage, secondDigest := writeVMTestVHD(t, 3)
 	objects := map[string]templateObject{
-		"sr":       {ID: sr, Type: "SR", Pool: "pool"},
+		"sr":       {ID: sr, Type: "SR", Pool: "pool", Name: "site disks"},
 		"template": {ID: "template", Type: "VM-template", Pool: "pool"},
 		"network":  {ID: "network", Type: "network", Pool: "pool"},
 	}
@@ -101,32 +104,54 @@ func TestProvisionAndDeployVHD(t *testing.T) {
 		objects[incoming.ID] = incoming
 		return incoming.ID, nil
 	}
-	if err := ensureStateVM(r, io.Discard, upload); err != nil {
+	if err := ensureImageVM(r, firstDigest, "disk-1", io.Discard, upload); err == nil {
+		t.Fatal("created a VM without a published image")
+	}
+	if err := publishVMImage(r, firstImage, firstDigest, io.Discard, upload); err != nil {
 		t.Fatal(err)
 	}
-	if err := deployVMImage(r, firstImage, firstDigest, io.Discard, upload); err != nil {
+	var planned bytes.Buffer
+	query := fmt.Sprintf(`{"sr":%q,"sha256":%q}`, sr, firstDigest)
+	if err := readPublishedVHD(r, strings.NewReader(query), &planned); err != nil {
 		t.Fatal(err)
 	}
-	if err := ensureStateVM(r, io.Discard, upload); err != nil {
+	var result map[string]string
+	if err := json.Unmarshal(planned.Bytes(), &result); err != nil || result["boot_disk_id"] != "disk-1" {
+		t.Fatalf("unexpected image selection %s: %v", planned.String(), err)
+	}
+	if err := ensureImageVM(r, firstDigest, result["boot_disk_id"], io.Discard, upload); err != nil {
 		t.Fatal(err)
 	}
-	if err := deployVMImage(r, secondImage, secondDigest, io.Discard, upload); err != nil {
+	if err := publishVMImage(r, firstImage, firstDigest, io.Discard, upload); err != nil {
 		t.Fatal(err)
 	}
-	if err := deployVMImage(r, secondImage, secondDigest, io.Discard, upload); err != nil {
+	if err := ensureImageVM(r, firstDigest, "disk-1", io.Discard, upload); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishVMImage(r, secondImage, secondDigest, io.Discard, upload); err != nil {
+		t.Fatal(err)
+	}
+	if err := ensureImageVM(r, secondDigest, "disk-1", io.Discard, upload); err == nil {
+		t.Fatal("accepted an image whose VDI differs from the plan")
+	}
+	if err := ensureImageVM(r, secondDigest, "disk-3", io.Discard, upload); err != nil {
+		t.Fatal(err)
+	}
+	if err := ensureImageVM(r, secondDigest, "disk-3", io.Discard, upload); err != nil {
 		t.Fatal(err)
 	}
 	mu.Lock()
 	defer mu.Unlock()
 	want := []string{
-		"disk.import", "vm.create", "vm.attachDisk",
-		"disk.import", "vm.attachDisk", "vm.start",
-		"disk.import", "vm.stop", "vbd.delete", "vm.attachDisk", "vm.start",
+		"disk.import",
+		"disk.import", "vm.create", "vm.attachDisk", "vm.attachDisk", "vm.start",
+		"disk.import",
+		"vm.stop", "vbd.delete", "vm.attachDisk", "vm.start",
 	}
 	if !slices.Equal(operations, want) {
 		t.Fatalf("XO operations = %v; want %v", operations, want)
 	}
-	if objects["vbd-1"].VDI != "disk-1" || objects["vbd-0"].VDI != "disk-3" || objects["disk-2"].Type != "VDI" {
+	if objects["vbd-1"].VDI != "disk-2" || objects["vbd-0"].VDI != "disk-3" || objects["disk-1"].Type != "VDI" {
 		t.Fatal("deployment did not preserve the state attachment and the previous boot VHD")
 	}
 }

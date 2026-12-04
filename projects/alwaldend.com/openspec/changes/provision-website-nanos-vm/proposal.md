@@ -9,7 +9,8 @@ Run a dedicated Nanos website VM on XCP-ng with TLS termination in the guest and
 - Use in-process ACME for the XCP-ng profile.
 - Serve the local apex and its HTTPS `www` redirect from the permanent VM.
 - Retire the temporary preview VM after the permanent site is verified.
-- Build and deploy boot VHDs through Bazel independently of VM provisioning.
+- Build and publish boot VHDs through Bazel independently of VM provisioning.
+- Have Terraform select the published boot VHD, attach both disks, and start the VM.
 
 ## Capabilities
 
@@ -19,4 +20,4 @@ Run a dedicated Nanos website VM on XCP-ng with TLS termination in the guest and
 
 ## Impact
 
-Terraform provisions the local VM and state disk. Bazel deploys its boot VHD. The public website uses its Yandex deployment.
+Terraform manages the local VM and its disk attachments and power-on. Bazel publishes its boot VHD. The public website uses its Yandex deployment.

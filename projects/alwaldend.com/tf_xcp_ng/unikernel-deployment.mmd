@@ -1,0 +1,24 @@
+%%{init: {"flowchart": {"nodeSpacing": 20, "rankSpacing": 24}}}%%
+flowchart TB
+    subgraph image_build["Nanos boot image release"]
+        direction LR
+        bazel["Bazel<br/>Go binary with Hugo site"] --> ops["OPS<br/>Raw Nanos disk"]
+        ops -->|"Convert and publish"| image[("Published VHD<br/>SHA-256")]
+    end
+
+    subgraph dc1_deployment["DC1 website deployment"]
+        direction LR
+        operator("Operator") -->|"Terraform apply<br/>Pinned boot VHD"| website_vm
+        visitor("DC1 visitor") -->|HTTPS 443| website_vm
+        subgraph website_vm["Nanos VM on XCP-ng"]
+            direction TB
+            boot[("Boot VHD · slot 0")] --> guest["Go HTTPS server<br/>alwaldend.com"]
+            guest <-->|/data| state[("TFS · slot 1<br/>Persistent ACME state")]
+        end
+        website_vm <-->|ACME| vault["Vault PKI"]
+    end
+
+    image_build ~~~ dc1_deployment
+
+    classDef actor font-style:normal;
+    class operator,visitor actor
