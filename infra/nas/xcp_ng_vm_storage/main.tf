@@ -71,9 +71,9 @@ module "approle_disks" {
   source   = "../../../projects/tf_modules/truenas_dataset"
   parent   = data.truenas_dataset.approle_namespaces[each.key].name
   config = {
-    name   = "vm_disks"
-    access = { src_infra_xcp_ng = "MODIFY" }
-    quota  = var.approle_quota_gib * 1024 * 1024 * 1024
+    name  = "vm_disks"
+    owner = "src_infra_xcp_ng"
+    quota = var.approle_quota_gib * 1024 * 1024 * 1024
     smb = {
       name  = "${each.key}_vm_disks"
       hosts = sort(tolist(var.xcp_ng_hosts))
