@@ -1,0 +1,35 @@
+load("@rules_go//go:def.bzl", "go_binary")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+go_binary(
+    name = "build_xcp_ng_image",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    args = [
+        "$(rootpath //tools/ops)",
+        "$(rootpath //projects/alwaldend.com/cmd/server)",
+        "$(rootpath :xcp_ng_ops.json)",
+        "$(rootpath //infra/dns/dns:dnsconfig)",
+        "$(rootpath //data/ssl/alwaldend.com:root_ca)",
+        "$(rootpath //projects/ansible_collection/roles/vault:defaults)",
+        "$(rootpath //tools/xo_config)",
+    ],
+    data = [
+        "xcp_ng_ops.json",
+        "//data/ssl/alwaldend.com:root_ca",
+        "//infra/dns/dns:dnsconfig",
+        "//projects/alwaldend.com/cmd/server",
+        "//projects/ansible_collection/roles/vault:defaults",
+        "//tools/ops",
+        "//tools/xo_config",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com/cmd/build_xcp_ng_image",
+    visibility = ["//projects/alwaldend.com:__pkg__"],
+    deps = [
+        "@com_github_goccy_go_yaml//:go-yaml",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)

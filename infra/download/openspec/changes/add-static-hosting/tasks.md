@@ -327,3 +327,8 @@ targets; no live infrastructure operation is part of this documentation change.
 ## 22. Expose generic infrastructure publications
 
 - [x] 22.1 Add the `/infra/` namespace for explicitly published static files. Verify the routing and document its publication boundary.
+
+## 23. Separate the local Download address from the website
+
+- [x] 23.1 Move the DC1 Download address to its inventory hostname and update dependent DNS and VM inputs. Verify Download and F-Droid in DC1 before the website DNS cutover.
+- [x] 23.2 Remove the applied DNS address move and verify a no-change plan.

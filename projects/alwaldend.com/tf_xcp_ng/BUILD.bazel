@@ -1,0 +1,38 @@
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+vault_tf_backend(
+    name = "backend",
+    labels = {"tf": "xcp_ng"},
+    path = "alwaldend.com/vault1/approles/src_projects_alwaldend_com/tf_backend/xcp_ng",
+)
+
+_DATA = glob(["*.tf"]) + ["//tools/xo_config"]
+
+al_terraform_package(
+    name = "tf",
+    configs = [
+        ":backend",
+        "//projects/alwaldend.com:xcp_ng_al",
+    ],
+    data = _DATA,
+    plugin_labels = {
+        "tf": "xcp_ng",
+        "vault_env": "default_default",
+        "xoa_login": "website_vm",
+    },
+    providers = ["@terraform_provider_vatesfr_xenorchestra//:provider"],
+    test_kwargs = {
+        "data": [path for path in _DATA if path != "backend.tf"],
+        "validate": True,
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/alwaldend.com:__pkg__"],
+)

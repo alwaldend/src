@@ -11,7 +11,7 @@
         "download_dc1": {
             "CNAME": {
                 "name": "download",
-                "target": "alwaldend.com.",
+                "target": "host1.dc1.download.alwaldend.com.",
                 "ttl": 300
             },
             "dsp": ["dc1"]
@@ -25,9 +25,14 @@
             "dsp": ["all"]
         },
         "host_dc1": {
-            "CNAME": {
+            "A": {
                 "name": "host1.dc1.download",
-                "target": "alwaldend.com.",
+                "address": "192.168.10.66",
+                "ttl": 300
+            },
+            "AAAA": {
+                "name": "host1.dc1.download",
+                "address": "::ffff",
                 "ttl": 300
             },
             "dsp": ["dc1"]

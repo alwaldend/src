@@ -19,11 +19,15 @@ go_library(
         "storage.go",
         "template.go",
         "template_disk.go",
+        "vhd_vm.go",
+        "vhd_vm_seed.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/xo_config/cmd/xo_config",
     visibility = ["//visibility:private"],
     deps = [
         "//tools/xo_config/pkg/oidclogin",
+        "@com_github_hashicorp_vault_api//:api",
+        "@com_nanovms_ops//fs",
         "@org_golang_x_net//websocket",
     ],
 )
@@ -43,6 +47,7 @@ go_test(
         "main_test.go",
         "storage_test.go",
         "template_test.go",
+        "vhd_vm_test.go",
     ],
     embed = [":xo_config_lib"],
     deps = ["@org_golang_x_net//websocket"],

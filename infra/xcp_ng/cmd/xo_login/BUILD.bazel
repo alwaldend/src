@@ -65,7 +65,10 @@ go_library(
 go_binary(
     name = "xo_login",
     embed = [":xo_login_lib"],
-    visibility = ["//infra:__subpackages__"],
+    visibility = [
+        "//infra:__subpackages__",
+        "//projects/alwaldend.com:__pkg__",
+    ],
 )
 
 go_test(

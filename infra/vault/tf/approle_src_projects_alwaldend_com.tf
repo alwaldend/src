@@ -29,6 +29,16 @@ module "src_projects_alwaldend_com_pki_server" {
   client_flag              = true
 }
 
+module "src_projects_alwaldend_com_nanos_pki_server" {
+  source                   = "../../../projects/tf_modules/vault_pki_server"
+  backend                  = module.pki_ica_servers.backend
+  name                     = "src_projects_alwaldend_com_nanos_pki_server"
+  allowed_domains          = ["alwaldend.com", "www.alwaldend.com"]
+  allow_subdomains         = false
+  key_type                 = "any"
+  eab_new_member_group_ids = [module.src_projects_alwaldend_com_approle.group_id]
+}
+
 resource "vault_identity_group" "src_projects_alwaldend_com_users" {
   name              = "src_projects_alwaldend_com_users"
   type              = "internal"

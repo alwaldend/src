@@ -3,6 +3,12 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+filegroup(
+    name = "defaults",
+    srcs = ["defaults/main.yaml"],
+    visibility = ["//projects/alwaldend.com/cmd/build_xcp_ng_image:__pkg__"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = glob(["*.md"]),

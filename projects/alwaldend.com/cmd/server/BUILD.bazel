@@ -55,10 +55,15 @@ go_library(
     srcs = [
         "fs.go",
         "main.go",
+        "tls.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com/cmd/server",
     visibility = ["//:__subpackages__"],
-    deps = ["//projects/alwaldend.com:site_lib"],
+    deps = [
+        "//projects/alwaldend.com:site_lib",
+        "@org_golang_x_crypto//acme",
+        "@org_golang_x_crypto//acme/autocert",
+    ],
 )
 
 go_binary(

@@ -28,6 +28,17 @@ variable "allow_subdomains" {
   default     = true
 }
 
+variable "key_type" {
+  type        = string
+  description = "Primary certificate key type. ACME clients may supply their own key type when set to any."
+  default     = "rsa"
+
+  validation {
+    condition     = contains(["rsa", "any"], var.key_type)
+    error_message = "The key type must be rsa or any."
+  }
+}
+
 variable "server_flag" {
   type    = bool
   default = true
@@ -122,8 +133,8 @@ resource "vault_pki_secret_backend_role" "role" {
   ttl                = var.ttl
   max_ttl            = var.max_ttl
   allow_ip_sans      = false
-  key_type           = "rsa"
-  key_bits           = 4096
+  key_type           = var.key_type
+  key_bits           = var.key_type == "rsa" ? 4096 : 0
   allow_any_name     = false
   allow_localhost    = false
   allowed_domains    = var.allowed_domains

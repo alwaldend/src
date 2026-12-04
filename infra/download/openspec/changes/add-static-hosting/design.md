@@ -137,12 +137,11 @@ aliases and delegation through the existing combined DNS module. The Yandex
 stage owns its delegated `yc.download.alwaldend.com` zone and host A record,
 which consumes the reserved address directly. Public service CNAMEs target
 that host; Cloudflare flattens the apex CNAME. The public apex follows the stable download service
-name, so the component owns the Yandex endpoint once. The apex owner's local
-A record is the single local address input used by Terraform; the unique
-host CNAME and local download alias follow it. Prepare that dc1 apex record
-through its owner before configuring the local host, while preserving the
-old public Pages records until the later two-phase public cutover. The local
-website has a maintenance interval during host/content setup.
+name, so the component owns the Yandex endpoint once. The local Download VM
+uses the address declared at its inventory hostname. The DC1 Download alias
+follows that hostname, and F-Droid follows the Download alias. Prepare these
+records before configuring the local host. The dedicated website VM publishes
+its address through the apex owner.
 Each name has one state owner, and VM states remain separate per environment.
 
 Use HTTP-01 in both environments, as requested in PR review: Let's Encrypt

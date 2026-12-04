@@ -1,10 +1,10 @@
 {
     "records": {
-        "download_dc1": {
+        "website_dc1": {
             "A": {
                 "name": "@",
                 "ttl": 300,
-                "address": "192.168.10.66"
+                "address": "192.168.10.72"
             },
             "AAAA": {
                 "name": "@",

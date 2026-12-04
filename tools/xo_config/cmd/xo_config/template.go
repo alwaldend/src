@@ -372,6 +372,13 @@ func templateOptionsFromEnv(imagePath string) templateOptions {
 
 // importTemplateWithUpload streams the verified disk to the XO upload endpoint.
 func importTemplateWithUpload(r *rpc, options templateOptions, out io.Writer) error {
+	return withDiskUpload(func(upload func(string, *os.File) (string, error)) error {
+		return importTemplate(r, options, upload, out)
+	})
+}
+
+// withDiskUpload supplies a same-origin upload function for a verified VHD or QCOW2 file.
+func withDiskUpload(run func(func(string, *os.File) (string, error)) error) error {
 	origin, err := url.Parse(os.Getenv("XOA_URL"))
 	if err != nil {
 		return errors.New("invalid XOA_URL")
@@ -383,7 +390,7 @@ func importTemplateWithUpload(r *rpc, options templateOptions, out io.Writer) er
 	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: os.Getenv("XOA_INSECURE") == "true"}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport, Timeout: 30 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return importTemplate(r, options, func(location string, f *os.File) (string, error) {
+	return run(func(location string, f *os.File) (string, error) {
 		return uploadTemplateDisk(client, origin, location, f)
-	}, out)
+	})
 }

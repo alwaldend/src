@@ -24,9 +24,10 @@ saved-plan-only targets without bypassing them, and reviewing remaining work
 after partial failure, including when a necessary prerequisite apply leaves
 a full plan still to be completed. Normal text in agent transcripts is intentional;
 durable evidence contains only sanitized summaries.
-Migration cases require removal of completed temporary import and moved blocks
-and a no-change plan without them, while preserving unapplied transitions when
-live mutation is outside the authorized scope.
+Migration cases cover cleanup of completed `import`, `moved`, and `removed`
+blocks and migration-only files and helpers, authorized removal of a state-only
+`terraform_data` entry, and the final no-change plan. Pending transitions stay
+available for states that still need them.
 
 Local-tool cases cover creation-only `terraform_data` provisioners without
 automatic invalidation, Bazel runfiles, existing AL credentials, Vault caching,
