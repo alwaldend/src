@@ -22,9 +22,8 @@ type vmDiskInput struct {
 	file *os.File
 }
 
-// ensureStateVM prepares a halted VM and attaches its persistent disk without
-// selecting or starting a boot image. It also verifies already running VMs.
-func ensureStateVM(r *rpc, out io.Writer, upload func(string, *os.File) (string, error)) error {
+// ensureImageVM provisions both disks, reconciles the selected boot VHD, and starts the VM.
+func ensureImageVM(r *rpc, digest, plannedBootID string, out io.Writer, upload func(string, *os.File) (string, error)) error {
 	name, sr := os.Getenv("XO_VM_NAME"), os.Getenv("XO_VM_SR")
 	template, network, resourceSet := os.Getenv("XO_VM_TEMPLATE"), os.Getenv("XO_VM_NETWORK"), os.Getenv("XO_VM_RESOURCE_SET")
 	if name == "" || sr == "" || template == "" || network == "" || resourceSet == "" {
@@ -40,6 +39,16 @@ func ensureStateVM(r *rpc, out io.Writer, upload func(string, *os.File) (string,
 		(vm.ID != "" && vm.Pool != repository.Pool) {
 		return errors.New("the VM, template, network and storage repository must belong to the same pool")
 	}
+	boot, _, err := findPublishedBootVDI(objects, name, sr, digest)
+	if err != nil {
+		return fmt.Errorf("select boot image: %w", err)
+	}
+	if boot.ID == "" || boot.ID != plannedBootID {
+		return errors.New("published boot VHD differs from the planned image")
+	}
+	if err := verifyVMVHDUse(objects, boot, vm.ID); err != nil {
+		return fmt.Errorf("verify boot VHD attachment: %w", err)
+	}
 
 	disk := vmStateDisk(name)
 	state, err := findVMVHD(objects, disk, sr, vm.ID)
@@ -50,6 +59,17 @@ func ensureStateVM(r *rpc, out io.Writer, upload func(string, *os.File) (string,
 	if err != nil || (attached[1].ID != "" && attached[1].VDI != state.ID) ||
 		(vm.PowerState == "Running" && (attached[0].ID == "" || attached[1].ID == "")) {
 		return errors.New("existing VM has an unexpected disk layout")
+	}
+	previous := attached[0]
+	if previous.ID != "" && previous.VDI != boot.ID {
+		vdi := objects[previous.VDI]
+		priorDigest, marked := strings.CutPrefix(vdi.Description, vmBootMarker(name))
+		decoded, err := hex.DecodeString(priorDigest)
+		bootName := name + " boot"
+		if vdi.Type != "VDI" || vdi.SR != sr || !marked || err != nil || len(decoded) != sha256.Size ||
+			(vdi.Name != bootName && vdi.Name != bootName+" "+priorDigest) {
+			return errors.New("boot replacement requires a recognized boot disk")
+		}
 	}
 	if state.ID == "" {
 		if vm.ID != "" {
@@ -93,98 +113,34 @@ func ensureStateVM(r *rpc, out io.Writer, upload func(string, *os.File) (string,
 			return err
 		}
 	}
-	if _, err := waitTemplateInventory(r, func(objects map[string]templateObject) bool {
+	objects, err = waitTemplateInventory(r, func(objects map[string]templateObject) bool {
 		attached, err := vmDiskAttachments(objects, objects[vm.ID])
 		return err == nil && attached[1].VDI == state.ID
-	}); err != nil {
+	})
+	if err != nil {
 		return fmt.Errorf("verify persistent disk attachment: %w", err)
 	}
-	if err := json.NewEncoder(out).Encode(map[string]string{"vm_id": vm.ID, "state_disk_id": state.ID}); err != nil {
-		return fmt.Errorf("write provisioned VM result: %w", err)
+	vm = objects[vm.ID]
+	attached, err = vmDiskAttachments(objects, vm)
+	if err != nil || attached[0].ID != previous.ID || attached[0].VDI != previous.VDI ||
+		(vm.PowerState != "Halted" && vm.PowerState != "Running") {
+		return errors.New("boot attachment changed during VM preparation")
 	}
-	return nil
-}
-
-// deployVMImage installs a verified boot VHD on an already provisioned VM.
-func deployVMImage(r *rpc, image, digest string, out io.Writer, upload func(string, *os.File) (string, error)) error {
-	name := os.Getenv("XO_VM_NAME")
-	if name == "" {
-		return errors.New("XO_VM_NAME is required")
-	}
-	image = localDiskPath(image)
-	boot, err := checkedImage(image, digest, "vhd")
-	if err != nil {
-		return fmt.Errorf("verify boot VHD: %w", err)
-	}
-	defer boot.Close()
-	digest = strings.ToLower(digest)
-
-	objects, vm, err := managedVMInventory(r, name)
-	if err != nil {
-		return err
-	}
-	if vm.ID == "" {
-		return fmt.Errorf("provision VM %q and its persistent disk before deploying an image", name)
-	}
-	attached, err := vmDiskAttachments(objects, vm)
-	if err != nil || attached[1].ID == "" || (vm.PowerState == "Running" && attached[0].ID == "") {
-		return errors.New("VM has an unexpected disk layout")
-	}
-	sr := objects[attached[1].VDI].SR
-	repository := objects[sr]
-	state, err := findVMVHD(objects, vmStateDisk(name), sr, vm.ID)
-	if err != nil {
-		return err
-	}
-	if repository.Type != "SR" || repository.Pool != vm.Pool || vm.Pool == "" || state.ID != attached[1].VDI {
-		return errors.New("VM has no verified persistent disk")
-	}
-
-	bootName, bootMarker := name+" boot", vmOwnership(name)+"; boot sha256="
-	disk := vmDiskInput{name: bootName + " " + digest, description: bootMarker + digest, file: boot}
-	// Reuse a matching image from before boot disks were named by digest.
-	legacy, err := findVMObject(objects, "VDI", bootName)
-	if err != nil {
-		return fmt.Errorf("select legacy boot disk: %w", err)
-	}
-	if legacy.ID != "" && legacy.SR == sr && legacy.Description == disk.description {
-		disk.name = bootName
-	}
-	desired, err := findVMVHD(objects, disk, sr, vm.ID)
-	if err != nil {
-		return err
-	}
-	previous := attached[0]
-	if previous.ID != "" && previous.VDI != desired.ID {
-		vdi := objects[previous.VDI]
-		priorDigest, marked := strings.CutPrefix(vdi.Description, bootMarker)
-		decoded, err := hex.DecodeString(priorDigest)
-		if vdi.Type != "VDI" || vdi.SR != sr || !marked || err != nil || len(decoded) != sha256.Size ||
-			(vdi.Name != bootName && vdi.Name != bootName+" "+priorDigest) {
-			return errors.New("boot replacement requires a recognized boot disk")
-		}
-	}
-	if desired.ID == "" {
-		desired.ID, err = importVMVHD(r, upload, sr, disk)
-		if err != nil {
-			return err
-		}
-	}
-	if previous.ID != "" && previous.VDI != desired.ID {
+	if previous.ID != "" && previous.VDI != boot.ID {
 		objects, err = detachBootDisk(r, vm, previous, attached[1])
 		if err != nil {
 			return err
 		}
 		vm = objects[vm.ID]
 	}
-	if previous.VDI != desired.ID {
-		if err := attachVMVHD(r, vm, desired.ID, 0); err != nil {
+	if previous.VDI != boot.ID {
+		if err := attachVMVHD(r, vm, boot.ID, 0); err != nil {
 			return err
 		}
 	}
 	if _, err := waitTemplateInventory(r, func(objects map[string]templateObject) bool {
 		disks, err := vmDiskAttachments(objects, objects[vm.ID])
-		return err == nil && disks[0].VDI == desired.ID && disks[1].ID == attached[1].ID && disks[1].VDI == state.ID
+		return err == nil && disks[0].VDI == boot.ID && disks[1].ID == attached[1].ID && disks[1].VDI == state.ID
 	}); err != nil {
 		return fmt.Errorf("verify deployed image and persistent disk: %w", err)
 	}
@@ -192,11 +148,112 @@ func deployVMImage(r *rpc, image, digest string, out io.Writer, upload func(stri
 		if err := r.call("vm.start", map[string]string{"id": vm.ID}, nil); err != nil {
 			return fmt.Errorf("start VM %q: %w", name, err)
 		}
+		if _, err := waitTemplateInventory(r, func(objects map[string]templateObject) bool {
+			return objects[vm.ID].PowerState == "Running"
+		}); err != nil {
+			return fmt.Errorf("verify running VM %q: %w", name, err)
+		}
 	}
-	if err := json.NewEncoder(out).Encode(map[string]string{"vm_id": vm.ID, "boot_disk_id": desired.ID, "state_disk_id": state.ID, "sha256": digest}); err != nil {
+	if err := json.NewEncoder(out).Encode(map[string]string{"vm_id": vm.ID, "boot_disk_id": boot.ID, "state_disk_id": state.ID, "sha256": strings.ToLower(digest)}); err != nil {
 		return fmt.Errorf("write image deployment result: %w", err)
 	}
 	return nil
+}
+
+// publishVMImage imports a checksum-identified boot VHD without changing a VM.
+func publishVMImage(r *rpc, image, digest string, out io.Writer, upload func(string, *os.File) (string, error)) error {
+	name, srName := os.Getenv("XO_VM_NAME"), os.Getenv("XO_VM_SR_NAME")
+	if name == "" || srName == "" {
+		return errors.New("XO_VM_NAME and XO_VM_SR_NAME are required")
+	}
+	file, err := checkedImage(localDiskPath(image), digest, "vhd")
+	if err != nil {
+		return fmt.Errorf("verify boot VHD: %w", err)
+	}
+	defer file.Close()
+	objects, err := templateInventory(r)
+	if err != nil {
+		return fmt.Errorf("read image storage inventory: %w", err)
+	}
+	repository, err := findVMObject(objects, "SR", srName)
+	if err != nil {
+		return fmt.Errorf("select image storage: %w", err)
+	}
+	if repository.ID == "" || repository.Pool == "" {
+		return fmt.Errorf("image storage repository %q is unavailable", srName)
+	}
+	boot, disk, err := findPublishedBootVDI(objects, name, repository.ID, digest)
+	if err != nil {
+		return fmt.Errorf("select published boot image: %w", err)
+	}
+	if boot.ID == "" {
+		disk.file = file
+		boot.ID, err = importVMVHD(r, upload, repository.ID, disk)
+		if err != nil {
+			return fmt.Errorf("publish boot VHD: %w", err)
+		}
+	}
+	if err := json.NewEncoder(out).Encode(map[string]string{"boot_disk_id": boot.ID, "sha256": strings.ToLower(digest)}); err != nil {
+		return fmt.Errorf("write published image result: %w", err)
+	}
+	return nil
+}
+
+// readPublishedVHD resolves the requested boot VDI during Terraform planning.
+func readPublishedVHD(r *rpc, in io.Reader, out io.Writer) error {
+	var query map[string]string
+	if err := json.NewDecoder(io.LimitReader(in, 1<<16)).Decode(&query); err != nil {
+		return fmt.Errorf("read boot image query: %w", err)
+	}
+	objects, err := templateInventory(r)
+	if err != nil {
+		return fmt.Errorf("read published image inventory: %w", err)
+	}
+	boot, _, err := findPublishedBootVDI(objects, os.Getenv("XO_VM_NAME"), query["sr"], query["sha256"])
+	if err != nil {
+		return fmt.Errorf("select planned boot VHD: %w", err)
+	}
+	if boot.ID == "" {
+		return errors.New("selected boot VHD is not published in the website storage repository")
+	}
+	if err := json.NewEncoder(out).Encode(map[string]string{"boot_disk_id": boot.ID}); err != nil {
+		return fmt.Errorf("write planned image result: %w", err)
+	}
+	return nil
+}
+
+// findPublishedBootVDI selects a boot image by digest and verifies its storage and marker.
+func findPublishedBootVDI(objects map[string]templateObject, name, sr, digest string) (templateObject, vmDiskInput, error) {
+	var disk vmDiskInput
+	decoded, err := hex.DecodeString(digest)
+	if name == "" || objects[sr].Type != "SR" || err != nil || len(decoded) != sha256.Size {
+		return templateObject{}, disk, errors.New("VM name, storage repository and boot SHA-256 are required")
+	}
+	digest = strings.ToLower(digest)
+	bootName := name + " boot"
+	disk = vmDiskInput{name: bootName + " " + digest, description: vmBootMarker(name) + digest}
+	vdi, err := findVMObject(objects, "VDI", disk.name)
+	if err != nil {
+		return vdi, disk, fmt.Errorf("select boot VHD %q: %w", disk.name, err)
+	}
+	if vdi.ID == "" {
+		legacy, err := findVMObject(objects, "VDI", bootName)
+		if err != nil {
+			return vdi, disk, fmt.Errorf("select legacy boot VHD: %w", err)
+		}
+		if legacy.ID != "" && legacy.SR == sr && legacy.Description == disk.description {
+			return legacy, disk, nil
+		}
+	}
+	if vdi.ID != "" && (vdi.SR != sr || vdi.Description != disk.description) {
+		return vdi, disk, fmt.Errorf("boot VHD %q does not match its storage or ownership", disk.name)
+	}
+	return vdi, disk, nil
+}
+
+// vmBootMarker identifies boot images belonging to the configured website VM.
+func vmBootMarker(name string) string {
+	return vmOwnership(name) + "; boot sha256="
 }
 
 // vmOwnership identifies a VM created by the two-disk provisioning workflow.
@@ -237,12 +294,20 @@ func findVMVHD(objects map[string]templateObject, disk vmDiskInput, sr, vmID str
 	if vdi.SR != sr || vdi.Description != disk.description {
 		return vdi, fmt.Errorf("existing disk %q does not match its storage or ownership", disk.name)
 	}
-	for _, object := range objects {
-		if object.Type == "VBD" && object.VDI == vdi.ID && object.VM != vmID {
-			return vdi, fmt.Errorf("disk %q is already attached to another VM", disk.name)
-		}
+	if err := verifyVMVHDUse(objects, vdi, vmID); err != nil {
+		return vdi, err
 	}
 	return vdi, nil
+}
+
+// verifyVMVHDUse rejects a VHD that is attached to any other VM.
+func verifyVMVHDUse(objects map[string]templateObject, vdi templateObject, vmID string) error {
+	for _, object := range objects {
+		if object.Type == "VBD" && object.VDI == vdi.ID && object.VM != vmID {
+			return fmt.Errorf("disk %q is already attached to another VM", vdi.Name)
+		}
+	}
+	return nil
 }
 
 // importVMVHD uploads and verifies a disk in the intended storage repository.

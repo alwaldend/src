@@ -12,7 +12,16 @@ website plan reported no changes, and both site views returned HTTP 200.
 
 ## 2. Separate image releases from provisioning
 
-- [x] 2.1 Give Terraform the VM and state disk and give Bazel the independent boot VHD build and deployment commands.
+- [x] 2.1 Add Bazel commands for building and releasing boot VHDs independently of Terraform.
 - [x] 2.2 Verify initial deployment, replacement, repeat deployment, and preservation of the state disk in an isolated XO fixture.
 - [x] 2.3 Reuse the verified VHD converter for the boot image build, state disk creation, and XO template imports.
 - [x] 2.4 Replace the website VHD shell wrapper with a Bazel-built Go command.
+
+## 3. Document the deployment
+
+- [x] 3.1 Render and publish a diagram with separate views of the boot image build and the XCP-ng VM, including its actors.
+
+## 4. Manage the boot image through Terraform
+
+- [x] 4.1 Publish verified boot VDIs through Bazel and select the image by digest in Terraform.
+- [x] 4.2 Have Terraform attach both disks and start the VM. Verify updates preserve the existing VM and state disk.

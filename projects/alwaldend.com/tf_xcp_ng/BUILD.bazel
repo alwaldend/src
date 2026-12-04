@@ -1,3 +1,4 @@
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
@@ -24,15 +25,36 @@ al_terraform_package(
         "vault_env": "default_default",
         "xoa_login": "website_vm",
     },
-    providers = ["@terraform_provider_vatesfr_xenorchestra//:provider"],
+    providers = [
+        "@terraform_provider_hashicorp_external//:provider",
+        "@terraform_provider_vatesfr_xenorchestra//:provider",
+    ],
     test_kwargs = {
         "data": [path for path in _DATA if path != "backend.tf"],
         "validate": True,
     },
 )
 
+mermaid_diagram(
+    name = "unikernel_deployment",
+    src = "unikernel-deployment.mmd",
+    out = "rendered/unikernel-deployment",
+    webp_aspect_ratio = [],
+    webp_scale = 2,
+)
+
 docs_filegroup(
     name = "docs",
-    srcs = ["README.md"],
+    srcs = [
+        "README.md",
+        "unikernel-deployment.mmd",
+    ],
     visibility = ["//projects/alwaldend.com:__pkg__"],
+    deps = [":docs_assets"],
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [":unikernel_deployment_svg"],
+    prefix = "content/docs/projects/alwaldend.com/tf_xcp_ng/assets",
 )

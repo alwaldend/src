@@ -208,7 +208,7 @@ func inspect(r *rpc, out io.Writer) error {
 
 // run dispatches local disk conversion, scoped configuration, and inventory commands.
 func run(args []string, out io.Writer) error {
-	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage|ensure-smb-storage|find-smb-storage|ensure-state-vm|deploy-vhd|convert-vhd [arguments]"
+	const usage = "usage: xo_config oidc-identities|inspect|apply-oidc|register-host|import-template|ensure-cache-storage|ensure-smb-storage|find-smb-storage|ensure-image-vm|find-boot-vhd|publish-vhd|convert-vhd [arguments]"
 	if len(args) == 0 {
 		return errors.New(usage)
 	}
@@ -216,13 +216,13 @@ func run(args []string, out io.Writer) error {
 	importing := command == "import-template"
 	defaultVHD := importing && len(args) == 3 && args[1] == "--vhd"
 	switch command {
-	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage", "ensure-smb-storage", "find-smb-storage", "ensure-state-vm":
+	case "oidc-identities", "inspect", "apply-oidc", "register-host", "import-template", "ensure-cache-storage", "ensure-smb-storage", "find-smb-storage", "ensure-image-vm", "find-boot-vhd":
 		if len(args) != 1 && !(importing && len(args) == 2) && !defaultVHD {
 			return errors.New(usage)
 		}
-	case "deploy-vhd":
+	case "publish-vhd":
 		if len(args) != 3 {
-			return errors.New("usage: xo_config deploy-vhd IMAGE SHA256")
+			return errors.New("usage: xo_config publish-vhd IMAGE SHA256")
 		}
 	case "convert-vhd":
 		if len(args) != 3 {
@@ -272,13 +272,16 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 	defer r.conn.Close()
-	if command == "ensure-state-vm" || command == "deploy-vhd" {
+	if command == "find-boot-vhd" {
+		return readPublishedVHD(r, os.Stdin, out)
+	}
+	if command == "ensure-image-vm" || command == "publish-vhd" {
 		return withVMOperationLock(command, func() error {
 			return withDiskUpload(func(upload func(string, *os.File) (string, error)) error {
-				if command == "ensure-state-vm" {
-					return ensureStateVM(r, out, upload)
+				if command == "ensure-image-vm" {
+					return ensureImageVM(r, os.Getenv("XO_VM_BOOT_SHA256"), os.Getenv("XO_VM_BOOT_VDI"), out, upload)
 				}
-				return deployVMImage(r, args[1], args[2], out, upload)
+				return publishVMImage(r, args[1], args[2], out, upload)
 			})
 		})
 	}

@@ -72,14 +72,18 @@ infra_xo_login(
     oidc_provider = "src_infra_xcp_ng_provider",
 )
 
+_XCP_NG_WEBSITE_SR_NAME = "src_projects_alwaldend_com_vm_disks"
+
 al_inject(
     name = "xcp_ng_vm",
     labels = {"xoa_login": "website_vm"},
     res_env = {
+        "TF_VAR_website_storage_repository_name": {"value": _XCP_NG_WEBSITE_SR_NAME},
         # This Nanos guest does not expose clean shutdown through XO.
         "XO_VM_BOOT_FORCE_SHUTDOWN": {"value": "true"},
         "XO_VM_LOCK_PATH": {"value": "alwaldend.com/vault1/approles/src_projects_alwaldend_com/xcp_ng_vm_lock"},
         "XO_VM_NAME": {"value": "alwaldend.com"},
+        "XO_VM_SR_NAME": {"value": _XCP_NG_WEBSITE_SR_NAME},
     },
 )
 
@@ -100,10 +104,10 @@ alias(
 )
 
 al_binary_run(
-    name = "deploy_xcp_ng_image",
+    name = "publish_xcp_ng_image",
     args = [
         "$(rootpath //tools/xo_config)",
-        "deploy-vhd",
+        "publish-vhd",
     ],
     configs = [":xcp_ng_al"],
     data = ["//tools/xo_config"],
@@ -192,6 +196,7 @@ docs_filegroup(
         "//projects/alwaldend.com/dns:docs",
         "//projects/alwaldend.com/docs",
         "//projects/alwaldend.com/tf:docs",
+        "//projects/alwaldend.com/tf_xcp_ng:docs",
     ],
 )
 
