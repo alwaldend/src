@@ -1,0 +1,9 @@
+load("@aspect_bazel_lib//lib:copy_to_bin.bzl", "copy_to_bin")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+copy_to_bin(
+    name = "userscript",
+    srcs = ["cmd/x_following_review.user.js"],
+    visibility = ["//tools/x_unfollow/test:__pkg__"],
+)
