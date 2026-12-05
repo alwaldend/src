@@ -1,0 +1,19 @@
+dc1_ingress_record: >-
+  {{ (lookup('ansible.builtin.file', inventory_dir ~ '/files/ingress-dns.json') | from_json).records.host1_dc1.A }}
+dc1_ingress_hostname: "{{ dc1_ingress_record.name }}"
+dc1_ingress_address: "{{ dc1_ingress_record.address }}"
+
+ssh_valid_principals: ["{{ dc1_ingress_hostname }}"]
+traefik_config_local_path: files/traefik_dc1.toml
+traefik_dynamic_config_local_path: files/traefik_dc1_dynamic.toml
+
+traefik_acme_path: pki/ica_servers/roles/src_infra_ingress_dc1_pki_server/acme
+traefik_acme_url: "https://vault.alwaldend.com:8200/v1/{{ traefik_acme_path }}/directory"
+
+firewall_allow_port_from:
+  - {src: "192.168.1.0/24", port: 22, proto: tcp, comment: Site LAN SSH}
+  - {src: "192.168.1.0/24", port: 80, proto: tcp, comment: Site LAN HTTP}
+  - {src: "192.168.1.0/24", port: 443, proto: tcp, comment: Site LAN HTTPS}
+  - {src: "192.168.10.0/24", port: 22, proto: tcp, comment: Guest LAN SSH}
+  - {src: "192.168.10.0/24", port: 80, proto: tcp, comment: Guest LAN HTTP}
+  - {src: "192.168.10.0/24", port: 443, proto: tcp, comment: Guest LAN HTTPS}

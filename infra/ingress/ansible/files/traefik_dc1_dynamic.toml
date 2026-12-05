@@ -1,0 +1,18 @@
+[http.routers.health]
+entryPoints = ["websecure"]
+rule = "Host(`{{ dc1_ingress_hostname }}`) && Path(`/ping`)"
+service = "ping@internal"
+
+[http.routers.cloud]
+entryPoints = ["websecure"]
+rule = "Host(`{{ nextcloud_ingress_service.hostname }}`)"
+service = "cloud"
+
+[http.serversTransports.cloud]
+serverName = "{{ nextcloud_ingress_service.hostname }}"
+
+[http.services.cloud.loadBalancer]
+serversTransport = "cloud"
+
+[[http.services.cloud.loadBalancer.servers]]
+url = "https://{{ nextcloud_ingress_service.target }}"

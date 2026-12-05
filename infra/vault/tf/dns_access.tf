@@ -4,7 +4,6 @@ module "dns_access" {
     src_infra_dc1_forgejo1     = ["dc1", "global"]
     src_infra_dc1_pve1         = ["dc1"]
     src_infra_dc1_vault        = ["dc1", "global"]
-    src_infra_ingress          = ["dc1", "global"]
     src_infra_local_inference  = ["global"]
     src_infra_openhands        = ["dc1", "global"]
     src_infra_threexui         = ["dc1", "global"]

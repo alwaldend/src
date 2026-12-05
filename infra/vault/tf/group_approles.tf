@@ -21,7 +21,7 @@ resource "vault_identity_group" "approles" {
     data.vault_identity_entity.standalone_approles["src_infra_flux_git"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_flux_cluster"].entity_id,
     module.src_infra_threexui_approle.entity_id,
-    module.src_infra_ingress_approle.entity_id,
+    data.vault_identity_entity.standalone_approles["src_infra_ingress"].entity_id,
     module.src_infra_openhands.entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_airflow"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_grafana"].entity_id,

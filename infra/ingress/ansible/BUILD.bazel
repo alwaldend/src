@@ -28,7 +28,9 @@ al_ansible_package(
     srcs = [
         "inventory.yaml",
         "//infra/grafana/dns:dnsconfig",
+        "//infra/ingress/dns:dnsconfig",
         "//infra/mlflow/dns:dnsconfig",
+        "//infra/nas/dns:dnsconfig",
     ] + glob([
         "group_vars/**/*.yaml",
         "files/**",
@@ -42,6 +44,8 @@ al_ansible_package(
     },
     renames = {
         "//infra/grafana/dns:dnsconfig": "files/grafana-dns.json",
+        "//infra/ingress/dns:dnsconfig": "files/ingress-dns.json",
         "//infra/mlflow/dns:dnsconfig": "files/mlflow-dns.json",
+        "//infra/nas/dns:dnsconfig": "files/nas-dns.json",
     },
 )

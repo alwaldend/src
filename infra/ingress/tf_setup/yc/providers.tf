@@ -9,12 +9,4 @@ terraform {
       version = "1.99.1"
     }
   }
-  backend "http" {
-  }
-}
-
-provider "yandex" {
-}
-
-provider "routeros" {
 }

@@ -1,11 +1,16 @@
-- name: Ingress
+- name: DC1 ingress
+  hosts: dc1_ingress
+  force_handlers: true
+  become: true
+  roles:
+    - alwaldend.main.host
+    - alwaldend.main.traefik
+
+- name: Public ingress
   hosts: ingress
   force_handlers: true
   become: true
-  tasks:
-    - ansible.builtin.import_role:
-        name: alwaldend.main.host
-    - ansible.builtin.import_role:
-        name: alwaldend.main.wireguard
-    - ansible.builtin.import_role:
-        name: alwaldend.main.traefik
+  roles:
+    - alwaldend.main.host
+    - alwaldend.main.wireguard
+    - alwaldend.main.traefik
