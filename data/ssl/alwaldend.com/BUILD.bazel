@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//data:transitive_consumers")
@@ -51,5 +52,21 @@ filegroup(
 filegroup(
     name = "root_ca",
     srcs = ["root_ca.crt"],
+    visibility = ["//:__subpackages__"],
+)
+
+native_binary(
+    name = "install_ca",
+    src = "//tools/file_installer/cmd/install_ca",
+    args = [
+        "$(rootpath :root_ca)",
+        "$(rootpath :ica_servers)",
+    ],
+    data = [
+        ":ica_servers",
+        ":root_ca",
+    ],
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:linux"],
     visibility = ["//:__subpackages__"],
 )
