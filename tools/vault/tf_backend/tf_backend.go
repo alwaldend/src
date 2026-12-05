@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"git.alwaldend.com/alwaldend/src/projects/al/api/al_proto"
@@ -43,6 +44,8 @@ const (
 	stateKey = "state"
 	// lockKey names the lock payload within a versioned KV document.
 	lockKey = "lock"
+	// lockOwnerKey records which backend wrote the lock without modifying Terraform metadata.
+	lockOwnerKey = "owner"
 )
 
 // backend exposes one Vault-backed state and lock pair to Terraform.
@@ -61,6 +64,10 @@ type backend struct {
 	lockPath string
 	// lockMount identifies the KV engine holding the lock.
 	lockMount string
+	// lockOwner uniquely identifies this backend in the shared Vault lock record.
+	lockOwner string
+	// lockWriteAttempted indicates that Vault may hold a lock from this backend.
+	lockWriteAttempted atomic.Bool
 	// vault borrows the authenticated client from vaultStore.
 	vault *api.Client
 	// vaultStore owns and releases invocation-scoped Vault credentials.
@@ -75,9 +82,10 @@ func newBackend(requestCtx context.Context, ctx *al.CmdCtx, config *al_proto.Con
 		return nil, fmt.Errorf("missing secret config")
 	}
 	res := &backend{
-		username: uuid.NewString(),
-		password: uuid.NewString(),
-		ctx:      ctx,
+		username:  uuid.NewString(),
+		password:  uuid.NewString(),
+		lockOwner: uuid.NewString(),
+		ctx:       ctx,
 	}
 	res.statePath = fmt.Sprintf("%s/state", settings.VaultSecret)
 	res.stateMount = settings.VaultSecretMount
@@ -104,14 +112,19 @@ func (b *backend) start(ctx context.Context) error {
 	return nil
 }
 
-// stop drains the listener before releasing invocation-owned credentials.
+// stop drains the listener, releases its outstanding lock, and then releases credentials.
 func (b *backend) stop(ctx context.Context) error {
-	serverErr := b.server.stop(ctx)
-	if err := b.vaultStore.Stop(ctx); err != nil {
-		serverErr = errors.Join(serverErr, fmt.Errorf("release backend Vault credentials: %w", err))
+	stopErr := b.server.stop(ctx)
+	if stopErr == nil && b.lockWriteAttempted.Load() {
+		if err := b.releaseOwnedLock(ctx); err != nil {
+			stopErr = fmt.Errorf("release backend Terraform lock: %w", err)
+		}
 	}
-	if serverErr != nil {
-		return fmt.Errorf("stop Terraform backend: %w", serverErr)
+	if err := b.vaultStore.Stop(ctx); err != nil {
+		stopErr = errors.Join(stopErr, fmt.Errorf("release backend Vault credentials: %w", err))
+	}
+	if stopErr != nil {
+		return fmt.Errorf("stop Terraform backend: %w", stopErr)
 	}
 	return nil
 }
@@ -218,7 +231,7 @@ func (b *backend) handleRequest(r *http.Request) ([]byte, error) {
 			return nil, fmt.Errorf("could not lock state: %w", err)
 		}
 	case reqTypeUnlock:
-		if err := b.unlockState(r, lock); err != nil {
+		if err := b.unlockState(r.Context(), lock); err != nil {
 			return nil, fmt.Errorf("could not unlock state: %w", err)
 		}
 	default:
@@ -340,15 +353,33 @@ func (b *backend) encodeState(stateObj *api.KVSecret) ([]byte, error) {
 	return stateJSON, nil
 }
 
+// releaseOwnedLock checks the stored owner even if the acquisition response was lost.
+func (b *backend) releaseOwnedLock(ctx context.Context) error {
+	lock, err := b.vault.KVv2(b.lockMount).Get(ctx, b.lockPath)
+	if errors.Is(err, api.ErrSecretNotFound) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read Terraform lock: %w", al.SanitizeVaultError(err))
+	}
+	if lock.Data[lockOwnerKey] != b.lockOwner {
+		return nil
+	}
+	if err := b.unlockState(ctx, lock); err != nil {
+		return fmt.Errorf("clear owned Terraform lock: %w", err)
+	}
+	return nil
+}
+
 // unlockState clears the lock only at the observed KV version.
-func (b *backend) unlockState(r *http.Request, lock *api.KVSecret) error {
+func (b *backend) unlockState(ctx context.Context, lock *api.KVSecret) error {
 	b.ctx.Logger.Printf("unlocking state %s using lock %s", b.statePath, b.lockPath)
 	_, ok := lock.Data[lockKey]
 	if !ok {
 		return fmt.Errorf("missing lock info")
 	}
 	if _, err := b.vault.KVv2(b.lockMount).Put(
-		r.Context(),
+		ctx,
 		b.lockPath,
 		map[string]any{},
 		api.WithCheckAndSet(lock.VersionMetadata.Version),
@@ -358,13 +389,14 @@ func (b *backend) unlockState(r *http.Request, lock *api.KVSecret) error {
 	return nil
 }
 
-// lockState writes Terraform lock metadata at the observed KV version.
+// lockState writes Terraform lock metadata and backend ownership at the observed KV version.
 func (b *backend) lockState(r *http.Request, lock *api.KVSecret, body map[string]any) error {
 	b.ctx.Logger.Printf("locking state %s using lock %s", b.statePath, b.lockPath)
+	b.lockWriteAttempted.Store(true)
 	if _, err := b.vault.KVv2(b.lockMount).Put(
 		r.Context(),
 		b.lockPath,
-		map[string]any{lockKey: body},
+		map[string]any{lockKey: body, lockOwnerKey: b.lockOwner},
 		api.WithCheckAndSet(lock.VersionMetadata.Version),
 	); err != nil {
 		return fmt.Errorf("could not update lock secret: %w", al.SanitizeVaultError(err))
