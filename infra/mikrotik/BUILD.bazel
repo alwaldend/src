@@ -31,14 +31,6 @@ vault_tf_backend(
     path = "alwaldend.com/vault1/approles/src_infra_mikrotik/tf_backend/accounts",
 )
 
-infra_mikrotik(
-    name = "accounts_routeros",
-    host = "https://router1.dc1.alwaldend.com",
-    labels = {"tf": "accounts"},
-    path = "alwaldend.com/vault1/approles/src_infra_mikrotik/routeros_admin",
-    resource_name = "accounts_routeros",
-)
-
 al_inject(
     name = "accounts_vault_env",
     labels = {"tf": "accounts"},
@@ -48,14 +40,29 @@ al_inject(
     }},
 )
 
+vault_tf_backend(
+    name = "ntp_backend",
+    extends = ":tf_backend",
+    labels = {"tf": "ntp"},
+    path = "alwaldend.com/vault1/approles/src_infra_mikrotik/tf_backend/ntp",
+)
+
+infra_mikrotik(
+    name = "router1_admin",
+    host = "https://router1.dc1.alwaldend.com",
+    labels = {"routeros": "router1_admin"},
+    path = "alwaldend.com/vault1/approles/src_infra_mikrotik/routeros_admin",
+)
+
 al_config(
     name = "al",
     configs = [
         ":accounts_backend",
-        ":accounts_routeros",
         ":accounts_vault_env",
         ":auth",
         ":dns_providers",
+        ":ntp_backend",
+        ":router1_admin",
         ":tf_backend",
         "//infra:al",
     ],

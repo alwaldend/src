@@ -1,0 +1,26 @@
+- name: Synchronize bare-metal Vault host clocks
+  hosts: bm
+  become: true
+  tasks:
+    - name: Record the running Vault process
+      ansible.builtin.command:
+        argv: [systemctl, show, --property=MainPID, --property=ActiveEnterTimestampMonotonic, vault.service]
+      register: vault_process_before_ntp
+      changed_when: false
+      check_mode: false
+      failed_when: vault_process_before_ntp.rc != 0 or 'MainPID=0' in vault_process_before_ntp.stdout_lines
+
+    - name: Configure Chrony
+      ansible.builtin.import_role:
+        name: alwaldend.main.vault
+        tasks_from: time.yaml
+
+    - name: Verify that the Vault process stayed running
+      ansible.builtin.command:
+        argv: [systemctl, show, --property=MainPID, --property=ActiveEnterTimestampMonotonic, vault.service]
+      register: vault_process_after_ntp
+      changed_when: false
+      check_mode: false
+      failed_when: >-
+        vault_process_after_ntp.rc != 0 or
+        vault_process_after_ntp.stdout != vault_process_before_ntp.stdout

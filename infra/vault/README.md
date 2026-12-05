@@ -68,6 +68,20 @@ bazel run //infra/vault/ansible:ansible.vm # Set up only VMs
 bazel run //infra/vault/ansible:ansible.bm # Set up only bare metal
 ```
 
+## Repair bare-metal time synchronization
+
+Apply only the Chrony tasks on the running Vault host:
+
+```sh
+bazel run //infra/vault/ansible:ansible.ntp -- --limit host1.vault.alwaldend.com
+```
+
+The playbook starts or reconfigures Chrony as needed and waits for it to
+synchronize. It checks that Vault has the same process ID and service
+activation time before and after the run. The configured upstream is
+`time.cloudflare.com`. Use `chronyc -N sources` and `chronyc tracking`
+on the host to inspect the selected source and synchronization status.
+
 ## Tf
 
 Plan:
