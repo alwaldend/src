@@ -16,6 +16,9 @@ Printer DNS and its Wi-Fi exception belong to that project. Follow its
 [state migration](../printers/docs/state-migration.md) before applying the DNS
 root after this move.
 
+The [NTP package](ntp/README.md) manages Router1's upstream time sources and
+its NTP server for the wired LAN.
+
 ## DC1 architecture
 
 This diagram describes the maintained architecture source, not live inventory or service health.

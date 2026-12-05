@@ -49,6 +49,11 @@ al_ansible_package(
             "inventory.yaml",
             "playbook_setup_bm.yaml",
         ],
+        "ntp": [
+            "--inventory",
+            "inventory.yaml",
+            "playbook_setup_ntp.yaml",
+        ],
     },
     configs = ["//infra/vault:al"],
     plugin_labels = {
