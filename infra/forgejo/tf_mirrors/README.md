@@ -40,9 +40,7 @@ Store the `token` field in the Forgejo AppRole's `push_mirrors/<vault_key>`
 record.
 
 For a destination managed outside the catalog, set `url_from_vault` and
-store its HTTPS clone URL as `remote_url` beside `token`. Apply the
-[Module 3 GitLab root](../../../projects/mlops_2026/gitlab/README.md)
-first to populate that record for the course mirror. The preflight
+store its HTTPS clone URL as `remote_url` beside `token`. The preflight
 authenticates to the destination and allows a fast-forward of its default
 branch after Forgejo verifies the ancestry. Each other destination ref
 must match its counterpart at the source.
@@ -60,5 +58,5 @@ its configured filter and schedule.
 
 ```sh
 bazel run //infra/forgejo/tf_mirrors:tf.apply -- \
-  '-replace=module.push_mirrors.terraform_data.push_mirror["alwaldend/src:gitlab_mlops_module_3"]'
+  '-replace=module.push_mirrors.terraform_data.push_mirror["alwaldend/src:github"]'
 ```
