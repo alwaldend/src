@@ -37,8 +37,6 @@ class LauncherManager(
 ) {
 
   companion object {
-    private val callbacks = mutableListOf<LauncherApps.Callback>()
-
     private const val ICON_SIZE_PX = 144
   }
 
@@ -82,18 +80,13 @@ class LauncherManager(
         shortcut.packageName, shortcut.shortcutId, null, null, Process.myUserHandle())
   }
 
-  fun removeCallbacks() {
-    for (callback in callbacks) {
+  fun removeCallback(callback: LauncherApps.Callback) =
       launcherAppsService.unregisterCallback(callback)
-    }
-    callbacks.clear()
-  }
 
   private fun queryPackageManager(intent: Intent): List<ResolveInfo> {
     return when {
       Build.VERSION.SDK_INT >= 33 ->
-          packageManager.queryIntentActivities(
-              intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
+          packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L))
       else -> packageManager.queryIntentActivities(intent, 0)
     }
   }
@@ -172,36 +165,40 @@ class LauncherManager(
   fun addCallback(
       onRemoved: (packageName: String) -> Unit,
       onChanged: (packageName: String) -> Unit
-  ) =
-      launcherAppsService.registerCallback(
-          object : LauncherApps.Callback() {
-            override fun onPackageRemoved(packageName: String, user: UserHandle) =
-                onRemoved(packageName)
+  ): LauncherApps.Callback {
+    val currentUser = Process.myUserHandle()
+    return object : LauncherApps.Callback() {
+          override fun onPackageRemoved(packageName: String, user: UserHandle) {
+            if (user == currentUser) onRemoved(packageName)
+          }
 
-            override fun onPackageAdded(packageName: String, user: UserHandle) =
-                onChanged(packageName)
+          override fun onPackageAdded(packageName: String, user: UserHandle) =
+              onPackageChanged(packageName, user)
 
-            override fun onPackageChanged(packageName: String, p2: UserHandle) =
-                onChanged(packageName)
+          override fun onPackageChanged(packageName: String, user: UserHandle) {
+            if (user == currentUser) onChanged(packageName)
+          }
 
-            override fun onShortcutsChanged(
-                packageName: String,
-                shortcuts: MutableList<ShortcutInfo>,
-                user: UserHandle
-            ) = onChanged(packageName)
+          override fun onShortcutsChanged(
+              packageName: String,
+              shortcuts: MutableList<ShortcutInfo>,
+              user: UserHandle
+          ) = onPackageChanged(packageName, user)
 
-            override fun onPackagesAvailable(
-                packageNames: Array<out String>?,
-                user: UserHandle?,
-                replacing: Boolean
-            ) = Unit
+          override fun onPackagesAvailable(
+              packageNames: Array<out String>?,
+              user: UserHandle?,
+              replacing: Boolean
+          ) = Unit
 
-            override fun onPackagesUnavailable(
-                packageNames: Array<out String>?,
-                user: UserHandle?,
-                replacing: Boolean
-            ) = Unit
-          })
+          override fun onPackagesUnavailable(
+              packageNames: Array<out String>?,
+              user: UserHandle?,
+              replacing: Boolean
+          ) = Unit
+        }
+        .also(launcherAppsService::registerCallback)
+  }
 
   fun launchSplitScreen(appFirst: String, appSecond: String) {
     lifecycle.addObserver(
