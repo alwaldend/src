@@ -1,0 +1,37 @@
+[global]
+checkNewVersion = false
+sendAnonymousUsage = false
+
+[providers.file]
+filename = "{{ traefik_dynamic_config_path }}"
+
+[entryPoints.web]
+address = "{{ dc1_ingress_address }}:80"
+
+[entryPoints.web.http.redirections.entryPoint]
+to = "websecure"
+scheme = "https"
+
+[entryPoints.websecure]
+address = "{{ dc1_ingress_address }}:443"
+asDefault = true
+
+[entryPoints.websecure.http.tls]
+certResolver = "vault"
+
+[ping]
+entryPoint = "websecure"
+manualRouting = true
+
+[certificatesResolvers.vault.acme]
+email = "src_infra_ingress@alwaldend.com"
+storage = "{{ traefik_data_dir }}/acme_vault.json"
+caServer = "{{ traefik_acme_url }}"
+certificatesDuration = 168
+
+[certificatesResolvers.vault.acme.httpChallenge]
+entryPoint = "web"
+
+[certificatesResolvers.vault.acme.eab]
+kid = "{{ traefik_acme_kid }}"
+hmacEncoded = "{{ traefik_acme_hmac }}"

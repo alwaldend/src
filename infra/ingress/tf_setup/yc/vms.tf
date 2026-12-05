@@ -1,6 +1,4 @@
 locals {
-  cloud_init_str = file("${path.module}/../../cloud_init/assets/cloud_init.yaml")
-  # cloud_init = yamldecode(local.cloud_init_str)
   vpc = {
     host1 = {
       zone = "ru-central1-d"
@@ -81,7 +79,7 @@ resource "yandex_compute_instance" "vpc" {
     nat_ip_address = yandex_vpc_address.vpc[each.key].external_ipv4_address[0].address
   }
   metadata = {
-    user-data          = local.cloud_init_str
+    user-data          = var.cloud_init
     serial-port-enable = "1"
   }
 }

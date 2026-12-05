@@ -1,4 +1,4 @@
-load("//infra:al_config.bzl", "infra_ansible_keys", "infra_yc_account", "infra_yc_auth")
+load("//infra:al_config.bzl", "infra_ansible_keys", "infra_xo_login", "infra_yc_account", "infra_yc_auth")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -23,31 +23,37 @@ infra_ansible_keys(
 )
 
 vault_tf_backend(
-    name = "tf_backend_tf",
+    name = "tf_backend_setup",
     labels = {
-        "tf": "main",
+        "tf": "setup",
     },
     path = "alwaldend.com/vault1/approles/src_infra_ingress/tf_backend/tf",
+)
+
+infra_xo_login(
+    name = "xo_login",
+    labels = {"xoa_login": "1"},
+    oidc_provider = "src_infra_xcp_ng_provider",
 )
 
 infra_yc_auth(
     name = "yc_auth",
     labels = {
-        "tf": "main",
+        "tf": "setup",
     },
     path = "yandex.cloud/org1/folders/src-infra-ingress/account_iam_key",
 )
 
 infra_yc_account(
     name = "yc_account",
-    labels = {"tf": "main"},
+    labels = {"tf": "setup"},
     path = "yandex.cloud/org1/folders/src-infra-ingress/account",
 )
 
 al_inject(
     name = "image",
     labels = {
-        "tf": "main",
+        "tf": "setup",
     },
     res_env = {"TF_VAR_image_signed_url": {
         "value": "{{ .Last.Data.image_signed_url }}",
@@ -63,7 +69,7 @@ al_inject(
     name = "wireguard",
     labels = {
         "ansible": "1",
-        "tf": "main",
+        "tf": "setup",
     },
     res_env = {
         "TF_VAR_wg_public_keys": {
@@ -87,7 +93,7 @@ al_inject(
 
 al_inject(
     name = "mikrotik",
-    labels = {"tf": "main"},
+    labels = {"tf": "setup"},
     res_env = {
         "MIKROTIK_HOST": {
             "value": "https://router1.dc1.alwaldend.com",
@@ -123,8 +129,9 @@ al_config(
         ":auth",
         ":image",
         ":mikrotik",
-        ":tf_backend_tf",
+        ":tf_backend_setup",
         ":wireguard",
+        ":xo_login",
         ":yc_account",
         ":yc_auth",
         "//infra:al",

@@ -6,10 +6,6 @@ resource "routeros_interface_wireguard" "vpc" {
   private_key = var.wg_private_keys.router
 }
 
-locals {
-  inventory = yamldecode(file("${path.module}/../ansible/inventory.yaml"))
-}
-
 resource "routeros_ip_address" "vpc" {
   address   = "10.10.0.0/24"
   interface = routeros_interface_wireguard.vpc.name
@@ -35,6 +31,6 @@ resource "routeros_interface_wireguard_peer" "vpc" {
   endpoint_port        = "51820"
   persistent_keepalive = "5s"
   allowed_address = [
-    local.inventory.ingress.hosts["${each.key}.ingress.alwaldend.com"].wg_ip,
+    var.ingress_hosts["${each.key}.ingress.alwaldend.com"].wg_ip,
   ]
 }

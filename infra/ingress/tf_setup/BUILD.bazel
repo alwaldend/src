@@ -1,0 +1,43 @@
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_CONFIG = glob(
+    [
+        "*.tf",
+        "xcp_ng/*.tf",
+        "yc/*.tf",
+    ],
+    exclude = ["backend.tf"],
+) + [
+    "//infra/cloud_init:xen_linux",
+    "//infra/cloud_init:cloud_init",
+    "//infra/ingress/ansible:inventory",
+    "//infra/ingress/dns:dnsconfig",
+]
+
+al_terraform_package(
+    name = "tf_setup",
+    configs = ["//infra/ingress:al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {
+        "tf": "setup",
+        "xoa_login": "1",
+    },
+    providers = [
+        "@terraform_provider_terraform_routeros_routeros//:provider",
+        "@terraform_provider_vatesfr_xenorchestra//:provider",
+        "@terraform_provider_yandex_cloud_yandex//:provider",
+    ],
+    test_kwargs = {
+        "data": _CONFIG,
+        "validate": True,
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/ingress:__pkg__"],
+)

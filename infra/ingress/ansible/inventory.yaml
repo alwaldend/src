@@ -10,3 +10,7 @@ ingress:
     #   wg_public_key: "{{ wg_public_keys.host2 }}"
     #   wg_private_key: "{{ wg_private_keys.host2 }}"
     #   wg_preshared_key: "{{ wg_preshared_keys.host2 }}"
+
+dc1_ingress:
+  hosts:
+    host1.dc1.ingress.alwaldend.com:

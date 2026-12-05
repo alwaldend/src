@@ -12,7 +12,7 @@ resource "vault_identity_group" "ansible" {
     data.vault_identity_group.standalone_approles["src_infra_harbor"].group_id,
     data.vault_identity_group.standalone_approles["src_infra_flux"].group_id,
     module.src_infra_threexui_approle.group_id,
-    module.src_infra_ingress_approle.group_id,
+    data.vault_identity_group.standalone_approles["src_infra_ingress"].group_id,
     module.src_infra_openhands.group_id,
     data.vault_identity_group.standalone_approles["src_infra_airflow"].group_id,
     data.vault_identity_group.standalone_approles["src_infra_grafana"].group_id,
