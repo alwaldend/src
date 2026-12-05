@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -86,4 +88,58 @@ func prepareCheckout(ctx context.Context, opts options, exclusions string, diagn
 		return "", fmt.Errorf("write checkout scan exclusions: %w", err)
 	}
 	return commit, nil
+}
+
+// resolveCheckoutApprovals makes file-bound approvals available only for matching checkout content.
+func resolveCheckoutApprovals(repository, commit string, approved map[location]string) error {
+	root, err := os.OpenRoot(repository)
+	if err != nil {
+		return fmt.Errorf("open checkout root: %w", err)
+	}
+	defer root.Close()
+	digests := make(map[string]string)
+	for key, reason := range approved {
+		if key.FileSHA256 == "" {
+			continue
+		}
+		digest, exists := digests[key.Path]
+		if !exists {
+			digest, err = checkoutFileDigest(root, key.Path)
+			if err != nil {
+				return fmt.Errorf("read checkout approval file %q: %w", key.Path, err)
+			}
+			digests[key.Path] = digest
+		}
+		if digest == key.FileSHA256 {
+			resolved := location{Detector: key.Detector, Path: key.Path, Commit: commit, Line: key.Line}
+			if _, exists := approved[resolved]; !exists {
+				approved[resolved] = reason
+			}
+		}
+	}
+	return nil
+}
+
+// checkoutFileDigest reads regular files within the checkout and leaves absent or nonregular files unmatched.
+func checkoutFileDigest(root *os.Root, path string) (string, error) {
+	info, err := root.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("stat file: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", nil
+	}
+	file, err := root.Open(path)
+	if err != nil {
+		return "", fmt.Errorf("open file: %w", err)
+	}
+	digest := sha256.New()
+	_, readErr := io.Copy(digest, file)
+	if err := errors.Join(readErr, file.Close()); err != nil {
+		return "", fmt.Errorf("hash file: %w", err)
+	}
+	return hex.EncodeToString(digest.Sum(nil)), nil
 }

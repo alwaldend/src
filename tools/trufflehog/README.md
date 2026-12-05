@@ -22,9 +22,9 @@ history or refs change instead of reusing a previous test result.
 The [rules project](../../projects/rules_trufflehog/README.md) supplies the
 scan-only wrapper. The tests disable credential verification and update checks.
 They use the rules module's default scanner without specifying a binary label.
-`allowlist.json` suppresses only an exact detector, path, full commit ID, and
-line tuple with a recorded reason. Files with approved historical findings remain
-in the scan. There are no value hashes or regex exclusions.
+`allowlist.json` records exact approvals with a reason. Historical approvals
+use a full commit ID. A checkout approval for a file without comment syntax can
+use the complete file's SHA-256 digest. See the [policy contract](../../projects/rules_trufflehog/README.md#exact-finding-policy).
 
 For a reviewed synthetic credential in current source, prefer a
 `trufflehog:ignore` comment on the same physical line, followed by a short reason.

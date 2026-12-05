@@ -1,13 +1,9 @@
-load("@rules_go//go:def.bzl", "go_binary")
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
 go_binary(
     name = "build_xcp_ng_image",
-    srcs = [
-        "doc.go",
-        "main.go",
-    ],
     args = [
         "$(rootpath //tools/ops)",
         "$(rootpath //projects/alwaldend.com/cmd/server)",
@@ -26,8 +22,19 @@ go_binary(
         "//tools/ops",
         "//tools/xo_config",
     ],
+    embed = [":build_xcp_ng_image_lib"],
     importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com/cmd/build_xcp_ng_image",
     visibility = ["//projects/alwaldend.com:__pkg__"],
+)
+
+go_library(
+    name = "build_xcp_ng_image_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com/cmd/build_xcp_ng_image",
+    visibility = ["//visibility:private"],
     deps = [
         "@com_github_goccy_go_yaml//:go-yaml",
         "@com_github_spf13_cobra//:cobra",

@@ -17,7 +17,7 @@ languages:
 | [Scan Git history](#scan-scope)          | Scan `HEAD` history by default, or all local refs on request. Inline ignores apply only to the revision containing them. |
 | [Exit status](#output-and-failures)      | Raw scanner status: 0 without findings, 183 with findings. Other statuses fail validation.                               |
 | [Read stdout](#output-and-failures)      | Process findings while the scanner runs, continuing through buffered output until EOF.                                   |
-| [Apply allowlist](#exact-finding-policy) | Match detector, path, full commit ID, and line. Preserve original JSON, including suppressed findings.                   |
+| [Apply allowlist](#exact-finding-policy) | Match detector, path, line, and the immutable source coordinate. Preserve original JSON, including suppressed findings.  |
 | [Validate scan](#output-and-failures)    | Wait for both stdout EOF and process exit, then check the exit status against finding counts. Any error fails the scan.  |
 
 ## Usage
@@ -74,16 +74,20 @@ an ignore now does not suppress a finding in an earlier commit.
 ## Exact finding policy
 
 The JSON policy uses schema `trufflehog_allowlist/v1` and a `findings` array.
-Each entry contains `detector`, `path`, `commit`, `line`, and `reason`.
-All coordinates must match the scanner result exactly. Commit IDs must be full
-lowercase Git object IDs; lines must be positive. Paths are canonical
-repository-relative Git paths. Reasons must be nonempty.
+Each entry contains `detector`, `path`, `line`, `reason`, and either `commit`
+or `file_sha256`. All coordinates must match exactly. Commit IDs are full
+lowercase Git object IDs. Lines are positive, paths are canonical
+repository-relative Git paths, and reasons are nonempty.
+
+`file_sha256` is the full lowercase SHA-256 digest of the complete file. It
+applies only to checkout scans. Any byte change invalidates the approval. Use
+it for reviewed findings in formats such as JSON that lack inline comments.
 
 There are no value hashes, regex matches, mutable refs, or abbreviated commits.
 Duplicate tuples and unknown policy fields fail before starting the scanner.
 A tuple covers results from that detector at the specified immutable source
-line. Findings in a different commit or at another line remain actionable.
-An entry absent from a branch's history is valid; stale entries do not fail a scan.
+line. A finding outside the approved coordinates remains actionable.
+Stale entries are valid.
 
 ## Output and failures
 

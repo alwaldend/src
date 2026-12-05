@@ -17,6 +17,9 @@ import (
 // commitPattern requires a complete SHA-1 or SHA-256 Git object ID, never a ref.
 var commitPattern = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 
+// fileDigestPattern requires a complete lowercase SHA-256 digest.
+var fileDigestPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
 // location is the complete suppression identity, independent of credential values.
 type location struct {
 	// Detector identifies the scanner's detector name.
@@ -24,7 +27,9 @@ type location struct {
 	// Path is a canonical repository-relative Git path.
 	Path string `json:"path"`
 	// Commit is a full immutable Git commit ID.
-	Commit string `json:"commit"`
+	Commit string `json:"commit,omitempty"`
+	// FileSHA256 pins the complete file contents for a checkout-only entry.
+	FileSHA256 string `json:"file_sha256,omitempty"`
 	// Line is the positive source line reported by the scanner.
 	Line int64 `json:"line"`
 }
@@ -38,8 +43,12 @@ func (l location) validate() error {
 		strings.HasPrefix(l.Path, "../") || strings.ContainsAny(l.Path, "\\\x00") {
 		return errors.New("path must be a canonical repository-relative Git path")
 	}
-	if !commitPattern.MatchString(l.Commit) {
-		return errors.New("commit must be a full lowercase Git commit ID")
+	if l.FileSHA256 == "" {
+		if !commitPattern.MatchString(l.Commit) {
+			return errors.New("commit must be a full lowercase Git commit ID")
+		}
+	} else if l.Commit != "" || !fileDigestPattern.MatchString(l.FileSHA256) {
+		return errors.New("file_sha256 must be a full lowercase SHA-256 digest and cannot be combined with commit")
 	}
 	if l.Line <= 0 {
 		return errors.New("line must be positive")

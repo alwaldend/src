@@ -76,6 +76,9 @@ func scan(parent context.Context, opts options, output, diagnostics io.Writer) (
 		if err != nil {
 			return fmt.Errorf("prepare checkout scan: %w", err)
 		}
+		if err := resolveCheckoutApprovals(directory, checkoutCommit, approved); err != nil {
+			return fmt.Errorf("resolve checkout finding approvals: %w", err)
+		}
 		args = append([]string{"filesystem"}, flags...)
 		args = append(args, "--exclude-paths", exclusions, "--max-symlink-depth=0", ".")
 	} else {

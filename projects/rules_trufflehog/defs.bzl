@@ -40,7 +40,7 @@ _scan_test = rule(
         "scanner": attr.label(default = _DEFAULT_SCANNER, executable = True, cfg = "exec", doc = "Optional scanner override; defaults to the module-owned TruffleHog toolchain."),
         "git": attr.label(mandatory = True, executable = True, cfg = "exec", doc = "Git executable used by the scanner."),
         "repository_marker": attr.label(mandatory = True, allow_single_file = True, doc = "File at the worktree root; its resolved directory identifies the repository."),
-        "allowlist": attr.label(mandatory = True, allow_single_file = [".json"], doc = "Strict detector/path/commit/line finding policy."),
+        "allowlist": attr.label(mandatory = True, allow_single_file = [".json"], doc = "Exact finding policy with commit or checkout file coordinates."),
         "all_refs": attr.bool(default = False, doc = "Include every local ref instead of only HEAD-reachable history."),
         "checkout": attr.bool(default = False, doc = "Scan tracked checkout files including Git LFS content."),
         "_wrapper": attr.label(default = Label("//projects/rules_trufflehog/cmd/scan:scan"), executable = True, cfg = "exec"),
@@ -54,7 +54,7 @@ def trufflehog_test(name, git, repository_marker, allowlist, scanner = _DEFAULT_
         name: Test target name.
         git: Consumer-supplied Git executable.
         repository_marker: File at the worktree root.
-        allowlist: JSON policy with exact detector/path/commit/line tuples.
+        allowlist: JSON policy with exact detector, path, line, and source coordinates.
         scanner: Optional executable override for a custom scanner or fixture.
         all_refs: Include all local refs when true.
         checkout: Scan tracked checkout files when true. Requires a clean

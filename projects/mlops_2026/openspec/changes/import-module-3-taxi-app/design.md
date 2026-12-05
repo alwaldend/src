@@ -4,7 +4,7 @@ Import the course app and tests from revision
 `e09961cc317df567ac6890538d00ebda10fe58e6`. Preserve the request schema,
 prediction feature order, and form behavior. Remove Russian comments and use
 English source docstrings.
-[Course source](https://mlops-rc.gitlab.yandexcloud.net/mlops-yandex-practicum/module-03/final-raw-taxi-app/-/tree/e09961cc317df567ac6890538d00ebda10fe58e6)
+[Course source](https://mlops-rc.gitlab.yandexcloud.net/mlops-yandex-practicum/module-03/final-raw-taxi-app/-/tree/e09961cc317df567ac6890538d00ebda10fe58e6) <!-- trufflehog:ignore GitLab group namespace in the course source URL. -->
 
 `TaxiApplication` registers its methods as routes and implements FastAPI's
 async lifespan context manager. It loads the model on entry and releases it

@@ -98,6 +98,62 @@
             "commit": "eb678bceff2fc9ab43fd8a58f05492e984febf14",
             "line": 2750,
             "reason": "Synthetic credential in URL validation rejection fixture; no usable credential."
+        },
+        {
+            "detector": "Circle",
+            "path": "projects/comfyui_tools/README.md",
+            "commit": "17b6999f224fe0a74cabffdd31a4a96c90c85746",
+            "line": 161,
+            "reason": "Public Hugging Face model-card revision."
+        },
+        {
+            "detector": "Circle",
+            "path": "projects/comfyui_tools/workflows/models.json",
+            "commit": "17b6999f224fe0a74cabffdd31a4a96c90c85746",
+            "line": 314,
+            "reason": "Public Hugging Face model download revision."
+        },
+        {
+            "detector": "Gitlab",
+            "path": "projects/mlops_2026/openspec/changes/import-module-3-taxi-app/design.md",
+            "commit": "3138371b411a7f9e71ed9458daf50920f4aeae7d",
+            "line": 7,
+            "reason": "GitLab group namespace in the course source URL."
+        },
+        {
+            "detector": "Gitlab",
+            "path": "projects/mlops_2026/tf/gitlab/module_3.tf",
+            "commit": "b8a7fdf8df355dd167298f221c198f26fbbcca23",
+            "line": 33,
+            "reason": "Terraform data source label for the GitLab course group."
+        },
+        {
+            "detector": "Gitlab",
+            "path": "projects/mlops_2026/tf/gitlab/module_3.tf",
+            "commit": "b8a7fdf8df355dd167298f221c198f26fbbcca23",
+            "line": 26,
+            "reason": "Terraform data source label for the GitLab course group."
+        },
+        {
+            "detector": "Gitlab",
+            "path": "projects/mlops_2026/tf/gitlab/module_3.tf",
+            "commit": "8f8d3eb984dd4ce53ec30c2de09fb59fc590bb04",
+            "line": 32,
+            "reason": "Terraform data source label for the GitLab course group."
+        },
+        {
+            "detector": "Gitlab",
+            "path": "projects/mlops_2026/tf/gitlab/module_3.tf",
+            "commit": "8f8d3eb984dd4ce53ec30c2de09fb59fc590bb04",
+            "line": 26,
+            "reason": "Terraform data source label for the GitLab course group."
+        },
+        {
+            "detector": "Circle",
+            "path": "projects/comfyui_tools/workflows/models.json",
+            "file_sha256": "a88b8c5671443477338f5ee3ffbaedd952afbacf23f4a74a7da95f3a68620625",
+            "line": 353,
+            "reason": "Public Hugging Face model download revision."
         }
     ]
 }
