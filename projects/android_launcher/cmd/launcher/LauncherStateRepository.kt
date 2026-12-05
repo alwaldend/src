@@ -36,7 +36,10 @@ class LauncherStateRepository(private val dataStore: DataStore<Model.State>) {
   }
 
   suspend fun setIsHidden(packageName: String, isHidden: Boolean) {
-    updateApp(packageName) { setIsHidden(isHidden) }
+    update {
+      val app = apps.appsMap[packageName] ?: return@update
+      setApps(apps.toBuilder().putApps(packageName, app.toBuilder().setIsHidden(isHidden).build()))
+    }
   }
 
   suspend fun removeApp(packageName: String) {
