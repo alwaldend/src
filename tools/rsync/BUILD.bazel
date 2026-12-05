@@ -1,0 +1,20 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":defs.bzl", "rsync_binary")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+exports_files(
+    ["defs.bzl"],
+    visibility = ["//:__subpackages__"],
+)
+
+rsync_binary(
+    name = "rsync",
+    visibility = ["//:__subpackages__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//tools:__pkg__"],
+)

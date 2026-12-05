@@ -1,0 +1,12 @@
+Host dev1 dev1.dev.alwaldend.com
+    HostName dev1.dev.alwaldend.com
+    User simeonwarrenbot
+    BatchMode yes
+    ConnectTimeout 10
+    IdentityAgent none
+    IdentitiesOnly yes
+    IdentityFile ${ANSIBLE_PRIVATE_KEY_FILE}
+    CertificateFile ${ANSIBLE_PRIVATE_KEY_FILE}-cert.pub
+    UserKnownHostsFile ${DEV1_SSH_KNOWN_HOSTS}
+    GlobalKnownHostsFile /dev/null
+    StrictHostKeyChecking yes
