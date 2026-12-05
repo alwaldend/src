@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -207,5 +208,107 @@ func TestConcurrentStateInitialization(t *testing.T) {
 	}
 	if !createAttempted.Load() {
 		t.Fatal("backend did not attempt a create-only initialization")
+	}
+}
+
+// TestPluginShutdownReleasesOnlyItsLock uses two plugin invocations sharing a
+// Vault record to check whether subsequent Terraform lock requests succeed.
+func TestPluginShutdownReleasesOnlyItsLock(t *testing.T) {
+	for _, scenario := range []string{"abandoned", "replacement", "legacy"} {
+		t.Run(scenario, func(t *testing.T) {
+			var mutex sync.Mutex
+			version := 1
+			data := map[string]any{}
+			if scenario == "legacy" {
+				data["lock"] = map[string]any{"ID": "fixture-lock"}
+			}
+
+			vault := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/v1/fixture/data/fixture/lock" {
+					t.Errorf("unexpected Vault path %s", r.URL.Path)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				mutex.Lock()
+				defer mutex.Unlock()
+				w.Header().Set("Content-Type", "application/json")
+				var response any
+				switch r.Method {
+				case http.MethodGet:
+					response = map[string]any{"data": map[string]any{
+						"data": data, "metadata": map[string]int{"version": version},
+					}}
+				case http.MethodPut:
+					var write struct {
+						// Options supplies the comparison version.
+						Options map[string]int `json:"options"`
+						// Data replaces the stored KV record.
+						Data map[string]any `json:"data"`
+					}
+					if err := json.NewDecoder(r.Body).Decode(&write); err != nil {
+						t.Errorf("decode Vault write: %v", err)
+						w.WriteHeader(http.StatusBadRequest)
+						return
+					}
+					if write.Options["cas"] != version {
+						w.WriteHeader(http.StatusBadRequest)
+						io.WriteString(w, `{"errors":["check-and-set conflict"]}`)
+						return
+					}
+					version++
+					data = write.Data
+					response = map[string]any{"data": map[string]int{"version": version}}
+				default:
+					t.Errorf("unexpected Vault method %s", r.Method)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				if err := json.NewEncoder(w).Encode(response); err != nil {
+					t.Errorf("encode Vault response: %v", err)
+				}
+			}))
+			t.Cleanup(vault.Close)
+
+			client := &http.Client{Timeout: time.Second}
+			requestLock := func(env map[string]string, operation string, expectedStatus int) {
+				t.Helper()
+				request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, env["TF_HTTP_"+operation+"_ADDRESS"], strings.NewReader(`{"ID":"fixture-lock"}`))
+				if err != nil {
+					t.Fatal(err)
+				}
+				request.SetBasicAuth(env["TF_HTTP_USERNAME"], env["TF_HTTP_PASSWORD"])
+				response, err := client.Do(request)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := response.Body.Close(); err != nil {
+					t.Fatal(err)
+				}
+				if response.StatusCode != expectedStatus {
+					t.Fatalf("%s = %d, want %d", operation, response.StatusCode, expectedStatus)
+				}
+			}
+
+			first, firstEnv := startTestPlugin(t, vault.URL)
+			_, secondEnv := startTestPlugin(t, vault.URL)
+			expectedStatus := http.StatusInternalServerError
+			switch scenario {
+			case "abandoned":
+				requestLock(firstEnv, "LOCK", http.StatusOK)
+				expectedStatus = http.StatusOK
+			case "replacement":
+				requestLock(firstEnv, "LOCK", http.StatusOK)
+				requestLock(firstEnv, "UNLOCK", http.StatusOK)
+				requestLock(secondEnv, "LOCK", http.StatusOK)
+			case "legacy":
+				requestLock(firstEnv, "LOCK", http.StatusInternalServerError)
+			}
+			stopCtx, cancel := context.WithTimeout(t.Context(), time.Second)
+			defer cancel()
+			if err := first.Stop(stopCtx); err != nil {
+				t.Fatal(err)
+			}
+			requestLock(secondEnv, "LOCK", expectedStatus)
+		})
 	}
 }
