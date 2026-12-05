@@ -90,7 +90,19 @@ func fixtureCertificate(t *testing.T, commonName string, usage x509.ExtKeyUsage,
 
 // serveCurlFixture checks the hardware transport boundary and returns test data.
 func serveCurlFixture() int {
-	if err := os.WriteFile(os.Getenv("FIXTURE_CALLED"), []byte("called"), 0o600); err != nil {
+	if len(os.Args) == 3 && os.Args[1] == "--disable" && os.Args[2] == "--version" {
+		if err := os.WriteFile(os.Getenv("FIXTURE_PROBED"), []byte("probed"), 0o600); err != nil {
+			return 89
+		}
+		fmt.Fprintln(os.Stdout, os.Getenv("FIXTURE_CURL_VERSION"))
+		return 0
+	}
+	calls, err := os.OpenFile(os.Getenv("FIXTURE_CALLED"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return 90
+	}
+	_, writeErr := calls.WriteString("called\n")
+	if closeErr := calls.Close(); writeErr != nil || closeErr != nil {
 		return 90
 	}
 	for _, option := range []string{"--cert-type", "--key-type"} {
@@ -171,6 +183,10 @@ func TestLoginCommand(t *testing.T) {
 		selectedURI string
 		// args adds typed command options.
 		args []string
+		// curlVersion overrides the native version report for compatibility cases.
+		curlVersion string
+		// certificateType is the expected curl mode when it differs from PROV.
+		certificateType string
 		// address overrides the TLS server address when nonempty.
 		address string
 		// success allows the token file to change.
@@ -181,13 +197,19 @@ func TestLoginCommand(t *testing.T) {
 		symlink bool
 	}{
 		{name: "provider-login", response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
-		{name: "engine-login", response: `{"auth":{"client_token":"fixture-new-token"}}`, args: []string{"--certificate-type", "ENG"}, success: true, called: true},
+		{name: "engine-login", response: `{"auth":{"client_token":"fixture-new-token"}}`, args: []string{"--certificate-type", "ENG"}, certificateType: "ENG", success: true, called: true},
+		{name: "legacy-curl", curlVersion: "curl 8.12.0 (fixture) libcurl/8.11.1 OpenSSL/3.2.0", certificateType: "ENG", args: []string{"--certificate-uri", certificateURI}, response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
+		{name: "provider-version-boundary", curlVersion: "curl 8.12.0 (fixture) libcurl/8.12.0 OpenSSL/3.2.0", response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
+		{name: "legacy-openssl", curlVersion: "curl 8.12.0 (fixture) libcurl/8.12.0 OpenSSL/1.1.1", certificateType: "ENG", response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
+		{name: "explicit-provider-override", curlVersion: "curl 8.11.1 (fixture) libcurl/8.11.1 OpenSSL/3.2.0", args: []string{"--certificate-type", "PROV"}, response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
+		{name: "openssl-without-engines", curlVersion: "curl 8.11.1 (fixture) libcurl/8.11.1 OpenSSL/4.0.0", response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
+		{name: "unknown-curl-version", curlVersion: "curl (fixture) libcurl/unknown OpenSSL/3.2.0", response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
 		{name: "malformed-response", response: "fixture-private-response", called: true},
 		{name: "missing-token", response: `{"auth":{}}`, called: true},
 		{name: "whitespace-token", response: `{"auth":{"client_token":"invalid token"}}`, called: true},
 		{name: "trailing-json", response: `{"auth":{"client_token":"fixture-new-token"}} {}`, called: true},
 		{name: "transport-failure", mode: "failure", called: true},
-		{name: "transport-timeout", mode: "timeout", args: []string{"--timeout", "100ms"}, called: true},
+		{name: "transport-timeout", mode: "timeout", args: []string{"--certificate-type", "PROV", "--timeout", "100ms"}, called: true},
 		{name: "oversized-response", mode: "oversized", called: true},
 		{name: "role-matching-discovery", uris: certificateURI + "\npkcs11:token=fixture;id=other;type=cert", response: `{"auth":{"client_token":"fixture-new-token"}}`, success: true, called: true},
 		{name: "expired-certificate", uris: "pkcs11:token=fixture;id=expired;type=cert"},
@@ -235,20 +257,26 @@ func TestLoginCommand(t *testing.T) {
 			if address == "" {
 				address = "https://vault.invalid"
 			}
-			certificateType := "PROV"
-			if scenario.name == "engine-login" {
-				certificateType = "ENG"
+			certificateType := scenario.certificateType
+			if certificateType == "" {
+				certificateType = "PROV"
+			}
+			curlVersion := scenario.curlVersion
+			if curlVersion == "" {
+				curlVersion = "curl 8.18.0 (fixture) libcurl/8.18.0 OpenSSL/4.0.0"
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			args := append([]string{`fixture"role`, "--token-file", tokenPath}, scenario.args...)
 			command := exec.CommandContext(ctx, binary, args...)
 			calledPath := filepath.Join(dir, "called")
+			probedPath := filepath.Join(dir, "probed")
 			command.Env = append(os.Environ(), "PATH="+dir, "VAULT_ADDR="+address, "VAULT_CACERT="+ca,
 				"FIXTURE_URIS="+uris, "FIXTURE_RESPONSE="+scenario.response, "FIXTURE_MODE="+scenario.mode,
 				"FIXTURE_CERTIFICATES="+string(certificates),
 				"FIXTURE_TYPE="+certificateType, "FIXTURE_SELECTED_URI="+selectedURI,
-				"FIXTURE_SELECTED_KEY="+selectedKey, "FIXTURE_CALLED="+calledPath)
+				"FIXTURE_SELECTED_KEY="+selectedKey, "FIXTURE_CALLED="+calledPath,
+				"FIXTURE_PROBED="+probedPath, "FIXTURE_CURL_VERSION="+curlVersion)
 			output, err := command.CombinedOutput()
 			if (err == nil) != scenario.success {
 				t.Fatalf("success=%v, error=%v, output=%s", scenario.success, err, output)
@@ -261,9 +289,14 @@ func TestLoginCommand(t *testing.T) {
 					t.Fatal("secret fixture data leaked into command output")
 				}
 			}
-			_, statErr := os.Stat(calledPath)
-			if (statErr == nil) != scenario.called {
-				t.Fatalf("transport invocation=%v, want %v", statErr == nil, scenario.called)
+			calls, err := os.ReadFile(calledPath)
+			if scenario.called && (err != nil || string(calls) != "called\n") || !scenario.called && !os.IsNotExist(err) {
+				t.Fatalf("expected transport invocation=%v, got %q with error %v", scenario.called, calls, err)
+			}
+			wantProbe := scenario.called && !strings.Contains(strings.Join(scenario.args, " "), "--certificate-type")
+			_, err = os.Stat(probedPath)
+			if wantProbe && err != nil || !wantProbe && !os.IsNotExist(err) {
+				t.Fatalf("expected curl version probe=%v, got stat error %v", wantProbe, err)
 			}
 			got, err := os.ReadFile(tokenPath)
 			if err != nil {

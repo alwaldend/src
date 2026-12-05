@@ -38,11 +38,12 @@ bazel run //tools/vault/login -- <role-name> \
   --certificate-uri 'pkcs11:token=example;id=%01;type=cert'
 ```
 
-Provider mode (`--certificate-type PROV`) is the default and supports OpenSSL 4.
-Use `--certificate-type ENG` only for an older engine-based installation. Both
-certificate and private-key loading use the selected mode. PIN handling belongs
-to the native PKCS#11 provider and its controlling terminal; do not put a PIN in
-the certificate URI. No global OpenSSL configuration is changed.
+Automatic mode checks the host curl build before sending the login request.
+It selects the legacy PKCS#11 engine for OpenSSL 1.x or for OpenSSL 3.x with
+libcurl older than 8.12. Other builds use provider mode.
+`--certificate-type ENG` and `--certificate-type PROV` override this check.
+The same mode applies to the certificate and private key. Enter the PIN at the
+native PKCS#11 prompt in the controlling terminal and keep it out of the URI.
 
 The Go binary invokes the existing host `p11tool` for automatic discovery and
 `curl` for PKCS#11 TLS signing. It does not invoke a shell, jq, grep, awk, or tail.
@@ -51,6 +52,43 @@ HTTPS, JSON encoding, bounded response size, and the request timeout are explici
 Login does not follow redirects or retry. Raw trailing curl arguments have been
 replaced by typed options. `--timeout` defaults to one minute; `--token-file`
 selects a different destination. Existing symbolic-link destinations are rejected.
+
+## Troubleshooting
+
+Run these checks as the same user and in the same shell as Bazel.
+
+1. If login reports `no currently valid hardware client certificate was found`,
+   run `p11tool --list-tokens --batch`. Automatic discovery looks for a
+   `Type: Hardware token` entry. If the YubiKey is missing, check reader
+   access with `opensc-tool --list-readers` and module registration with
+   `p11-kit list-modules` on Linux.
+2. Copy the hardware token URL into the first prompt and the expected
+   certificate URL from the listing into the second. Compare the validity
+   dates with the host's UTC clock. Automatic discovery excludes CA
+   certificates and certificates whose usage extensions rule out digital
+   signatures or TLS client authentication. The usage extensions are optional.
+
+   ```bash
+   read -r -p 'Hardware token URI: ' token_uri
+   p11tool --only-urls --list-all-certs --batch "$token_uri"
+   read -r -p 'Certificate URI: ' cert_uri
+   date -u
+   p11tool --export --batch "$cert_uri" |
+     openssl x509 -noout -dates -ext basicConstraints,keyUsage,extendedKeyUsage
+   ```
+
+3. If discovery still fails, pass the certificate URI directly. If curl
+   reports `not supported file type 'PROV' for certificate`, check
+   `curl --version` and `curl --engine list`. On an OpenSSL build with a
+   working `pkcs11` engine, add `--certificate-type ENG`. Provider mode
+   requires a provider-capable curl build and a configured PKCS#11 provider.
+
+   ```bash
+   bazel run //tools/vault/login -- '<role-name>' --certificate-uri "$cert_uri"
+   ```
+
+Share the token type, certificate dates and usage extensions, curl version,
+and error text when reporting a failure. Keep token URIs and serial numbers local.
 
 ## Offline validation
 
