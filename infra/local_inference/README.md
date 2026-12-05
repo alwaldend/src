@@ -10,7 +10,7 @@ deployed state or service health. Deployment requires separate authorization.
 
 ## Layout
 
-- `tf_setup/` owns the GPU VM, encrypted storage, rotating KMS key, network
+- `tf_setup/` owns the retained encrypted storage, rotating KMS key, network
   and Yandex child DNS zone. Its stage-local AL configuration selects only
   Yandex credentials and the provisioning state backend. Its
   [change record](openspec/changes/extract-local-inference-provisioning/)
@@ -31,14 +31,11 @@ in host files managed by Ansible, rather than a separately provisioned API.
 
 ## Prerequisites for a later deployment
 
-The [provisioning stage](tf_setup/README.md) supplies the VM address.
-The host deployment consumes its VM address; it does not create cloud resources
-or load Yandex credentials. Ansible requires the VM address, a
-controller-side GGUF, and its SHA-256 digest, as described in
+Supply the address of an independently provisioned host to Ansible. The host
+deployment requires that address, a controller-side GGUF, and its SHA-256
+digest, as described in
 [host configuration](ansible/README.md). No model is selected or downloaded
-implicitly, and no cloud inference credential is needed. The documented
-provisioning uses Fedora, while the current Ansible stage requires Ubuntu
-24.04; host configuration needs adaptation before deployment.
+implicitly, and the Ansible stage expects Ubuntu 24.04.
 
 ## Inference and access
 
@@ -61,7 +58,7 @@ requires a trusted client certificate plus native T3 pairing/session authenticat
 T3 and llama.cpp listen only on loopback. The canonical `dnsconfig.json` is
 consumed by Vault's exact-hostname PKI role and the independent
 [DNS Terraform root](dns/README.md). Provisioning retains only the Yandex
-child zone and VM address.
+child zone.
 
 Local means inference runs on the VM. Browser interactions reach that VM, and Yandex
 Cloud operates its hardware. Encryption protects persistent storage at rest.
