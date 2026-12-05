@@ -8,8 +8,10 @@ and save a usable host token without exposing it or damaging an earlier token.
 ### Requirement: Authenticate and safely save a host token
 
 The login command SHALL accept a Vault certificate role name and use the
-configured Vault address and CA. It SHALL support PKCS#11 provider mode by
-default and explicit legacy engine mode. Automatic selection SHALL ignore trust
+configured Vault address and CA. It SHALL select legacy engine mode when the
+host reports OpenSSL 1.x or OpenSSL 3.x with libcurl older than 8.12. It SHALL use
+provider mode otherwise and honor explicit mode overrides without probing.
+Automatic certificate selection SHALL ignore trust
 modules and choose a currently valid hardware certificate suitable for TLS client
 authentication. Role-matching identities SHALL take priority, with the newest
 valid matching certificate preferred. A sole usable certificate SHALL remain
@@ -39,3 +41,9 @@ SHALL NOT follow redirects or retry authentication.
 - **THEN** login ignores the trust modules and selects a suitable hardware client
   certificate, preferring a matching role identity
 - **AND** expired or server-only certificates are not selected
+
+#### Scenario: Log in on an older OpenSSL curl build
+
+- **WHEN** curl reports OpenSSL 1.x or OpenSSL 3.x with libcurl older than 8.12
+- **AND** the caller leaves the certificate type on automatic selection
+- **THEN** the command makes one authentication attempt using legacy engine mode

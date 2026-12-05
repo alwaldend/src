@@ -30,7 +30,7 @@ import (
 type options struct {
 	// certificateURI selects a certificate without automatic token discovery.
 	certificateURI string
-	// certificateType selects OpenSSL provider or legacy engine loading.
+	// certificateType selects automatic, OpenSSL provider, or legacy engine loading.
 	certificateType string
 	// tokenFile overrides the default token destination beneath the user's home.
 	tokenFile string
@@ -88,7 +88,7 @@ func newCommand() *cobra.Command {
 		},
 	}
 	command.Flags().StringVar(&settings.certificateURI, "certificate-uri", "", "Explicit PKCS#11 certificate URI (without a PIN)")
-	command.Flags().StringVar(&settings.certificateType, "certificate-type", "PROV", "OpenSSL certificate and key type: PROV or ENG")
+	command.Flags().StringVar(&settings.certificateType, "certificate-type", "auto", "OpenSSL certificate and key type: auto, PROV, or ENG")
 	command.Flags().StringVar(&settings.tokenFile, "token-file", "", "Token destination (default: ~/.vault-token)")
 	command.Flags().DurationVar(&settings.timeout, "timeout", time.Minute, "Maximum discovery and login duration")
 	return command
@@ -99,8 +99,8 @@ func (o options) login(parent context.Context, role string, diagnostics io.Write
 	if strings.TrimSpace(role) == "" || o.timeout <= 0 {
 		return errors.New("a role name and a positive timeout are required")
 	}
-	if o.certificateType != "PROV" && o.certificateType != "ENG" {
-		return errors.New("certificate type must be PROV or ENG")
+	if o.certificateType != "auto" && o.certificateType != "PROV" && o.certificateType != "ENG" {
+		return errors.New("certificate type must be auto, PROV, or ENG")
 	}
 	address, err := url.Parse(os.Getenv("VAULT_ADDR"))
 	if err != nil {
@@ -145,13 +145,17 @@ func (o options) login(parent context.Context, role string, diagnostics io.Write
 		strings.Contains(strings.ToLower(decodedURI), "pin-value") || strings.Contains(strings.ToLower(decodedURI), "pin-source") {
 		return errors.New("certificate URI must use pkcs11: without embedded PIN options")
 	}
+	certificateType, err := selectCertificateType(ctx, o.certificateType)
+	if err != nil {
+		return fmt.Errorf("select curl certificate type: %w", err)
+	}
 	payload, err := json.Marshal(map[string]string{"name": role})
 	if err != nil {
 		return fmt.Errorf("encode certificate login request: %w", err)
 	}
 	args := []string{
 		"--disable", "--silent", "--show-error", "--fail", "--proto", "=https",
-		"--engine", "pkcs11", "--cert-type", o.certificateType, "--key-type", o.certificateType,
+		"--engine", "pkcs11", "--cert-type", certificateType, "--key-type", certificateType,
 		"--cert", uri, "--key", privateKeyURI(uri), "--cacert", ca,
 		"--max-time", strconv.FormatFloat(o.timeout.Seconds(), 'f', 3, 64),
 		"--header", "Content-Type: application/json", "--request", "POST", "--data-binary", "@-",
@@ -183,6 +187,38 @@ func (o options) login(parent context.Context, role string, diagnostics io.Write
 		return fmt.Errorf("save Vault token: %w", err)
 	}
 	return nil
+}
+
+// selectCertificateType checks the local curl build before any authentication.
+func selectCertificateType(ctx context.Context, requested string) (string, error) {
+	if requested != "auto" {
+		return requested, nil
+	}
+	output, err := runNative(ctx, "curl", []string{"--disable", "--version"}, nil, 64<<10, nil)
+	if err != nil {
+		return "", fmt.Errorf("inspect curl version: %w", err)
+	}
+	versionLine, _, _ := strings.Cut(string(output), "\n")
+	var legacyCurl bool
+	var openSSLMajor int
+	for _, field := range strings.Fields(versionLine) {
+		if version, ok := strings.CutPrefix(field, "libcurl/"); ok {
+			var major, minor int
+			_, err := fmt.Sscanf(version, "%d.%d.", &major, &minor)
+			legacyCurl = err == nil && (major < 8 || major == 8 && minor < 12)
+		}
+		if version, ok := strings.CutPrefix(field, "OpenSSL/"); ok {
+			var major int
+			_, err := fmt.Sscanf(version, "%d.", &major)
+			if err == nil {
+				openSSLMajor = major
+			}
+		}
+	}
+	if openSSLMajor == 1 || openSSLMajor == 3 && legacyCurl {
+		return "ENG", nil
+	}
+	return "PROV", nil
 }
 
 // privateKeyURI matches keys by certificate ID without copying certificate labels.

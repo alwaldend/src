@@ -7,7 +7,8 @@ inputs and preserves the existing token when authentication fails.
 ## What Changes
 
 - Keep `//tools/vault/login` as the AL-wrapped entry point, backed by Go.
-- Use explicit PKCS#11 provider certificate and key types by default.
+- Select PKCS#11 provider or legacy engine mode from the host curl build,
+  with an explicit override.
 - Parse discovery and login responses in Go, with bounded subprocess output.
 - Atomically save a successful token with owner-only permissions.
 - Add offline command-level verification with synthetic hardware/TLS tools.

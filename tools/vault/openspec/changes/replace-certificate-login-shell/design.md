@@ -39,8 +39,17 @@ loading failures can be diagnosed. Verbose HTTP logging is not enabled.
 
 Offline command fixtures verify provider selection and failure boundaries but
 cannot establish a real YubiKey login. Native curl and p11tool remain host
-prerequisites. Provider mode is the default for the observed host; explicit
-engine mode supports older installations without changing global OpenSSL config.
+prerequisites. Probe local curl version output before login. Use the legacy
+engine for OpenSSL 1.x, which predates providers, and for OpenSSL 3.x with
+libcurl older than 8.12. Preserve provider mode for other builds, and keep both
+explicit overrides for distribution backports and local configuration. The
+version check makes no network request. Select the mode before supplying the
+login request so an ambiguous transport failure cannot repeat authentication.
+
+The reported older host exported a current PIV certificate through p11tool and
+logged in with an explicit certificate URI and legacy engine mode. Its default
+provider-mode request failed locally while loading the certificate. The cause
+of its separate automatic discovery failure was unconfirmed.
 
 ## Failure cases before implementation
 
@@ -48,6 +57,9 @@ Missing role/address/CA, insecure or malformed URLs, PIN-bearing URIs, absent
 tokens, discovery failure, curl failure or timeout, malformed or
 oversized JSON, missing/invalid token, unwritable destination, symlink target,
 and failed replacement must preserve the previous token and hide secret data.
+Command fixtures must detect selection of provider mode on legacy OpenSSL curl,
+selection of engine mode on modern or unidentified builds, probing with an
+explicit override, or any repeated authentication attempt.
 
 On this host, read-only discovery observed two trust modules and one hardware
 token. The hardware certificate is currently valid, has TLS client-authentication
