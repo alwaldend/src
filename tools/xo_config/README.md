@@ -7,6 +7,11 @@ description: Xen Orchestra configuration, template import, and inventory command
 infrastructure workflows. See the [XCP-ng runbook](../../infra/xcp_ng/README.md)
 for targets that supply authentication and deployment inputs.
 
+Run `bazel run //tools/xo_config -- --help` to list commands, or pass
+`<command> --help` for command-specific usage. `import-template` takes an
+optional image path and otherwise reads `XO_TEMPLATE_IMAGE`. Its `--vhd` flag
+sets the default format when `XO_TEMPLATE_FORMAT` is unset.
+
 `convert-vhd RAW OUTPUT.vhd` converts a local raw disk to dynamic VHD and
 verifies its guest-visible data with host `qemu-img`. It publishes the verified
 VHD at a new path and prints its SHA-256. This command runs locally without XO

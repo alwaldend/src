@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
@@ -117,7 +118,7 @@ func uploadURL(origin *url.URL, location string) (*url.URL, error) {
 
 // The multipart body streams the verified file. Neither the upload capability
 // nor the potentially secret-bearing server error body is exposed to callers.
-func uploadTemplateDisk(client *http.Client, origin *url.URL, location string, f *os.File) (string, error) {
+func uploadTemplateDisk(ctx context.Context, client *http.Client, origin *url.URL, location string, f *os.File) (string, error) {
 	u, err := uploadURL(origin, location)
 	if err != nil {
 		return "", err
@@ -136,7 +137,7 @@ func uploadTemplateDisk(client *http.Client, origin *url.URL, location string, f
 	if err != nil {
 		return "", errors.New("reading image size failed")
 	}
-	req, err := http.NewRequest(http.MethodPost, u.String(), io.MultiReader(bytes.NewReader(header), f, bytes.NewReader(framing.Bytes())))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), io.MultiReader(bytes.NewReader(header), f, bytes.NewReader(framing.Bytes())))
 	if err != nil {
 		return "", errors.New("creating disk upload request failed")
 	}
@@ -371,14 +372,20 @@ func templateOptionsFromEnv(imagePath string) templateOptions {
 }
 
 // importTemplateWithUpload streams the verified disk to the XO upload endpoint.
-func importTemplateWithUpload(r *rpc, options templateOptions, out io.Writer) error {
-	return withDiskUpload(func(upload func(string, *os.File) (string, error)) error {
-		return importTemplate(r, options, upload, out)
-	})
+func importTemplateWithUpload(ctx context.Context, r *rpc, options templateOptions, out io.Writer) error {
+	if err := withDiskUpload(ctx, func(upload func(string, *os.File) (string, error)) error {
+		if err := importTemplate(r, options, upload, out); err != nil {
+			return fmt.Errorf("create template from image: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return fmt.Errorf("import with disk upload: %w", err)
+	}
+	return nil
 }
 
 // withDiskUpload supplies a same-origin upload function for a verified VHD or QCOW2 file.
-func withDiskUpload(run func(func(string, *os.File) (string, error)) error) error {
+func withDiskUpload(ctx context.Context, run func(func(string, *os.File) (string, error)) error) error {
 	origin, err := url.Parse(os.Getenv("XOA_URL"))
 	if err != nil {
 		return errors.New("invalid XOA_URL")
@@ -390,7 +397,14 @@ func withDiskUpload(run func(func(string, *os.File) (string, error)) error) erro
 	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: os.Getenv("XOA_INSECURE") == "true"}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport, Timeout: 30 * time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	return run(func(location string, f *os.File) (string, error) {
-		return uploadTemplateDisk(client, origin, location, f)
-	})
+	if err := run(func(location string, f *os.File) (string, error) {
+		id, err := uploadTemplateDisk(ctx, client, origin, location, f)
+		if err != nil {
+			return "", fmt.Errorf("upload disk: %w", err)
+		}
+		return id, nil
+	}); err != nil {
+		return fmt.Errorf("run XO disk operation: %w", err)
+	}
+	return nil
 }

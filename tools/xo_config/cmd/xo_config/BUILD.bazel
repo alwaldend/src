@@ -13,6 +13,7 @@ go_library(
     name = "xo_config_lib",
     srcs = [
         "authorization.go",
+        "command.go",
         "doc.go",
         "host.go",
         "main.go",
@@ -27,6 +28,7 @@ go_library(
     deps = [
         "//tools/xo_config/pkg/oidclogin",
         "@com_github_hashicorp_vault_api//:api",
+        "@com_github_spf13_cobra//:cobra",
         "@com_nanovms_ops//fs",
         "@org_golang_x_net//websocket",
     ],

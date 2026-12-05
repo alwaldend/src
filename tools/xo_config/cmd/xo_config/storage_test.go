@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -96,7 +97,11 @@ func newStorageFixture(t *testing.T) *storageFixture {
 func storageCommand(t *testing.T, name string, wantError bool) string {
 	t.Helper()
 	var out bytes.Buffer
-	err := run([]string{name}, &out)
+	cmd := newCommand()
+	cmd.SetArgs([]string{name})
+	cmd.SetOut(&out)
+	cmd.SetErr(io.Discard)
+	err := cmd.ExecuteContext(t.Context())
 	if (err != nil) != wantError {
 		t.Fatalf("command error = %v, want error %t", err, wantError)
 	}
@@ -142,7 +147,12 @@ func TestAppRoleStorageLifecycle(t *testing.T) {
 		if err := json.NewEncoder(&input).Encode(query); err != nil {
 			t.Fatal(err)
 		}
-		return externalSmbStorage(&input, &out)
+		cmd := newCommand()
+		cmd.SetArgs([]string{"find-smb-storage"})
+		cmd.SetIn(&input)
+		cmd.SetOut(&out)
+		cmd.SetErr(io.Discard)
+		return cmd.ExecuteContext(t.Context())
 	}
 	if err := check(); err == nil || f.creates != 0 {
 		t.Fatal("lookup of absent storage must fail without creating it")
