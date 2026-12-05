@@ -73,21 +73,23 @@ the seed leaves the running guest's settings in place. Document when the guest
 reads the seed and what an explicitly requested replacement does to its disks.
 A guest that already has the desired settings needs no reconciliation hook.
 
-When the pinned provider lacks a small operation, a checked-in local tool can
-be simpler than adding a provider or introducing an Ansible controller. Package
-it with Bazel, include the executable and its runfiles in the owning Terraform
-target's `data`, and invoke it through built-in `terraform_data` and
-`local-exec`. Use a stable executable output path and explicit interpreter to
-avoid shell interpolation. For example:
+Prefer native resources and data sources from the pinned provider. When the
+provider lacks an operation and Terraform must own its lifecycle, reuse or
+create an operation-specific module under `projects/tf_modules`. Keep tool
+invocations such as `local-exec` and `data "external"` inside the module. Give
+the module typed inputs for the operation and expose only the results callers
+need. Keep deployment selectors and existing credential injection in the
+calling root. Avoid a generic module that accepts arbitrary commands.
 
-```hcl
-resource "terraform_data" "bootstrap" {
-  provisioner "local-exec" {
-    interpreter = [local.bootstrap_tool]
-    command     = "ensure"
-  }
-}
-```
+Package the executable and its runfiles with the module's Bazel target.
+Give the module a default executable path relative to its own source. The
+calling Terraform target adds the module to its `data` and supplies operation
+inputs. Keep a tool path override for isolated fixtures. For a mutating command, use
+`terraform_data` and an explicit `local-exec` interpreter pointing to the
+packaged executable. For a read-only command, use the external provider with
+an explicit program argument list. For example, the
+[Forgejo runner registration module](../../../../../projects/tf_modules/forgejo_runner_registration/README.md)
+owns its invocation and creation-only behavior.
 
 Creation-time provisioners run when their resource is created. A stable resource
 without `triggers_replace` does not rerun on ordinary plans/applies or after
@@ -117,7 +119,7 @@ Verify the actual executable and provisioner against isolated dummy services,
 including plan, initial apply, repeat apply, tool edits, explicit replacement,
 partial failure and credential exclusion from logs/state. This source pattern
 does not authorize a live plan, apply or bootstrap. The
-[Forgejo implementation](../../../../../infra/forgejo/cmd/runner_registration/README.md)
+[Forgejo implementation](../../../../../tools/forgejo/cmd/runner_registration/README.md)
 is a creation-only example; its owner documents service-specific inputs and
 recovery.
 

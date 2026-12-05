@@ -75,9 +75,9 @@ bazel run //infra/forgejo/tf:tf.apply
 
 ## Runner credentials
 
-`terraform_data.runners["secure1"]` bootstraps the repository-scoped
+`module.runner_registration.terraform_data.runners["secure1"]` bootstraps the repository-scoped
 `secure1.dev.alwaldend.com` runner for `alwaldend/src` through the packaged
-[local tool](../cmd/runner_registration/README.md). Its credentials are cached
+[local tool](../../../tools/forgejo/cmd/runner_registration/README.md). Its credentials are cached
 in KV v2 mount `secrets` at
 `alwaldend.com/vault1/approles/src_infra_dc1_forgejo1/runners/secure1`, within
 the Forgejo AppRole's existing namespace. The worker receives no controller

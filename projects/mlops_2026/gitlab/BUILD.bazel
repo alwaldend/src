@@ -62,7 +62,7 @@ vault_binary_map(
     configs = [":al"],
 )
 
-_CONFIG = glob(
+_CONFIG = ["//projects/tf_modules/gitlab_signing_key"] + glob(
     ["*.tf"],
     exclude = ["backend.tf"],
 )
@@ -72,7 +72,6 @@ al_terraform_package(
     configs = [":al"],
     data = _CONFIG + [
         "backend.tf",
-        "//tools/gitlab/cmd/signing_key",
     ],
     plugin_labels = {
         "tf": "main",

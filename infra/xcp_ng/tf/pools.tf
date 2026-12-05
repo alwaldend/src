@@ -26,7 +26,7 @@ resource "xenorchestra_resource_set" "approles" {
   for_each = local.entities_by_name
   name     = each.key
   objects = concat(
-    [data.external.approle_storage[each.key].result.id],
+    [module.approle_storage.storage_ids[each.key]],
     contains(keys(var.resource_set_inventory), each.key) ? [
       data.xenorchestra_template.resource_sets[each.key].id,
       data.xenorchestra_network.resource_sets[each.key].id,

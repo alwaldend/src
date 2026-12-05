@@ -1,0 +1,16 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/tf_modules:__pkg__"],
+)
+
+filegroup(
+    name = "xenorchestra_image_vm",
+    srcs = ["main.tf"],
+    data = ["//tools/xo_config"],
+    visibility = ["//:__subpackages__"],
+)

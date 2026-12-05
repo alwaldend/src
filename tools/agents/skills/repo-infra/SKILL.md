@@ -81,6 +81,10 @@ Avoid redundant Terraform variables and provider arguments when those native
 variables suffice. Keep explicit provider inputs when the provider lacks
 environment support or aliases need different identities in the same process.
 
+Prefer native provider operations. When Terraform needs a packaged tool,
+route the invocation through an operation-specific module in
+`projects/tf_modules`.
+
 Read [references/terraform.md](references/terraform.md) for the stage choice,
 module conventions, text-mode interactive review, format/plan targets, and
 the required cleanup after one-time state migrations. It also covers

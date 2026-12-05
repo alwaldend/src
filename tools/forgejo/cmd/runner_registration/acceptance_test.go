@@ -80,8 +80,15 @@ func newFixture(t *testing.T) *fixture {
 // built-in Terraform resources and private dummy services, with no live backend.
 func TestTerraformCreationOnly(t *testing.T) {
 	f := newFixture(t)
-	workspace := t.TempDir()
-	tool := filepath.Join(workspace, "runner_registration")
+	sandbox := t.TempDir()
+	workspace := filepath.Join(sandbox, "infra", "forgejo", "tf")
+	if err := os.MkdirAll(workspace, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	tool := filepath.Join(sandbox, "tools", "forgejo", "cmd", "runner_registration", "runner_registration")
+	if err := os.MkdirAll(filepath.Dir(tool), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	content, err := os.ReadFile(executable(t))
 	if err != nil {
 		t.Fatal(err)
@@ -100,18 +107,18 @@ func TestTerraformCreationOnly(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(workspace, "bootstrap.tf"), declaration, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	configuration := map[string]any{"locals": map[string]any{
-		"runner_registration_tool": tool,
-		"runner_registrations": map[string]any{"fixture": map[string]any{
+	configuration := map[string]any{
+		"tool": tool,
+		"registrations": map[string]any{"fixture": map[string]any{
 			"repository": "owner/repository", "name": "fixture-worker",
 			"mount": "secrets", "path": "fixture/runners/worker",
 		}},
-	}}
+	}
 	raw, err := json.Marshal(configuration)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(workspace, "fixture.tf.json"), raw, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(workspace, "fixture.auto.tfvars.json"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	terraform, err := runfiles.Rlocation(os.Getenv("TERRAFORM"))
@@ -144,6 +151,39 @@ func TestTerraformCreationOnly(t *testing.T) {
 	if f.creates != 1 || f.writes != 1 {
 		t.Fatal("initial apply did not create one registration")
 	}
+	// Exercise the real caller's moved block against the existing root address.
+	module := filepath.Join(sandbox, "projects", "tf_modules", "forgejo_runner_registration")
+	if err := os.MkdirAll(module, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(module, "main.tf"), declaration, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	caller, err := runfiles.Rlocation(os.Getenv("CALLER_SOURCE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rootDeclaration, err := os.ReadFile(caller)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(workspace, "bootstrap.tf"), rootDeclaration, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(workspace, "fixture.auto.tfvars.json")); err != nil {
+		t.Fatal(err)
+	}
+	locals, err := json.Marshal(map[string]any{"locals": map[string]any{
+		"runner_registrations": configuration["registrations"],
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(workspace, "fixture.tf.json"), locals, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	run("init", "-backend=false", "-input=false", "-no-color")
+
 	// Changed invalid executable content proves ordinary applies do not rerun it.
 	if err := os.WriteFile(tool, []byte("changed tool content\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -155,7 +195,7 @@ func TestTerraformCreationOnly(t *testing.T) {
 	if err := os.WriteFile(tool, content, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	run("apply", "-no-color", "-replace=terraform_data.runners[\"fixture\"]")
+	run("apply", "-no-color", "-replace=module.runner_registration.terraform_data.runners[\"fixture\"]")
 	state, err := os.ReadFile(filepath.Join(workspace, "terraform.tfstate"))
 	if err != nil {
 		t.Fatal(err)
@@ -168,7 +208,7 @@ func TestTerraformCreationOnly(t *testing.T) {
 		t.Fatal("Terraform removal deleted retained credentials")
 	}
 	if directory := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); directory != "" {
-		if err := os.WriteFile(filepath.Join(directory, "terraform-bootstrap.json"), []byte("{\"plan_has_no_mutation\":true,\"creation_once\":true,\"tool_changes_do_not_invalidate\":true,\"replacement_reuses_vault\":true,\"no_credentials_in_state\":true,\"removal_retains_registration\":true,\"live_operations\":0}\n"), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(directory, "terraform-bootstrap.json"), []byte("{\"plan_has_no_mutation\":true,\"creation_once\":true,\"state_move_preserves_registration\":true,\"tool_changes_do_not_invalidate\":true,\"replacement_reuses_vault\":true,\"no_credentials_in_state\":true,\"removal_retains_registration\":true,\"live_operations\":0}\n"), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

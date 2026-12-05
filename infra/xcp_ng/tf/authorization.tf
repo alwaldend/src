@@ -1,18 +1,5 @@
-# XO creates provider-owned users during their first OIDC login. Bind exact
-# identities: AppRole groups can contain other service entities.
-# Run the OIDC configuration/bootstrap apply before this full configuration.
-data "external" "oidc_identities" {
-  program = [local.xo_config_binary, "oidc-identities"]
-  query = {
-    admin_group = local.oidc_authorization.admin_group
-    url         = var.xoa_url
-    insecure    = tostring(var.xoa_insecure)
-    issuer      = trimsuffix(local.oidc_configuration.discoveryURL, "/.well-known/openid-configuration")
-  }
-}
-
 locals {
-  oidc_users = jsondecode(data.external.oidc_identities.result.users)
+  oidc_users = jsondecode(module.oidc.identities.users)
   existing_vm_grants = {
     for name, config in var.existing_vms : "${config.approle}/${one([
       for vm in data.xenorchestra_vms.existing[config.pool].vms : vm.id

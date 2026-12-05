@@ -14,7 +14,9 @@ _CONFIGS = ["//infra/xcp_ng:al"]
 _DATA = glob(["*.tf"])
 
 _RUNTIME_DATA = _DATA + [
-    "//tools/xo_config",
+    "//projects/tf_modules/xenorchestra_approle_storage",
+    "//projects/tf_modules/xenorchestra_oidc",
+    "//projects/tf_modules/xenorchestra_runner_cache",
 ]
 
 al_terraform_package(

@@ -16,12 +16,12 @@ go_test(
     srcs = ["acceptance_test.go"],
     data = [
         ":terraform",
-        "//infra/forgejo/tf_setup:signing_bootstrap_source",
+        "//projects/tf_modules/forgejo_signing_key",
         "//tools/vault/cmd/ssh_key",
     ],
     env = {
         "SSH_KEY_TOOL": "$(rlocationpath //tools/vault/cmd/ssh_key)",
-        "BOOTSTRAP_SOURCE": "$(rlocationpath //infra/forgejo/tf_setup:signing_bootstrap_source)",
+        "BOOTSTRAP_SOURCE": "$(rlocationpath //projects/tf_modules/forgejo_signing_key)",
         "TERRAFORM": "$(rlocationpath :terraform)",
     },
     deps = ["@rules_go//go/runfiles"],

@@ -6,8 +6,10 @@ resource "forgejo_repository" "repositories" {
   description                       = each.value.description
   website                           = each.value.homepage_url
   default_branch                    = each.value.default_branch
-  clone_addr                        = each.value.config.clone_addr
-  default_delete_branch_after_merge = true
+  clone_addr                        = try(each.value.config.mirror, false) ? each.value.upstream_url : each.value.config.clone_addr
+  mirror                            = try(each.value.config.mirror, null)
+  has_actions                       = try(each.value.config.has_actions, null)
+  default_delete_branch_after_merge = try(each.value.config.default_delete_branch_after_merge, true)
 
   lifecycle {
     prevent_destroy = true

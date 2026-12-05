@@ -6,7 +6,6 @@ data "xenorchestra_pools" "all" {
 }
 
 locals {
-  xo_config_binary = abspath("${path.module}/../../../tools/xo_config/cmd/xo_config/xo_config_/xo_config")
   oidc_authorization = {
     admin_group = "src_infra_xcp_ng_admins"
     user_group  = "src_infra_xcp_ng_users"
@@ -23,24 +22,13 @@ locals {
   }
 }
 
-# The upstream provider has no plugin resource. Reconcile through XO's
-# JSON-RPC API when configuration changes, without invoking a shell.
-resource "terraform_data" "oidc" {
-  triggers_replace = [
-    sha256(jsonencode(local.oidc_configuration)),
-    sha256(jsonencode(local.oidc_authorization)),
-    filesha256(local.xo_config_binary),
-  ]
+module "oidc" {
+  source = "../../../projects/tf_modules/xenorchestra_oidc"
 
-  provisioner "local-exec" {
-    interpreter = [local.xo_config_binary]
-    command     = "apply-oidc"
-    environment = {
-      XOA_URL               = var.xoa_url
-      XOA_INSECURE          = tostring(var.xoa_insecure)
-      XO_OIDC_CONFIGURATION = jsonencode(local.oidc_configuration)
-      XO_OIDC_AUTHORIZATION = jsonencode(local.oidc_authorization)
-    }
-    quiet = true
-  }
+  url           = var.xoa_url
+  insecure      = var.xoa_insecure
+  discovery_url = local.oidc_configuration.discoveryURL
+  admin_group   = local.oidc_authorization.admin_group
+  configuration = jsonencode(local.oidc_configuration)
+  authorization = jsonencode(local.oidc_authorization)
 }

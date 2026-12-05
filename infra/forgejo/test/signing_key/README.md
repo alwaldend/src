@@ -5,7 +5,7 @@ description: Verify the shared Vault tool through Forgejo's actual Terraform pro
 
 `bazel test //infra/forgejo/test/signing_key:acceptance_test` runs the shared
 [Vault SSH key tool](../../../../tools/vault/cmd/ssh_key/README.md) and the
-actual `terraform_data.commit_signing` declaration against an isolated TLS Vault
+actual [signing-key module](../../../../projects/tf_modules/forgejo_signing_key/README.md) against an isolated TLS Vault
 fixture. It uses public dummy credentials and private disposable local state.
 
 The fixture checks initial creation, cache reuse, access/history/redirect/CAS

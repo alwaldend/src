@@ -37,7 +37,7 @@ GC is 700 GiB and Bazel working state remains local. The
 live mount, worker and repeated-action cache verification.
 
 The runner reuses the API-issued identity owned by
-[`infra/forgejo`](../forgejo/cmd/runner_registration/README.md), delivered through
+[the Forgejo runner registration tool](../../tools/forgejo/cmd/runner_registration/README.md), delivered through
 an exact-path Vault read grant for the development deployment. Jobs receive no
 deployment credentials. The repository's
 [`CI workflow`](../../.forgejo/workflows/ci.yaml) runs only on pushes to master:

@@ -30,6 +30,7 @@ package_group(
         "//internal/vastai_sdk",
         # Repository documentation and developer commands.
         "//projects/alwaldend.com/...",
+        "//projects/tf_modules/...",
         "//projects/x_article_uploader",
         # Spatial rendering/docs use execution tools; the browser runner is a test.
         "//projects/mermaid_3d/cmd/render",

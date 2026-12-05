@@ -3,15 +3,15 @@ title: Runner credential bootstrap
 description: Creation-only Terraform bootstrap with credentials cached in Vault
 ---
 
-The [service Terraform](../../tf/README.md#runner-credentials) packages this Go
-tool and invokes `runner_registration ensure` once for each new bootstrap
-resource. It registers a repository-scoped runner through Forgejo's HTTP API and
+The [runner registration module](../../../../projects/tf_modules/forgejo_runner_registration/README.md)
+packages this Go tool and invokes `runner_registration ensure` once for each
+new bootstrap resource. It registers a repository-scoped runner through Forgejo's HTTP API and
 stores the returned UUID/token directly in Vault KV v2. It does not install a
 runner, configure a host, rotate credentials, or delete registrations.
 
 ## Execution and cache
 
-`terraform_data.runners` has stable keys and no replacement triggers. Normal
+The module has stable keys and no replacement triggers. Normal
 plans and applies do not run the command again. Editing the executable or
 provisioner does not invalidate the registration. Explicit replacement invokes
 the command again, which reuses a complete matching Vault record without
@@ -58,7 +58,7 @@ the remote runner. Reconciliation and rotation are explicit operations.
 ## Acceptance
 
 ```sh
-bazel test //infra/forgejo/cmd/runner_registration:acceptance_test
+bazel test //tools/forgejo/cmd/runner_registration:acceptance_test
 ```
 
 The fixture executes the actual binary against private TLS Forgejo/Vault

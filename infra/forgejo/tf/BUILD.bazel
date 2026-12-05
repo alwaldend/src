@@ -16,16 +16,16 @@ docs_filegroup(
 filegroup(
     name = "runner_bootstrap_source",
     srcs = ["runner_bootstrap.tf"],
-    visibility = ["//infra/forgejo/cmd/runner_registration:__pkg__"],
+    visibility = ["//tools/forgejo/cmd/runner_registration:__pkg__"],
 )
 
 al_terraform_package(
     name = "tf",
     configs = ["//infra/forgejo:al"],
     data = glob(["*.tf"]) + [
-        "//infra/forgejo/cmd/runner_registration",
         "//infra/repos:config",
         "//infra/repos/tf:module",
+        "//projects/tf_modules/forgejo_runner_registration",
     ],
     plugin_labels = {
         "tf": "main",
