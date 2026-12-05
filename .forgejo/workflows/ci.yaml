@@ -12,6 +12,10 @@ jobs:
     steps:
       - name: Check out the event revision
         uses: https://forgejo.alwaldend.com/alwaldend/com_github_actions_checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: init.defaultBranch
+          GIT_CONFIG_VALUE_0: master
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0

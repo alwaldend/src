@@ -23,14 +23,14 @@ resource "gitlab_branch_protection" "module_3_default" {
   }
 }
 
-data "gitlab_group_membership" "mlops_yandex_practicum" {
-  full_path = "mlops-yandex-practicum"
+data "gitlab_group_membership" "mlops_yandex_practicum" { # trufflehog:ignore Terraform data source label for the GitLab course group.
+  full_path = "mlops-yandex-practicum"                    # trufflehog:ignore GitLab group namespace used by the Terraform data source.
   inherited = true
 }
 
 resource "gitlab_project_membership" "module_3_practicum" {
   for_each = {
-    for member in data.gitlab_group_membership.mlops_yandex_practicum.members :
+    for member in data.gitlab_group_membership.mlops_yandex_practicum.members : # trufflehog:ignore Terraform data source label for the GitLab course group.
     tostring(member.id) => member
     if member.state == "active" && contains(["maintainer", "owner"], member.access_level)
   }

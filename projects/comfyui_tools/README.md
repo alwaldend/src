@@ -190,7 +190,7 @@ image picker, and describe the desired scene.
 Open the `.app.json` file for the App view or the matching `.json` file to
 edit the graph. Text-to-image starts at 1024 × 1024 with 30 Euler steps, the simple
 scheduler and CFG 4. Anima accepts illustration descriptions, tags or both.
-[Anima model card](https://huggingface.co/circlestone-labs/Anima/blob/6e0b2da2112573380abfb6a1435a60a994b254f2/README.md)
+[Anima model card](https://huggingface.co/circlestone-labs/Anima/blob/6e0b2da2112573380abfb6a1435a60a994b254f2/README.md) <!-- trufflehog:ignore Public Hugging Face model-card revision. -->
 
 - `anima-text-to-image` generates a new image from a prompt and negative prompt.
 - `anima-image-to-image` takes a source image and a prompt describing the
