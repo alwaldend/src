@@ -1,7 +1,6 @@
 locals {
   dns_document = jsondecode(file("${path.module}/../dns/dnsconfig.json"))
   name         = "local-inference"
-  cloud_init   = file("${path.module}/../../cloud_init/assets/cloud_init.yaml")
   labels = {
     managed_by = "terraform"
     component  = "local-inference"
@@ -94,52 +93,12 @@ resource "yandex_compute_disk" "boot" {
   }
 }
 
-resource "yandex_compute_instance" "host" {
-  name        = local.name
-  hostname    = local.name
-  zone        = var.zone
-  platform_id = "gpu-standard-v3"
-  labels      = local.labels
+removed {
+  from = yandex_compute_instance.host
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
-
-  resources {
-    cores         = 28
-    core_fraction = 100
-    memory        = 119
-    gpus          = 1
-  }
-
-  boot_disk {
-    disk_id     = yandex_compute_disk.boot.id
-    auto_delete = false
-  }
-
-  network_interface {
-    subnet_id          = yandex_vpc_subnet.host.id
-    security_group_ids = [yandex_vpc_security_group.host.id]
-    nat                = true
-    nat_dns_record {
-      dns_zone_id = yandex_dns_zone.host.id
-      fqdn        = local.dns_document.records.t3code.CNAME.target
-    }
-  }
-
-  scheduling_policy {
-    preemptible = true
-  }
-
-  metadata = {
-    user-data          = local.cloud_init
-    serial-port-enable = "0"
-  }
-}
-
-output "ansible_host" {
-  description = "Set LOCAL_INFERENCE_HOST to this address for the Ansible deployment."
-  value       = yandex_compute_instance.host.network_interface[0].nat_ip_address
 }
 
 output "encrypted_disk_id" {

@@ -14,7 +14,8 @@ The shared `alwaldend.main.llama` role owns the account, runtime, model, unit,
 restart handler, and readiness. This deployment owns the V100 image checks
 and Codex-specific policy and bridge.
 
-Set `LOCAL_INFERENCE_HOST` from Terraform's `ansible_host` output. Supply
+Set `LOCAL_INFERENCE_HOST` to the address of the independently provisioned
+Ubuntu host. Supply
 `LOCAL_INFERENCE_MODEL_SRC` as an absolute controller-side GGUF path and
 `LOCAL_INFERENCE_MODEL_SHA256` as its SHA-256 digest. No model is downloaded
 implicitly. The default context is one 32k conversation; reduce

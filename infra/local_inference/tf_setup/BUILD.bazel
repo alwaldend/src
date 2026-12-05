@@ -39,7 +39,6 @@ al_terraform_package(
     name = "tf_setup",
     configs = [":al"],
     data = glob(["*.tf"]) + [
-        "//infra/cloud_init",
         "//infra/local_inference/dns:dnsconfig",
     ],
     plugin_labels = {"tf": "setup"},

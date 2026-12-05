@@ -1,63 +1,26 @@
 ---
 title: Local inference provisioning
-description: Encrypted Yandex Cloud Cascade Lake V100 VM
+description: Retained Yandex Cloud resources for Local Inference
 ---
 
-This stage owns the VM, network, security group, encrypted SSD, KMS key,
-and the delegated Yandex DNS zone. Providers are pinned
-by the repository's shared Terraform toolchain. The Vault HTTP backend
-and Yandex credentials arrive through this stage's `BUILD.bazel`.
+This stage retains the Yandex Cloud network, security group, encrypted boot
+disk, KMS key, and delegated DNS zone. The retired GPU VM is absent. Terraform
+forgets any remaining instance binding without deleting the VM through the
+provider. The provisioning stage no longer exports a host address.
 
-The component AppRole is owned by `infra/vault/tf`. Prepare the Yandex folder
-and service-account credentials through `infra/yandex_cloud/org1/tf` after
-that identity is available. These are separately authorized prerequisites.
+The component AppRole is owned by `infra/vault/tf`. The stage requires
+`image_id` for the retained boot disk and `admin_ipv4_cidrs` for the retained
+security group. The wrapper injects the Yandex credentials and state backend.
+The existing deployment inputs are Fedora 43 image `fd8iku26nnkveh8s4di1` and
+`admin_ipv4_cidrs = ["0.0.0.0/0"]`.
 
-Required inputs are `image_id` and `admin_ipv4_cidrs`; `folder_id` is injected.
-The authorized provisioning uses Fedora 43 image `fd8iku26nnkveh8s4di1`, already
-used by `infra/download` and `infra/threexui`. No image family is resolved
-implicitly. This standard OS image does not establish NVIDIA driver readiness;
-GPU driver installation and Fedora host configuration remain host-stage work.
-The current host candidate in PR #233 still requires Ubuntu and must be adapted
-before it can configure this Fedora VM.
+Run offline formatting with
+`bazel test //infra/local_inference/tf_setup:tf_tests.fmt_test`.
+The `:tf_setup.plan` target contacts Vault and Yandex Cloud. The public
+delegation and CNAME remain in the independent
+[DNS Terraform root](../dns/README.md).
 
-Defaults are `ru-central1-a`, one preemptible A100 with 80 GB VRAM, 28 vCPUs,
-119 GiB RAM, and a 200 GiB network SSD. The disk uses AES-256 KMS encryption
-and annual key rotation. Key, disk, and instance have destruction guards;
-the instance does not auto-delete the disk. The boot disk explicitly uses legacy
-BIOS with PCI topology V1, matching the last applied compatibility trial.
-
-Ingress allows TCP 22 from administrator CIDRs and public TCP 80/443 for
-Traefik's ACME validation, HTTPS redirect, and mTLS application route.
-T3 Code and inference listen on loopback. Accounts retain normal outbound
-networking, and no service account is attached to the VM. Zone and hostname
-inputs come from `../dns/dnsconfig.json`; the VM's dynamic address is maintained
-in the delegated Yandex zone.
-
-Offline formatting check:
-
-```sh
-bazel test //infra/local_inference/tf_setup:tf_tests.fmt_test
-```
-
-After separate authorization, operators can use `:tf_setup.plan` and
-`:tf_setup.apply`. These commands contact Vault and Yandex Cloud and must
-not be used for offline validation. Export the `ansible_host` output as
-`LOCAL_INFERENCE_HOST` for the Ansible stage.
-
-Public delegation and CNAME ownership are extracted into the independent
-`infra/local_inference/dns` Terraform root and backend. This provisioning root
-contains no Cloudflare resources, credentials, or DNS-only command variants.
-Its Yandex child zone and VM address still consume the canonical component
-DNS document. DNS has independent ownership and state. Host configuration is delivered
-separately in [PR #233](https://github.com/alwaldend/src/pull/233).
-
-The operator explicitly selected public SSH for this deployment using
-`admin_ipv4_cidrs = ["0.0.0.0/0"]`; cloud-init disables password authentication
-and root login. Other deployments can supply narrower IPv4 CIDRs.
-
-Creating a VM starts it automatically. This provider does not manage a desired
-power state; stopping the VM after provisioning is a separate control-plane
-operation. The authorized deployment's final state must be verified explicitly.
+## Provisioning history
 
 On 2026-11-03, the approved folder/account prerequisite completed with nine
 additions. The provisioning apply created the six supporting resources,
@@ -134,8 +97,7 @@ attempt was rejected by zone-d memory quota plus another unspecified quota;
 its published GPU quota was also zero. These errors do not identify which
 physical resource was unavailable.
 
-The current candidate retains the last attempted preemptible A100 shape in
-zone a. No VM was created or booted. The six supporting resources remain;
-all three destruction guards are restored. The
+The last candidate requested a preemptible A100 in zone a. No VM was created
+or booted during those attempts. The supporting resources remain managed. The
 [change evidence](../openspec/changes/extract-local-inference-provisioning/evidence.md)
 records the exact configurations and operation IDs.
