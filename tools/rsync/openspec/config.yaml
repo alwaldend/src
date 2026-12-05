@@ -1,0 +1,7 @@
+schema: spec-driven
+
+context: |
+  This OpenSpec workspace belongs to tools/rsync.
+  Keep this tool's specifications and changes in this local openspec directory.
+  User requests own scope and authority; specifications do not authorize
+  deployment or live authentication.

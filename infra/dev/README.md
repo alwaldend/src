@@ -371,6 +371,21 @@ The source is [`docs/comfyui-architecture.mmd`](docs/comfyui-architecture.mmd).
 `//infra/dev:rendered_comfyui_svg` builds the light and dark
 documentation assets in the same site style as T3 Code.
 
+## Transfer files to dev1
+
+Pass an absolute local path and a `dev1:` destination to either target.
+These commands copy a file to the workstation account's home directory.
+
+```sh
+bazel run //infra/dev:scp.dev1 -- "$PWD/file.txt" dev1:./
+bazel run //infra/dev:rsync.dev1 -- "$PWD/file.txt" dev1:./
+```
+
+Each invocation uses the development AppRole to generate a temporary SSH key
+and certificate. Both clients connect as `simeonwarrenbot` and verify dev1
+against the pinned host key. SCP requires OpenSSH on the invoking host.
+Rsync requires OpenSSH on the invoking host and rsync on both hosts.
+
 ## Deployment
 
 Follow the [playbook guide](ansible/README.md). The wrapper automatically loads

@@ -2,7 +2,9 @@ load("//infra:al_config.bzl", "infra_ansible_keys", "infra_dns", "infra_xo_login
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/mermaid:defs.bzl", "mermaid_svg")
+load("//tools/rsync:defs.bzl", "rsync_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/scp:defs.bzl", "scp_binary")
 load("//tools/ssh:defs.bzl", "ssh_binary")
 load("//tools/vault:defs.bzl", "vault_binary_map")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
@@ -64,11 +66,50 @@ ssh_binary(
     plugin_labels = {"ansible": "1"},
 )
 
+al_inject(
+    name = "dev1_known_hosts",
+    labels = {"ssh": "dev1"},
+    res_env = {"DEV1_SSH_KNOWN_HOSTS": {
+        "value": "{{ index .Last.Files 0 }}",
+        "deps": ["dev1_known_hosts"],
+    }},
+    res_file = {"dev1_known_hosts": {
+        "value": "dev1.dev.alwaldend.com @DEV1_SSH_HOST_KEY@\n",
+    }},
+    substitutions = {"//infra/dev/ansible:files/dev1_ssh_host_key.pub": "@DEV1_SSH_HOST_KEY@"},
+)
+
+scp_binary(
+    name = "scp.dev1",
+    args = [
+        "-F",
+        "$(rootpath :ssh_config_dev1)",
+    ],
+    configs = [":al"],
+    data = [":ssh_config_dev1"],
+    plugin_labels = {
+        "ansible": "1",
+        "ssh": "dev1",
+    },
+)
+
+rsync_binary(
+    name = "rsync.dev1",
+    args = ["--rsh=ssh -F $(rootpath :ssh_config_dev1)"],
+    configs = [":al"],
+    data = [":ssh_config_dev1"],
+    plugin_labels = {
+        "ansible": "1",
+        "ssh": "dev1",
+    },
+)
+
 al_config(
     name = "al",
     configs = [
         ":ansible_keys",
         ":auth",
+        ":dev1_known_hosts",
         ":dns_providers",
         ":runner_cache_metadata",
         ":runner_credentials",
