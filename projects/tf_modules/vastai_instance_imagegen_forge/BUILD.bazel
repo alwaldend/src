@@ -8,7 +8,7 @@ filegroup(
     srcs = [
         "main.tf",
     ],
-    data = ["//projects/tf_modules/vastai_instance_imagegen"],
+    data = ["//projects/tf_modules/vastai_instance"],
     visibility = ["//:__subpackages__"],
 )
 

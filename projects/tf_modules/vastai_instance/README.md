@@ -1,5 +1,5 @@
 ---
-title: Vast.ai image generation instance module
+title: Vast.ai application instance module
 description: Shared Vast rentals with SSH-only or password-protected HTTPS access
 ---
 
@@ -98,6 +98,37 @@ changes replace the instance. Export wanted images before replacement/destructio
 
 ## Model downloads
 
+For applications with a native model loader, use `runtime.model_environment`
+to supply a Hugging Face repository and optional quantization. For example, a
+caller can use the following configuration with a pinned Vast llama.cpp image.
+The module's default SSH-only mode provides a tunnel to port 18000.
+
+```hcl
+module "text_generation" {
+  source = "../vastai_instance"
+
+  image          = var.llama_image
+  min_gpu_ram_gb = 47
+  disk_gb        = 100
+  label          = "text-generation"
+
+  runtime = {
+    service            = "llama"
+    port               = 18000
+    arguments_variable = "LLAMA_ARGS"
+    arguments          = "--host 127.0.0.1 --port 18000 --no-mmproj -ngl all -c 131072 -np 1"
+    model_root         = "/workspace/models"
+    model_directories  = {}
+    model_environment  = { LLAMA_MODEL = var.llama_model }
+  }
+}
+```
+
+Set `llama_model` to an identifier such as
+`AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-Q5_K_M`. Select an image whose
+llama.cpp build supports the model architecture. The application handles GGUF
+downloads through its native loader.
+
 `model_downloads` is a list of `{url, filename, kind}` objects. The URL must be
 public HTTPS without embedded credentials; filenames end in `.safetensors` and
 cannot traverse directories. `kind` selects a directory supplied by the runtime wrapper. The base validates
@@ -152,7 +183,7 @@ exclude host-made copies.
 ## Validation
 
 ```sh
-bazel test //projects/tf_modules/vastai_instance_imagegen:all
+bazel test //projects/tf_modules/vastai_instance:all
 bazel test //projects/vastai_terraform_provider/test/acceptance:acceptance_test
 ```
 

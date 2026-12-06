@@ -3,7 +3,7 @@ title: Vast.ai Forge instance module
 description: Native Forge settings on the shared image-generation rental
 ---
 
-This module composes [the base rental](../vastai_instance_imagegen/README.md)
+This module composes [the base rental](../vastai_instance/README.md)
 with the native Vast Forge service at `127.0.0.1:17860`. Supply a reviewed Forge
 image through `image`. It forwards the base's access, credential, offer, storage,
 and connection interfaces, retaining SSH-only access by default.

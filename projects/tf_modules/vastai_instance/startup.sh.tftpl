@@ -34,6 +34,9 @@ export WEB_USERNAME='${web_username}'
 %{ if exposed ~}
 export WEB_PASSWORD='${web_password}'
 %{ endif ~}
+%{ for name, identifier in try(runtime.model_environment, {}) ~}
+export ${name}='${identifier}'
+%{ endfor ~}
 # Ansible owns reviewed runtime arguments after application installation.
 if ! grep -qE '^export ${runtime.arguments_variable}=.* # imagegen-ansible$' /etc/environment; then
     printf '%s\n' "export ${runtime.arguments_variable}='${runtime.arguments}'" >> /etc/environment

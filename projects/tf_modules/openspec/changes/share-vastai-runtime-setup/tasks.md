@@ -1,0 +1,4 @@
+## 1. Implementation
+
+- [x] 1.1 Move and generalize the rental module and migrate the ComfyUI and Forge wrappers.
+- [x] 1.2 Verify the affected offline workflows.
