@@ -42,9 +42,11 @@ variable "oidc_issuer" {
 }
 
 locals {
-  cluster_name  = "flux"
-  talos_version = "v1.14"
-  records       = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
+  cluster_name        = "flux"
+  talos_version       = "v1.14"
+  records             = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
+  talos_data_disk_gib = 24
+  node_data_disk_gib  = 32
   machine_types = {
     controlplane1 = "controlplane"
     worker1       = "worker"
@@ -79,7 +81,12 @@ data "talos_machine_configuration" "flux" {
   kubernetes_version = "1.37.1"
 
   config_patches = concat(
-    split("\n---\n", templatefile("${path.module}/machine.yaml.tftpl", { hostname = each.value.hostname })),
+    split("\n---\n", templatefile("${path.module}/machine.yaml.tftpl", {
+      hostname            = each.value.hostname
+      is_control_plane    = each.value.machine_type == "controlplane"
+      talos_data_disk_gib = local.talos_data_disk_gib
+      node_data_disk_gib  = local.node_data_disk_gib
+    })),
     each.value.machine_type == "controlplane" ? split("\n---\n", templatefile("${path.module}/controlplane.yaml.tftpl", {
       oidc_issuer     = var.oidc_issuer
       oidc_client_id  = var.oidc_client_id
@@ -132,6 +139,18 @@ resource "xenorchestra_vm" "flux" {
     sr_id      = data.xenorchestra_sr.guest.id
     name_label = "${each.value.hostname} boot"
     size       = 20 * 1024 * 1024 * 1024
+  }
+
+  disk {
+    sr_id      = data.xenorchestra_sr.guest.id
+    name_label = "${each.value.hostname} Talos data"
+    size       = local.talos_data_disk_gib * 1024 * 1024 * 1024
+  }
+
+  disk {
+    sr_id      = data.xenorchestra_sr.guest.id
+    name_label = "${each.value.hostname} Kubernetes node data"
+    size       = local.node_data_disk_gib * 1024 * 1024 * 1024
   }
 
   timeouts {
