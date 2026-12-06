@@ -1,0 +1,49 @@
+mock_provider "vastai" {}
+mock_provider "vault" {}
+
+# The shared rental module has provider CLI acceptance coverage. Terraform's
+# mock provider cannot populate the nested offer list from a test fixture.
+override_module {
+  target = module.llama
+  outputs = {
+    instance_id         = null
+    ssh_forward_command = null
+    local_url           = null
+    https_url           = "https://203.0.113.2:27860"
+  }
+}
+
+variables {
+  image = "vastai/llama-cpp:b13019-mix-d3b4684-cuda-12.9"
+}
+
+run "publish_https_with_vault_login" {
+  command = apply
+
+  assert {
+    condition     = vault_kv_secret_v2.web.name == "alwaldend.com/vault1/approles/src_infra_llama/web" && vault_kv_secret_v2.web.delete_all_versions
+    error_message = "The web login must use the llama Vault namespace and be deleted with the rental."
+  }
+
+  assert {
+    condition     = jsondecode(vault_kv_secret_v2.web.data_json).username == "llama" && jsondecode(vault_kv_secret_v2.web.data_json).password == random_password.web.result && can(regex("^[A-Za-z0-9]{64}$", random_password.web.result))
+    error_message = "Vault must retain the 64-character alphanumeric password used by the HTTPS proxy."
+  }
+
+  assert {
+    condition     = output.https_url == "https://203.0.113.2:27860" && output.credentials_path == "secrets/alwaldend.com/vault1/approles/src_infra_llama/web"
+    error_message = "The root must publish the HTTPS endpoint and the Vault reference."
+  }
+}
+
+run "reject_unpinned_image" {
+  command = plan
+  variables { image = "vastai/llama-cpp:latest" }
+  expect_failures = [var.image]
+}
+
+run "reject_fractional_context" {
+  command = plan
+  variables { context_size = 131072.5 }
+  expect_failures = [var.context_size]
+}

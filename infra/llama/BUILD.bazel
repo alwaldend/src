@@ -1,0 +1,58 @@
+load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault:defs.bzl", "vault_binary_map")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+al_vault_auth(
+    name = "auth",
+    approle = "src_infra_llama",
+    extends = "//tools/al:auth",
+)
+
+vault_tf_backend(
+    name = "tf_backend_setup",
+    labels = {"tf": "setup"},
+    path = "alwaldend.com/vault1/approles/src_infra_llama/tf_backend/setup",
+)
+
+al_inject(
+    name = "rental_auth",
+    labels = {"tf": "setup"},
+    res_env = {"VAST_API_KEY": {
+        "value": "{{ .Last.Data.api_key }}",
+        "deps": ["rental_key"],
+    }},
+    res_kv = {"rental_key": {
+        "mount": "secrets",
+        "path": "alwaldend.com/vault1/approles/src_infra_llama/vastai",
+    }},
+    res_vault_env = {"component": {
+        "auth": "default",
+        "conn": "default",
+    }},
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":auth",
+        ":rental_auth",
+        ":tf_backend_setup",
+        "//infra:al",
+    ],
+    visibility = ["//infra/llama:__subpackages__"],
+)
+
+vault_binary_map(
+    name = "vault",
+    configs = [":al"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra:__pkg__"],
+    deps = subpackages(include = ["*"]),
+)

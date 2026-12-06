@@ -16,6 +16,7 @@ package_group(
         "//infra/grafana/approle",
         "//infra/harbor/approle",
         "//infra/ingress/approle",
+        "//infra/llama/approle",
         "//infra/mlflow/approle",
         "//infra/vault/approles/...",
         "//infra/victoria_metrics/approle",

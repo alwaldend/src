@@ -1,0 +1,56 @@
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_CONFIG = [
+    "main.tf",
+    "//projects/tf_modules/vastai_instance",
+]
+
+al_terraform_package(
+    name = "tf",
+    args = {
+        "plan": ["plan"],
+        "rent": ["apply"],
+        "release": [
+            "apply",
+            "-destroy",
+        ],
+        "refresh": [
+            "apply",
+            "-refresh-only",
+        ],
+        "output": ["output"],
+    },
+    configs = ["//infra/llama:al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {"tf": "setup"},
+    providers = [
+        "//projects/vastai_terraform_provider:provider",
+        "@terraform_provider_hashicorp_random//:provider",
+        "@terraform_provider_hashicorp_vault//:provider",
+    ],
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/llama:__pkg__"],
+)
