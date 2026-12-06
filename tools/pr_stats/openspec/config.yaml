@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the tools/pr_stats developer command and its reports.
+  The shared application stylesheet belongs to internal/assets/web.
