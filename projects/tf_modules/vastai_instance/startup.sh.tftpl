@@ -41,7 +41,7 @@ export ${name}='${identifier}'
 if ! grep -qE '^export ${runtime.arguments_variable}=.* # imagegen-ansible$' /etc/environment; then
     printf '%s\n' "export ${runtime.arguments_variable}='${runtime.arguments}'" >> /etc/environment
 fi
-export PORTAL_CONFIG='localhost:1111:11111:/:Instance Portal|localhost:8080:18080:/:Jupyter|localhost:6006:16006:/:Tensorboard|localhost:7860:${runtime.port}:/:${runtime.service}%{ for entry in runtime.portal_entries }|${entry}%{ endfor }'
+export PORTAL_CONFIG='localhost:1111:11111:/:Instance Portal|localhost:8080:18080:/:Jupyter|localhost:6006:16006:/:Tensorboard|localhost:7860:${runtime.port}:/:${coalesce(try(runtime.portal_name, null), runtime.service)}%{ for entry in runtime.portal_entries }|${entry}%{ endfor }'
 # Persist only these reviewed settings for Supervisor service environment loading.
 sed -n '/^export /p' /etc/vast_boot.d/60-imagegen-services.sh >> /etc/environment || exit 1
 # Disable services that can create outbound access; retain local UI tools.

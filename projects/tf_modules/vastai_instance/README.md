@@ -120,14 +120,17 @@ module "text_generation" {
     model_root         = "/workspace/models"
     model_directories  = {}
     model_environment  = { LLAMA_MODEL = var.llama_model }
+    portal_name        = "Llama.cpp"
   }
 }
 ```
 
 Set `llama_model` to an identifier such as
 `AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-Q5_K_M`. Select an image whose
-llama.cpp build supports the model architecture. The application handles GGUF
-downloads through its native loader.
+llama.cpp build supports the model architecture. The image's Supervisor
+launcher requires the exact portal name `Llama.cpp`. Omit `portal_name` for
+runtimes that use their service identifier as the display name. The application
+handles GGUF downloads through its native loader.
 
 `model_downloads` is a list of `{url, filename, kind}` objects. The URL must be
 public HTTPS without embedded credentials; filenames end in `.safetensors` and

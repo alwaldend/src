@@ -89,6 +89,7 @@ variable "runtime" {
     model_root          = string
     model_directories   = map(string)
     model_environment   = optional(map(string), {})
+    portal_name         = optional(string)
     portal_entries      = optional(list(string), [])
   })
   nullable    = false
@@ -107,9 +108,10 @@ variable "runtime" {
         can(regex("^[A-Z][A-Z0-9_]*_MODEL$", name)) &&
         can(regex("^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*(:[A-Za-z0-9_][A-Za-z0-9_.-]*)?$", identifier))
       ]) &&
+      (var.runtime.portal_name == null || can(regex("^[A-Za-z0-9][A-Za-z0-9 ._-]*$", var.runtime.portal_name))) &&
       alltrue([for entry in var.runtime.portal_entries : can(regex("^localhost:[0-9]+:[0-9]+:/:[A-Za-z0-9 ]+$", entry))])
     )
-    error_message = "Runtime needs plain service and argument identifiers, a non-proxy port, safe model directories, and native *_MODEL settings containing a Hugging Face repository with optional quantization."
+    error_message = "Runtime needs plain service and argument identifiers, a non-proxy port, safe model directories and portal names, and native *_MODEL settings containing a Hugging Face repository with optional quantization."
   }
 }
 
