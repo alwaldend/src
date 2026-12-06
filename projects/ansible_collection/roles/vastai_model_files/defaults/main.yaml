@@ -1,0 +1,7 @@
+vastai_model_files_root: ""
+vastai_model_files_directories: {}
+vastai_model_files_models: []
+vastai_model_files_extension: safetensors
+vastai_model_files_hugging_face_token: ""
+vastai_model_files_require_hugging_face_token: false
+vastai_model_files_notifications: []

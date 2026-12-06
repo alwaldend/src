@@ -1,11 +1,3 @@
-- name: Require a caller-supplied token for gated model installation
-  ansible.builtin.assert:
-    that: comfyui_tools_hugging_face_token | length > 0
-    fail_msg: The selected profile requires a model token from the authenticated deployment entry point.
-  when:
-    - comfyui_tools_require_hugging_face_token
-    - comfyui_tools_models | length > 0
-
 - name: Validate application and runtime inputs
   ansible.builtin.assert:
     that:
@@ -32,17 +24,6 @@
   ansible.builtin.assert:
     that: item is match('^models(/[A-Za-z0-9_-]+)+$')
   loop: "{{ comfyui_tools_model_directories.values() | list }}"
-
-- name: Validate model destinations and immutable sources
-  ansible.builtin.assert:
-    that:
-      - item.filename is match('^[A-Za-z0-9][A-Za-z0-9._-]*\.safetensors$')
-      - item.kind in comfyui_tools_model_directories
-      - item.url is match('^https://[A-Za-z0-9.-]+/[^?#\s]+$') or item.url is match('^http://127\.0\.0\.1:[0-9]+/[^?#\s]+$')
-      - item.sha256 | default('') is match('^[a-f0-9]{64}$') or item.url is search('/resolve/[a-f0-9]{40}/')
-  loop: "{{ comfyui_tools_models }}"
-  loop_control:
-    label: "{{ item.filename }}"
 
 - name: Validate installed node directory names
   ansible.builtin.assert:
@@ -79,33 +60,27 @@
 - name: Require an idle service before installation
   ansible.builtin.include_tasks: idle.yaml
 
-- name: Create model and application directories
+- name: Install the selected ComfyUI model files
+  ansible.builtin.include_role:
+    name: alwaldend.main.vastai_model_files
+  vars:
+    vastai_model_files_root: "{{ comfyui_tools_directory }}"
+    vastai_model_files_directories: "{{ comfyui_tools_model_directories }}"
+    vastai_model_files_models: "{{ comfyui_tools_models }}"
+    vastai_model_files_hugging_face_token: "{{ comfyui_tools_hugging_face_token }}"
+    vastai_model_files_require_hugging_face_token: "{{ comfyui_tools_require_hugging_face_token }}"
+    vastai_model_files_notifications: [Restart ComfyUI tools]
+
+- name: Create application directories
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     mode: "0755"
-  loop: >-
-    {{ [comfyui_tools_state_directory, comfyui_tools_state_directory ~ '/cache',
-        comfyui_tools_directory ~ '/custom_nodes',
-        comfyui_tools_directory ~ '/user/default/workflows'] +
-       (comfyui_tools_model_directories.values() | map('regex_replace', '^', comfyui_tools_directory ~ '/') | list) }}
-
-- name: Install selected model files including LoRAs and controls
-  ansible.builtin.get_url:
-    url: "{{ item.url }}"
-    dest: "{{ comfyui_tools_directory }}/{{ comfyui_tools_model_directories[item.kind] }}/{{ item.filename }}"
-    checksum: "{{ 'sha256:' ~ item.sha256 if item.sha256 is defined else omit }}"
-    headers: >-
-      {{ {'Authorization': 'Bearer ' ~ comfyui_tools_hugging_face_token}
-         if comfyui_tools_hugging_face_token | length > 0 and item.url is match('^https://huggingface\.co/') else {} }}
-    unredirected_headers: [Authorization]
-    mode: "0644"
-    timeout: 300
-  loop: "{{ comfyui_tools_models }}"
-  loop_control:
-    label: "{{ item.filename }}"
-  no_log: "{{ comfyui_tools_hugging_face_token | length > 0 }}"
-  notify: Restart ComfyUI tools
+  loop:
+    - "{{ comfyui_tools_state_directory }}"
+    - "{{ comfyui_tools_state_directory }}/cache"
+    - "{{ comfyui_tools_directory }}/custom_nodes"
+    - "{{ comfyui_tools_directory }}/user/default/workflows"
 
 - name: Recheck idle state before loaded code changes
   ansible.builtin.include_tasks: idle.yaml

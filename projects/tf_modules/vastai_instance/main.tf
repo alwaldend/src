@@ -10,7 +10,7 @@ variable "access_mode" {
   type        = string
   default     = "ssh_only"
   nullable    = false
-  description = "ssh_only uses local forwarding; exposed publishes only the password-protected image-generation HTTPS proxy."
+  description = "ssh_only uses local forwarding; exposed publishes only the password-protected application HTTPS proxy."
   validation {
     condition     = contains(["ssh_only", "exposed"], var.access_mode)
     error_message = "access_mode must be ssh_only or exposed."
@@ -88,6 +88,7 @@ variable "runtime" {
     workspace_directory = optional(string, "/workspace")
     model_root          = string
     model_directories   = map(string)
+    model_environment   = optional(map(string), {})
     portal_entries      = optional(list(string), [])
   })
   nullable    = false
@@ -102,9 +103,13 @@ variable "runtime" {
       can(regex("^/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+$", var.runtime.model_root)) &&
       startswith(var.runtime.model_root, "${var.runtime.workspace_directory}/") &&
       alltrue([for directory in values(var.runtime.model_directories) : can(regex("^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$", directory))]) &&
+      alltrue([for name, identifier in var.runtime.model_environment :
+        can(regex("^[A-Z][A-Z0-9_]*_MODEL$", name)) &&
+        can(regex("^[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*(:[A-Za-z0-9_][A-Za-z0-9_.-]*)?$", identifier))
+      ]) &&
       alltrue([for entry in var.runtime.portal_entries : can(regex("^localhost:[0-9]+:[0-9]+:/:[A-Za-z0-9 ]+$", entry))])
     )
-    error_message = "Runtime needs plain service/argument identifiers, a non-proxy integer port, and safe workspace-relative model directories."
+    error_message = "Runtime needs plain service and argument identifiers, a non-proxy port, safe model directories, and native *_MODEL settings containing a Hugging Face repository with optional quantization."
   }
 }
 

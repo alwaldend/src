@@ -12,7 +12,7 @@ Proxmox virtual machines, backup storage, and related infrastructure. The
 module collection is still in progress. The [Vast.ai team module](vastai_team/README.md)
 composes managed or existing teams and project API keys while callers select
 provider credentials and own secret storage.
-The [base image-generation module](vastai_instance_imagegen/README.md) owns
+The [Vast.ai application instance module](vastai_instance/README.md) owns
 constrained rentals and SSH-only or password-protected HTTPS access with at least
 32 GiB VRAM. [Forge](vastai_instance_imagegen_forge/README.md) and
 [ComfyUI](vastai_instance_imagegen_comfyui/README.md) modules supply native runtime

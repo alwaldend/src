@@ -159,7 +159,7 @@ locals {
 }
 
 module "imagegen" {
-  source           = "../vastai_instance_imagegen"
+  source           = "../vastai_instance"
   access_mode      = var.access_mode
   web_username     = var.web_username
   web_password     = var.web_password

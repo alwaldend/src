@@ -9,7 +9,9 @@ It installs every selected workflow/App, model file (including LoRAs and
 ControlNet), approved Git node pack, first-party node, hash-locked Python
 requirement and optional pinned Video2X/RIFE engine. The existing image supplies
 ComfyUI and its Python environment. Both fresh installation and updates use
-this same role; Terraform only provisions the rental and secured access.
+this same role. Terraform provisions the rental and secured access. The ComfyUI
+role delegates model file installation to the shared
+[Vast.ai model files role](../../../projects/ansible_collection/roles/vastai_model_files/README.md).
 
 The [model catalog](../../../projects/comfyui_tools/workflows/models.json) defines the profiles.
 [Deployment settings](../deployment.json) select the default profile and `workspace_directory`.

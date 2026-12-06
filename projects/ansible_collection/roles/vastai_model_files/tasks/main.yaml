@@ -1,0 +1,55 @@
+- name: Validate model storage settings
+  ansible.builtin.assert:
+    that:
+      - vastai_model_files_root is regex('(/[A-Za-z0-9._-]+)+', match_type='fullmatch')
+      - vastai_model_files_root.split('/') | intersect(['.', '..']) | length == 0
+      - vastai_model_files_directories is mapping
+      - vastai_model_files_extension in ['safetensors', 'gguf']
+
+- name: Require a caller-supplied token for gated model installation
+  ansible.builtin.assert:
+    that: vastai_model_files_hugging_face_token | length > 0
+    fail_msg: The selected profile requires a model token from the authenticated deployment entry point.
+  when:
+    - vastai_model_files_require_hugging_face_token
+    - vastai_model_files_models | length > 0
+
+- name: Validate relative model directories
+  ansible.builtin.assert:
+    that: item is regex('[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*', match_type='fullmatch')
+  loop: "{{ vastai_model_files_directories.values() | list }}"
+
+- name: Validate model destinations and immutable sources
+  ansible.builtin.assert:
+    that:
+      - item.filename is regex('[A-Za-z0-9][A-Za-z0-9._-]*[.]' ~ vastai_model_files_extension, match_type='fullmatch')
+      - item.kind in vastai_model_files_directories
+      - item.url is match('^https://[A-Za-z0-9.-]+/[^?#\s]+$') or item.url is match('^http://127\.0\.0\.1:[0-9]+/[^?#\s]+$')
+      - item.sha256 | default('') is match('^[a-f0-9]{64}$') or item.url is search('/resolve/[a-f0-9]{40}/')
+  loop: "{{ vastai_model_files_models }}"
+  loop_control:
+    label: "{{ item.filename }}"
+
+- name: Create model directories
+  ansible.builtin.file:
+    path: "{{ vastai_model_files_root }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ vastai_model_files_directories.values() | list }}"
+
+- name: Install selected model files
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ vastai_model_files_root }}/{{ vastai_model_files_directories[item.kind] }}/{{ item.filename }}"
+    checksum: "{{ 'sha256:' ~ item.sha256 if item.sha256 is defined else omit }}"
+    headers: >-
+      {{ {'Authorization': 'Bearer ' ~ vastai_model_files_hugging_face_token}
+         if vastai_model_files_hugging_face_token | length > 0 and item.url is match('^https://huggingface\.co/') else {} }}
+    unredirected_headers: [Authorization]
+    mode: "0644"
+    timeout: 300
+  loop: "{{ vastai_model_files_models }}"
+  loop_control:
+    label: "{{ item.filename }}"
+  no_log: "{{ vastai_model_files_hugging_face_token | length > 0 }}"
+  notify: "{{ vastai_model_files_notifications }}"

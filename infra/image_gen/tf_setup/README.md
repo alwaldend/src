@@ -71,7 +71,7 @@ bazel run //infra/image_gen/tf_setup:tf.output
 
 `https_url` remains absent until a refresh reports the public IP and mapped port.
 Verify the Vast instance certificate before entering credentials; follow the
-[module's certificate guidance](../../../projects/tf_modules/vastai_instance_imagegen/README.md#certificates).
+[module's certificate guidance](../../../projects/tf_modules/vastai_instance/README.md#certificates).
 Retrieve the login through an authorized Vault client using the reference above;
 do not paste it into logs or command arguments. `ssh_forward_command` provides
 an alternative for account SSH keys. Export images before release:

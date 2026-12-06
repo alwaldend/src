@@ -3,7 +3,7 @@ title: Vast.ai ComfyUI instance module
 description: Provision a loopback ComfyUI runtime with authenticated HTTPS
 ---
 
-This module composes [the base rental](../vastai_instance_imagegen/README.md)
+This module composes [the base rental](../vastai_instance/README.md)
 with the native Vast ComfyUI service at `127.0.0.1:18188`. Supply a reviewed
 `vastai/comfy` image. It forwards access, credential, offer, storage and connection
 interfaces, retaining SSH-only access by default. `workspace_directory` defaults
