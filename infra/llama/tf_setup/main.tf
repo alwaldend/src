@@ -90,6 +90,7 @@ module "llama" {
     model_root         = "/workspace/models"
     model_directories  = {}
     model_environment  = { LLAMA_MODEL = var.model }
+    portal_name        = "Llama.cpp"
   }
 }
 
