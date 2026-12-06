@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Vast.ai llama.cpp rental. Its requirements describe
+  checked-in source and do not authorize deployment.
