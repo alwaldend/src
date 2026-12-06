@@ -7,10 +7,15 @@ description: Authenticated Vast.ai rental for long-context text generation
 This component provisions one verified Vast.ai GPU rental for llama.cpp. It
 defaults to the public AtomicChat Qwen4 35B A3B AD-Q5_K_M GGUF and one 128K-token
 session. The rental uses a 48 GB-class GPU, 100 GB of local disk, and the shared
-module's hourly price ceiling. The writing UI and OpenAI-compatible API use
-HTTPS with a dedicated Vault-managed login. SSH forwarding is also available.
+module's hourly price ceiling. Retrieve the web login from Vault before
+connecting. Caddy verifies HTTP Basic credentials locally for the writing UI
+at `/` and the OpenAI-compatible API under `/v1`. Both use the rental's
+`https_url`. SSH forwarding is also available.
+
+[![Llama.cpp architecture showing the HTTPS request path through Caddy and separate Vault, Terraform, and Ansible operations](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
 The [AppRole stage](approle/README.md) owns the deployment identity. The
 [rental stage](tf_setup/README.md) uses its own Vault-backed Terraform state.
-The Vast image starts llama.cpp and loads the public GGUF through its native
-loader. Provide a pinned image that supports the model architecture.
+The [Ansible stage](ansible/README.md) installs the browser UI on the running
+rental. The Vast image starts llama.cpp and loads the public GGUF through its
+native loader. Provide a pinned image that supports the model architecture.
