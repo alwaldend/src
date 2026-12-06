@@ -195,7 +195,7 @@ If the rental URL has yet to be recorded in Terraform, set
 output="$PWD/out/comfyui/images"
 mkdir -p "$output"
 bazel run //infra/image_gen:comfy -- render \
-  --workflow noobai/noobai-text-to-image \
+  --workflow noobai/txt2img-noobai \
   --output-dir "$output" > "$output/text-to-image.json"
 ```
 
@@ -218,7 +218,7 @@ change it with `--slot '2.text=YOUR PROMPT'`.
 ```sh
 reference=$(jq -er '.files[0]' "$output/text-to-image.json") &&
   bazel run //infra/image_gen:comfy -- render \
-    --workflow noobai/noobai-image-to-image \
+    --workflow noobai/img2img-noobai \
     --image "8.image=$reference" \
     --output-dir "$output"
 ```
@@ -228,9 +228,9 @@ pass its absolute path to `--workflow`.
 Supply repeatable `--slot 'NODE_ID.input=value'` options for
 prompt or sampler inputs, or `--image 'NODE_ID.image=/absolute/path.png'` to
 upload a reference and select it in the same command. For example, the
-packaged `noobai-image-to-image` workflow uses `2.text` for its positive
+packaged `img2img-noobai` workflow uses `2.text` for its positive
 prompt and `8.image` for its reference. In the packaged
-`noobai-prompt-sequence` workflow, `8.prompts` takes one panel per line.
+`prompt-seq-noobai` workflow, `8.prompts` takes one panel per line.
 Use `workflow slots /absolute/path/workflow.json` to find addresses in other
 native workflows. Text-to-image and prompt-only sequences can omit
 `--image`. The source workflow stays intact.
@@ -277,11 +277,11 @@ independently of the bridge or rental.
 
 Reusable nodes and workflow files belong to
 [ComfyUI tools](../../projects/comfyui_tools/README.md). For several panels, open
-the selected profile's `prompt-sequence` workflow and follow its
+the selected profile's `prompt-seq-<profile>` workflow and follow its
 [panel instructions](../../projects/comfyui_tools/README.md#prompt-sequences).
 
 For scene-aware NoobAI generation, use
-[`noobai-image-sequence`](../../projects/comfyui_tools/README.md#noobai-image-sequence-app).
+[`image-seq-noobai`](../../projects/comfyui_tools/README.md#noobai-image-sequence-app).
 It opens as a native ComfyUI App with persistent references, previous-image edits
 and explicit fresh-scene breaks. Its node is staged only with that workflow.
 One combined GIF is generated for the selected sequence. Live deployment

@@ -20,7 +20,8 @@ local families = {
   'flux2-dev': (import 'flux2-dev/workflows.libsonnet')(profiles['flux2-dev'].components),
 };
 {
-  [profile + '/' + profile + '-' + name + '.json']: g.render(families[profile][name])
+  [profile + '/' + std.split(name, '.')[0] + '-' + profile + (if std.endsWith(name, '.app') then '.app' else '') + '.json']: g.render(workflows[name])
   for profile in std.objectFields(families)
-  for name in std.objectFields(families[profile])
+  for workflows in [families[profile] + (if std.objectHas(profiles, profile) then (import 'internal/directory_sequence.libsonnet')(profile, families[profile]) else {})]
+  for name in std.objectFields(workflows)
 }

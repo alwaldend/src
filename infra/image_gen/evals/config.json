@@ -11,7 +11,7 @@
             "id": "thorns_sdxl",
             "hardware_profiles": ["standard"],
             "model_profiles": ["juggernaut", "noobai", "illustrious"],
-            "workflows": ["text-to-image", "multi-reference"],
+            "workflows": ["txt2img", "ref-multi"],
             "case_ids": ["landscape_of_thorns"],
             "seeds": [42, 123]
         },
@@ -19,7 +19,7 @@
             "id": "thorns_style",
             "hardware_profiles": ["standard"],
             "model_profiles": ["chroma-hd", "hidream-i1-full"],
-            "workflows": ["text-to-image", "style-reference"],
+            "workflows": ["txt2img", "ref-style"],
             "case_ids": ["landscape_of_thorns"],
             "seeds": [42, 123]
         },
@@ -29,7 +29,7 @@
             "seeds": [42],
             "id": "plush",
             "model_profiles": ["chroma-hd", "hidream-i1-full"],
-            "workflows": ["image-to-image-gif"],
+            "workflows": ["gif-img2img"],
             "sampling": {
                 "frame_source": "previous",
                 "frame_seed_mode": "fixed",
@@ -42,7 +42,7 @@
             "seeds": [42],
             "id": "plush_anchored",
             "model_profiles": ["chroma-hd", "hidream-i1-full"],
-            "workflows": ["image-to-image-gif", "image-to-image-gif-masked"],
+            "workflows": ["gif-img2img", "gif-img2img-masked"],
             "sampling": {
                 "frame_source": "original",
                 "frame_seed_mode": "fixed",
@@ -55,7 +55,7 @@
             "seeds": [42],
             "id": "plush_edit",
             "model_profiles": ["qwen"],
-            "workflows": ["image-to-image-gif", "image-to-image-gif-masked"],
+            "workflows": ["gif-img2img", "gif-img2img-masked"],
             "sampling": {
                 "frame_source": "previous",
                 "frame_seed_mode": "fixed",

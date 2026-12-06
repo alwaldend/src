@@ -176,7 +176,7 @@ func TestProfileWorkflows(t *testing.T) {
 				if _, err := os.Stat(filepath.Join(root, "restarted")); err != nil {
 					t.Fatal("full installation did not restart the fixture")
 				}
-				for _, filename := range []string{"noobai-text-to-image.app.json", "danbooru-tag-search.app.json", "danbooru-tag-search.json"} {
+				for _, filename := range []string{"txt2img-noobai.app.json", "tag-search-danbooru.app.json", "tag-search-danbooru.json"} {
 					if _, err := os.Stat(filepath.Join(workflows, filename)); err != nil {
 						t.Fatalf("required NoobAI workflow %s was not installed: %v", filename, err)
 					}

@@ -3,7 +3,7 @@ local g = import '../internal/graph.libsonnet';
 local n = import '../internal/nodes.libsonnet';
 
 function(models) {
-  'character-style': {
+  'ref-character-style': {
     config: {},
     extra: { ds: { offset: [100, 100], scale: 0.5 } },
     groups: [],
@@ -71,7 +71,7 @@ function(models) {
       [32, 24, 1, 18, 1],
     ],
   },
-  'single-reference': g.variant(self['character-style'], {
+  ref: g.variant(self['ref-character-style'], {
     removeNodes: [11, 12, 13, 14, 15, 7],
     updates: { '4': { title: 'Image 1: character and style' }, '16': { order: 10 }, '17': { order: 11 }, '18': { order: 12 }, '19': { order: 13 }, '20': { order: 14 }, '21': { order: 15 }, '22': { order: 16 }, '23': { order: 17 }, '24': { order: 18 } },
     nodes: [
@@ -99,10 +99,10 @@ function(models) {
     ],
     metadata: { last_link_id: 25 },
   }),
-  'prompt-sequence': g.sequence(self['character-style'],
-                                n.node(25, 'ImagegenPromptSequence', ['A white robot rides a bicycle through a snowy park.\nA white robot stops beside a frozen pond.\nA white robot reads a book on a park bench.', 'Use the character from image 1 and the illustration style, colors and linework from image 2. Create a new comic panel for this scene:', 'line', 'comic'], [400, -450], [560, 360], indexed=false, title='Prompt Sequence: one image per prompt', order=0),
-                                7,
-                                8,
-                                23,
-                                [33, 34, 35]),
+  'prompt-seq': g.sequence(self['ref-character-style'],
+                           n.node(25, 'ImagegenPromptSequence', ['A white robot rides a bicycle through a snowy park.\nA white robot stops beside a frozen pond.\nA white robot reads a book on a park bench.', 'Use the character from image 1 and the illustration style, colors and linework from image 2. Create a new comic panel for this scene:', 'line', 'comic'], [400, -450], [560, 360], indexed=false, title='Prompt Sequence: one image per prompt', order=0),
+                           7,
+                           8,
+                           23,
+                           [33, 34, 35]),
 }

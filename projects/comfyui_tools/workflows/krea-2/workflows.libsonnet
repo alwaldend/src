@@ -41,7 +41,7 @@ function(models)
     metadata: { last_node_id: 21, last_link_id: base.last_link_id + 1 },
   });
   {
-    local generation = self['text-to-image'],
+    local generation = self.txt2img,
     local image = g.referenceSequence(g.variant(generation, { updates: { '9': { widgets_values: ['Krea2/ImageToImage'] } } }),
                                       6,
                                       3,
@@ -53,8 +53,8 @@ function(models)
     local panels = sequence(generation, 'krea-2-sequence'),
     local sourcePanels = g.referenceSequence(panels, 6, 3, 0, 7, seed, panelPrompts, 9),
     local blendedPanels = g.referenceSequence(panels, 6, 3, 0, 7, seed, panelPrompts, 9, multiple=true),
-    local chainedPanels = g.chainedSequence(self['prompt-sequence'], 7, 8, 9, panelPrompts + canvas + seed),
-    'text-to-image': {
+    local chainedPanels = g.chainedSequence(self['prompt-seq'], 7, 8, 9, panelPrompts + canvas + seed),
+    txt2img: {
       config: {},
       extra: { ds: { offset: [40, 40], scale: 0.65 } },
       groups: [],
@@ -84,10 +84,10 @@ function(models)
         [9, 8, 0, 9, 0],
       ],
     },
-    'text-to-image.app': g.app(generation, [promptInput] + canvas + seed, 9),
-    'image-to-image': image.workflow,
-    'image-to-image.app': image.app,
-    'style-reference': g.variant(self['text-to-image'], {
+    'txt2img.app': g.app(generation, [promptInput] + canvas + seed, 9),
+    img2img: image.workflow,
+    'img2img.app': image.app,
+    'ref-style': g.variant(self.txt2img, {
       metadata: { last_node_id: 15, last_link_id: 18 },
       removeNodes: [4],
       removeLinks: [2, 3, 4],
@@ -119,8 +119,8 @@ function(models)
         [18, 15, 0, 6, 1],
       ],
     }),
-    'style-reference.app': g.app(self['style-reference'], [[10, 'image'], [4, 'prompt']] + styleControls, 9),
-    'two-style-reference': g.variant(self['style-reference'], {
+    'ref-style.app': g.app(self['ref-style'], [[10, 'image'], [4, 'prompt']] + styleControls, 9),
+    'ref-style-dual': g.variant(self['ref-style'], {
       updates: {
         '9': { widgets_values: ['Krea2/TwoStyleReferences'] },
         '10': { title: 'Style reference 1' },
@@ -129,17 +129,17 @@ function(models)
       links: [[19, 16, 0, 4, 3]],
       metadata: { last_node_id: 16, last_link_id: 19 },
     }),
-    'two-style-reference.app': g.app(self['two-style-reference'], [[10, 'image'], [16, 'image'], [4, 'prompt']] + styleControls, 9),
-    'prompt-sequence': onePerPanel(panels),
-    'prompt-sequence.app': g.app(self['prompt-sequence'], panelPrompts + canvas + seed, 9),
-    'style-prompt-sequence': onePerPanel(sequence(self['style-reference'], 'krea-2-style-sequence', styled=true), dimensions),
-    'style-prompt-sequence.app': g.app(self['style-prompt-sequence'], [[10, 'image']] + panelPrompts + styleControls, 9),
-    'two-style-reference-prompt-sequence': onePerPanel(sequence(self['two-style-reference'], 'krea-2-two-style-sequence', styled=true), dimensions),
-    'two-style-reference-prompt-sequence.app': g.app(self['two-style-reference-prompt-sequence'], [[10, 'image'], [16, 'image']] + panelPrompts + styleControls, 9),
-    'image-to-image-prompt-sequence': sourcePanels.workflow,
-    'image-to-image-prompt-sequence.app': sourcePanels.app,
-    'multi-reference-prompt-sequence': blendedPanels.workflow,
-    'multi-reference-prompt-sequence.app': blendedPanels.app,
-    'chained-image-to-image-prompt-sequence': chainedPanels.workflow,
-    'chained-image-to-image-prompt-sequence.app': chainedPanels.app,
+    'ref-style-dual.app': g.app(self['ref-style-dual'], [[10, 'image'], [16, 'image'], [4, 'prompt']] + styleControls, 9),
+    'prompt-seq': onePerPanel(panels),
+    'prompt-seq.app': g.app(self['prompt-seq'], panelPrompts + canvas + seed, 9),
+    'prompt-seq-style': onePerPanel(sequence(self['ref-style'], 'krea-2-style-sequence', styled=true), dimensions),
+    'prompt-seq-style.app': g.app(self['prompt-seq-style'], [[10, 'image']] + panelPrompts + styleControls, 9),
+    'prompt-seq-ref-style-dual': onePerPanel(sequence(self['ref-style-dual'], 'krea-2-two-style-sequence', styled=true), dimensions),
+    'prompt-seq-ref-style-dual.app': g.app(self['prompt-seq-ref-style-dual'], [[10, 'image'], [16, 'image']] + panelPrompts + styleControls, 9),
+    'prompt-seq-img2img': sourcePanels.workflow,
+    'prompt-seq-img2img.app': sourcePanels.app,
+    'prompt-seq-ref-multi': blendedPanels.workflow,
+    'prompt-seq-ref-multi.app': blendedPanels.app,
+    'prompt-seq-img2img-chained': chainedPanels.workflow,
+    'prompt-seq-img2img-chained.app': chainedPanels.app,
   }

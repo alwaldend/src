@@ -10,11 +10,11 @@ some details and is not a pixel-aligned mask for the original photograph.
 
 Use these inputs in order:
 
-1. Upload `lift-sketch.png` and open `qwen-sketch-reconstruction`. Run the default
+1. Upload `lift-sketch.png` and open `reconstruct-sketch-qwen`. Run the default
    full-strength reconstruction and inspect the raw PNG. Reject contact, a second
    hand, a second crown, disconnected anatomy or a different scene layout.
 2. Once that baseline succeeds, upload `reference.jpg` and open
-   `qwen-structure-guide-edit`. Image 1 remains the same sketch; image 2 adds the
+   `edit-structure-qwen`. Image 1 remains the same sketch; image 2 adds the
    original appearance. Keep prompt, seed, negative text and sampling settings
    identical to the baseline. Compare `QwenStructureGuideRaw` with the baseline
    before looking at the optional composite.
@@ -78,7 +78,7 @@ trial preserves hand placement but changes finger arrangement and portal
 texture between frames. The existing rectangular composite can introduce seams.
 Fixed seeds and shared appearance references do not guarantee temporal stability.
 
-Photographic pose guides are another input to `qwen-pose-guide-edit`: prepare a
+Photographic pose guides are another input to `edit-pose-qwen`: prepare a
 clean background and a separate hand layer, place the hand at each target pose,
 then refine each guide with the original appearance reference. This preparation
 is separate from Qwen sampling. In the [visible-motion trial](../../openspec/changes/add-parallel-evaluations/design.md#photographic-pose-guides-and-visible-motion),

@@ -17,7 +17,7 @@ function(models, settings={})
     reference_context: 'An illustrated comic panel, consistent referenced characters and visual style, clear silhouettes, snowy park.',
   } + settings;
   {
-    'text-to-image': {
+    txt2img: {
       config: {},
       extra: { ds: { offset: [60, 60], scale: 0.6 } },
       groups: [],
@@ -45,8 +45,8 @@ function(models, settings={})
         [9, 6, 0, 7, 0],
       ],
     },
-    'text-to-image.app': g.textToImageApp(self['text-to-image'], 2, 3, 4, 5, 7),
-    'image-to-image': g.variant(self['text-to-image'], {
+    'txt2img.app': g.textToImageApp(self.txt2img, 2, 3, 4, 5, 7),
+    img2img: g.variant(self.txt2img, {
       removeNodes: [4, 5],
       updates: { '6': { order: 7 }, '7': { order: 8 } },
       nodes: [
@@ -73,7 +73,7 @@ function(models, settings={})
       ],
       metadata: { last_link_id: 12, last_node_id: 9 },
     }),
-    'style-reference': g.variant(self['text-to-image'], {
+    'ref-style': g.variant(self.txt2img, {
       removeNodes: [2, 3, 4, 5, 6, 7],
       nodes: [
         n.node(6, 'CLIPTextEncode', [s.prompt], [700, 200], [315, 220], order=1, bindings=['prompt']),
@@ -108,7 +108,7 @@ function(models, settings={})
       ],
       metadata: { extra: { ds: { offset: [60, 60], scale: 0.65 } }, last_link_id: 17, last_node_id: 16 },
     }),
-    'multi-reference': g.variant(self['text-to-image'], {
+    'ref-multi': g.variant(self.txt2img, {
       removeNodes: [5],
       updates: {
         '2': { widgets_values: [s.reference_prompt] },
@@ -146,22 +146,22 @@ function(models, settings={})
       ],
       metadata: { last_link_id: 21, last_node_id: 18, extra: { ds: { offset: [60, 60], scale: 0.45 } } },
     }),
-    'multi-reference-prompt-sequence': g.sequence(self['multi-reference'],
-                                                  n.node(19, 'ImagegenPromptSequence', ['The referenced characters enter a snowy park.\n\nThe referenced characters read books on a bench.\n\nThe referenced characters wave beside a tree.', s.reference_context, 'line', 'comic'], [1220, 650], [680, 380], title='One prompt per line; blank lines ignored', order=18),
-                                                  2,
-                                                  3,
-                                                  7,
-                                                  [22, 23, 24]),
-    'prompt-sequence': g.sequence(self['text-to-image'],
-                                  n.node(8, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\nA small blue robot reads a book on a bench.\nA small blue robot waves beside a tree.', s.sequence_context, 'line', 'comic'], [0, 850], [680, 380], title='Panel prompts and shared style'),
-                                  2,
-                                  3,
-                                  7,
-                                  [10, 11, 12]),
-    'style-prompt-sequence': g.sequence(self['style-reference'],
-                                        n.node(17, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\nA small blue robot reads a book on a bench.\nA small blue robot waves beside a tree.', s.sequence_context, 'line', 'comic'], [0, 1400], [680, 380], title='Panel prompts and shared style', order=12),
-                                        6,
-                                        7,
-                                        11,
-                                        [18, 19, 20]),
+    'prompt-seq-ref-multi': g.sequence(self['ref-multi'],
+                                       n.node(19, 'ImagegenPromptSequence', ['The referenced characters enter a snowy park.\n\nThe referenced characters read books on a bench.\n\nThe referenced characters wave beside a tree.', s.reference_context, 'line', 'comic'], [1220, 650], [680, 380], title='One prompt per line; blank lines ignored', order=18),
+                                       2,
+                                       3,
+                                       7,
+                                       [22, 23, 24]),
+    'prompt-seq': g.sequence(self.txt2img,
+                             n.node(8, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\nA small blue robot reads a book on a bench.\nA small blue robot waves beside a tree.', s.sequence_context, 'line', 'comic'], [0, 850], [680, 380], title='Panel prompts and shared style'),
+                             2,
+                             3,
+                             7,
+                             [10, 11, 12]),
+    'prompt-seq-style': g.sequence(self['ref-style'],
+                                   n.node(17, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\nA small blue robot reads a book on a bench.\nA small blue robot waves beside a tree.', s.sequence_context, 'line', 'comic'], [0, 1400], [680, 380], title='Panel prompts and shared style', order=12),
+                                   6,
+                                   7,
+                                   11,
+                                   [18, 19, 20]),
   }

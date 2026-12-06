@@ -5,7 +5,7 @@ local n = import '../internal/nodes.libsonnet';
 function(models) {
   local width = 1024,
   local height = 1024,
-  'text-to-image': {
+  txt2img: {
     config: {},
     extra: { ds: { offset: [60, 60], scale: 0.55 } },
     groups: [],
@@ -42,7 +42,7 @@ function(models) {
       [12, 12, 0, 13, 0],
     ],
   },
-  'text-to-image.app': g.app(g.variant(self['text-to-image'], {
+  'txt2img.app': g.app(g.variant(self.txt2img, {
     // Share each dimension between the starting latent and its noise schedule.
     nodes: [
       n.node(14, 'PrimitiveInt', [width, 'fixed'], [0, 640], [310, 110], title='Image width'),
@@ -63,7 +63,7 @@ function(models) {
     [9, 'steps'],
     [5, 'guidance'],
   ], 13),
-  'multi-reference': g.variant(self['text-to-image'], {
+  'ref-multi': g.variant(self.txt2img, {
     updates: { '4': { widgets_values: ['Use the character designs and illustration style from reference images 1, 2 and 3. Create a new comic panel of the characters reading books together on a park bench in winter. Change their poses and composition to show the requested scene.'] } },
     nodes: std.flattenArrays([
       local id = 14 + 4 * index;
@@ -95,7 +95,7 @@ function(models) {
     ],
     metadata: { last_node_id: 25, last_link_id: 28 },
   }),
-  'single-reference': g.variant(self['multi-reference'], {
+  ref: g.variant(self['ref-multi'], {
     removeNodes: std.range(18, 25),
     removeLinks: std.range(17, 28),
     updates: {
@@ -107,16 +107,16 @@ function(models) {
     ],
     metadata: { last_node_id: 17, last_link_id: 18 },
   }),
-  'single-reference-prompt-sequence': g.sequence(self['single-reference'],
-                                                 n.node(18, 'ImagegenPromptSequence', ['The referenced robot character enters a snowy park.\n\nThe referenced robot character reads a book on a bench.\n\nThe referenced robot character waves beside a tree.', 'Use the character design and illustration style from reference image 1. Create a new comic panel with clear silhouettes and the requested action.', 'line', 'comic'], [0, 1660], [680, 380], title='Shared reference and panel prompts'),
-                                                 4,
-                                                 null,
-                                                 13,
-                                                 [19, 20]),
-  'multi-reference-prompt-sequence': g.sequence(self['multi-reference'],
-                                                n.node(26, 'ImagegenPromptSequence', ['The referenced robot characters enter a snowy park.\n\nThe referenced robot characters read books on a bench.\n\nThe referenced robot characters wave beside a tree.', 'Use character designs and the illustration style from all three reference images. Create a new comic panel with clear silhouettes and the requested action.', 'line', 'comic'], [0, 1660], [680, 380], title='Shared references and panel prompts'),
-                                                4,
-                                                null,
-                                                13,
-                                                [29, 30]),
+  'prompt-seq-ref': g.sequence(self.ref,
+                               n.node(18, 'ImagegenPromptSequence', ['The referenced robot character enters a snowy park.\n\nThe referenced robot character reads a book on a bench.\n\nThe referenced robot character waves beside a tree.', 'Use the character design and illustration style from reference image 1. Create a new comic panel with clear silhouettes and the requested action.', 'line', 'comic'], [0, 1660], [680, 380], title='Shared reference and panel prompts'),
+                               4,
+                               null,
+                               13,
+                               [19, 20]),
+  'prompt-seq-ref-multi': g.sequence(self['ref-multi'],
+                                     n.node(26, 'ImagegenPromptSequence', ['The referenced robot characters enter a snowy park.\n\nThe referenced robot characters read books on a bench.\n\nThe referenced robot characters wave beside a tree.', 'Use character designs and the illustration style from all three reference images. Create a new comic panel with clear silhouettes and the requested action.', 'line', 'comic'], [0, 1660], [680, 380], title='Shared references and panel prompts'),
+                                     4,
+                                     null,
+                                     13,
+                                     [29, 30]),
 }

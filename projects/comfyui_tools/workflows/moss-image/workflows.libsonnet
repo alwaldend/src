@@ -12,7 +12,7 @@ local sequenceNode(id, prefix, prompts=panels, context='Watercolor illustration,
   n.node(id, 'ImagegenPromptSequence', [prompts, context, 'line', prefix], [0, 1640], [680, 380], title='Panel prompts and shared negative text');
 
 function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-Image', sequence_prefix: 'moss-image' }) {
-  'text-to-image': {
+  txt2img: {
     config: {},
     extra: { ds: { offset: [60, 60], scale: 0.6 } },
     groups: [],
@@ -44,18 +44,18 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
       [10, 9, 0, 10, 0],
     ],
   },
-  'text-to-image.app': g.textToImageApp(self['text-to-image'], 4, 5, 6, 8, 10),
-  'base-text-to-image': g.variant(self['text-to-image'], {
+  'txt2img.app': g.textToImageApp(self.txt2img, 4, 5, 6, 8, 10),
+  'txt2img-base': g.variant(self.txt2img, {
     updates: {
       '1': { widgets_values: [models.base_checkpoint, 'default'], title: 'MOSS-Image Base INT8' },
       '10': { widgets_values: ['MOSS-Image-Base-example'] },
     },
   }),
-  'base-text-to-image.app': g.textToImageApp(self['base-text-to-image'], 4, 5, 6, 8, 10),
-  'base-text-to-image-euler-50': g.variant(self['base-text-to-image'], {
+  'txt2img-base.app': g.textToImageApp(self['txt2img-base'], 4, 5, 6, 8, 10),
+  'txt2img-base-euler-50': g.variant(self['txt2img-base'], {
     updates: { '8': { widgets_values: [42, 'fixed', 50, 3, 'euler', 'simple', 1] } },
   }),
-  'layout-guided': g.variant(self['text-to-image'], {
+  layout: g.variant(self.txt2img, {
     nodes: [
       n.node(11, 'CreateBoundingBoxes', [1024, 1024, boxes, boxes], [0, 850], [600, 650], title='Example layout: edit the object box', bindings=['width', 'height']),
       n.node(12, 'MOSSImageLayoutPrompt', [caption, 1024, 1024, '1'], [750, 850], [440, 280], bindings=['prompt']),
@@ -76,13 +76,13 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     ],
     metadata: { last_node_id: 13, last_link_id: 17 },
   }),
-  'base-layout-guided': g.variant(self['layout-guided'], {
+  'layout-base': g.variant(self.layout, {
     updates: {
       '1': { widgets_values: [models.base_checkpoint, 'default'], title: 'MOSS-Image Base INT8' },
       '10': { widgets_values: ['MOSS-Image-Base-layout-example'] },
     },
   }),
-  'image-edit': g.variant(self['text-to-image'], {
+  edit: g.variant(self.txt2img, {
     nodes: [
       n.node(11, 'LoadImage', ['reference.png', 'image'], [0, 850], [340, 320], title='Select the image to edit', bindings=['reference_1']),
       n.node(12, 'ImageScaleToTotalPixels', ['lanczos', 1, 16], [420, 850], [320, 120]),
@@ -111,7 +111,7 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     ],
     metadata: { last_node_id: 14, last_link_id: 20 },
   }),
-  'image-edit-two-references': g.variant(self['image-edit'], {
+  'edit-ref-dual': g.variant(self.edit, {
     nodes: [
       n.node(15, 'LoadImage', ['donor.png', 'image'], [0, 1220], [340, 320], title='Image 2: Donor reference', bindings=['reference_2']),
       n.node(16, 'ImageScaleToTotalPixels', ['lanczos', 1, 16], [420, 1220], [320, 120], title='Scale donor reference'),
@@ -129,7 +129,7 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     ],
     metadata: { last_node_id: 16, last_link_id: 23 },
   }),
-  'pose-guided': g.variant(self['image-edit'], {
+  pose: g.variant(self.edit, {
     removeNodes: [7],
     removeLinks: [4, 12],
     links: [[21, 14, 0, 8, 0]],
@@ -148,13 +148,13 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     },
     metadata: { last_link_id: 21 },
   }),
-  'pose-guided.app': g.app(self['pose-guided'], [
+  'pose.app': g.app(self.pose, [
     [11, 'image'],
     [4, 'prompt', { height: 180, description: 'Describe the subject and scene.' }],
   ], 10),
-  'pose-and-reference':
-    local pose = self['pose-guided'];
-    local edit = g.variant(self['image-edit-two-references'], {
+  'pose-ref':
+    local pose = self.pose;
+    local edit = g.variant(self['edit-ref-dual'], {
       updates: {
         '4': {
           title: 'Character edit instruction',
@@ -185,13 +185,13 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
       ],
       metadata: { last_node_id: editId(edit.last_node_id), last_link_id: pose.last_link_id + edit.last_link_id },
     }),
-  'pose-and-reference.app': g.app(self['pose-and-reference'], [
+  'pose-ref.app': g.app(self['pose-ref'], [
     [11, 'image', { description: 'Choose a skeleton for the body pose and framing.' }],
     [31, 'image', { description: 'Upload the character whose appearance you want to use.' }],
     [4, 'prompt', { height: 180, description: 'Describe the posed subject and scene in Image 1.' }],
     [20, 'prompt', { height: 180, description: 'Describe which details to copy from the character reference in Image 2.' }],
   ], 26),
-  'color-depth-control': g.variant(self['text-to-image'], {
+  'control-color-depth': g.variant(self.txt2img, {
     nodes: [
       n.node(11, 'LoadImage', ['color-map.png', 'image'], [0, 850], [340, 320], title='Prepared flat region colors, 1024 square', bindings=['reference_1']),
       n.node(12, 'LoadImage', ['depth-map.png', 'image'], [420, 850], [340, 320], title='Prepared depth: near is white, 1024 square', bindings=['reference_2']),
@@ -228,10 +228,10 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     ],
     metadata: { last_node_id: 18, last_link_id: 26 },
   }),
-  'prompt-sequence': g.sequence(self['text-to-image'], sequenceNode(11, generation.sequence_prefix), 4, 5, 10, [11, 12, 13]),
-  'base-prompt-sequence': g.sequence(self['base-text-to-image'], sequenceNode(11, 'moss-image-base'), 4, 5, 10, [11, 12, 13]),
-  'layout-prompt-sequence': g.sequence(self['layout-guided'], sequenceNode(14, 'moss-image-layout'), 12, 5, 10, [18, 19, 20], textInput='prompt', negativeTextInput='text'),
-  'base-layout-prompt-sequence': g.sequence(self['base-layout-guided'], sequenceNode(14, 'moss-image-base-layout'), 12, 5, 10, [18, 19, 20], textInput='prompt', negativeTextInput='text'),
-  'image-edit-prompt-sequence': g.sequence(self['image-edit'], sequenceNode(15, 'moss-image-edit', prompts='Change the robot to red. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to green. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to yellow. Keep the scene, pose and illustration style unchanged.', context=''), 4, 5, 10, [21, 22, 23], textInput='prompt'),
-  'color-depth-prompt-sequence': g.sequence(self['color-depth-control'], sequenceNode(19, 'moss-image-control'), 4, 5, 10, [27, 28, 29]),
+  'prompt-seq': g.sequence(self.txt2img, sequenceNode(11, generation.sequence_prefix), 4, 5, 10, [11, 12, 13]),
+  'prompt-seq-base': g.sequence(self['txt2img-base'], sequenceNode(11, 'moss-image-base'), 4, 5, 10, [11, 12, 13]),
+  'prompt-seq-layout': g.sequence(self.layout, sequenceNode(14, 'moss-image-layout'), 12, 5, 10, [18, 19, 20], textInput='prompt', negativeTextInput='text'),
+  'prompt-seq-layout-base': g.sequence(self['layout-base'], sequenceNode(14, 'moss-image-base-layout'), 12, 5, 10, [18, 19, 20], textInput='prompt', negativeTextInput='text'),
+  'prompt-seq-edit': g.sequence(self.edit, sequenceNode(15, 'moss-image-edit', prompts='Change the robot to red. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to green. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to yellow. Keep the scene, pose and illustration style unchanged.', context=''), 4, 5, 10, [21, 22, 23], textInput='prompt'),
+  'prompt-seq-color-depth': g.sequence(self['control-color-depth'], sequenceNode(19, 'moss-image-control'), 4, 5, 10, [27, 28, 29]),
 }

@@ -3,7 +3,7 @@ local g = import '../internal/graph.libsonnet';
 local n = import '../internal/nodes.libsonnet';
 
 function(models) {
-  'character-style': {
+  'ref-character-style': {
     config: {},
     extra: { ds: { offset: [40, 40], scale: 0.65 } },
     groups: [],
@@ -55,7 +55,7 @@ function(models) {
       [22, 16, 0, 9, 3],
     ],
   },
-  'single-reference': g.variant(self['character-style'], {
+  ref: g.variant(self['ref-character-style'], {
     removeNodes: [16, 8],
     updates: { '6': { title: 'Character and style reference' } },
     nodes: [
@@ -65,14 +65,14 @@ function(models) {
     removeLinks: [21, 22],
     metadata: { last_link_id: 20, last_node_id: 18 },
   }),
-  'prompt-sequence': g.sequence(self['character-style'],
-                                n.node(17, 'ImagegenPromptSequence', ['A white robot rides a bicycle through a snowy park.\nA white robot stops beside a frozen pond.\nA white robot reads a book on a park bench.', 'Use the character from image 1 and the illustration style, colors and linework from image 2. Create a new comic panel for this scene:', 'line', 'comic'], [400, -450], [560, 360], indexed=false, title='Prompt Sequence: one image per prompt', order=0),
-                                8,
-                                9,
-                                15,
-                                [23, 24, 25],
-                                textInput='prompt'),
-  'image-to-image-gif': local reference = self['single-reference']; g.variant(reference, {
+  'prompt-seq': g.sequence(self['ref-character-style'],
+                           n.node(17, 'ImagegenPromptSequence', ['A white robot rides a bicycle through a snowy park.\nA white robot stops beside a frozen pond.\nA white robot reads a book on a park bench.', 'Use the character from image 1 and the illustration style, colors and linework from image 2. Create a new comic panel for this scene:', 'line', 'comic'], [400, -450], [560, 360], indexed=false, title='Prompt Sequence: one image per prompt', order=0),
+                           8,
+                           9,
+                           15,
+                           [23, 24, 25],
+                           textInput='prompt'),
+  'gif-img2img': local reference = self.ref; g.variant(reference, {
     removeNodes: [7, 8, 9, 10, 11, 13, 14, 15, 18],
     removeLinks: [edge[0] for edge in reference.links if !std.member([1, 2, 3, 13, 17], edge[0])],
     nodes: [
@@ -95,8 +95,8 @@ function(models) {
     ],
     metadata: { last_link_id: 22, last_node_id: 17 },
   }),
-  'image-to-image-gif-masked': (import '../internal/animation.libsonnet').masked(self['image-to-image-gif'], 7),
-  'keyframe-edit': local base = self['single-reference']; g.variant(base, {
+  'gif-img2img-masked': (import '../internal/animation.libsonnet').masked(self['gif-img2img'], 7),
+  'edit-keyframe': local base = self.ref; g.variant(base, {
     removeNodes: [7, 18],
     removeLinks: [3, 6, 9, 12, 0, 20],
     updates: {
@@ -149,17 +149,17 @@ function(models) {
     ],
     metadata: { last_link_id: 54, last_node_id: 32 },
   }),
-  'keyframe-sequence': g.sequence(g.variant(self['keyframe-edit'], {
-                                    removeNodes: [30],
-                                    removeLinks: [52],
-                                  }),
-                                  n.node(33, 'ImagegenPromptSequence', ['Gently flatten the existing palm against the yellow hair. Keep the natural fingers and bare forearm.\nRelax the existing hand back into its original resting pose.', 'Edit the supplied crop. Preserve the exact camera, framing, plush face, background and forearm origin. Keep the bare arm and natural fingers. Change only the existing hand and wrist to this pose:', 'line', 'keyframe'], [0, -500], [680, 400], indexed=false, title='Independent keyframes: inspect each pose before GIF assembly', order=0),
-                                  8,
-                                  9,
-                                  15,
-                                  [55, 56, 57],
-                                  textInput='prompt'),
-  'pose-guide-edit': g.variant(self['character-style'], {
+  'keyframe-seq': g.sequence(g.variant(self['edit-keyframe'], {
+                               removeNodes: [30],
+                               removeLinks: [52],
+                             }),
+                             n.node(33, 'ImagegenPromptSequence', ['Gently flatten the existing palm against the yellow hair. Keep the natural fingers and bare forearm.\nRelax the existing hand back into its original resting pose.', 'Edit the supplied crop. Preserve the exact camera, framing, plush face, background and forearm origin. Keep the bare arm and natural fingers. Change only the existing hand and wrist to this pose:', 'line', 'keyframe'], [0, -500], [680, 400], indexed=false, title='Independent keyframes: inspect each pose before GIF assembly', order=0),
+                             8,
+                             9,
+                             15,
+                             [55, 56, 57],
+                             textInput='prompt'),
+  'edit-pose': g.variant(self['ref-character-style'], {
     removeNodes: [7, 18],
     removeLinks: [12, 0, 20],
     updates: {
@@ -210,7 +210,7 @@ function(models) {
     ],
     metadata: { last_link_id: 49, last_node_id: 35 },
   }),
-  'structure-guide-edit': g.variant(self['pose-guide-edit'], {
+  'edit-structure': g.variant(self['edit-pose'], {
     updates: {
       '6': { title: 'Image 1: coherent target sketch', widgets_values: ['lift-sketch.png', 'image'] },
       '16': { title: 'Image 2: original appearance only', widgets_values: ['reference.jpg', 'image'] },
@@ -221,9 +221,9 @@ function(models) {
       '30': { title: 'Compare this raw image with sketch reconstruction', widgets_values: ['QwenStructureGuideRaw'] },
     },
   }),
-  'sketch-reconstruction': local base = self['structure-guide-edit'];
-                          local removed = [15, 16, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35];
-                          g.variant(base, {
+  'reconstruct-sketch': local base = self['edit-structure'];
+                       local removed = [15, 16, 25, 26, 27, 28, 29, 31, 32, 33, 34, 35];
+                       g.variant(base, {
     removeNodes: removed,
     removeLinks: [edge[0] for edge in base.links if std.member(removed, edge[1]) || std.member(removed, edge[3])],
     updates: {
@@ -231,7 +231,7 @@ function(models) {
     },
     metadata: { last_link_id: 41, last_node_id: 30 },
   }),
-  'keyframe-gif': {
+  'gif-keyframe': {
     config: {},
     extra: { ds: { offset: [40, 40], scale: 0.8 } },
     groups: [],

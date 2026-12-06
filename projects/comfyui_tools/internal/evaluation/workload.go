@@ -185,7 +185,7 @@ func validateWorkload(options Options, job job, definitionModel model) error {
 			}
 		}
 	}
-	if strings.HasSuffix(job.Workflow, "-masked") && maskNodes != 1 {
+	if strings.HasSuffix(strings.TrimSuffix(job.Workflow, "-"+job.ModelProfile), "-masked") && maskNodes != 1 {
 		return errors.New("masked workflow requires one native latent noise mask")
 	}
 	for _, path := range []string{options.Terraform, options.Bridge, options.CLI, options.CAFile} {

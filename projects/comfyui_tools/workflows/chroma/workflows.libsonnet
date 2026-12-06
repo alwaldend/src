@@ -11,7 +11,7 @@ local flash = {
 
 function(models=flash, sampling={ steps: 10, cfg: 1 }, sequences=false)
   local workflows = {
-    'text-to-image': {
+    txt2img: {
       config: {},
       extra: { ds: { offset: [60, 60], scale: 0.65 } },
       groups: [],
@@ -45,8 +45,8 @@ function(models=flash, sampling={ steps: 10, cfg: 1 }, sequences=false)
         [11, 10, 0, 11, 0],
       ],
     },
-    'text-to-image.app': g.textToImageApp(self['text-to-image'], 6, 7, 8, 9, 11),
-    'image-to-image': g.variant(self['text-to-image'], {
+    'txt2img.app': g.textToImageApp(self.txt2img, 6, 7, 8, 9, 11),
+    img2img: g.variant(self.txt2img, {
       removeNodes: [8, 9],
       nodes: [
         n.node(8, 'VAEEncode', [], [700, 760], [315, 220], order=8),
@@ -61,7 +61,7 @@ function(models=flash, sampling={ steps: 10, cfg: 1 }, sequences=false)
         [14, 3, 0, 8, 1],
       ],
     }),
-    'style-reference': g.variant(self['text-to-image'], {
+    'ref-style': g.variant(self.txt2img, {
       removeNodes: [9],
       nodes: [
         n.node(9, 'ClownsharKSampler_Beta', [0.0, 'multistep/res_2m', 'beta57', sampling.steps, -1, 1.0, sampling.cfg, 0, 'randomize', 'standard', true], [1050, 0], [315, 220], order=9),
@@ -86,29 +86,29 @@ function(models=flash, sampling={ steps: 10, cfg: 1 }, sequences=false)
     }),
   };
   workflows + if sequences then {
-    'image-to-image-gif': g.sequence(g.variant(workflows['image-to-image'], {
-                                       removeNodes: [9, 10, 11],
-                                       removeLinks: [9, 10, 11],
-                                       nodes: [n.node(9, 'ImagegenChainedImageToImageGIF', [0, 'randomize', sampling.steps, sampling.cfg, std.get(sampling, 'sampler', 'euler'), std.get(sampling, 'scheduler', 'beta'), 0.45, 6.0, 'animation', 'previous', 'increment'], [1050, 0], [420, 480], order=9)],
-                                       links: [[21, 3, 0, 9, 4]],
-                                       metadata: { last_link_id: 21 },
-                                     }),
-                                     n.node(17, 'ImagegenPromptSequence', ['A small blue robot raises its right hand slightly.\n\nThe robot raises its right hand above its head.\n\nThe robot lowers its right hand.', 'A single watercolor illustration of a small blue robot standing beside a tree, consistent scene and camera.', 'line', 'animation'], [0, 1400], [680, 380], title='Frame prompts and shared style', order=12),
-                                     6,
-                                     7,
-                                     9,
-                                     [18, 19, 20]),
-    'image-to-image-gif-masked': (import '../internal/animation.libsonnet').masked(self['image-to-image-gif'], 13),
-    'prompt-sequence': g.sequence(workflows['text-to-image'],
-                                  n.node(17, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\n\nA small blue robot reads a book on a bench.\n\nA small blue robot waves beside a tree.', 'An illustrated comic panel, consistent small blue robot character and watercolor style, clear silhouettes.', 'line', 'comic'], [0, 1400], [680, 380], title='Panel prompts and shared style', order=12),
-                                  6,
-                                  7,
-                                  11,
-                                  [18, 19, 20]),
-    'style-prompt-sequence': g.sequence(workflows['style-reference'],
-                                        n.node(17, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\n\nA small blue robot reads a book on a bench.\n\nA small blue robot waves beside a tree.', 'An illustrated comic panel guided by the reference style, consistent small blue robot character, clear silhouettes.', 'line', 'comic'], [0, 1400], [680, 380], title='Panel prompts and shared style', order=12),
-                                        6,
-                                        7,
-                                        11,
-                                        [18, 19, 20]),
+    'gif-img2img': g.sequence(g.variant(workflows.img2img, {
+                                removeNodes: [9, 10, 11],
+                                removeLinks: [9, 10, 11],
+                                nodes: [n.node(9, 'ImagegenChainedImageToImageGIF', [0, 'randomize', sampling.steps, sampling.cfg, std.get(sampling, 'sampler', 'euler'), std.get(sampling, 'scheduler', 'beta'), 0.45, 6.0, 'animation', 'previous', 'increment'], [1050, 0], [420, 480], order=9)],
+                                links: [[21, 3, 0, 9, 4]],
+                                metadata: { last_link_id: 21 },
+                              }),
+                              n.node(17, 'ImagegenPromptSequence', ['A small blue robot raises its right hand slightly.\n\nThe robot raises its right hand above its head.\n\nThe robot lowers its right hand.', 'A single watercolor illustration of a small blue robot standing beside a tree, consistent scene and camera.', 'line', 'animation'], [0, 1400], [680, 380], title='Frame prompts and shared style', order=12),
+                              6,
+                              7,
+                              9,
+                              [18, 19, 20]),
+    'gif-img2img-masked': (import '../internal/animation.libsonnet').masked(self['gif-img2img'], 13),
+    'prompt-seq': g.sequence(workflows.txt2img,
+                             n.node(17, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\n\nA small blue robot reads a book on a bench.\n\nA small blue robot waves beside a tree.', 'An illustrated comic panel, consistent small blue robot character and watercolor style, clear silhouettes.', 'line', 'comic'], [0, 1400], [680, 380], title='Panel prompts and shared style', order=12),
+                             6,
+                             7,
+                             11,
+                             [18, 19, 20]),
+    'prompt-seq-style': g.sequence(workflows['ref-style'],
+                                   n.node(17, 'ImagegenPromptSequence', ['A small blue robot enters a snowy park.\n\nA small blue robot reads a book on a bench.\n\nA small blue robot waves beside a tree.', 'An illustrated comic panel guided by the reference style, consistent small blue robot character, clear silhouettes.', 'line', 'comic'], [0, 1400], [680, 380], title='Panel prompts and shared style', order=12),
+                                   6,
+                                   7,
+                                   11,
+                                   [18, 19, 20]),
   } else {}

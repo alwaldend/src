@@ -118,8 +118,8 @@ function(models, settings, quality)
     },
   });
   {
-    'sketch-edit': edit,
-    'sketch-edit.app': edit { extra+: { linearMode: true } },
-    'sketch-edit-masked': masked,
-    'sketch-edit-masked.app': masked { extra+: { linearMode: true } },
+    'edit-sketch': edit,
+    'edit-sketch.app': edit { extra+: { linearMode: true } },
+    'edit-sketch-masked': masked,
+    'edit-sketch-masked.app': masked { extra+: { linearMode: true } },
   }

@@ -35,9 +35,12 @@
     "first_party_nodes": {
         "prompt_sequence": {
             "source": "prompt_sequence.py",
+            "web_script": "app_controls.js",
             "node_classes": [
                 "ImagegenPromptSequence",
-                "ImagegenSavePromptSequence"
+                "ImagegenSavePromptSequence",
+                "ImagegenDirectoryFrames",
+                "ImagegenDirectoryFrame"
             ]
         },
         "chained_img2img_gif": {
