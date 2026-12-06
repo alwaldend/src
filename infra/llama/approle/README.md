@@ -8,5 +8,5 @@ login's Vault metadata when the rental is released. It uses the shared Vault
 administrative backend.
 
 Review and apply this root before reconciling shared AppRole membership in
-[the Vault root](../../vault/tf/README.md). Then store the dedicated Vast.ai
-rental key using the [rental setup instructions](../tf_setup/README.md).
+[the Vault root](../../vault/tf/README.md). Then follow the [rental setup instructions](../tf_setup/README.md) to provision
+the dedicated Vast.ai team key.
