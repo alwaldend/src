@@ -1,0 +1,89 @@
+- name: Install the llama.cpp browser UI on a Vast rental
+  hosts: llama_vast
+  gather_facts: false
+  vars:
+    llama_vast_ui_directory: /opt/llama-ui-b13019
+    llama_vast_environment_file: /etc/environment
+    llama_vast_server_url: http://127.0.0.1:18000
+  tasks:
+    - name: Require a running llama model before installation
+      ansible.builtin.uri:
+        url: "{{ llama_vast_server_url }}/health"
+        status_code: 200
+      register: llama_vast_health
+      retries: 60
+      delay: 5
+      until: llama_vast_health.status == 200
+
+    - name: Create the llama UI release directory
+      ansible.builtin.file:
+        path: "{{ llama_vast_ui_directory }}"
+        state: directory
+        mode: "0755"
+
+    - name: Extract the checksum-pinned UI archive from the controller
+      ansible.builtin.unarchive:
+        src: "{{ playbook_dir }}/files/llama-ui.tar.gz"
+        dest: "{{ llama_vast_ui_directory }}"
+        extra_opts: [--strip-components=1, --no-same-owner]
+
+    - name: Inspect the installed UI entry point
+      ansible.builtin.stat:
+        path: "{{ llama_vast_ui_directory }}/index.html"
+        get_checksum: false
+      register: llama_vast_ui_index
+
+    - name: Require the UI entry point before updating llama
+      ansible.builtin.assert:
+        that:
+          - llama_vast_ui_index.stat.isreg | default(false)
+          - llama_vast_ui_index.stat.size | default(0) > 0
+
+    - name: Enable the installed UI in the native llama environment
+      ansible.builtin.blockinfile:
+        path: "{{ llama_vast_environment_file }}"
+        marker: "# {mark} LLAMA UI MANAGED BY ANSIBLE"
+        block: |
+          export LLAMA_ARG_UI=1
+          export LLAMA_ARG_STATIC_PATH={{ llama_vast_ui_directory | quote }}
+        validate: /bin/bash -n %s
+      no_log: true
+      diff: false
+      notify: Restart llama service
+
+    - name: Check whether the running service needs to pick up the UI
+      ansible.builtin.uri:
+        url: "{{ llama_vast_server_url }}/"
+        status_code: [200, 404]
+      register: llama_vast_running_ui
+      changed_when: llama_vast_running_ui.status == 404
+      notify: Restart llama service
+
+    - name: Apply pending llama UI configuration
+      ansible.builtin.meta: flush_handlers
+
+    - name: Verify the browser UI serves HTML
+      ansible.builtin.uri:
+        url: "{{ llama_vast_server_url }}/"
+        status_code: 200
+      register: llama_vast_ui_result
+      retries: 60
+      delay: 5
+      until: >-
+        llama_vast_ui_result.status == 200 and
+        (llama_vast_ui_result.content_type | default('')).startswith('text/html')
+
+    - name: Wait for the model to resume serving the API
+      ansible.builtin.uri:
+        url: "{{ llama_vast_server_url }}/health"
+        status_code: 200
+      register: llama_vast_health
+      retries: 120
+      delay: 5
+      until: llama_vast_health.status == 200
+
+  handlers:
+    - name: Restart llama service
+      ansible.builtin.command:
+        argv: [supervisorctl, restart, llama]
+      changed_when: true
