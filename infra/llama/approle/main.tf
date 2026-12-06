@@ -10,6 +10,10 @@ provider "vault" {
   skip_child_token = true
 }
 
+locals {
+  web_login_path = "alwaldend.com/vault1/approles/src_infra_llama/web"
+}
+
 data "vault_auth_backend" "approle" {
   path = "approle"
 }
@@ -32,8 +36,28 @@ module "approle" {
 resource "vault_policy" "web_login_lifecycle" {
   name   = "src_infra_llama_web_login_lifecycle"
   policy = <<-EOT
-    path "secrets/metadata/alwaldend.com/vault1/approles/src_infra_llama/web" {
+    path "secrets/metadata/${local.web_login_path}" {
       capabilities = ["read", "delete"]
     }
   EOT
+}
+
+resource "vault_policy" "web_login_read" {
+  name   = "src_infra_llama_web_login_read"
+  policy = <<-EOT
+    path "secrets/data/${local.web_login_path}" {
+      capabilities = ["read"]
+    }
+
+    path "secrets/metadata/${local.web_login_path}" {
+      capabilities = ["read"]
+    }
+  EOT
+}
+
+resource "vault_identity_group" "web_login_readers" {
+  name             = "src_infra_llama_web_login_readers"
+  type             = "internal"
+  member_group_ids = [data.vault_identity_group.operators.group_id]
+  policies         = [vault_policy.web_login_read.name]
 }
