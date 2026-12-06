@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ .Repository }} · Pull request activity</title>
+    <style>{{ .Styles }}</style>
+    <style>
+      .report { max-width: 64rem; }
+      .activity { font-variant-numeric: tabular-nums; }
+      .chart-row {
+        display: grid;
+        grid-template-columns: 8rem 1fr;
+        align-items: center;
+        gap: 1rem;
+      }
+      .chart-track {
+        display: grid;
+        gap: 3px;
+        border-left: 1px solid var(--bs-border-color);
+      }
+      .chart-bar {
+        display: block;
+        height: 5px;
+        border-radius: 0 var(--bs-border-radius-sm) var(--bs-border-radius-sm) 0;
+      }
+      .opened { background-color: var(--bs-emphasis-color); }
+      .merged { background-color: var(--bs-secondary-color); }
+      .closed { background-color: var(--bs-tertiary-color); }
+      .swatch {
+        display: inline-block;
+        width: .75rem;
+        height: .75rem;
+        margin-right: .25rem;
+        border-radius: var(--bs-border-radius-sm);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="report container px-4 py-5">
+      <header class="mb-4 pb-3 border-bottom">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <p class="mb-0"><a href="{{ .URL }}">{{ .Repository }}</a> · {{ .Forge }}</p>
+          <div class="form-check mb-0" id="theme-control" hidden>
+            <input class="form-check-input" type="checkbox" role="switch" id="dark-mode" checked>
+            <label class="form-check-label" for="dark-mode">Dark mode</label>
+          </div>
+        </div>
+        <h1 class="display-6 fw-semibold">Pull request activity</h1>
+        <p class="text-body-secondary mb-0">
+          From {{ .First.Start.Format "2 Jan 2006" }} · As of
+          <time id="report-cutoff" datetime="{{ .Cutoff.Format "2006-01-02T15:04:05.999999999Z07:00" }}">{{ .Cutoff.Format "2 Jan 2006 at 15:04 UTC" }}</time>
+        </p>
+      </header>
+
+      <section class="activity mb-5" aria-labelledby="latest">
+        <h2 class="h4" id="latest">Week of {{ .Latest.Start.Format "2 Jan 2006" }}{{ if .Latest.Partial }} · Week to date{{ end }}</h2>
+        <p class="text-body-secondary">
+          Change from {{ if .Latest.Partial }}the same elapsed period of {{ end }}the week of {{ .Previous.Start.Format "2 Jan 2006" }}
+        </p>
+        <div class="row row-cols-1 row-cols-sm-3 g-3">
+          <div class="col">
+            <dl class="h-100 bg-body-tertiary border rounded p-3 mb-0">
+              <dt>Opened</dt>
+              <dd class="display-6 fw-semibold mb-0" id="latest-opened">{{ .Latest.Opened }}</dd>
+              <dd class="text-body-secondary mb-0" id="delta-opened">{{ delta .Latest.Opened .Previous.Opened }} PRs</dd>
+            </dl>
+          </div>
+          <div class="col">
+            <dl class="h-100 bg-body-tertiary border rounded p-3 mb-0">
+              <dt>Merged</dt>
+              <dd class="display-6 fw-semibold mb-0" id="latest-merged">{{ .Latest.Merged }}</dd>
+              <dd class="text-body-secondary mb-0" id="delta-merged">{{ delta .Latest.Merged .Previous.Merged }} PRs</dd>
+            </dl>
+          </div>
+          <div class="col">
+            <dl class="h-100 bg-body-tertiary border rounded p-3 mb-0">
+              <dt>Closed without merging</dt>
+              <dd class="display-6 fw-semibold mb-0" id="latest-closed">{{ .Latest.Closed }}</dd>
+              <dd class="text-body-secondary mb-0" id="delta-closed">{{ delta .Latest.Closed .Previous.Closed }} PRs</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="mb-5" aria-hidden="true">
+        <h2 class="h4">Weekly trend</h2>
+        <ul class="list-inline text-body-secondary mb-3">
+          <li class="list-inline-item me-3"><span class="swatch opened"></span>Opened</li>
+          <li class="list-inline-item me-3"><span class="swatch merged"></span>Merged</li>
+          <li class="list-inline-item"><span class="swatch closed"></span>Closed without merging</li>
+        </ul>
+        <div class="activity bg-body-tertiary border rounded p-3 d-grid gap-2">
+          {{ range .Weeks }}
+          <div class="chart-row">
+            <div class="small"><time datetime="{{ .Start.Format "2006-01-02" }}">{{ .Start.Format "2 Jan 2006" }}</time>{{ if .Partial }} <span class="text-body-secondary">(partial)</span>{{ end }}</div>
+            <div class="chart-track">
+              <span class="chart-bar opened" style="width: {{ percent .Opened $.Scale }}%"></span>
+              <span class="chart-bar merged" style="width: {{ percent .Merged $.Scale }}%"></span>
+              <span class="chart-bar closed" style="width: {{ percent .Closed $.Scale }}%"></span>
+            </div>
+          </div>
+          {{ end }}
+        </div>
+      </section>
+
+      <section aria-labelledby="weekly">
+        <h2 class="h4" id="weekly">Weekly totals</h2>
+        <div class="table-responsive">
+          <table class="activity table table-striped mb-3">
+            <thead>
+              <tr>
+                <th scope="col">Week of</th>
+                <th scope="col" class="text-end">Opened</th>
+                <th scope="col" class="text-end">Merged</th>
+                <th scope="col" class="text-end">Closed without merging</th>
+                <th scope="col" class="text-end">Median time to merge</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{ range .Weeks }}
+              <tr>
+                <th scope="row"><time datetime="{{ .Start.Format "2006-01-02" }}">{{ .Start.Format "2 Jan 2006" }}</time>{{ if .Partial }} <span class="text-body-secondary">(partial)</span>{{ end }}</th>
+                <td class="text-end">{{ .Opened }}</td>
+                <td class="text-end">{{ .Merged }}</td>
+                <td class="text-end">{{ .Closed }}</td>
+                <td class="text-end">{{ .MedianMergeTime }}</td>
+              </tr>
+              {{ end }}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-body-secondary small">
+          Events count in the week they occurred. Merge times run from opening to merge.
+          Unmerged closures reflect PRs currently closed on the forge.
+        </p>
+      </section>
+    </main>
+    <script>
+      const darkMode = document.getElementById("dark-mode");
+      darkMode.checked = true;
+      darkMode.addEventListener("change", () => {
+        document.documentElement.dataset.bsTheme = darkMode.checked ? "dark" : "light";
+      });
+      document.getElementById("theme-control").hidden = false;
+    </script>
+  </body>
+</html>
