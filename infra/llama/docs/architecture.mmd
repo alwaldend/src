@@ -1,0 +1,18 @@
+flowchart LR
+    client("Browser or API client")
+    terraform["Terraform"]
+    ansible["Ansible"]
+    vault[("Vault<br/>vault.alwaldend.com:8200")]
+    model[("huggingface.co<br/>GGUF model")]
+
+    subgraph rental["Vast.ai GPU rental"]
+        caddy["Caddy<br/>Vast public IP and port"]
+        llama["llama.cpp<br/>127.0.0.1:18000<br/>UI at /<br/>API under /v1"]
+        caddy --> llama
+    end
+
+    client -->|"https_url<br/>HTTPS · Basic auth"| caddy
+    terraform -.->|"Vast API<br/>console.vast.ai"| rental
+    ansible -.->|"UI via SSH"| rental
+    terraform -.->|"Key and state"| vault
+    llama -.->|"Fetches GGUF"| model
