@@ -8,7 +8,7 @@ module "src_infra_vastai_approle" {
   backend                  = vault_auth_backend.approle.path
   backend_accessor         = vault_auth_backend.approle.accessor
   disable_yc_folder_policy = true
-  policies                 = [vault_policy.vastai_image_gen_delivery.name, vault_policy.vastai_host_metadata.name]
+  policies                 = [vault_policy.vastai_image_gen_delivery.name, vault_policy.vastai_llama_delivery.name, vault_policy.vastai_host_metadata.name]
 }
 
 resource "vault_policy" "vastai_image_gen_delivery" {
@@ -18,6 +18,18 @@ resource "vault_policy" "vastai_image_gen_delivery" {
       capabilities = ["create", "read", "update", "delete"]
     }
     path "${vault_mount.secrets.path}/metadata/alwaldend.com/vault1/approles/src_infra_image_gen/vastai" {
+      capabilities = ["read", "delete"]
+    }
+  EOT
+}
+
+resource "vault_policy" "vastai_llama_delivery" {
+  name   = "src_infra_vastai_llama_delivery"
+  policy = <<-EOT
+    path "${vault_mount.secrets.path}/data/alwaldend.com/vault1/approles/src_infra_llama/vastai" {
+      capabilities = ["create", "read", "update", "delete"]
+    }
+    path "${vault_mount.secrets.path}/metadata/alwaldend.com/vault1/approles/src_infra_llama/vastai" {
       capabilities = ["read", "delete"]
     }
   EOT

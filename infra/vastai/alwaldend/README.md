@@ -19,6 +19,13 @@ is limited to this exact entry. The [infrastructure rental](../../image_gen/READ
 its own AppRole. The writer can delete metadata for this exact entry so its
 managed key delivery is removed completely during teardown.
 
+The same root issues the dedicated llama key named by
+`teams.alwaldend.llama_api_key_name` and stores it at
+`alwaldend.com/vault1/approles/src_infra_llama/vastai`. Apply its
+[exact-path delivery policy](../../vault/tf/approle_src_infra_vastai.tf)
+before applying this root. The [llama runbook](../../llama/tf_setup/README.md)
+covers the dependent rental.
+
 The former personal key and its delivery entry were destroyed on 2026-11-10.
 The fresh component key has been created and delivered to its own namespace.
 The [component receipt](../../image_gen/openspec/changes/add-imagegen-rental/design.md#credential-only-deployment)

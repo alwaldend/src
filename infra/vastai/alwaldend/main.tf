@@ -65,3 +65,17 @@ resource "vault_kv_secret_v2" "image_gen" {
   })
   delete_all_versions = true
 }
+
+resource "vastai_api_key" "llama" {
+  name        = local.configuration.teams.alwaldend.llama_api_key_name
+  permissions = ""
+}
+
+resource "vault_kv_secret_v2" "llama" {
+  mount = "secrets"
+  name  = "alwaldend.com/vault1/approles/src_infra_llama/vastai"
+  data_json = jsonencode({
+    api_key = vastai_api_key.llama.key
+  })
+  delete_all_versions = true
+}

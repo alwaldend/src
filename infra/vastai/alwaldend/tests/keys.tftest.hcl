@@ -28,4 +28,14 @@ run "team_keys_and_environment" {
     condition     = vault_kv_secret_v2.image_gen.name == "alwaldend.com/vault1/approles/src_infra_image_gen/vastai" && jsondecode(vault_kv_secret_v2.image_gen.data_json).api_key == vastai_api_key.image_gen.key
     error_message = "The team root must store the generated key in the component AppRole namespace."
   }
+
+  assert {
+    condition     = vastai_api_key.llama.name == "infra_vastai_alwaldend_llama" && vastai_api_key.llama.permissions == ""
+    error_message = "The llama rental must have its own team API key."
+  }
+
+  assert {
+    condition     = vault_kv_secret_v2.llama.name == "alwaldend.com/vault1/approles/src_infra_llama/vastai" && jsondecode(vault_kv_secret_v2.llama.data_json).api_key == vastai_api_key.llama.key && vault_kv_secret_v2.llama.delete_all_versions
+    error_message = "The team root must deliver the llama key to its exact Vault entry and own its cleanup."
+  }
 }

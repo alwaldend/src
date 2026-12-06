@@ -64,10 +64,10 @@ identities by name for cross-component grants.
 
 ## Vast team token delivery
 
-[The Vast infrastructure role](approle_src_infra_vastai.tf) declares access to
-only `src_infra_image_gen/vastai` in addition to its existing namespace. The
-policy grants data lifecycle operations and exact metadata read/delete access,
-with no sibling or component-state access. It lets the team root deliver and
+[The Vast infrastructure role](approle_src_infra_vastai.tf) grants access to
+the exact `src_infra_image_gen/vastai` and `src_infra_llama/vastai` entries
+outside its own namespace. Each policy grants data lifecycle operations and
+metadata read/delete access for its entry. It lets the team root deliver and
 later remove the generated key using its own identity.
 
 [The image-generation role](approle_src_infra_image_gen.tf) owns its own KV and

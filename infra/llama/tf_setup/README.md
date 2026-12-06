@@ -11,23 +11,10 @@ the selected GGUF on first boot. The model and context are selectable through
 
 ## Credentials
 
-After deploying the [AppRole](../approle/README.md), store a dedicated Vast.ai
-team rental key under `alwaldend.com/vault1/approles/src_infra_llama/vastai`
-in the `secrets` mount. Supply the value to the component's Vault command via
-standard input.
-
-```bash
-(
-  set +x
-  unset llama_rental_key
-  IFS= read -rsp 'Vast.ai rental key: ' llama_rental_key || exit 1
-  printf '\n' >&2
-  [ -n "$llama_rental_key" ] || exit 1
-  printf '%s' "$llama_rental_key" |
-    bazel run //infra/llama:vault.kv_put -- \
-      alwaldend.com/vault1/approles/src_infra_llama/vastai api_key=-
-)
-```
+Deploy the [llama AppRole](../approle/README.md) and the shared
+[Vault delivery policy](../../vault/tf/README.md#vast-team-token-delivery).
+Then apply the [Vast.ai team root](../../vastai/alwaldend/README.md) to create the
+dedicated llama key and deliver it to the component's Vault namespace.
 
 The key is injected into Terraform and stays off the rental. SSH uses the
 public key registered with [the Vast.ai account](../../vastai/tf/README.md).
