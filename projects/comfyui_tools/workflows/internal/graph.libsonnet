@@ -176,8 +176,57 @@ local get(nodes, id) = byId(nodes)[std.toString(id)];
     }]], samplerId);
     { workflow: workflow, app: app },
 
-  render(spec)::
-    local nodes = byId(spec.nodes);
+  render(source)::
+    local app = std.get(source.extra, 'linearMode', false);
+    local nodes = byId(source.nodes);
+    local inputs = if app then source.extra.linearData.inputs else [];
+    local controls = {
+      ImagegenPromptSequence: ['max_count', 'order'],
+      ImagegenDirectoryFrames: ['max_count', 'order'],
+    };
+    local sampling = { [kind]: ['seed', 'steps', 'cfg'] for kind in [
+      'KSampler',
+      'ClownsharKSampler_Beta',
+      'ImagegenSaveChainedImageToImageSequence',
+      'ImagegenChainedImageToImageSequence',
+      'ImagegenChainedImageToImageGIF',
+      'ImagegenQwenChainedImageToImageGIF',
+      'ImagegenImageSequence',
+    ] } + { CFGGuider: ['cfg'], Flux2Scheduler: ['steps'], BasicScheduler: ['steps'], RandomNoise: ['noise_seed'] };
+    local promoted = [entry[:2] for entry in inputs];
+    local extraInputs = [
+      [node.id, key]
+      for node in source.nodes
+      for key in std.get(controls + sampling, node.type, [])
+      if !std.member(promoted, [node.id, key]) &&
+         !std.any([nodes[std.toString(e[3])].inputs[e[4]].name == key for e in source.links if e[3] == node.id])
+    ];
+    // A dimension is either the native widget or an integer feeding it.
+    local dimensionInputs(dimension) = [
+      entry[:2]
+      for entry in inputs
+      if entry[1] == dimension || (
+        entry[1] == 'value' && nodes[std.toString(entry[0])].type == 'PrimitiveInt' &&
+        std.any([nodes[std.toString(e[3])].inputs[e[4]].name == dimension for e in source.links if e[1] == entry[0]])
+      )
+    ];
+    local widths = dimensionInputs('width');
+    local heights = dimensionInputs('height');
+    local swap = std.length(widths) == 1 && std.length(heights) == 1;
+    local spec = source + (if !app then {} else { extra: source.extra {
+                             linearData+: { inputs: std.flattenArrays([
+                               [entry] + (if swap && entry[:2] == heights[0] then [[entry[0], 'Swap width and height']] else [])
+                               for entry in inputs
+                             ]) + extraInputs },
+                           } }) {
+      nodes: [
+        node + (if swap && node.id == heights[0][0] then { properties: node.properties { imagegenResolution: [widths[0], heights[0]] } } else {})
+        + (if node.type == 'ImagegenPromptSequence' then { widgets_values: node.widgets_values +
+                                                                           (if std.length(node.widgets_values) == 4 then [''] else []) + [0, 'sequential'] }
+           else if node.type == 'ImagegenDirectoryFrames' then { widgets_values: node.widgets_values + [0, 'sequential'] } else {})
+        for node in source.nodes
+      ],
+    };
     local ids = [node.id for node in spec.nodes];
     local linkIds = [edge[0] for edge in spec.links];
     local expanded = [

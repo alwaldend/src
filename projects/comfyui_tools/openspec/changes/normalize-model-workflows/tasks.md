@@ -89,3 +89,30 @@
 - [x] Generate one directory from the workflow families and pass it directly to the evaluator, installation package and documentation.
 - [x] Select model files from explicit profile component roles and derive the installation download set from the same registry.
 - [x] Verify all 121 catalog filenames and graph values against the original catalog, allowing the added evaluation metadata. Confirm that the Ansible runfiles resolve every selected workflow across all 15 profiles and every first-party node source.
+
+## Type-first catalog and directory sequences
+
+- [x] Rename graph and App identifiers and migrate active consumers.
+- [x] Generate ordered directory-reference, img2img and previous-result variants.
+- [x] Verify catalog membership, native graphs and directory input behavior.
+
+The catalog renders 162 renamed files with identical parsed graphs and 64 new
+graph/App files. A three-file CPU fixture ran the pinned ComfyUI executor and
+verified ordered input and generated-frame feedback from its saved PNG pixels.
+That CPU run covered graph execution. The subsequent Krea acceptance below
+exercised the deployed Apps and model.
+
+## Directory App controls and style acceptance
+
+- [x] Upload a local folder through the graph and App and expose the shared editing prompt and native generation controls.
+- [x] Swap editable width and height in every App that exposes both dimensions.
+- [x] Verify uploaded filenames, actual App controls, queued settings and the same style edit on distinct subjects on the retained Krea rental.
+- [x] Select an optional maximum count and sequential or random order before generation for both text and folder sequences.
+
+On the 48 GB Krea 2 profile the App uploaded three photographs with the native
+folder chooser, swapped the canvas and submitted one shared edit with the
+selected seed, CFG, steps and denoise. The img2img run preserved the coffee,
+rocket and cat subjects. The reference variants drifted from their subjects,
+and the shared engraving instruction did not produce consistent monochrome
+rendering. A ten-prompt random selection and a three-file sequential selection
+each generated exactly two outputs when limited to two.

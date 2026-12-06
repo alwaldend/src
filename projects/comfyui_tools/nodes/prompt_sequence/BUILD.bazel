@@ -8,7 +8,10 @@ package(transitive_visibility = "//projects:transitive_consumers")
 
 filegroup(
     name = "source",
-    srcs = ["prompt_sequence.py"],
+    srcs = [
+        "app_controls.js",
+        "prompt_sequence.py",
+    ],
     visibility = ["//projects/comfyui_tools:asset_consumers"],
 )
 

@@ -37,7 +37,7 @@ operator account's credential boundary. The authenticated bridge requires Linux
 procfs; the raw packaged CLI retains upstream platform support.
 
 Use the authenticated target's `render` command with a packaged catalog name
-such as `noobai/noobai-text-to-image` or the absolute path to your workflow.
+such as `noobai/txt2img-noobai` or the absolute path to your workflow.
 The command sets workflow inputs, uploads optional references, and downloads
 the generated files. See the [rental command guide](../../infra/image_gen/README.md#command-line-access).
 The [local tag search](../../projects/comfyui_tools/nodes/danbooru_tag_search/README.md)

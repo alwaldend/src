@@ -32,7 +32,7 @@ repository root. Choose a task-owned output directory.
 output="$PWD/out/image-gen"
 mkdir -p "$output"
 bazel run //infra/image_gen:comfy -- render \
-  --workflow noobai/noobai-text-to-image \
+  --workflow noobai/txt2img-noobai \
   --slot '2.text=A watercolor of a red fox asleep on a mossy log' \
   --output-dir "$output" > "$output/render.json"
 ```
@@ -54,7 +54,7 @@ CPU workflows, see the [local commands](../../../../tools/comfyui/README.md#comm
 
 ## Choose pose inputs for Anima and MOSS-Image
 
-On the `anima` or `moss-image` profile, use its `pose-guided.app` for a
+On the `anima` or `moss-image` profile, use its `pose-<profile>.app` for a
 skeleton and a scene prompt. Select a bundled PNG such as
 `openposes_dance_01.png`. To change the joints, use `repo-openpose` to edit
 the paired JSON and render a new PNG. Put the PNG in the skeleton input.
@@ -62,7 +62,7 @@ the paired JSON and render a new PNG. Put the PNG in the skeleton input.
 [OpenPose renderer](../../../../tools/openpose/README.md)
 
 To keep a referenced character, choose the same profile's
-`pose-and-reference.app`. Give the skeleton and the character image their
+`pose-ref-<profile>.app`. Give the skeleton and the character image their
 own inputs. In Anima, pose strength controls skeleton guidance. Lower denoise
 preserves more of the character image, while higher denoise allows a larger
 pose change. In MOSS-Image SFT, describe the posed scene in the first prompt

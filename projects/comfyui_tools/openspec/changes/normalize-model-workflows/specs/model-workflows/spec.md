@@ -88,7 +88,7 @@ catalog. Documentation SHALL publish the generated files at their model-relative
 
 ### Requirement: Consistent workflow names
 
-Workflow files SHALL use <profile>-<purpose>.json within their model directory.
+Workflow files SHALL use <type-and-qualifiers>-<profile>.json within their model directory.
 Infrastructure and documentation SHALL reference the same names. Renaming the
 existing Flux, Qwen and Chroma documents SHALL preserve their graph contents.
 
@@ -199,3 +199,33 @@ only in the build environment.
 
 - **WHEN** the fourteen existing workflow definitions are generated
 - **THEN** each generated native document SHALL equal its recorded pre-migration JSON value
+
+### Requirement: Type-first names and directory sequences
+
+Workflow names SHALL identify type, behavior qualifiers and model in that order.
+An App SHALL append `.app` before the JSON extension.
+
+#### Scenario: A directory supplies the sequence
+
+- **WHEN** an operator selects a directory and supplies one shared prompt
+- **THEN** the graph SHALL process its still images in alphabetical filename order
+- **AND** use each current image as reference conditioning or as the img2img starting image according to the selected workflow
+- **AND** a previous-reference variant SHALL condition the first result on the current file alone and each later result on both its file and the preceding generated image.
+
+#### Scenario: Applying one edit to a local folder
+
+- **WHEN** an operator chooses a local folder in a directory workflow or App
+- **THEN** the browser SHALL upload its supported direct image files and select the completed upload for the run
+- **AND** the same editable instruction and sampling settings SHALL apply to each source image, with the applicable strength controls exposed in the App.
+
+#### Scenario: Swapping an App's output orientation
+
+- **WHEN** an App exposes both output dimensions and the operator selects Swap width and height
+- **THEN** the two visible values SHALL exchange places and the next run SHALL use those values.
+
+#### Scenario: Choosing sequence length and order
+
+- **WHEN** an operator supplies ten entries and sets a limit of two
+- **THEN** only two entries SHALL reach generation, either the first two in sequence or two sampled without replacement in random order
+- **AND** a zero limit SHALL include every entry, with sequential order by default
+- **AND** prompts, filenames, progress, previous-frame feedback and exports SHALL follow the selected order.

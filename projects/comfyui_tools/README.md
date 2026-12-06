@@ -15,25 +15,25 @@ model downloads, credentials and rental state belong to
 
 ## Workflows
 
-The workflow files, including the [Flux panel sequence](workflows/flux/flux-prompt-sequence.json), contain single-reference, character/style and
+The workflow files, including the [Flux panel sequence](workflows/flux/prompt-seq-flux.json), contain single-reference, character/style and
 prompt-sequence graphs for FLUX.2 klein Base and Qwen-Image-Edit, plus
 Juggernaut XL v9, NoobAI XL 1.1, Illustrious XL v2.0-STABLE, HiDream-I1 Full,
-full Chroma, MOSS-Image and archived Chroma Flash examples. All files use `<profile>-<purpose>.json`; the saved
+full Chroma, MOSS-Image and archived Chroma Flash examples. All files use `<type-and-qualifiers>-<profile>.json`; the saved
 workflow name uses that same basename. Load a matching JSON in ComfyUI or pass it to the
 authenticated infrastructure CLI. Each graph requires its matching models and
 nodes; the rental's [model profile](../../infra/image_gen/tf_setup/README.md#download-models)
 selects which files to install. Keeping a workflow here does not install its
 dependencies or establish runtime acceptance.
 
-The [Juggernaut txt2img](workflows/juggernaut/juggernaut-text-to-image.json),
-[img2img](workflows/juggernaut/juggernaut-image-to-image.json) and
-[prompt sequence](workflows/juggernaut/juggernaut-prompt-sequence.json) use
+The [Juggernaut txt2img](workflows/juggernaut/txt2img-juggernaut.json),
+[img2img](workflows/juggernaut/img2img-juggernaut.json) and
+[prompt sequence](workflows/juggernaut/prompt-seq-juggernaut.json) use
 the native SDXL checkpoint loader with the encoder and VAE bundled in the
 checkpoint. Start with 1024-square output, 30 DPM++ 2M SDE/Karras steps and CFG
 6.5. Img2img starts at denoise 0.65 and preserves some reference composition;
-it does not extract only its style. Use [style reference](workflows/juggernaut/juggernaut-style-reference.json) for
+it does not extract only its style. Use [style reference](workflows/juggernaut/ref-style-juggernaut.json) for
 a new scene guided by a reference image, or
-[style prompt sequence](workflows/juggernaut/juggernaut-style-prompt-sequence.json)
+[style prompt sequence](workflows/juggernaut/prompt-seq-style-juggernaut.json)
 for several panels sharing that style. Both use the previously approved
 RES4LYF pack, its SDXL patcher and a VAE-encoded style guide while sampling
 from fresh noise. The guide's weight starts at 1; zero disables it for a
@@ -43,7 +43,7 @@ they do not guarantee exact style isolation or character preservation.
 Offline graph checks do not establish GPU execution or style quality.
 
 For several references that contain both characters and style, use
-`juggernaut-multi-reference`, or `juggernaut-multi-reference-prompt-sequence`
+`ref-multi-juggernaut`, or `prompt-seq-ref-multi-juggernaut`
 for a sequence. Select three reference files; reuse a file if you have fewer.
 Each reference is resized and center-cropped to 512 square, then all three feed
 the approved SDXL Plus IP-Adapter with concatenated reference embeddings. The
@@ -65,7 +65,7 @@ default to avoid mixing float32 reference features with its float64 SDXL branch.
 
 `noobai` and `illustrious` provide the same seven SDXL workflow purposes
 as Juggernaut. NoobAI also provides
-`noobai-image-to-image-prompt-sequence`: enter one prompt per nonempty line in
+`prompt-seq-img2img-noobai`: enter one prompt per nonempty line in
 Prompt Sequence; every image starts from the same original reference. It exports
 a preview and ZIP with the individual PNGs. Adjust output dimensions in
 ImageScale and denoise in KSampler
@@ -107,9 +107,9 @@ and guidance settings. The original WCT paths produced softer images in this
 check than the adapter path. Deployment evidence belongs to the
 [owning infrastructure record](../../infra/image_gen/openspec/changes/add-imagegen-rental/design.md#replacement-gpu-acceptance).
 
-For FLUX.2 dev 32B, use `flux2-dev-text-to-image` without a reference,
-`flux2-dev-single-reference` with one image, or `flux2-dev-multi-reference`
-with three images. Both reference paths have a matching `-prompt-sequence`
+For FLUX.2 dev 32B, use `txt2img-flux2-dev` without a reference,
+`ref-flux2-dev` with one image, or `ref-multi-flux2-dev`
+with three images. Both reference paths have a matching `prompt-seq`
 variant. Reference images supply character and style through native VAE latents. Start at
 1024 square, 28 Euler steps and FluxGuidance 4. This model uses distilled
 positive guidance and has no negative branch; the sequence node's negative
@@ -125,7 +125,7 @@ starts at weight 0.5 and ends at step 15, which preserved more detail than
 weight 1 through all steps in the controlled neutral comparison. The two sequences
 use the existing multiline node and shared negative prompt. Img2img preserves
 composition; the style path guides style from fresh noise and does not promise
-character identity. The original three `chroma-*` workflows retain their Flash
+character identity. The archived `*-chroma` workflows retain their Flash
 defaults as archived examples.
 
 The [full Chroma GPU acceptance](../../infra/image_gen/openspec/changes/add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
@@ -138,7 +138,7 @@ reference and sequence paths require prompt/strength tuning for useful results.
 
 Build the workflow catalog with `bazel build //projects/comfyui_tools/workflows:catalog`.
 Under `bazel-bin/projects/comfyui_tools/workflows/catalog/`, open the model directory
-and import its `*-text-to-image.app.json` file into ComfyUI. The catalog includes
+and import its `txt2img-*.app.json` file into ComfyUI. The catalog includes
 Apps for Juggernaut XL, NoobAI XL, Illustrious XL, HiDream-I1 Full, Chroma HD,
 Chroma Flash, FLUX.2 dev, Anima Base v1, and MOSS-Image SFT, Base and Heal.
 
@@ -158,7 +158,7 @@ node and the repository-pinned vocabulary.
 The [OpenPoses Collection](../../third_party/com_civitai_chrgriffin_openposes/README.md)
 provides 46 skeleton PNGs and matching editable COCO-18 body keypoints.
 With the `anima` or `moss-image` profile installed, open
-`anima-pose-guided.app` or `moss-image-pose-guided.app` in the workflow
+`pose-anima.app` or `pose-moss-image.app` in the workflow
 library. Choose a PNG from the image picker (start with
 `openposes_dance_01.png`), describe the character and scene, and run the App.
 Both workflows scale the pose to about one megapixel while preserving its
@@ -176,11 +176,11 @@ To supply a character image as well, choose the App for the installed profile.
 Select the skeleton for the pose, upload the character reference in the second
 image picker, and describe the desired scene.
 
-- `anima-pose-and-reference.app` scales and center-crops the character image
+- `pose-ref-anima.app` scales and center-crops the character image
   to the skeleton canvas and uses it as the starting image. Denoise starts at
   0.65. Lower it to retain more of the source image, or raise it if the
   original pose persists. Pose strength controls the skeleton separately.
-- `moss-image-pose-and-reference.app` generates a posed subject, then uses
+- `pose-ref-moss-image.app` generates a posed subject, then uses
   that render as Image 1 and the character reference as Image 2 in a second
   sampling pass. Use the edit instruction to specify which features to take
   from Image 2, such as the hair, face or outfit.
@@ -192,13 +192,13 @@ edit the graph. Text-to-image starts at 1024 × 1024 with 30 Euler steps, the si
 scheduler and CFG 4. Anima accepts illustration descriptions, tags or both.
 [Anima model card](https://huggingface.co/circlestone-labs/Anima/blob/6e0b2da2112573380abfb6a1435a60a994b254f2/README.md) <!-- trufflehog:ignore Public Hugging Face model-card revision. -->
 
-- `anima-text-to-image` generates a new image from a prompt and negative prompt.
-- `anima-image-to-image` takes a source image and a prompt describing the
+- `txt2img-anima` generates a new image from a prompt and negative prompt.
+- `img2img-anima` takes a source image and a prompt describing the
   desired result. The graph resizes and center-crops the source to the chosen
   dimensions. Denoise starts at 0.65.
-- `anima-prompt-sequence` starts from noise and takes one prompt per nonempty
+- `prompt-seq-anima` starts from noise and takes one prompt per nonempty
   line with optional shared context.
-- `anima-multi-reference-prompt-sequence` starts each panel from the same blend
+- `prompt-seq-ref-multi-anima` starts each panel from the same blend
   of two uploaded reference images. Its App exposes the blend and denoise controls.
 
 See the [Anima profile](../../infra/image_gen/tf_setup/README.md#anima-base-v1)
@@ -207,22 +207,29 @@ for managed installation.
 ## Krea 2 Turbo
 
 The `krea-2` profile installs an editable graph and a matching ComfyUI App
-for each workflow below. Open `krea-2-<purpose>.json` in Graph Mode or
-`krea-2-<purpose>.app.json` in App Mode.
+for each workflow below. Open `<type-and-qualifiers>-krea-2.json` in Graph Mode or
+`<type-and-qualifiers>-krea-2.app.json` in App Mode.
 
-| Purpose                                                        | Input and behavior                                                                                                                     |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `text-to-image`                                                | Generate a new image from a prompt.                                                                                                    |
-| `image-to-image`                                               | Resize and center-crop a source image, then vary it according to the prompt. Lower denoise preserves more of the source.               |
-| `style-reference`, `two-style-reference`                       | Generate a new scene from noise, using one or two uploaded images to guide its style.                                                  |
-| `prompt-sequence`                                              | Generate independent panels from noise, one per prompt.                                                                                |
-| `image-to-image-prompt-sequence`                               | Start each panel from the same uploaded image.                                                                                         |
-| `multi-reference-prompt-sequence`                              | Start each panel from a blend of two uploaded images. Adjust the blend and denoise to control how much of each source carries through. |
-| `chained-image-to-image-prompt-sequence`                       | Start the first panel from noise and each subsequent panel from the preceding result.                                                  |
-| `style-prompt-sequence`, `two-style-reference-prompt-sequence` | Start each panel from noise and reuse the same one or two style references throughout.                                                 |
+| Purpose                                         | Input and behavior                                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `txt2img`                                       | Generate a new image from a prompt.                                                                                                    |
+| `img2img`                                       | Resize and center-crop a source image, then vary it according to the prompt. Lower denoise preserves more of the source.               |
+| `ref-style`, `ref-style-dual`                   | Generate a new scene from noise, using one or two uploaded images to guide its style.                                                  |
+| `prompt-seq`                                    | Generate independent panels from noise, one per prompt.                                                                                |
+| `prompt-seq-img2img`                            | Start each panel from the same uploaded image.                                                                                         |
+| `prompt-seq-ref-multi`                          | Start each panel from a blend of two uploaded images. Adjust the blend and denoise to control how much of each source carries through. |
+| `prompt-seq-img2img-chained`                    | Start the first panel from noise and each subsequent panel from the preceding result.                                                  |
+| `prompt-seq-style`, `prompt-seq-ref-style-dual` | Start each panel from noise and reuse the same one or two style references throughout.                                                 |
 
-The default canvas is 1024 × 1024. Sampling uses the Turbo INT8 ConvRot
-checkpoint with eight Euler steps, the simple scheduler and CFG 1.
+The default canvas is 1024 × 1024. For landscape or portrait, 1536 × 1024
+and 1024 × 1536 are practical starting sizes. The [official Turbo inference
+guide](https://github.com/krea-ai/krea-2#turbo-oss_turbo) gives a 1K–2K
+range and uses 2048 × 2048 in its example. Choose multiples of 16.
+Sampling uses the Turbo INT8 ConvRot
+checkpoint with eight Euler steps, the simple scheduler and CFG 1, matching
+the [official ComfyUI Turbo INT8 workflow](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_krea2_turbo_t2i_int8.json).
+Krea’s CLI uses CFG 0 to disable guidance. ComfyUI’s KSampler uses CFG 1
+for the same positive-only prediction.
 Style workflows apply the Krea 2 style-reference LoRA. For sequences, enter
 one prompt per nonempty line and put details that apply to every panel in
 the shared context. See [prompt sequences](#prompt-sequences) for output
@@ -237,22 +244,22 @@ as compact native graphs without the optional LLM prompt enhancer. Their model
 files come from the infrastructure profile; generation uses local Qwen3.5 text
 encoding and the small FLUX.2 VAE.
 
-- `moss-image-text-to-image` and `moss-image-base-text-to-image` use SFT and Base,
+- `txt2img-moss-image` and `txt2img-base-moss-image` use SFT and Base,
   respectively, with 1024-square output, 25 ER-SDE/simple steps, CFG 2.5 and
   layer-22 skip guidance through the first half of sampling.
-- `moss-image-base-text-to-image-euler-50` uses the Base checkpoint with
+- `txt2img-base-euler-50-moss-image` uses the Base checkpoint with
   50 Euler/simple steps and CFG 3.
-- `moss-image-layout-guided` and `moss-image-base-layout-guided` add an editable
+- `layout-moss-image` and `layout-base-moss-image` add an editable
   native bounding-box canvas. Edit the box description and overall caption;
   canvas size drives the prompt coordinates and output latent dimensions.
-- `moss-image-image-edit` requires `reference.png` selected in Load Image. Edit
+- `edit-moss-image` requires `reference.png` selected in Load Image. Edit
   its instruction; the example uses the SFT edit LoRA, `Moss-Image-Edit` reference
   conditioning on both branches, 30 Euler/normal steps and CFG 4. The reference
   is scaled to about one megapixel and determines the output dimensions.
-- `moss-image-image-edit-two-references` takes Image 1 as the base and Image 2
+- `edit-ref-dual-moss-image` takes Image 1 as the base and Image 2
   as the donor. Select both files and identify the replacement in the prompt.
   The base image determines the output dimensions.
-- `moss-image-color-depth-control` requires prepared `color-map.png` and
+- `control-color-depth-moss-image` requires prepared `color-map.png` and
   `depth-map.png` selected in their Load Image nodes. Start with both maps at
   1024 square. Region colors are identifiers; depth is white near the viewer.
   Disconnect an optional map input to use only the other map. Change the latent
@@ -262,10 +269,10 @@ encoding and the small FLUX.2 VAE.
 
 The sequence variants use the existing multiline Prompt Sequence node:
 
-- `moss-image-prompt-sequence` and `moss-image-base-prompt-sequence`
-- `moss-image-layout-prompt-sequence` and `moss-image-base-layout-prompt-sequence`
-- `moss-image-image-edit-prompt-sequence`
-- `moss-image-color-depth-prompt-sequence`
+- `prompt-seq-moss-image` and `prompt-seq-base-moss-image`
+- `prompt-seq-layout-moss-image` and `prompt-seq-layout-base-moss-image`
+- `prompt-seq-edit-moss-image`
+- `prompt-seq-color-depth-moss-image`
 
 Enter one panel prompt per nonempty line, shared context and shared negative
 text in Prompt Sequence. Each run displays panel progress and exports a
@@ -282,8 +289,8 @@ You can also save a generated workflow through the authenticated API, for exampl
 ```sh
 bazel build //projects/comfyui_tools/workflows:catalog
 bazel run //infra/image_gen:comfy -- workflow save \
-  "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/moss-image/moss-image-prompt-sequence.json" \
-  --name moss-image-prompt-sequence --where local
+  "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/moss-image/prompt-seq-moss-image.json" \
+  --name prompt-seq-moss-image --where local
 ```
 
 Repeat the save command for the other five sequence variants. This stages user
@@ -299,12 +306,12 @@ The `moss-image-heal` family uses the [Heal INT8 ConvRot checkpoint](https://hug
 the existing MOSS text encoder and the small FLUX.2 VAE. Start with 1024-square
 images, 25 ER-SDE/simple steps and CFG 2.5.
 
-- `moss-image-heal-text-to-image` generates one image from a prompt.
-- `moss-image-heal-layout-guided` uses the editable bounding-box canvas in Graph Mode.
-- `moss-image-heal-prompt-sequence` generates independent panels from one prompt
+- `txt2img-moss-image-heal` generates one image from a prompt.
+- `layout-moss-image-heal` uses the editable bounding-box canvas in Graph Mode.
+- `prompt-seq-moss-image-heal` generates independent panels from one prompt
   per nonempty line with optional shared context and negative text. It starts
   from noise.
-- `moss-image-heal-multi-reference-prompt-sequence` uses two uploaded reference
+- `prompt-seq-ref-multi-moss-image-heal` uses two uploaded reference
   images for the initial latent of every panel.
 
 The text-to-image and both prompt-sequence graphs also have `.app.json` variants
@@ -315,28 +322,28 @@ installs the models, node and workflow files.
 
 ## MiniMax H3 Video
 
-- [Text to video](workflows/minimax-h3-video/minimax-h3-video-text-to-video.json)
+- [Text to video](workflows/minimax-h3-video/txt2vid-minimax-h3-video.json)
   starts from an editable example prompt.
-- [Prompt sequence](workflows/minimax-h3-video/minimax-h3-video-prompt-sequence.app.json)
+- [Prompt sequence](workflows/minimax-h3-video/prompt-seq-minimax-h3-video.app.json)
   takes one shot per nonempty line in a single text box. The first shot starts
   from text. Each later shot uses the preceding shot’s final frame as its
   opening image. Select the installed H3 denoiser in the App.
   One run saves the shots in order as one MP4 with their
   generated audio. Frame count and sampling settings apply to each shot.
-  The [editable graph](workflows/minimax-h3-video/minimax-h3-video-prompt-sequence.json)
+  The [editable graph](workflows/minimax-h3-video/prompt-seq-minimax-h3-video.json)
   exposes the loop and the frame connection.
-- [Reference prompt sequence](workflows/minimax-h3-video/minimax-h3-video-reference-to-video-prompt-sequence.app.json)
+- [Reference prompt sequence](workflows/minimax-h3-video/prompt-seq-ref2vid-minimax-h3-video.app.json)
   takes two uploaded pictures and one shot per nonempty line. Use `<Picture 1>`
   and `<Picture 2>` in the prompts, for example to identify a subject and
   setting. Both pictures guide every shot. From the second shot onward, the
   previous shot’s final frame also anchors the opening frame. The
-  [editable graph](workflows/minimax-h3-video/minimax-h3-video-reference-to-video-prompt-sequence.json)
+  [editable graph](workflows/minimax-h3-video/prompt-seq-ref2vid-minimax-h3-video.json)
   exposes the reference and continuity inputs.
-- [First and last frame](workflows/minimax-h3-video/minimax-h3-video-first-last-frame.json)
+- [First and last frame](workflows/minimax-h3-video/video-first-last-minimax-h3-video.json)
   takes two uploaded images. Select one in each labeled image loader and edit
   the prompt to describe the transition. Match the images' aspect ratio to the
   configured canvas.
-- [Reference to video](workflows/minimax-h3-video/minimax-h3-video-reference-to-video.json)
+- [Reference to video](workflows/minimax-h3-video/ref2vid-minimax-h3-video.json)
   starts with two image loaders. Refer to their uploads as `<Picture 1>` and
   `<Picture 2>` in the prompt. The native conditioning node also accepts
   additional image, video, and audio connections. Enable four-step Turbo to
@@ -374,8 +381,8 @@ edited source, pass its absolute path to
 
 ## NoobAI sketch-guided edits
 
-Import `noobai/noobai-sketch-edit.app.json` for a whole-image edit, or
-`noobai/noobai-sketch-edit-masked.app.json` to restrict the edit with a painted
+Import `noobai/edit-sketch-noobai.app.json` for a whole-image edit, or
+`noobai/edit-sketch-masked-noobai.app.json` to restrict the edit with a painted
 mask. Matching `.json` files open in Graph Mode. Both reuse NoobAI XL 1.1 and
 the profile's existing Canny ControlNet; no additional weights or node pack is
 needed. These are still-image editors, separate from the sequence Apps.
@@ -411,7 +418,7 @@ deployment; importing an App does not install its model weights.
 
 ## NoobAI image sequence App
 
-Import the generated `noobai/noobai-image-sequence.app.json` from the workflow build
+Import the generated `noobai/image-seq-noobai.app.json` from the workflow build
 into ComfyUI. It opens in native App mode with a reference uploader, shared
 appearance/style text, an action editor and a results gallery. Use **Graph Mode**
 to inspect its editable graph. The App targets frontend 1.57.6, bundled with the
@@ -419,7 +426,7 @@ configured ComfyUI v0.44.0. Its `.app.json` filename also identifies it in Comfy
 Apps list. NoobAI workflows are saved through the authenticated workflow API after
 boot, keeping its startup within the provider limit. The complete catalog remains
 generated and importable; model and node installation still uses normal provisioning.
-The matching `noobai-image-sequence.json` opens the same graph in Graph
+The matching `image-seq-noobai.json` opens the same graph in Graph
 Mode. It requires the NoobAI checkpoint, approved SDXL Plus
 adapter/CLIP vision weights and the first-party `image_sequence` module; an imported
 JSON alone does not install those dependencies. Build with:
@@ -488,8 +495,8 @@ The App can also be refreshed through the authenticated workflow API:
 
 ```sh
 bazel run //infra/image_gen:comfy -- workflow save \
-  "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/noobai/noobai-image-sequence.app.json" \
-  --name noobai-image-sequence.app --where local
+  "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/noobai/image-seq-noobai.app.json" \
+  --name image-seq-noobai.app --where local
 ```
 
 The [node contract](nodes/image_sequence/README.md) describes partial runs,
@@ -501,15 +508,15 @@ records the completed two-scene GPU run and its remaining pose/identity limits.
 
 Two separate native Apps make the different generation strategies explicit:
 
-| App                                  | Reused information                                                                 | Generation                                                               |
-| ------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `noobai-reference-sequence.app.json` | Uploaded references, shared appearance text and preceding pixels within a scene    | Fresh scene starts, then previous-image edits; incrementing action seeds |
-| `noobai-scene-composer.app.json`     | Fixed character/clothing/style text, per-scene setting and optional installed LoRA | Independent images with a fixed seed and a second latent refinement pass |
+| App                              | Reused information                                                                 | Generation                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `ref-seq-noobai.app.json`        | Uploaded references, shared appearance text and preceding pixels within a scene    | Fresh scene starts, then previous-image edits; incrementing action seeds |
+| `scene-composer-noobai.app.json` | Fixed character/clothing/style text, per-scene setting and optional installed LoRA | Independent images with a fixed seed and a second latent refinement pass |
 
 Both have matching editable `.json` graphs and six-image, two-scene examples.
 Both save PNGs and one combined GIF. Their new presets start with interpolation
 disabled; the reference preset also starts Canny at zero to avoid locking the
-previous pose. Existing `noobai-image-sequence` files remain import-compatible.
+previous pose. Existing `image-seq-noobai` files remain import-compatible.
 
 The composer adapts the shared-prompt organization and two-pass sampler in the
 operator-supplied Tache Scenes Composer, without its external prompt/utility
@@ -527,7 +534,46 @@ tags and a fixed seed are not an identity lock, and refinement can worsen an ima
 This version does not use uploaded reference images. Inspect individual PNGs
 before enabling interpolation; smoothing cannot correct missing actions.
 
+## Directory image sequences
+
+Select **Choose folder** in the App or on the graph's Source image folder
+node. The browser uploads PNG, JPEG and WebP files directly inside the
+selected folder. When the upload finishes, the directory field contains the
+uploaded folder's server path. You can also enter an existing path beneath
+ComfyUI's `input` directory, such as `frames` for `input/frames`.
+
+Enter one edit instruction for the entire folder, for example “Redraw as a
+black-and-white ink illustration, preserving the subject and framing.”
+Set the seed, steps, CFG and available strength controls, then run the App.
+Use **Swap width and height** to exchange the two dimensions in Apps with
+an editable output size. With the default count and order, each direct file
+produces one PNG in filename order, ignoring case and using the original spelling to
+break ties. Use zero-padded numbers such as `02.png` and `10.png` for
+numeric ordering. Animated inputs contribute their first frame.
+
+| Type               | How each file is used                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `dir-seq-ref`      | Condition on the current file through the model's reference encoder, style guide or adapter.            |
+| `dir-seq-img2img`  | Encode the current file as the starting latent. Denoise controls how far the result can depart from it. |
+| `dir-seq-ref-prev` | Condition on the current file and, from the second frame onward, the preceding generated result.        |
+
+In the Krea 2 reference Apps, write `Picture 1` for the current file.
+In `dir-seq-ref-prev-krea-2`, `Picture 2` is the preceding generated
+image from the second frame onward. For example, “Redraw Picture 1 in ink.
+Keep its subject and framing. When Picture 2 is present, match its line weight.”
+The img2img App takes its starting canvas directly from each file.
+
+Each supported type has an editable graph and a matching App, for example
+`qwen/dir-seq-ref-prev-qwen.app.json`. The profile's workflow list in
+[models.json](workflows/models.json) identifies the available combinations.
+
 ## Prompt sequences
+
+Both text and folder sequences expose **max_count** and **order**.
+Leave the count at zero for all entries. With a limit of two, **sequential**
+uses the first two nonempty prompts or the first two filenames in alphabetical
+order. **random** draws up to two entries without replacement on each run.
+Numbering, feedback and exports follow the selected order.
 
 The [Prompt Sequence node](nodes/prompt_sequence/README.md) uses ComfyUI's native
 multiline text box. Select `line` and enter one prompt per line; blank and
@@ -545,9 +591,9 @@ Earlier saved nodes retain their first four input positions and
 their prompt/filename output slots; an omitted negative prompt defaults to empty.
 For Flux/Qwen, shared context describes image 1
 as the character and image 2 as style. Juggernaut's native sequence uses shared textual character and style descriptions;
-its style-sequence variant also reuses one reference image for style. Run a `prompt-sequence` workflow once for
+its style-sequence variant also reuses one reference image for style. Run a `prompt-seq` workflow once for
 sequential panels named `comic_<run UUID>_001`, `comic_<run UUID>_002`, and so on.
-Each still sequence run has a unique prefix, including repeated runs with identical
+Each prompt-sequence run has a unique prefix, including repeated runs with identical
 text. App Outputs includes the first generated image as a standalone thumbnail
 and a vertical scroll PNG. The panel number, original filename, and individual
 sequence prompt appear above each panel in the scroll PNG. Select the ZIP in
@@ -560,14 +606,14 @@ available file-backed references. After extracting it, open `index.html`
 to browse the full-size images in order.
 
 Anima, Krea 2 Turbo and MOSS-Image-heal each offer these four sequence Apps, with the model name
-before the filename suffix.
+in place of `<model>`.
 
-| App suffix                                        | Starting image for each prompt                                                      |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `prompt-sequence.app.json`                        | Fresh noise for every panel                                                         |
-| `image-to-image-prompt-sequence.app.json`         | The same uploaded source image for every panel                                      |
-| `multi-reference-prompt-sequence.app.json`        | A blend of the same two uploaded images for every panel                             |
-| `chained-image-to-image-prompt-sequence.app.json` | Fresh noise for the first panel, the preceding generated image for each later panel |
+| App filename                                  | Starting image for each prompt                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `prompt-seq-<model>.app.json`                 | Fresh noise for every panel                                                         |
+| `prompt-seq-img2img-<model>.app.json`         | The same uploaded source image for every panel                                      |
+| `prompt-seq-ref-multi-<model>.app.json`       | A blend of the same two uploaded images for every panel                             |
+| `prompt-seq-img2img-chained-<model>.app.json` | Fresh noise for the first panel, the preceding generated image for each later panel |
 
 Reference Apps center-crop uploads to the chosen canvas. The multi-reference
 App blends the encoded latents, with 0.5 giving both images equal weight.
@@ -580,7 +626,7 @@ alongside its step progress. Native list mapping reuses the shared conditioning
 in the independent still sequences. The nodes use ComfyUI's installed libraries.
 The `JSON` separator remains available for lists saved by the former custom editor.
 
-Use `chroma-hd-image-to-image-gif` to animate from an initial image, with one
+Use `gif-img2img-chroma-hd` to animate from an initial image, with one
 prompt per generated frame in the same multiline box. Each decoded image is VAE-encoded for the
 next img2img step. The result is one looping GIF and a native frame batch; start
 at denoise 0.45 and 6 fps. This makes discrete chained images without motion
@@ -589,15 +635,15 @@ timing and output behavior.
 
 For controlled frame edits, choose `frame_source=original` and
 `frame_seed_mode=fixed`; each pose then starts from the same reference and
-noise. Chroma, HiDream and Qwen each have an `image-to-image-gif-masked` variant
+noise. Chroma, HiDream and Qwen each have an `gif-img2img-masked` variant
 with an adjustable soft edit rectangle. Qwen's GIF paths re-encode the preceding decoded image in the native
 instruction-based edit encoder when `frame_source=previous`; original mode
 keeps the initial reference for independent edits. Identical first/last pose
 prompts provide a controlled loop boundary with original-reference/fixed-noise
 sampling. These workflows still require visual motion evaluation.
 
-For Qwen animation, start with `qwen-keyframe-edit` or
-`qwen-keyframe-sequence`. Both edit a crop independently from the shared original,
+For Qwen animation, start with `edit-keyframe-qwen` or
+`keyframe-seq-qwen`. Both edit a crop independently from the shared original,
 then feather the edited crop onto the original scene. The crop's X/Y controls
 also position the composite; include the old and desired hand positions inside
 the crop. The separate movement rectangle controls which part of that crop is
@@ -613,7 +659,7 @@ single-reference localized press with a narrower composite was steadier;
 a precise hand lift remained unreliable. These are inspectable still-edit tools,
 not a validated natural-petting animation preset.
 
-For rough-pose repair, use `qwen-pose-guide-edit`: image 1 is a roughly composed
+For rough-pose repair, use `edit-pose-qwen`: image 1 is a roughly composed
 target frame and image 2 is the original appearance reference. Supply equally
 sized, aligned images with only one hand in the guide. The prompt assigns pose
 to image 1 and appearance to image 2. The guide is scaled to about one megapixel
@@ -647,9 +693,9 @@ texture. These are case-specific findings, not new defaults or a validated
 natural-animation preset. Guide preparation is a separate image-editing step;
 the complete process is not solely Qwen and RIFE.
 
-For structural references, first use `qwen-sketch-reconstruction` with a coherent
+For structural references, first use `reconstruct-sketch-qwen` with a coherent
 target sketch as image 1. It produces a raw full-frame reconstruction from that
-single reference. Then use `qwen-structure-guide-edit`: image 1 remains the sketch
+single reference. Then use `edit-structure-qwen`: image 1 remains the sketch
 and image 2 adds the original appearance photograph. Both graphs share the
 prompt, blank negative text, seed 42, 40 steps, CFG 4 and full denoise. Both
 retain normal native semantic and VAE reference conditioning on both branches.
@@ -675,7 +721,7 @@ Adding the original photo restores its appearance but introduces unwanted crown
 folds. These results demonstrate useful guidance, not a finished petting animation.
 
 Inspect each pose before loading selected, equally sized PNGs into
-`qwen-keyframe-gif`. This model-free workflow combines three approved poses,
+`gif-keyframe-qwen`. This model-free workflow combines three approved poses,
 optionally reverses them back to the first pose, and uses the existing RIFE
 engine at 1x (disabled), 2x, 4x or 8x. Reversal closes the loop; interpolation
 smooths accepted poses and cannot repair malformed hands. The assembly node
@@ -694,9 +740,9 @@ bazel test //infra/image_gen/tf_setup:tf_tests.test_test
 ```
 
 These checks exercise node behavior and Terraform's packaged workflow inputs.
-The node uses the standard ComfyUI editor without a custom browser extension.
-They do not access
-a rental or establish compatibility with its frontend version or GPU image quality.
+Prompt editing uses the standard ComfyUI text widget. The packaged browser
+controls add folder upload and resolution swapping. Live browser and GPU
+acceptance exercises the installed frontend and GPU image quality.
 
 ## Continuous experiments
 

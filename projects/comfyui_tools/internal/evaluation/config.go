@@ -43,7 +43,7 @@ type matrixGroup struct {
 	HardwareProfiles []string `json:"hardware_profiles"`
 	// ModelProfiles selects canonical installed-model configurations.
 	ModelProfiles []string `json:"model_profiles"`
-	// Workflows lists compatible workflow purposes without the model-name prefix.
+	// Workflows lists compatible workflow purposes without the model suffix.
 	Workflows []string `json:"workflows"`
 	// CaseIDs selects reusable prompt/reference definitions.
 	CaseIDs []string `json:"case_ids"`
@@ -382,7 +382,7 @@ func expandMatrix(groups []matrixGroup, safe *regexp.Regexp) ([]job, error) {
 							return nil, fmt.Errorf("matrix expansion exceeds 128 workloads")
 						}
 						ordinal++
-						jobs = append(jobs, job{ID: fmt.Sprintf("%s_%03d", group.ID, ordinal), HardwareProfile: hardware, ModelProfile: model, Workflow: model + "-" + workflow, CaseID: caseID, Seeds: group.Seeds, Sampling: group.Sampling})
+						jobs = append(jobs, job{ID: fmt.Sprintf("%s_%03d", group.ID, ordinal), HardwareProfile: hardware, ModelProfile: model, Workflow: workflow + "-" + model, CaseID: caseID, Seeds: group.Seeds, Sampling: group.Sampling})
 					}
 				}
 			}

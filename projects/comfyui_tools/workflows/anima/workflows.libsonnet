@@ -16,10 +16,10 @@ function(models)
   ];
   local textSequenceInputs = sequenceInputs + [[6, 'width'], [6, 'height']] + samplingInputs;
   {
-    local imageSequence = g.referenceSequence(self['prompt-sequence'], 6, 3, 0, 7, samplingInputs, sequenceInputs, 9),
-    local referenceSequence = g.referenceSequence(self['prompt-sequence'], 6, 3, 0, 7, samplingInputs, sequenceInputs, 9, multiple=true),
-    local chainedSequence = g.chainedSequence(self['prompt-sequence'], 7, 8, 9, textSequenceInputs),
-    'text-to-image': {
+    local imageSequence = g.referenceSequence(self['prompt-seq'], 6, 3, 0, 7, samplingInputs, sequenceInputs, 9),
+    local referenceSequence = g.referenceSequence(self['prompt-seq'], 6, 3, 0, 7, samplingInputs, sequenceInputs, 9, multiple=true),
+    local chainedSequence = g.chainedSequence(self['prompt-seq'], 7, 8, 9, textSequenceInputs),
+    txt2img: {
       config: {},
       extra: { ds: { offset: [40, 40], scale: 0.65 } },
       groups: [],
@@ -49,8 +49,8 @@ function(models)
         [9, 8, 0, 9, 0],
       ],
     },
-    'text-to-image.app': g.textToImageApp(self['text-to-image'], 4, 5, 6, 7, 9),
-    'pose-guided': g.variant(self['text-to-image'], {
+    'txt2img.app': g.textToImageApp(self.txt2img, 4, 5, 6, 7, 9),
+    pose: g.variant(self.txt2img, {
       updates: {
         '4': { widgets_values: [quality + ', full-body anime illustration of a dancer wearing a blue jacket and white sneakers on a sunlit stage'] },
         '6': {
@@ -85,12 +85,12 @@ function(models)
       ],
       metadata: { last_node_id: 16, last_link_id: 20 },
     }),
-    'pose-guided.app': g.app(self['pose-guided'], [
+    'pose.app': g.app(self.pose, [
       [10, 'image'],
       [4, 'text', { height: 180, description: 'Describe the character, clothing, and scene.' }],
       [15, 'strength'],
     ], 9),
-    'pose-and-reference': g.variant(self['pose-guided'], {
+    'pose-ref': g.variant(self.pose, {
       removeNodes: [6],
       removeLinks: [12, 13],
       updates: {
@@ -115,14 +115,14 @@ function(models)
       ],
       metadata: { last_node_id: 18, last_link_id: 25 },
     }),
-    'pose-and-reference.app': g.app(self['pose-and-reference'], [
+    'pose-ref.app': g.app(self['pose-ref'], [
       [10, 'image', { description: 'Select the target skeleton PNG.' }],
       [17, 'image', { description: 'Upload or select the character image to start from.' }],
       [4, 'text', { height: 180, description: 'Describe the character, clothing, and scene.' }],
       [15, 'strength', { description: 'Set how strongly the skeleton guides the pose.' }],
       [7, 'denoise', { description: 'Lower values preserve more of the character image. Higher values allow larger pose changes.' }],
     ], 9),
-    'image-to-image': g.variant(self['text-to-image'], {
+    img2img: g.variant(self.txt2img, {
       removeNodes: [6],
       updates: {
         '7': { widgets_values: sampler + [0.65] },
@@ -140,7 +140,7 @@ function(models)
       ],
       metadata: { last_node_id: 11, last_link_id: 12 },
     }),
-    'image-to-image.app': g.app(self['image-to-image'], [
+    'img2img.app': g.app(self.img2img, [
       [10, 'image'],
       [4, 'text', { height: 180, description: 'Describe the desired result.' }],
       [5, 'text', { height: 100, description: 'Describe what to avoid in the image.' }],
@@ -148,8 +148,8 @@ function(models)
       [11, 'height'],
       [7, 'denoise', { description: 'Higher values allow more changes to the source image.' }],
     ] + samplingInputs, 9),
-    'prompt-sequence': g.sequence(
-      g.variant(self['text-to-image'], {
+    'prompt-seq': g.sequence(
+      g.variant(self.txt2img, {
         updates: {
           '6': { inputs: [{ name: 'batch_size', type: 'INT', widget: { name: 'batch_size' } }] },
         },
@@ -170,11 +170,11 @@ function(models)
       9,
       [10, 11, 12]
     ),
-    'prompt-sequence.app': g.app(self['prompt-sequence'], textSequenceInputs, 9),
-    'multi-reference-prompt-sequence': referenceSequence.workflow,
-    'multi-reference-prompt-sequence.app': referenceSequence.app,
-    'image-to-image-prompt-sequence': imageSequence.workflow,
-    'image-to-image-prompt-sequence.app': imageSequence.app,
-    'chained-image-to-image-prompt-sequence': chainedSequence.workflow,
-    'chained-image-to-image-prompt-sequence.app': chainedSequence.app,
+    'prompt-seq.app': g.app(self['prompt-seq'], textSequenceInputs, 9),
+    'prompt-seq-ref-multi': referenceSequence.workflow,
+    'prompt-seq-ref-multi.app': referenceSequence.app,
+    'prompt-seq-img2img': imageSequence.workflow,
+    'prompt-seq-img2img.app': imageSequence.app,
+    'prompt-seq-img2img-chained': chainedSequence.workflow,
+    'prompt-seq-img2img-chained.app': chainedSequence.app,
   }

@@ -105,15 +105,15 @@ a separately scoped live acceptance run.
 ## Download models
 
 `model_profile` in deployment.json selects matching model downloads and saved workflows.
-Every saved name uses `<profile>-<purpose>`, matching its generated JSON filename:
+Every saved name uses `<type-and-qualifiers>-<profile>`, matching its generated JSON filename:
 
-Juggernaut also stages `juggernaut-multi-reference` and
-`juggernaut-multi-reference-prompt-sequence`, with three shared character/style
+Juggernaut also stages `ref-multi-juggernaut` and
+`prompt-seq-ref-multi-juggernaut`, with three shared character/style
 references through IP-Adapter Plus. The two additional public safetensors files
 add about 3.4 GB: the SDXL Plus adapter in `models/ipadapter` and its CLIP-ViT-H
 encoder in `models/clip_vision`. Their publisher revisions are fixed in the [model catalog](../../../projects/comfyui_tools/workflows/models.json).
 
-NoobAI provides `noobai-image-sequence` and its first-party `image_sequence` module.
+NoobAI provides `image-seq-noobai` and its first-party `image_sequence` module.
 The [Ansible deployment](../ansible/README.md) installs the module, every
 selected native workflow/App, approved Canny checkpoint and pinned RIFE engine.
 All profiles use the same installation role; no workflow is embedded in startup.
@@ -129,18 +129,18 @@ carry-forward approach with independent two-pass sampling, fixed shared prompt
 fields and optional installed LoRA weights. Both retain scene boundaries and
 individual PNGs, and neither publishes per-scene GIFs.
 
-| Profile           | Bundle                                                                             | Native workflows                                                                                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `juggernaut`      | Juggernaut XL v9 all-in-one SDXL checkpoint                                        | `juggernaut-text-to-image`, `juggernaut-image-to-image`, `juggernaut-prompt-sequence`, `juggernaut-style-reference`, `juggernaut-style-prompt-sequence`                            |
-| `noobai`          | NoobAI XL 1.1 all-in-one SDXL checkpoint, SDXL Plus adapter and CLIP vision        | Seven purposes as Juggernaut, plus img2img prompt sequence; prefixed `noobai-`                                                                                                     |
-| `illustrious`     | Illustrious XL v2.0-STABLE SDXL checkpoint, SDXL Plus adapter and CLIP vision      | Seven purposes as Juggernaut, prefixed `illustrious-`                                                                                                                              |
-| `hidream-i1-full` | HiDream-I1 Full 17B FP16, four local text encoders, FLUX VAE                       | Eight purposes: txt2img, img2img, their prompt sequences, style and its sequence, and both GIF paths; prefixed `hidream-i1-full-`                                                  |
-| `chroma-hd`       | Full Chroma1-HD, FP16 T5 encoder, FLUX VAE                                         | `chroma-hd-text-to-image`, `chroma-hd-image-to-image`, `chroma-hd-style-reference`, `chroma-hd-prompt-sequence`, `chroma-hd-style-prompt-sequence`, `chroma-hd-image-to-image-gif` |
-| `flux2-dev`       | FLUX.2 dev 32B FP8, local Mistral FP8 encoder, FLUX.2 VAE                          | `flux2-dev-text-to-image`, `flux2-dev-single-reference`, `flux2-dev-single-reference-prompt-sequence`, `flux2-dev-multi-reference`, `flux2-dev-multi-reference-prompt-sequence`    |
-| `flux`            | FLUX.2 klein Base 9B FP8, Qwen3 8B mixed FP8 encoder, Flux small-decoder VAE       | `flux-single-reference`, `flux-character-style`, `flux-prompt-sequence`                                                                                                            |
-| `qwen`            | Qwen-Image-Edit-2511 mixed FP8, Qwen 2.5 VL 7B FP8 encoder, Qwen VAE               | `qwen-single-reference`, `qwen-character-style`, `qwen-prompt-sequence`                                                                                                            |
-| `uso`             | FLUX.1 dev FP8 all-in-one checkpoint, USO LoRA/projector and SigLIP vision encoder | Subject reference, style reference and combined subject/two-style references, each with a sequence; prefixed `uso-`                                                                |
-| `umo-uno`         | Same FLUX.1 dev FP8 checkpoint and UMO-UNO LoRA                                    | Single and three-identity references, each with a sequence; prefixed `umo-uno-`                                                                                                    |
+| Profile           | Bundle                                                                             | Native workflows                                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `juggernaut`      | Juggernaut XL v9 all-in-one SDXL checkpoint                                        | `txt2img-juggernaut`, `img2img-juggernaut`, `prompt-seq-juggernaut`, `ref-style-juggernaut`, `prompt-seq-style-juggernaut`                     |
+| `noobai`          | NoobAI XL 1.1 all-in-one SDXL checkpoint, SDXL Plus adapter and CLIP vision        | Seven purposes as Juggernaut, plus img2img prompt sequence; prefixed `noobai-`                                                                 |
+| `illustrious`     | Illustrious XL v2.0-STABLE SDXL checkpoint, SDXL Plus adapter and CLIP vision      | Seven purposes as Juggernaut, prefixed `illustrious-`                                                                                          |
+| `hidream-i1-full` | HiDream-I1 Full 17B FP16, four local text encoders, FLUX VAE                       | Eight purposes: txt2img, img2img, their prompt sequences, style and its sequence, and both GIF paths; prefixed `hidream-i1-full-`              |
+| `chroma-hd`       | Full Chroma1-HD, FP16 T5 encoder, FLUX VAE                                         | `txt2img-chroma-hd`, `img2img-chroma-hd`, `ref-style-chroma-hd`, `prompt-seq-chroma-hd`, `prompt-seq-style-chroma-hd`, `gif-img2img-chroma-hd` |
+| `flux2-dev`       | FLUX.2 dev 32B FP8, local Mistral FP8 encoder, FLUX.2 VAE                          | `txt2img-flux2-dev`, `ref-flux2-dev`, `prompt-seq-ref-flux2-dev`, `ref-multi-flux2-dev`, `prompt-seq-ref-multi-flux2-dev`                      |
+| `flux`            | FLUX.2 klein Base 9B FP8, Qwen3 8B mixed FP8 encoder, Flux small-decoder VAE       | `ref-flux`, `ref-character-style-flux`, `prompt-seq-flux`                                                                                      |
+| `qwen`            | Qwen-Image-Edit-2511 mixed FP8, Qwen 2.5 VL 7B FP8 encoder, Qwen VAE               | `ref-qwen`, `ref-character-style-qwen`, `prompt-seq-qwen`                                                                                      |
+| `uso`             | FLUX.1 dev FP8 all-in-one checkpoint, USO LoRA/projector and SigLIP vision encoder | Subject reference, style reference and combined subject/two-style references, each with a sequence; prefixed `uso-`                            |
+| `umo-uno`         | Same FLUX.1 dev FP8 checkpoint and UMO-UNO LoRA                                    | Single and three-identity references, each with a sequence; prefixed `umo-uno-`                                                                |
 
 All files are fixed to publisher revisions in the [model catalog](../../../projects/comfyui_tools/workflows/models.json).
 The full Chroma bundle totals about 28 GB. The optional 32B and HiDream
@@ -192,11 +192,11 @@ larger changes, or lower it to retain more reference structure. All three use
 wanted style in the positive prompt. Img2img also carries over composition;
 these native graphs do not isolate only a reference's style or character.
 For a reference image's style with a new scene, use
-`juggernaut-style-reference`. It routes the VAE-encoded reference through
+`ref-style-juggernaut`. It routes the VAE-encoded reference through
 RES4LYF's style guide and the SDXL model patcher, starting generation from
 fresh noise. Describe the scene and broad medium in the positive prompt.
 The guide's `weight` controls influence; zero disables it. Start at 1 and
-compare at the same seed. `juggernaut-style-prompt-sequence` reuses that guide
+compare at the same seed. `prompt-seq-style-juggernaut` reuses that guide
 for every nonempty prompt line. These are style-guided workflows,
 not guarantees of style isolation or character preservation. Their sampler
 starts at 30 RES 2M/beta57 steps, CFG 6.5 and full denoise; its controls differ
@@ -303,8 +303,8 @@ neither installs another custom-node pack or Python requirement. These model
 options have only offline packaging/graph validation, without GPU or
 reference-quality acceptance.
 
-For USO, `uso-single-reference` uses one subject; `uso-style-reference` uses
-one style image; `uso-character-style` uses one subject and two style images.
+For USO, `ref-uso` uses one subject; `ref-style-uso` uses
+one style image; `ref-character-style-uso` uses one subject and two style images.
 Use the same image in both style inputs when only one style reference is
 needed. Each has a sequence counterpart. Subject references are resized with
 aspect preserved, starting at a 1024-pixel longest side. Style images use the

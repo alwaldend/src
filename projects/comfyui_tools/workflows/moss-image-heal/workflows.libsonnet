@@ -14,19 +14,19 @@ function(models)
   ];
   local samplingInputs = [[8, 'seed'], [8, 'steps'], [8, 'cfg']];
   local textSequenceInputs = sequenceInputs + [[6, 'width'], [6, 'height']] + samplingInputs;
-  local imageSequence = g.referenceSequence(generation['prompt-sequence'], 6, 3, 0, 8, samplingInputs, sequenceInputs, 10);
-  local referenceSequence = g.referenceSequence(generation['prompt-sequence'], 6, 3, 0, 8, samplingInputs, sequenceInputs, 10, multiple=true);
-  local chainedSequence = g.chainedSequence(generation['prompt-sequence'], 8, 9, 10, textSequenceInputs);
+  local imageSequence = g.referenceSequence(generation['prompt-seq'], 6, 3, 0, 8, samplingInputs, sequenceInputs, 10);
+  local referenceSequence = g.referenceSequence(generation['prompt-seq'], 6, 3, 0, 8, samplingInputs, sequenceInputs, 10, multiple=true);
+  local chainedSequence = g.chainedSequence(generation['prompt-seq'], 8, 9, 10, textSequenceInputs);
   {
-    'text-to-image': generation['text-to-image'],
-    'text-to-image.app': generation['text-to-image.app'],
-    'layout-guided': generation['layout-guided'],
-    'prompt-sequence': generation['prompt-sequence'],
-    'prompt-sequence.app': g.app(self['prompt-sequence'], textSequenceInputs, 10),
-    'multi-reference-prompt-sequence': referenceSequence.workflow,
-    'multi-reference-prompt-sequence.app': referenceSequence.app,
-    'image-to-image-prompt-sequence': imageSequence.workflow,
-    'image-to-image-prompt-sequence.app': imageSequence.app,
-    'chained-image-to-image-prompt-sequence': chainedSequence.workflow,
-    'chained-image-to-image-prompt-sequence.app': chainedSequence.app,
+    txt2img: generation.txt2img,
+    'txt2img.app': generation['txt2img.app'],
+    layout: generation.layout,
+    'prompt-seq': generation['prompt-seq'],
+    'prompt-seq.app': g.app(self['prompt-seq'], textSequenceInputs, 10),
+    'prompt-seq-ref-multi': referenceSequence.workflow,
+    'prompt-seq-ref-multi.app': referenceSequence.app,
+    'prompt-seq-img2img': imageSequence.workflow,
+    'prompt-seq-img2img.app': imageSequence.app,
+    'prompt-seq-img2img-chained': chainedSequence.workflow,
+    'prompt-seq-img2img-chained.app': chainedSequence.app,
   }

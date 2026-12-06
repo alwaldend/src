@@ -31,7 +31,7 @@ function(models)
     ]),
   };
   workflows + (import 'sketch_edit.libsonnet')(models, settings, quality) {
-    'image-sequence': {
+    'image-seq': {
       version: 0.4,
       config: {},
       last_node_id: 7,
@@ -116,8 +116,8 @@ function(models)
         },
       },
     },
-    'image-sequence.app': self['image-sequence'] { extra+: { linearMode: true } },
-    'reference-sequence': local base = self['image-sequence']; g.variant(base, {
+    'image-seq.app': self['image-seq'] { extra+: { linearMode: true } },
+    'ref-seq': local base = self['image-seq']; g.variant(base, {
       updates: {
         '6': {
           title: 'Reference sequence: continue the previous image',
@@ -127,7 +127,7 @@ function(models)
         },
       },
     }),
-    'reference-sequence.app': self['reference-sequence'] { extra+: { linearMode: true } },
+    'ref-seq.app': self['ref-seq'] { extra+: { linearMode: true } },
     'scene-composer': {
       version: 0.4,
       config: {},
@@ -221,10 +221,10 @@ function(models)
       },
     },
     'scene-composer.app': self['scene-composer'] { extra+: { linearMode: true } },
-    'image-to-image-prompt-sequence': g.sequence(workflows['image-to-image'],
-                                                 n.node(10, 'ImagegenPromptSequence', ['The referenced character stands beside a bench.\n\nThe referenced character sits on the bench.\n\nThe referenced character waves beside the bench.', settings.reference_context, 'line', 'img2img'], [380, 850], [680, 380], title='Img2img prompts; same reference for every image', order=9),
-                                                 2,
-                                                 3,
-                                                 7,
-                                                 [13, 14, 15]),
+    'prompt-seq-img2img': g.sequence(workflows.img2img,
+                                     n.node(10, 'ImagegenPromptSequence', ['The referenced character stands beside a bench.\n\nThe referenced character sits on the bench.\n\nThe referenced character waves beside the bench.', settings.reference_context, 'line', 'img2img'], [380, 850], [680, 380], title='Img2img prompts; same reference for every image', order=9),
+                                     2,
+                                     3,
+                                     7,
+                                     [13, 14, 15]),
   }

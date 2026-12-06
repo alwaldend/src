@@ -1,7 +1,7 @@
 local g = import '../internal/graph.libsonnet';
 local n = import '../internal/nodes.libsonnet';
 local sequenceControls = [
-  [15, 'string', { height: 200, description: 'Enter one shot per line. Each shot continues from the final frame of the previous shot.' }],
+  [15, 'prompts', { height: 200, description: 'Enter one shot per line. Each shot continues from the final frame of the previous shot.' }],
   [1, 'unet_name', { description: 'Select the installed H3 video denoiser.' }],
   [5, 'width'],
   [5, 'height'],
@@ -11,7 +11,7 @@ local sequenceControls = [
 ];
 
 function(models) {
-  'text-to-video': {
+  txt2vid: {
     config: {},
     extra: { ds: { offset: [80, 60], scale: 0.55 } },
     groups: [],
@@ -54,21 +54,16 @@ function(models) {
       [17, 13, 0, 14, 0],
     ],
   },
-  'prompt-sequence':
-    local base = self['text-to-video'];
+  'prompt-seq':
+    local base = self.txt2vid;
     local example = 'A small sailboat crosses a lake at sunrise. Water laps against the hull.\nThe boat reaches a wooden dock and the sailor lowers the sail. Gulls call overhead.';
     g.variant(base, {
       nodes: [
-        n.node(15, 'RegexExtract', [example, @'\S[^\r\n]*', 'All Matches', false, false, false, 1], [-1440, -600], [440, 350], title='Shot prompts in order'),
-        n.node(16, 'RegexReplace', ['', @'[^\n]+(?:\n|$)', 'x', false, false, false, 0], [-940, -600], [340, 300], title='Count one marker per shot'),
-        n.node(17, 'StringLength', [''], [-540, -600], [250, 90], title='Number of shots'),
-        n.node(18, 'StartLoop', ['simple', 1, false], [-220, -600], [300, 180], title='Generate each shot in order') {
-          outputs: super.outputs[:4] + [super.outputs[4] { type: 'IMAGE' }],
+        n.node(15, 'ImagegenPromptSequence', [example, '', 'line', 'shot', ''], [-1440, -600], [440, 350], title='Shot prompts'),
+        n.node(18, 'StartLoop', ['List', false], [-220, -600], [300, 180], title='Generate each selected shot') {
+          inputs: [super.inputs[0], super.inputs[1] { type: 'IMAGE' }, { name: 'mode.list', type: 'STRING' }],
+          outputs: super.outputs[:3] + [super.outputs[3] { type: 'STRING' }, super.outputs[4] { type: 'IMAGE' }],
         },
-        n.node(19, 'StringFormat', [@'\A(?:[^\n]*\n){{{a}}}([^\n]+)'], [150, -600], [340, 155], title='Select the current line') {
-          inputs: [super.inputs[0] { type: 'INT' }],
-        },
-        n.node(20, 'RegexExtract', ['', '', 'First Group', false, false, false, 1], [550, -600], [340, 280], title='Current shot prompt'),
         n.node(21, 'ImageFromBatch', [-1, 1], [2000, -250], [280, 110], title='Last frame of this shot'),
         n.node(22, 'EndLoop', [true], [2340, -180], [320, 130], title='Collect clips and carry the last frame') {
           inputs: [super.inputs[0] { type: 'VIDEO' }, super.inputs[1] { type: 'IMAGE' }],
@@ -86,13 +81,8 @@ function(models) {
       removeLinks: [17],
       links: [
         [17, 23, 0, 14, 0],
-        [18, 15, 0, 16, 0],
-        [19, 16, 0, 17, 0],
-        [20, 17, 0, 18, 2],
-        [21, 18, 0, 19, 0],
-        [22, 19, 0, 20, 1],
-        [23, 15, 0, 20, 0],
-        [24, 20, 0, 5, 4],
+        [18, 15, 0, 18, 2],
+        [24, 18, 3, 5, 4],
         [25, 18, 4, 5, 2],
         [26, 11, 0, 21, 0],
         [27, 21, 0, 22, 1],
@@ -101,8 +91,8 @@ function(models) {
       ],
       metadata: { last_node_id: 23, last_link_id: 29, extra: { ds: { offset: [1520, 660], scale: 0.45 } } },
     }),
-  'prompt-sequence.app': g.app(self['prompt-sequence'], sequenceControls, 14),
-  'first-last-frame': g.variant(self['text-to-video'], {
+  'prompt-seq.app': g.app(self['prompt-seq'], sequenceControls, 14),
+  'video-first-last': g.variant(self.txt2vid, {
     nodes: [
       n.node(15, 'LoadImage', ['first-frame.png', 'image'], [0, 630], [400, 300], title='Upload the first frame'),
       n.node(16, 'LoadImage', ['last-frame.png', 'image'], [460, 630], [400, 300], title='Upload the last frame'),
@@ -117,7 +107,7 @@ function(models) {
     ],
     metadata: { last_node_id: 16, last_link_id: 19 },
   }),
-  'reference-to-video': g.variant(self['text-to-video'], {
+  ref2vid: g.variant(self.txt2vid, {
     removeNodes: [5],
     nodes: [
       n.node(5, 'MiniMaxH3ReferenceToVideo', ['<Picture 1> is the subject. Use <Picture 2> as the setting. The camera follows the subject in one continuous shot with natural ambient sound.', 864, 480, 124, 'match'], [460, 0], [460, 480], title='Reference prompt and dimensions'),
@@ -166,9 +156,9 @@ function(models) {
       extra: { ds: { offset: [80, 390], scale: 0.55 } },
     },
   }),
-  'reference-to-video-prompt-sequence':
-    local sequence = self['prompt-sequence'];
-    local reference = { [std.toString(node.id)]: node for node in self['reference-to-video'].nodes };
+  'prompt-seq-ref2vid':
+    local sequence = self['prompt-seq'];
+    local reference = { [std.toString(node.id)]: node for node in self.ref2vid.nodes };
     local shotPrompts = [node for node in sequence.nodes if node.id == 15][0];
     local example = 'The subject from <Picture 1> arrives in the setting from <Picture 2>. The camera follows at walking speed.\nThe same subject from <Picture 1> pauses to look around the setting from <Picture 2>. Natural ambient sound continues.';
     g.variant(sequence, {
@@ -190,7 +180,7 @@ function(models) {
       removeLinks: [4, 24, 25],
       links: [
         [4, 27, 0, 6, 1],
-        [24, 20, 0, 5, std.length(reference['5'].inputs)],
+        [24, 18, 3, 5, std.length(reference['5'].inputs)],
         [25, 18, 4, 26, 4],
         [30, 4, 0, 5, 2],
         [31, 24, 0, 5, 3],
@@ -204,7 +194,7 @@ function(models) {
       ],
       metadata: { last_node_id: 27, last_link_id: 38 },
     }),
-  'reference-to-video-prompt-sequence.app': g.app(self['reference-to-video-prompt-sequence'], [
+  'prompt-seq-ref2vid.app': g.app(self['prompt-seq-ref2vid'], [
     [24, 'image', { description: 'Upload Picture 1. Refer to it as <Picture 1> in the shot prompts.' }],
     [25, 'image', { description: 'Upload Picture 2. Refer to it as <Picture 2> in the shot prompts.' }],
   ] + sequenceControls, 14),

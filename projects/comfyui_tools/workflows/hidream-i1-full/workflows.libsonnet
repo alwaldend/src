@@ -22,10 +22,10 @@ function(models)
     for purpose in std.objectFields(source)
   };
   workflows {
-    'image-to-image-prompt-sequence': g.sequence(workflows['image-to-image'],
-                                                 n.node(17, 'ImagegenPromptSequence', ['The referenced character stands beside a bench.\n\nThe referenced character sits on the bench.\n\nThe referenced character waves beside the bench.', 'An illustrated scene, consistent referenced subject and visual style.', 'line', 'img2img'], [0, 1400], [680, 380], title='Img2img prompts; same reference for every image', order=12),
-                                                 6,
-                                                 7,
-                                                 11,
-                                                 [18, 19, 20]),
+    'prompt-seq-img2img': g.sequence(workflows.img2img,
+                                     n.node(17, 'ImagegenPromptSequence', ['The referenced character stands beside a bench.\n\nThe referenced character sits on the bench.\n\nThe referenced character waves beside the bench.', 'An illustrated scene, consistent referenced subject and visual style.', 'line', 'img2img'], [0, 1400], [680, 380], title='Img2img prompts; same reference for every image', order=12),
+                                     6,
+                                     7,
+                                     11,
+                                     [18, 19, 20]),
   }

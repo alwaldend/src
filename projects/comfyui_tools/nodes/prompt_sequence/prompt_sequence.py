@@ -4,6 +4,7 @@ import collections.abc
 import html
 import json
 import pathlib
+import random
 import re
 import shutil
 import tempfile
@@ -11,6 +12,9 @@ import textwrap
 import typing
 import uuid
 import zipfile
+
+WEB_DIRECTORY: str = "./web"
+"""Browser controls for folder selection and App resolution changes."""
 
 
 class _Model(typing.Protocol):
@@ -28,6 +32,135 @@ class _Model(typing.Protocol):
     ) -> None:
         """Add one wrapper through ComfyUI's supported model patcher API."""
         ...
+
+
+def _input_path(name: str) -> pathlib.Path:
+    """Resolve a relative path strictly beneath ComfyUI's input directory."""
+    import folder_paths
+
+    root: pathlib.Path = pathlib.Path(
+        folder_paths.get_input_directory()
+    ).resolve()
+    path: pathlib.Path = (root / name).resolve()
+    if (
+        pathlib.Path(name).is_absolute()
+        or path == root
+        or not path.is_relative_to(root)
+    ):
+        raise ValueError(
+            "Select a relative path inside the ComfyUI input directory."
+        )
+    return path
+
+
+_SELECTION_INPUTS: dict[str, object] = {
+    "max_count": (
+        "INT",
+        {
+            "default": 0,
+            "min": 0,
+            "max": 2147483647,
+            "tooltip": "Maximum entries to generate. Zero uses all entries.",
+        },
+    ),
+    "order": (
+        ["sequential", "random"],
+        {
+            "default": "sequential",
+            "tooltip": "Use the supplied order or sample without replacement.",
+        },
+    ),
+}
+"""Optional ComfyUI widgets shared by text and directory sequences."""
+
+
+def _select_entries(
+    entries: list[str], max_count: int, order: str
+) -> list[str]:
+    """Choose entries once before downstream sampling, progress and export."""
+    if max_count < 0:
+        raise ValueError("Maximum count must be zero or positive.")
+    count: int = min(max_count, len(entries)) if max_count else len(entries)
+    if order == "random":
+        return random.SystemRandom().sample(entries, count)
+    if order != "sequential":
+        raise ValueError("Select sequential or random order.")
+    return entries[:count]
+
+
+class DirectoryFrames:
+    """List still-image filenames once per job and initialize optional feedback."""
+
+    RETURN_TYPES: tuple[str, ...] = ("STRING", "*")
+    """Ordered filenames and the empty first-iteration reference."""
+    RETURN_NAMES: tuple[str, ...] = ("filenames", "initial_previous")
+    """Port names used by the native list loop."""
+    OUTPUT_IS_LIST: tuple[bool, ...] = (True, False)
+    """Map filenames, while initializing the feedback port once."""
+    FUNCTION: str = "execute"
+    """Native execution method."""
+    CATEGORY: str = "imagegen/workflow"
+    """Location in the workflow node menu."""
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        """Accept paths relative to the server input directory."""
+        return {
+            "required": {"directory": ("STRING", {"default": "frames"})},
+            "optional": _SELECTION_INPUTS,
+        }
+
+    @classmethod
+    def IS_CHANGED(cls, **inputs: object) -> float:
+        """Refresh both the listing and its downstream images on every run."""
+        return float("nan")
+
+    def execute(
+        self, directory: str, max_count: int = 0, order: str = "sequential"
+    ) -> tuple[list[str], None]:
+        """Return the sorted names and clear any prior run feedback."""
+        folder: pathlib.Path = _input_path(directory)
+        if not folder.is_dir():
+            raise ValueError(f"Image directory does not exist: {directory}")
+        filenames: list[str] = []
+        for path in sorted(
+            folder.iterdir(), key=lambda p: (p.name.casefold(), p.name)
+        ):
+            if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                name: str = (pathlib.Path(directory) / path.name).as_posix()
+                if _input_path(name).is_file():
+                    filenames.append(name)
+        if not filenames:
+            raise ValueError(f"No PNG, JPEG or WebP files in {directory}")
+        return _select_entries(filenames, max_count, order), None
+
+
+class DirectoryFrame:
+    """Load one still per filename even when an input contains animation."""
+
+    RETURN_TYPES: tuple[str, ...] = ("IMAGE",)
+    """A batch containing the first frame of the selected file."""
+    FUNCTION: str = "execute"
+    """Native execution method."""
+    CATEGORY: str = "imagegen/workflow"
+    """Location in the workflow node menu."""
+
+    @classmethod
+    def INPUT_TYPES(cls) -> dict[str, object]:
+        """Accept a filename supplied by the directory listing."""
+        return {"required": {"filename": ("STRING", {"forceInput": True})}}
+
+    def execute(self, filename: str) -> tuple[object]:
+        """Decode a native ComfyUI image, selecting its first frame."""
+        import folder_paths
+        import nodes
+
+        path: pathlib.Path = _input_path(filename)
+        relative: pathlib.Path = path.relative_to(
+            pathlib.Path(folder_paths.get_input_directory()).resolve()
+        )
+        images, _ = nodes.LoadImage().load_image(relative.as_posix())
+        return (images[:1],)
 
 
 class PromptSequence:
@@ -93,6 +226,7 @@ class PromptSequence:
                     },
                 ),
                 "model": ("MODEL",),
+                **_SELECTION_INPUTS,
             },
         }
 
@@ -117,6 +251,8 @@ class PromptSequence:
         separator: str,
         filename_prefix: str,
         run: str | None = None,
+        max_count: int = 0,
+        order: str = "sequential",
     ) -> tuple[list[str], list[str], list[str]]:
         """Return expanded prompts, numbered prefixes and the original entries."""
         if not re.fullmatch(
@@ -150,6 +286,7 @@ class PromptSequence:
         panels: list[str] = [text.strip() for text in segments if text.strip()]
         if not panels:
             raise ValueError("Enter at least one panel prompt.")
+        panels = _select_entries(panels, max_count, order)
         shared: str = context.strip()
         texts: list[str] = [
             f"{shared}\n\n{panel}" if shared else panel for panel in panels
@@ -174,13 +311,21 @@ class PromptSequence:
         filename_prefix: str,
         negative_prompt: str = "",
         model: _Model | None = None,
+        max_count: int = 0,
+        order: str = "sequential",
     ) -> tuple[list[str], list[str], str, _Model | None, list[str]]:
         """Keep panels in one job, add a run prefix and report native sampler progress."""
         texts: list[str]
         prefixes: list[str]
         panels: list[str]
         texts, prefixes, panels = self._expand(
-            prompts, context, separator, filename_prefix, uuid.uuid4().hex
+            prompts,
+            context,
+            separator,
+            filename_prefix,
+            uuid.uuid4().hex,
+            max_count,
+            order,
         )
         if model is not None:
             import comfy.patcher_extension
@@ -601,15 +746,17 @@ class _SavePromptSequence:
         }
 
 
-NODE_CLASS_MAPPINGS: dict[
-    str, type[PromptSequence] | type[_SavePromptSequence]
-] = {
+NODE_CLASS_MAPPINGS: dict[str, type] = {
+    "ImagegenDirectoryFrames": DirectoryFrames,
+    "ImagegenDirectoryFrame": DirectoryFrame,
     "ImagegenPromptSequence": PromptSequence,
     "ImagegenSavePromptSequence": _SavePromptSequence,
 }
 """Framework registry for prompt input and still sequence output."""
 
 NODE_DISPLAY_NAME_MAPPINGS: dict[str, str] = {
+    "ImagegenDirectoryFrames": "List Directory Frames",
+    "ImagegenDirectoryFrame": "Load Directory Frame",
     "ImagegenPromptSequence": "Prompt Sequence",
     "ImagegenSavePromptSequence": "Save Prompt Sequence",
 }

@@ -25,8 +25,8 @@ bazel build //projects/comfyui_tools/nodes/danbooru_tag_search:installation \
 Extract `bazel-bin/projects/comfyui_tools/nodes/danbooru_tag_search/danbooru_tag_search.tar.gz`
 into your ComfyUI directory and restart ComfyUI. The archive installs the search
 node with its full tag vocabulary under `custom_nodes/danbooru_tag_search/`.
-Import `bazel-bin/projects/comfyui_tools/workflows/catalog/danbooru/danbooru-tag-search.app.json`
-for App mode or the matching `danbooru-tag-search.json` for Graph Mode.
+Import `bazel-bin/projects/comfyui_tools/workflows/catalog/danbooru/tag-search-danbooru.app.json`
+for App mode or the matching `tag-search-danbooru.json` for Graph Mode.
 
 Enter a tag or a fragment such as `blue hair` and run the App. Spaces match
 underscores and the query is case-insensitive. **Sort by** defaults to relevance,

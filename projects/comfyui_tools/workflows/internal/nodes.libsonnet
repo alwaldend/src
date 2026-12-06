@@ -81,6 +81,8 @@ local ports = {
   ImagegenChainedImageToImageGIF: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'vae', type: 'VAE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImagegenChainedImageToImageSequence: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'vae', type: 'VAE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImagegenSaveChainedImageToImageSequence: { inputs: ports.ImagegenChainedImageToImageSequence.inputs + ports.ImagegenSavePromptSequence.inputs[1:], outputs: [] },
+  ImagegenDirectoryFrames: { inputs: [], outputs: [{ name: 'filenames', type: 'STRING' }, { name: 'initial_previous', type: '*' }] },
+  ImagegenDirectoryFrame: { inputs: [{ name: 'filename', type: 'STRING' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImageBatch: { inputs: [{ name: 'image1', type: 'IMAGE' }, { name: 'image2', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImageFromBatch: { inputs: [{ name: 'image', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   IPAdapterModelLoader: { inputs: [], outputs: [{ name: 'IPADAPTER', type: 'IPADAPTER' }] },

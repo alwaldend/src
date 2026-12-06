@@ -23,6 +23,12 @@
     comfyui_tools_node_sources: >-
       {{ dict(imagegen_profile.first_party_nodes | zip(imagegen_modules
          | map(attribute='source') | map('regex_replace', '^', imagegen_assets_directory ~ '/nodes/'))) }}
+    comfyui_tools_node_web_scripts: >-
+      {{ dict(imagegen_web_modules | map(attribute='key') | zip(imagegen_web_modules
+         | map(attribute='value.web_script') | map('regex_replace', '^', imagegen_assets_directory ~ '/nodes/'))) }}
+    imagegen_web_modules: >-
+      {{ imagegen_configuration.first_party_nodes | dict2items | selectattr('key', 'in', imagegen_profile.first_party_nodes)
+         | selectattr('value.web_script', 'defined') | list }}
     comfyui_tools_node_archives: >-
       {{ ({'danbooru_tag_search': imagegen_assets_directory ~ '/danbooru_tag_search.tar.gz'} if imagegen_danbooru_tag_search else {}) |
          combine({'anima_control_lora': imagegen_assets_directory ~ '/anima_control_lora.tar.gz'} if imagegen_anima_pose_control else {}) }}
@@ -32,8 +38,8 @@
          (['AnimaControlApply'] if imagegen_anima_pose_control else []) }}
     comfyui_tools_workflows: >-
       {{ (imagegen_profile.workflows | map('regex_replace', '^', imagegen_assets_directory ~ '/workflows/' ~ imagegen_model_profile ~ '/') | map('regex_replace', '$', '.json') | list) +
-         ([imagegen_assets_directory ~ '/workflows/danbooru/danbooru-tag-search.json',
-           imagegen_assets_directory ~ '/workflows/danbooru/danbooru-tag-search.app.json'] if imagegen_danbooru_tag_search else []) }}
+         ([imagegen_assets_directory ~ '/workflows/danbooru/tag-search-danbooru.json',
+           imagegen_assets_directory ~ '/workflows/danbooru/tag-search-danbooru.app.json'] if imagegen_danbooru_tag_search else []) }}
     comfyui_tools_input_archives: "{{ [imagegen_assets_directory ~ '/openposes.tar.gz'] if imagegen_profile.openposes | default(false) else [] }}"
     comfyui_tools_python_requirements: "{{ imagegen_assets_directory ~ '/' ~ imagegen_profile.python_requirements if imagegen_profile.python_requirements is defined else '' }}"
     comfyui_tools_interpolation_source: "{{ imagegen_assets_directory ~ '/Video2X.AppImage' if imagegen_profile.interpolation | default(false) else '' }}"

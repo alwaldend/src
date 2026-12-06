@@ -410,7 +410,7 @@ func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]a
 		writeFixtureFile(t, directory, "cases/"+name+"/case.json", fmt.Sprintf(`{"id":%q,"prompt_file":"prompt.txt","width":64,"height":64}`, name))
 		writeFixtureFile(t, directory, "cases/"+name+"/prompt.txt", name)
 		for model := range models {
-			writeFixtureFile(t, directory, "workflows/"+model+"/"+model+"-"+name+".json", lifecycleWorkflow)
+			writeFixtureFile(t, directory, "workflows/"+model+"/"+name+"-"+model+".json", lifecycleWorkflow)
 		}
 	}
 	value := map[string]any{"owner": "fixture", "max_parallel": 2, "max_lifetime_seconds": 15, "boot_timeout_seconds": 2, "workload_timeout_seconds": 10, "cleanup_timeout_seconds": 2, "poll_seconds": 0.02, "matrix": groups, "minimum_reliability": 0}

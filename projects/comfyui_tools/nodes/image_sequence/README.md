@@ -64,9 +64,9 @@ The original PNGs remain untouched. Interpolation can distort inconsistent poses
 Native cancellation also stops interpolation and its child processes, removes
 run-owned temporary media and retains completed PNGs.
 
-The separate `noobai-reference-sequence` preset retains this reference/continuation
+The separate `ref-seq-noobai` preset retains this reference/continuation
 behavior, with Canny and smoothing disabled initially for inspection. The
-`noobai-scene-composer` preset uses the same sampler/output node with
+`scene-composer-noobai` preset uses the same sampler/output node with
 `generation_mode=independent`, `seed_mode=fixed`, 25 first-pass steps and 20
 refinement steps at denoise 0.4. Every first pass starts from fresh noise; its
 second pass consumes only that image's sampled latent, with the same seed and

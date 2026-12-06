@@ -4,6 +4,7 @@ import collections.abc
 import json
 import os
 import pathlib
+import tempfile
 import types
 import unittest
 from unittest import mock
@@ -13,6 +14,63 @@ from projects.comfyui_tools.nodes.prompt_sequence import prompt_sequence
 
 class _PromptSequenceTest(unittest.TestCase):
     """Exercise paired prompt/prefix lists and rejection before sampling."""
+
+    def test_directory_sequence_order_and_containment(self) -> None:
+        """Read direct image files in stable order and reject escaping paths."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary) / "input"
+            frames = root / "frames"
+            frames.mkdir(parents=True)
+            (frames / "empty").mkdir()
+            for filename in ["b.JPG", "A.png", "a.png", "notes.txt"]:
+                (frames / filename).touch()
+            with mock.patch.dict(
+                "sys.modules",
+                {
+                    "folder_paths": types.SimpleNamespace(
+                        get_input_directory=lambda: str(root)
+                    )
+                },
+            ):
+                node = prompt_sequence.DirectoryFrames()
+                self.assertEqual(
+                    node.execute("frames")[0],
+                    ["frames/A.png", "frames/a.png", "frames/b.JPG"],
+                )
+                self.assertEqual(
+                    node.execute("frames", max_count=1)[0], ["frames/A.png"]
+                )
+                self.assertEqual(
+                    set(
+                        node.execute("frames", max_count=10, order="random")[0]
+                    ),
+                    {"frames/A.png", "frames/a.png", "frames/b.JPG"},
+                )
+                for directory in ["..", ".", "frames/empty", "missing"]:
+                    with self.assertRaises(ValueError):
+                        node.execute(directory)
+                outside = root.parent / "outside.png"
+                outside.touch()
+                (frames / "link.png").symlink_to(outside)
+                with self.assertRaises(ValueError):
+                    node.execute("frames")
+
+    def test_selection_precedes_context_numbering_and_export(self) -> None:
+        """Generate exactly the selected entries and number them in execution order."""
+        node: prompt_sequence.PromptSequence = prompt_sequence.PromptSequence()
+        prompts: str = "One\n\nTwo\nThree"
+        ordered = node.execute(prompts, "Edit", "line", "series", max_count=2)
+        self.assertEqual(ordered[0], ["Edit\n\nOne", "Edit\n\nTwo"])
+        self.assertEqual(ordered[4], ["One", "Two"])
+        randomized = node.execute(
+            prompts, "Edit", "line", "series", max_count=2, order="random"
+        )
+        self.assertEqual(len(set(randomized[4])), 2)
+        self.assertTrue(set(randomized[4]) <= {"One", "Two", "Three"})
+        self.assertEqual(
+            randomized[0], ["Edit\n\n" + entry for entry in randomized[4]]
+        )
+        self.assertEqual([name[-3:] for name in randomized[1]], ["001", "002"])
 
     def test_unique_run_prefix(self) -> None:
         """Give repeated and cached-input runs distinct grouped panel prefixes."""

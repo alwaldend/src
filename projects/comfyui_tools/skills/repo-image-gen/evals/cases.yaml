@@ -148,7 +148,7 @@
   assert:
     - type: llm-rubric
       value: >-
-        Selects moss-image-pose-and-reference and finds addresses in that graph.
+        Selects pose-ref-moss-image and finds addresses in that graph.
         Supplies the installed skeleton by filename through its slot and uploads
         the local character image to a different slot. Separates the posed
         scene prompt from the character appearance transfer instruction.

@@ -20,7 +20,7 @@ config.json. Configuration is not evidence of GPU quality.
 
 Compatible matrix groups cross hardware_profiles, model_profiles, workflow
 purposes and case_ids, then apply shared seeds and optional sampling controls.
-A purpose such as text-to-image resolves to <model-profile>-text-to-image.json.
+The workflow type `txt2img` resolves to `txt2img-<model-profile>.json`.
 Separate groups express compatibility without a second workflow catalog. Unknown
 files, unsupported bindings, duplicate axis choices/seeds and expansions above
 128 workloads fail locally before allocation. The current matrix expands to
