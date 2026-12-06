@@ -13,3 +13,10 @@ http_file(
     integrity = "sha256-fE1ZdL05ZJ32SWSeXXGVBoinDjeqrgC/Ea+7ZW6izFY=",
     urls = ["https://github.com/ggml-org/llama.cpp/releases/download/b11960/cudart-llama-b11960-bin-ubuntu-cuda-12.8-x64.tar.gz"],
 )
+
+http_file(
+    name = "com_github_ggml_org_llama_cpp_ui",
+    downloaded_file_path = "llama-b13019-ui.tar.gz",
+    integrity = "sha256-e4jWluXDXEZlsKe3TKJLNVN2ksHJMxKPYjAKvlJoyyI=",
+    urls = ["https://github.com/ggml-org/llama.cpp/releases/download/b13019/llama-b13019-ui.tar.gz"],
+)

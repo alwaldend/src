@@ -38,8 +38,9 @@ Review each interactive plan before applying. Refresh after the instance
 boots to obtain `https_url`. Verify the
 [Vast instance certificate](../../../projects/tf_modules/vastai_instance/README.md#certificates)
 before signing in. Retrieve the generated HTTP Basic login from Vault at
-`credentials_path`. The browser UI is at `https_url`, the API is under
-`/v1`, and `/health` reports readiness after model loading.
+`credentials_path`. The API is under `/v1`, and `/health` reports readiness after
+model loading. Run the [Ansible installation](../ansible/README.md) to serve the
+browser UI at `https_url`.
 
 For SSH forwarding, verify the instance's host key before running
 `ssh_forward_command`, then open the returned `local_url`.

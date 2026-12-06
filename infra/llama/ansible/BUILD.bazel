@@ -1,0 +1,34 @@
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
+load("//tools/ansible/rules:al_ansible_package.bzl", "al_ansible_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+al_ansible_package(
+    name = "ansible",
+    srcs = [
+        "inventory.yaml",
+        "playbook.yaml",
+    ],
+    args = {"": [
+        "--inventory",
+        "inventory.yaml",
+        "playbook.yaml",
+    ]},
+    packaged_srcs = [
+        ":srcs_files",
+        ":ui_archive",
+    ],
+)
+
+pkg_files(
+    name = "ui_archive",
+    srcs = ["//third_party/com_github_ggml_org_llama_cpp:ui_archive"],
+    renames = {"//third_party/com_github_ggml_org_llama_cpp:ui_archive": "files/llama-ui.tar.gz"},
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/llama:__pkg__"],
+)
