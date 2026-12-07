@@ -5,6 +5,12 @@ flowchart LR
     vault[("Vault<br/>vault.alwaldend.com:8200")]
     model[("huggingface.co<br/>GGUF model")]
 
+    subgraph dev1["dev1"]
+        t3["T3 Code"]
+        codex["Codex<br/>llama profile"]
+        t3 -->|"Starts Codex"| codex
+    end
+
     subgraph rental["Vast.ai GPU rental"]
         caddy["Caddy<br/>Vast public IP and port"]
         llama["llama.cpp<br/>127.0.0.1:18000<br/>UI at /<br/>API under /v1"]
@@ -12,7 +18,9 @@ flowchart LR
     end
 
     client -->|"https_url<br/>HTTPS · Basic auth"| caddy
+    codex -->|"HTTPS · Basic auth<br/>POST /v1/responses"| caddy
+    codex -.->|"Endpoint and web login"| vault
     terraform -.->|"Vast API<br/>console.vast.ai"| rental
     ansible -.->|"UI via SSH"| rental
-    terraform -.->|"Key and state"| vault
+    terraform -.->|"Key, state, and endpoint"| vault
     llama -.->|"Fetches GGUF"| model
