@@ -1,0 +1,2 @@
+codex_profile_directory: "{{ undefined() }}"
+codex_profile_config: "{{ undefined() }}"

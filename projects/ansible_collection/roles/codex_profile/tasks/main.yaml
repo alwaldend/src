@@ -1,0 +1,18 @@
+- name: Validate the Codex profile inputs
+  ansible.builtin.assert:
+    that:
+      - codex_profile_directory is match('^/.+')
+      - codex_profile_config is string
+      - codex_profile_config | trim | length > 0
+
+- name: Create the Codex profile directory
+  ansible.builtin.file:
+    path: "{{ codex_profile_directory }}"
+    state: directory
+    mode: "0700"
+
+- name: Install the Codex configuration
+  ansible.builtin.copy:
+    content: "{{ codex_profile_config }}"
+    dest: "{{ codex_profile_directory }}/config.toml"
+    mode: "0600"

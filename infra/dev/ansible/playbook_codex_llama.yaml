@@ -1,0 +1,73 @@
+- name: Install the isolated llama Codex profile on dev1
+  hosts: dev1
+  gather_facts: false
+  become: false
+  vars:
+    codex_profile_directory: "{{ dev_vm_bazel_home }}/.codex-llama"
+    codex_profile_config: "{{ lookup('ansible.builtin.template', 'codex_llama_config.toml.j2') }}"
+    llama_profile_repository: "{{ repo_tool_workspace_root }}"
+    ansible_ssh_common_args: >-
+      -o StrictHostKeyChecking=yes
+      -o UserKnownHostsFile={{ lookup('ansible.builtin.env', 'DEV1_SSH_KNOWN_HOSTS') | quote }}
+    llama_profile_url: "{{ lookup('ansible.builtin.env', 'LLAMA_PROFILE_HTTPS_URL') }}"
+    llama_profile_ca: "{{ lookup('ansible.builtin.env', 'LLAMA_PROFILE_CA_CERTIFICATE') }}"
+    llama_profile_models_url: "{{ llama_profile_url }}/v1/models"
+  pre_tasks:
+    - name: Require an observed endpoint and an isolated profile directory
+      ansible.builtin.assert:
+        that:
+          - llama_profile_url is match('^https://[0-9.]+:[0-9]+$')
+          - llama_profile_repository is match('^/.+')
+          - not llama_profile_ca or llama_profile_ca is match('^/.+')
+        fail_msg: >-
+          Publish the rental address with Terraform and set an absolute dev1 CA
+          path if the rental's certificate requires an additional trust root.
+
+    - name: Inspect the llama Codex home
+      ansible.builtin.stat:
+        path: "{{ codex_profile_directory }}"
+        follow: false
+      register: llama_profile_home
+
+    - name: Require a dedicated directory for the profile
+      ansible.builtin.assert:
+        that:
+          - not (llama_profile_home.stat.islnk | default(false))
+
+    - name: Verify the public model API requires authentication
+      ansible.builtin.uri:
+        url: "{{ llama_profile_models_url }}"
+        ca_path: "{{ llama_profile_ca or omit }}"
+        follow_redirects: none
+        use_netrc: false
+        status_code: 401
+
+    - name: Discover the model using the Vault web login
+      ansible.builtin.uri:
+        url: "{{ llama_profile_models_url }}"
+        ca_path: "{{ llama_profile_ca or omit }}"
+        follow_redirects: none
+        use_netrc: false
+        headers:
+          Authorization: "{{ lookup('ansible.builtin.env', 'LLAMA_CODEX_AUTHORIZATION', default=undefined()) }}"
+        status_code: 200
+      register: llama_profile_models
+      no_log: true
+
+    - name: Require the rental to report one model
+      ansible.builtin.assert:
+        that:
+          - llama_profile_models.json.data | default([]) | length == 1
+          - llama_profile_models.json.data[0].id is string
+          - llama_profile_models.json.data[0].id | length > 0
+
+  roles:
+    - role: alwaldend.main.codex_profile
+
+  tasks:
+    - name: Install the Vault-backed Codex launcher
+      ansible.builtin.template:
+        src: codex_llama_launcher.sh.j2
+        dest: "{{ codex_profile_directory }}/run-codex"
+        mode: "0700"
+        validate: /bin/bash -n %s

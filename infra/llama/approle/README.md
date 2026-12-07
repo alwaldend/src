@@ -3,8 +3,8 @@ title: Llama.cpp Vault AppRole
 ---
 
 This root declares `src_infra_llama` and grants bootstrap access to the
-existing Vault administrators. The AppRole can delete the web login's Vault
-metadata when the rental is released. Members of `global_admins` inherit read
+existing Vault administrators. The AppRole can delete the web login and
+endpoint metadata when the rental is released. Members of `global_admins` inherit read
 access to the web login and its version metadata through a dedicated reader
 group. This root uses the shared Vault administrative backend.
 

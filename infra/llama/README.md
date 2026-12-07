@@ -17,5 +17,8 @@ at `/` and the OpenAI-compatible API under `/v1`. Both use the rental's
 The [AppRole stage](approle/README.md) owns the deployment identity. The
 [rental stage](tf_setup/README.md) uses its own Vault-backed Terraform state.
 The [Ansible stage](ansible/README.md) installs the browser UI on the running
-rental. The Vast image starts llama.cpp and loads the public GGUF through its
-native loader. Provide a pinned image that supports the model architecture.
+rental. Terraform records the observed HTTPS URL in Vault. The llama Codex
+launch target retrieves the Basic login from Vault at runtime. The
+[dev1 profile](../dev/ansible/README.md#llama-codex-profile) uses that target.
+The Vast image starts llama.cpp and loads the public GGUF through its native
+loader. Provide a pinned image that supports the model architecture.

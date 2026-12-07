@@ -94,6 +94,15 @@ module "llama" {
   }
 }
 
+resource "vault_kv_secret_v2" "endpoint" {
+  mount = vault_kv_secret_v2.web.mount
+  name  = "alwaldend.com/vault1/approles/src_infra_llama/endpoint"
+  data_json = jsonencode({
+    https_url = module.llama.https_url
+  })
+  delete_all_versions = true
+}
+
 output "instance_id" {
   value = module.llama.instance_id
 }

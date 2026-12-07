@@ -31,6 +31,11 @@ run "publish_https_with_vault_login" {
   }
 
   assert {
+    condition     = jsondecode(vault_kv_secret_v2.endpoint.data_json).https_url == output.https_url && vault_kv_secret_v2.endpoint.delete_all_versions
+    error_message = "The endpoint record must track the observed HTTPS URL and be deleted with the rental."
+  }
+
+  assert {
     condition     = output.https_url == "https://203.0.113.2:27860" && output.credentials_path == "secrets/alwaldend.com/vault1/approles/src_infra_llama/web"
     error_message = "The root must publish the HTTPS endpoint and the Vault reference."
   }

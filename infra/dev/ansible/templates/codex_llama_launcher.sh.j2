@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+
+export CODEX_HOME={{ codex_profile_directory | quote }}
+{% if llama_profile_ca %}
+export CODEX_CA_CERTIFICATE={{ llama_profile_ca | quote }}
+{% endif %}
+export LLAMA_CODEX_EXPECTED_URL={{ llama_profile_url | quote }}
+export LLAMA_CODEX_WORKING_DIRECTORY="$PWD"
+LLAMA_CODEX_BINARY="$(command -v codex)" || {
+    echo "Install the Codex CLI and make it available on PATH." >&2
+    exit 1
+}
+export LLAMA_CODEX_BINARY
+
+cd -- {{ llama_profile_repository | quote }}
+exec bazel run --noshow_progress //infra/llama:codex -- "$@"
