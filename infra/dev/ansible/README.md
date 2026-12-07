@@ -62,3 +62,30 @@ dev1 host, run `bazel run //infra/dev/ansible:fj_install`. It uses the same
 packaged playbook's `fj` tasks with a local connection and privilege escalation
 disabled, independently of the Vault/SSH deployment wrapper. `-- --list-tasks`
 and `-- --syntax-check` inspect this selection without installing it.
+
+## Llama Codex profile
+
+After the [rental workflow](../../llama/tf_setup/README.md) publishes the
+observed HTTPS endpoint to Vault, install the profile on dev1 with:
+
+```sh
+bazel run //infra/dev/ansible:codex_llama
+```
+
+The controller uses the dev AppRole for SSH and the llama AppRole to read the
+rental URL and web login. If the certificate requires an additional trust root,
+set `LLAMA_PROFILE_CA_CERTIFICATE` to an absolute path on dev1 to the verified
+CA PEM before installation.
+
+The play checks that the public `/v1/models` route requires Basic
+authentication, discovers the model, and installs `~/.codex-llama` for the
+managed dev1 user. In T3 Code, add a separate manually configured Codex
+provider. Set **CODEX_HOME path** to the profile directory and **Binary path**
+to its `run-codex` executable. Add the configured `model` from `config.toml` as
+a custom model if needed, then start a new thread.
+
+The launcher runs `//infra/llama:codex` from dev1's managed repository
+checkout. The dev1 account needs its existing Vault login with access to the
+llama AppRole. Codex receives the Basic header through its process environment.
+Reinstall the profile after a rental or model change. The documented llama.cpp
+b13019 build discards namespaced tools on `/v1/responses`.

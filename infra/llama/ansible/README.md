@@ -24,3 +24,7 @@ bazel run //infra/llama/ansible:ansible
 
 Open the rental's `https_url` with its Vault web login after verifying the
 [Vast certificate](../../../projects/tf_modules/vastai_instance/README.md#certificates).
+
+The development workstation's Codex profile is installed through the
+[dev Ansible package](../../dev/ansible/README.md#llama-codex-profile). The
+llama package provides its runtime `//infra/llama:codex` target.

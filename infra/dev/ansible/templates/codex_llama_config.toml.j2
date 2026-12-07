@@ -1,0 +1,23 @@
+model = {{ llama_profile_models.json.data[0].id | to_json(ensure_ascii=false) }}
+model_provider = "vast_llama"
+web_search = "disabled"
+
+[model_providers.vast_llama]
+name = "Vast llama.cpp"
+base_url = {{ (llama_profile_url + '/v1') | to_json }}
+wire_api = "responses"
+requires_openai_auth = false
+supports_websockets = false
+env_http_headers = { Authorization = "LLAMA_CODEX_AUTHORIZATION" }
+
+[features]
+apps = false
+plugins = false
+image_generation = false
+
+[permissions.host-bot]
+extends = ":workspace"
+
+[shell_environment_policy.filters]
+LLAMA_CODEX_AUTHORIZATION = "exclude"
+T3_MCP_BEARER_TOKEN = "exclude"

@@ -35,7 +35,11 @@ bazel run //infra/llama/tf_setup:tf.output
 ```
 
 Review each interactive plan before applying. Refresh after the instance
-boots to obtain `https_url`. Verify the
+boots to obtain `https_url`. If the URL was unavailable during the initial
+apply, run the normal `tf.rent` apply again with the same inputs and review its
+plan to publish the URL to the component's Vault `endpoint` entry. The
+refresh-only operation updates Terraform state and outputs. A normal apply
+reconciles the Vault entry. Verify the
 [Vast instance certificate](../../../projects/tf_modules/vastai_instance/README.md#certificates)
 before signing in. Retrieve the generated HTTP Basic login from Vault at
 `credentials_path`. The API is under `/v1`, and `/health` reports readiness after
@@ -48,6 +52,7 @@ For SSH forwarding, verify the instance's host key before running
 Use `bazel run //infra/llama/tf_setup:tf.release` to review and release the
 rental once you have saved any outputs you need. Release also deletes the
 managed Vault web login.
+The release also deletes the endpoint record.
 
 ## Offline validation
 

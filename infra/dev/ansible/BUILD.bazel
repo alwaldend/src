@@ -1,7 +1,7 @@
 # gazelle:exclude files/git_credential_forgejo.py
 
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
-load("//projects/al:defs.bzl", "al_binary_run_map")
+load("//projects/al:defs.bzl", "al_binary_run", "al_binary_run_map")
 load("//tools/ansible/rules:al_ansible_binary.bzl", "al_ansible_binary")
 load("//tools/ansible/rules:al_ansible_package.bzl", "al_ansible_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -38,6 +38,7 @@ al_ansible_package(
         "files/**",
         "playbook_*.yaml",
         "tasks/**/*.yaml",
+        "templates/**",
     ]),
     configs = ["//infra/dev:al"],
     extra_vars_files = ["//infra/victoria_metrics/dns:metrics_vars"],
@@ -51,6 +52,27 @@ al_ansible_package(
         "vault_env": "default_default",
         "ansible": "",
         "runner": "1",
+    },
+)
+
+al_binary_run(
+    name = "codex_llama",
+    args = [
+        "$(rootpath :ansible_bin)",
+        "--inventory",
+        "inventory.yaml",
+        "playbook_codex_llama.yaml",
+    ],
+    configs = [
+        "//infra/dev:al",
+        "//infra/llama:profile_auth",
+    ],
+    data = [":ansible_bin"],
+    plugin_labels = {
+        "ansible": "1",
+        "llama_endpoint": "1",
+        "llama_web": "1",
+        "ssh": "dev1",
     },
 )
 

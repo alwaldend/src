@@ -1,20 +1,66 @@
-load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault:defs.bzl", "vault_binary_map")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
+_APPROLE = "src_infra_llama"
+
 al_vault_auth(
     name = "auth",
-    approle = "src_infra_llama",
+    approle = _APPROLE,
     extends = "//tools/al:auth",
+)
+
+al_vault_auth(
+    name = "auth.profile",
+    approle = _APPROLE,
+    config_name = "llama",
 )
 
 vault_tf_backend(
     name = "tf_backend_setup",
     labels = {"tf": "setup"},
     path = "alwaldend.com/vault1/approles/src_infra_llama/tf_backend/setup",
+)
+
+al_inject(
+    name = "endpoint",
+    labels = {"llama_endpoint": "1"},
+    res_env = {"LLAMA_PROFILE_HTTPS_URL": {
+        "value": "{{ if .Last.Data.https_url }}{{ .Last.Data.https_url }}{{ end }}",
+        "deps": ["rental_endpoint"],
+    }},
+    res_kv = {"rental_endpoint": {
+        "mount": "secrets",
+        "path": "alwaldend.com/vault1/approles/src_infra_llama/endpoint",
+        "vault_auth": "llama",
+    }},
+)
+
+al_inject(
+    name = "web_auth",
+    labels = {"llama_web": "1"},
+    res_env = {"LLAMA_CODEX_AUTHORIZATION": {
+        "value": "Basic {{ printf \"%s:%s\" .Last.Data.username .Last.Data.password | b64encode }}",
+        "deps": ["web_login"],
+    }},
+    res_kv = {"web_login": {
+        "mount": "secrets",
+        "path": "alwaldend.com/vault1/approles/src_infra_llama/web",
+        "vault_auth": "llama",
+    }},
+)
+
+al_config(
+    name = "profile_auth",
+    configs = [
+        ":auth.profile",
+        ":endpoint",
+        ":web_auth",
+    ],
+    visibility = ["//infra/dev/ansible:__pkg__"],
 )
 
 al_inject(
@@ -38,11 +84,26 @@ al_config(
     name = "al",
     configs = [
         ":auth",
+        ":profile_auth",
         ":rental_auth",
         ":tf_backend_setup",
         "//infra:al",
     ],
     visibility = ["//infra/llama:__subpackages__"],
+)
+
+al_binary_run(
+    name = "codex",
+    args = [
+        "/bin/bash",
+        "$(rootpath scripts/launch_codex.sh)",
+    ],
+    configs = [":al"],
+    data = ["scripts/launch_codex.sh"],
+    plugin_labels = {
+        "llama_endpoint": "1",
+        "llama_web": "1",
+    },
 )
 
 vault_binary_map(

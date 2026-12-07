@@ -39,6 +39,10 @@ resource "vault_policy" "web_login_lifecycle" {
     path "secrets/metadata/${local.web_login_path}" {
       capabilities = ["read", "delete"]
     }
+
+    path "secrets/metadata/alwaldend.com/vault1/approles/src_infra_llama/endpoint" {
+      capabilities = ["read", "delete"]
+    }
   EOT
 }
 
