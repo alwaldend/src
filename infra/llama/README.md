@@ -12,7 +12,7 @@ connecting. Caddy verifies HTTP Basic credentials locally for the writing UI
 at `/` and the OpenAI-compatible API under `/v1`. Both use the rental's
 `https_url`. SSH forwarding is also available.
 
-[![Llama.cpp architecture showing the HTTPS request path through Caddy and separate Vault, Terraform, and Ansible operations](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+[![Llama.cpp architecture showing requests from browsers and from T3 Code via Codex, with Caddy, Vault, Terraform, and Ansible](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
 The [AppRole stage](approle/README.md) owns the deployment identity. The
 [rental stage](tf_setup/README.md) uses its own Vault-backed Terraform state.
