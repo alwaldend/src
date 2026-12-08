@@ -5,9 +5,10 @@ title: Llama.cpp rental
 The [shared Vast.ai module](../../../projects/tf_modules/vastai_instance/README.md)
 selects one verified datacenter GPU with at least 47 GiB of VRAM and 100 GB of
 disk. Its default hourly ceiling is USD 1 including requested disk. The
-selected Vast image starts one llama.cpp session at 131072 tokens and downloads
+selected Vast image starts one llama.cpp session at 262144 tokens and downloads
 the selected GGUF on first boot. The model and context are selectable through
-`TF_VAR_model` and `TF_VAR_context_size`.
+`TF_VAR_model` and `TF_VAR_context_size`. Changing the context size for an
+existing rental requires replacement and discards its local disk.
 
 ## Credentials
 

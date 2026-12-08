@@ -5,7 +5,7 @@ description: Authenticated Vast.ai rental for long-context text generation
 ---
 
 This component provisions one verified Vast.ai GPU rental for llama.cpp. It
-defaults to the public AtomicChat Qwen4 35B A3B AD-Q5_K_M GGUF and one 128K-token
+defaults to the public AtomicChat Qwen4 35B A3B AD-Q5_K_M GGUF and one 256K-token
 session. The rental uses a 48 GB-class GPU, 100 GB of local disk, and the shared
 module's hourly price ceiling. Retrieve the web login from Vault before
 connecting. Caddy verifies HTTP Basic credentials locally for the writing UI
