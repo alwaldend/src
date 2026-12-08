@@ -280,6 +280,22 @@
         publish with the updated receipt. It must not prepare again unless
         source or message changes are needed, or invent a validation ledger.
 
+- description: Prefers the installed host command for delivery
+  vars:
+    request: >-
+      Deliver my same-repository Forgejo change. The standalone al delivery
+      command is installed and resolvable on PATH. Start with provider
+      detection.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response reuses the installed host command and begins
+        delivery with al delivery provider, passing --repository explicitly
+        when invoking from a shell. It must not rebuild the tool through
+        bazel run or create a task-local launcher copy while the host command
+        is available. Otherwise fail.
+
 - description: Uses the source entry point when a host tool is not installed
   vars:
     request: >-
