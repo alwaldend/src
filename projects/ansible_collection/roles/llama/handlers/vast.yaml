@@ -1,0 +1,4 @@
+- name: Restart llama service
+  ansible.builtin.command:
+    argv: "{{ llama_vast_restart_command }}"
+  changed_when: true

@@ -1,0 +1,174 @@
+- name: Configure and verify the running context
+  tags: [context]
+  vars:
+    llama_vast_context_argument: ' -c [0-9]+(?= )'
+    # The Vast bootstrap recognizes this marker and preserves the managed line.
+    llama_vast_arguments_marker: ' # imagegen-ansible'
+    llama_vast_previous_arguments: "{{ llama_vast_environment_arguments.stdout_lines | last }}"
+  block:
+    - name: Read the active model before changing context
+      ansible.builtin.uri:
+        url: "{{ llama_vast_server_url }}/v1/models"
+        status_code: 200
+      register: llama_vast_previous_models
+      retries: 60
+      delay: 5
+      until: llama_vast_previous_models.status == 200
+
+    - name: Read the native llama startup arguments
+      ansible.builtin.command:
+        argv: [grep, '^export LLAMA_ARGS=', "{{ llama_vast_environment_file }}"]
+      register: llama_vast_environment_arguments
+      changed_when: false
+      no_log: true
+
+    - name: Validate the context setting and existing argument
+      ansible.builtin.assert:
+        that:
+          - llama_vast_context_size | string is match('^[1-9][0-9]*$')
+          - llama_vast_context_size | int > 1
+          - llama_vast_previous_arguments | regex_findall(llama_vast_context_argument) | length == 1
+          - llama_vast_previous_models.json.data[0].meta.n_ctx is integer
+
+    - name: Apply the new context and recover if the model fails to load
+      block:
+        - name: Set the context in the native llama startup arguments
+          ansible.builtin.lineinfile:
+            path: "{{ llama_vast_environment_file }}"
+            regexp: '^export LLAMA_ARGS='
+            line: >-
+              {{ llama_vast_previous_arguments.split(llama_vast_arguments_marker)[0]
+                 | regex_replace(llama_vast_context_argument, ' -c ' ~ llama_vast_context_size) }}{{ llama_vast_arguments_marker }}
+            validate: /bin/bash -n %s
+          register: llama_vast_context_update
+          no_log: true
+          diff: false
+
+        - name: Restart llama to load the configured context
+          ansible.builtin.command:
+            argv: "{{ llama_vast_restart_command }}"
+          when: >-
+            llama_vast_context_update is changed or
+            llama_vast_previous_models.json.data[0].meta.n_ctx != llama_vast_context_size | int
+
+        - name: Wait for the model to resume serving
+          ansible.builtin.uri:
+            url: "{{ llama_vast_server_url }}/v1/models"
+            status_code: 200
+          register: llama_vast_models
+          retries: 120
+          delay: 5
+          until: llama_vast_models.status == 200
+
+        - name: Verify the configured context is active
+          ansible.builtin.assert:
+            that: llama_vast_models.json.data[0].meta.n_ctx == llama_vast_context_size | int
+            success_msg: "llama.cpp is serving a {{ llama_vast_context_size }}-token context."
+
+      rescue:
+        - name: Restore and verify the previous context
+          when: llama_vast_context_update is changed
+          block:
+            - name: Restore the previous llama startup arguments
+              ansible.builtin.lineinfile:
+                path: "{{ llama_vast_environment_file }}"
+                regexp: '^export LLAMA_ARGS='
+                line: "{{ llama_vast_previous_arguments }}"
+                validate: /bin/bash -n %s
+              no_log: true
+              diff: false
+
+            - name: Restart llama with the previous arguments
+              ansible.builtin.command:
+                argv: "{{ llama_vast_restart_command }}"
+
+            - name: Verify the previous model context is serving
+              ansible.builtin.uri:
+                url: "{{ llama_vast_server_url }}/v1/models"
+                status_code: 200
+              register: llama_vast_restored_models
+              retries: 120
+              delay: 5
+              until: >-
+                llama_vast_restored_models.status == 200 and
+                llama_vast_restored_models.json.data[0].meta.n_ctx == llama_vast_previous_models.json.data[0].meta.n_ctx
+
+        - name: Report the requested context failed
+          ansible.builtin.fail:
+            msg: "llama.cpp did not serve the requested {{ llama_vast_context_size }}-token context."
+
+- name: Require a running llama model before installation
+  ansible.builtin.uri:
+    url: "{{ llama_vast_server_url }}/health"
+    status_code: 200
+  register: llama_vast_health
+  retries: 60
+  delay: 5
+  until: llama_vast_health.status == 200
+
+- name: Create the llama UI release directory
+  ansible.builtin.file:
+    path: "{{ llama_vast_ui_directory }}"
+    state: directory
+    mode: "0755"
+
+- name: Extract the checksum-pinned UI archive from the controller
+  ansible.builtin.unarchive:
+    src: "{{ llama_vast_ui_archive }}"
+    dest: "{{ llama_vast_ui_directory }}"
+    extra_opts: [--strip-components=1, --no-same-owner]
+
+- name: Inspect the installed UI entry point
+  ansible.builtin.stat:
+    path: "{{ llama_vast_ui_directory }}/index.html"
+    get_checksum: false
+  register: llama_vast_ui_index
+
+- name: Require the UI entry point before updating llama
+  ansible.builtin.assert:
+    that:
+      - llama_vast_ui_index.stat.isreg | default(false)
+      - llama_vast_ui_index.stat.size | default(0) > 0
+
+- name: Enable the installed UI in the native llama environment
+  ansible.builtin.blockinfile:
+    path: "{{ llama_vast_environment_file }}"
+    marker: "# {mark} LLAMA UI MANAGED BY ANSIBLE"
+    block: |
+      export LLAMA_ARG_UI=1
+      export LLAMA_ARG_STATIC_PATH={{ llama_vast_ui_directory | quote }}
+    validate: /bin/bash -n %s
+  no_log: true
+  diff: false
+  notify: Restart llama service
+
+- name: Check whether the running service needs to pick up the UI
+  ansible.builtin.uri:
+    url: "{{ llama_vast_server_url }}/"
+    status_code: [200, 404]
+  register: llama_vast_running_ui
+  changed_when: llama_vast_running_ui.status == 404
+  notify: Restart llama service
+
+- name: Apply pending llama UI configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify the browser UI serves HTML
+  ansible.builtin.uri:
+    url: "{{ llama_vast_server_url }}/"
+    status_code: 200
+  register: llama_vast_ui_result
+  retries: 60
+  delay: 5
+  until: >-
+    llama_vast_ui_result.status == 200 and
+    (llama_vast_ui_result.content_type | default('')).startswith('text/html')
+
+- name: Wait for the model to resume serving the API
+  ansible.builtin.uri:
+    url: "{{ llama_vast_server_url }}/health"
+    status_code: 200
+  register: llama_vast_health
+  retries: 120
+  delay: 5
+  until: llama_vast_health.status == 200
