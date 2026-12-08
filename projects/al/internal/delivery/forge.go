@@ -327,6 +327,11 @@ func resolveForge(
 	if selected == "" || selected == "auto" {
 		if strings.EqualFold(repository.Host, "github.com") {
 			selected = "github"
+		} else if repository.supportsForgejoInspection() {
+			return nil, fmt.Errorf(
+				"host %q is a Forgejo host; delivery forge adapters recognize GitHub hosts only, so use the compatibility workflow: the provider and inspect-publication commands, exact-lease Git publication, and the fj CLI for pull-request operations",
+				repository.Host,
+			)
 		} else {
 			return nil, fmt.Errorf(
 				"no forge adapter recognizes host %q; select a supported adapter explicitly",

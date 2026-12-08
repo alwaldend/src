@@ -449,6 +449,9 @@ CLI adapter can be added without changing delivery policy. `--forge auto`
 selects GitHub for `github.com`; use
 `--forge github --forge-cli <gh-path>` to select an explicit executable.
 Unknown or unsupported forges fail before any commit rewrite or push.
+A host recognized by Forgejo publication inspection fails with a diagnostic
+naming the compatibility workflow instead of a transport endpoint error;
+`provider` and `inspect-publication` serve those remotes without an adapter.
 
 Version 1 is limited to same-repository pull requests. It cannot reliably
 discover or map an upstream pull request whose head lives in a fork. Treat

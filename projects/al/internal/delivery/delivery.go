@@ -70,12 +70,8 @@ func newDelivery(
 	if err != nil {
 		return nil, fmt.Errorf("select Git transport: %w", err)
 	}
-	if _, err := gitTransportEndpoint(fetchURL, mode); err != nil {
-		return nil, fmt.Errorf("validate captured fetch endpoint: %w", err)
-	}
-	if _, err := gitTransportEndpoint(pushURL, mode); err != nil {
-		return nil, fmt.Errorf("validate captured push endpoint: %w", err)
-	}
+	// Resolve the forge before validating endpoints so a Forgejo remote
+	// reports the compatibility workflow instead of a transport error.
 	forge, err := resolveForge(
 		config.Forge,
 		config.ForgeCLI,
@@ -102,6 +98,12 @@ func newDelivery(
 		if strings.ContainsAny(repository.credentialExecutable, "\x00\r\n") {
 			return nil, fmt.Errorf("GitHub CLI executable contains unsupported control characters")
 		}
+	}
+	if _, err := gitTransportEndpoint(fetchURL, mode); err != nil {
+		return nil, fmt.Errorf("validate captured fetch endpoint: %w", err)
+	}
+	if _, err := gitTransportEndpoint(pushURL, mode); err != nil {
+		return nil, fmt.Errorf("validate captured push endpoint: %w", err)
 	}
 	if err := forge.Preflight(ctx, fetchRepository); err != nil {
 		return nil, err
