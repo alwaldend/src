@@ -1,5 +1,7 @@
 model = {{ llama_profile_models.json.data[0].id | to_json(ensure_ascii=false) }}
 model_provider = "vast_llama"
+model_context_window = {{ llama_profile_context_window }}
+model_auto_compact_token_limit = {{ (llama_profile_context_window * 85) // 100 }}
 web_search = "disabled"
 
 [model_providers.vast_llama]

@@ -12,6 +12,7 @@
     llama_profile_url: "{{ lookup('ansible.builtin.env', 'LLAMA_PROFILE_HTTPS_URL') }}"
     llama_profile_ca: "{{ lookup('ansible.builtin.env', 'LLAMA_PROFILE_CA_CERTIFICATE') }}"
     llama_profile_models_url: "{{ llama_profile_url }}/v1/models"
+    llama_profile_context_window: "{{ llama_profile_models.json.data[0].meta.n_ctx }}"
   pre_tasks:
     - name: Require an observed endpoint and an isolated profile directory
       ansible.builtin.assert:
@@ -60,6 +61,13 @@
           - llama_profile_models.json.data | default([]) | length == 1
           - llama_profile_models.json.data[0].id is string
           - llama_profile_models.json.data[0].id | length > 0
+
+    - name: Require the rental to report a usable active context window
+      ansible.builtin.assert:
+        that:
+          - (llama_profile_context_window | default(none)) is integer
+          - llama_profile_context_window > 1
+        fail_msg: The rental model must report its active context in meta.n_ctx.
 
   roles:
     - role: alwaldend.main.codex_profile

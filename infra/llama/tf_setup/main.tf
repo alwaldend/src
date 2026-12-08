@@ -40,7 +40,7 @@ variable "model" {
 
 variable "context_size" {
   type        = number
-  default     = 131072
+  default     = 262144
   nullable    = false
   description = "Context tokens for one llama.cpp session."
   validation {
