@@ -1795,6 +1795,51 @@ func TestNewDeliveryCapturesRawSSHAndRejectsHTTPSBeforeNetwork(t *testing.T) {
 	})
 }
 
+// TestNewDeliveryExplainsForgejoCompatibilityWorkflow checks that a Forgejo
+// remote refuses adapter delivery with the compatibility-workflow diagnostic
+// before any forge or Git network access.
+func TestNewDeliveryExplainsForgejoCompatibilityWorkflow(t *testing.T) {
+	for _, selection := range []struct {
+		name         string
+		endpoint     string
+		gitTransport string
+	}{
+		{"ssh endpoint", "git@forgejo.alwaldend.com:owner/repository.git", ""},
+		{"https endpoint", "https://forgejo.alwaldend.com/owner/repository.git", ""},
+		{"gh transport", "https://forgejo.alwaldend.com/owner/repository.git", "gh"},
+	} {
+		t.Run(selection.name, func(t *testing.T) {
+			repositoryPath := newDeliveryConstructorRepository(t)
+			runTestGit(t, repositoryPath, "remote", "add", "origin", selection.endpoint)
+			runner := &constructorIsolationRunner{delegate: &execRunner{}}
+			_, err := newDelivery(
+				context.Background(),
+				deliveryConfig{
+					Repository:   repositoryPath,
+					Remote:       "origin",
+					ForgeCLI:     "gh-test",
+					gitTransport: selection.gitTransport,
+				},
+				func(string) string { return "" },
+				runner,
+			)
+			if err == nil || !strings.Contains(err.Error(), "compatibility workflow") {
+				t.Fatalf(
+					"newDelivery() Forgejo error = %v, want the compatibility-workflow refusal",
+					err,
+				)
+			}
+			if runner.forgeCalls != 0 || runner.gitNetworkCalls != 0 {
+				t.Fatalf(
+					"refused constructor calls: forge=%d network Git=%d",
+					runner.forgeCalls,
+					runner.gitNetworkCalls,
+				)
+			}
+		})
+	}
+}
+
 func newDeliveryConstructorRepository(t *testing.T) string {
 	t.Helper()
 	repositoryPath := filepath.Join(t.TempDir(), "repository")

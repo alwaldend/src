@@ -10,6 +10,10 @@ al delivery inspect-publication --remote origin --base master
 
 The legacy `git.alwaldend.com` hostname redirects to different forges in local and public DNS. Use the existing Git and fj inspection procedure for a remote on that alias.
 
+The adapter delivery commands recognize GitHub hosts only; a Forgejo remote
+refuses them with a diagnostic naming this workflow before any commit rewrite
+or push. Forgejo delivery proceeds through the commands and tools below.
+
 The report includes the local and remote candidate OIDs, the remote base OID,
 and same-repository PR identities across open and closed history.
 `next_action: create_pull_request` identifies an already-pushed single commit
