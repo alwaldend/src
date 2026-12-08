@@ -2,13 +2,13 @@
     "toolchains": [
         {
             "name": "minisign",
-            "version": "0.12"
+            "version": "2.0.0"
         }
     ],
     "archives": [
         {
             "toolchain_name": "minisign",
-            "toolchain_version": "0.12",
+            "toolchain_version": "2.0.0",
             "archive_name": "linux_x86_64",
             "binaries": [
                 {
@@ -19,9 +19,9 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz",
+                        "url": "https://github.com/jedisct1/minisign/releases/download/2.0.0/minisign-2.0.0-linux.tar.gz",
                         "output": "out",
-                        "integrity": "sha256-mlmbSLput7HoDxLza5TOynwAt6UXPJXD78iNmCKVfnM="
+                        "integrity": "sha256-S9AknkTdmFn5DaCwHv+Lg3s085hrx32zUxCtNweQ4U8="
                     }
                 }
             ],
@@ -34,7 +34,7 @@
         },
         {
             "toolchain_name": "minisign",
-            "toolchain_version": "0.12",
+            "toolchain_version": "2.0.0",
             "archive_name": "linux_aarch64",
             "binaries": [
                 {
@@ -45,9 +45,9 @@
             "actions": [
                 {
                     "download_and_extract": {
-                        "url": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz",
+                        "url": "https://github.com/jedisct1/minisign/releases/download/2.0.0/minisign-2.0.0-linux.tar.gz",
                         "output": "out",
-                        "integrity": "sha256-mlmbSLput7HoDxLza5TOynwAt6UXPJXD78iNmCKVfnM="
+                        "integrity": "sha256-S9AknkTdmFn5DaCwHv+Lg3s085hrx32zUxCtNweQ4U8="
                     }
                 }
             ],

@@ -56,18 +56,25 @@ history; do not silently retarget it or rewrite a shared stack.
 ## Select the entry point once
 
 Run all delivery commands from the feature worktree's root Bazel workspace.
-The baseline works with the root package target:
+Prefer the AL command installed on the host; confirm it with `command -v al`
+and invoke it directly. It resolves its repository from
+`BUILD_WORKSPACE_DIRECTORY` before the current directory; pass
+`--repository "$PWD"` from a shell so an inherited value cannot select
+another worktree:
+
+```sh
+al delivery --repository "$PWD" provider
+```
+
+When no host command is installed, use the root package target, which builds
+AL from the current source:
 
 ```sh
 bazel run //projects/al:al -- delivery provider
 ```
 
-For an explicitly installed command, use `al delivery ...` directly. A
-delivery refusal or execution failure needs diagnosis, not a change of entry
-point. Below, `al delivery <command>` means the selected invocation.
-
-For repeated delivery operations, an installed standalone command or a
-task-local launcher is convenient:
+For repeated delivery operations without a host command, a task-local
+launcher is convenient:
 
 ```sh
 bazel run --script_path=out/task/al \
@@ -75,7 +82,9 @@ bazel run --script_path=out/task/al \
 out/task/al delivery inspect
 ```
 
-Refresh the launcher after changing the delivery tool. Preparation performs
+Refresh the launcher after changing the delivery tool. A delivery refusal or
+execution failure needs diagnosis, not a change of entry point. Below,
+`al delivery <command>` means the selected invocation. Preparation performs
 Git operations only. Run builds, tests, and lint with ordinary Bazel commands
 from the applicable workspace; Bazel owns check configuration and caching.
 
