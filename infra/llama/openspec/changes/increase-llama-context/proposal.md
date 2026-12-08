@@ -4,5 +4,5 @@ AtomicChat sessions need more room for long conversations.
 
 ## What Changes
 
-Default to one 262,144-token inference slot. Keep the existing context
-override for rentals that require a different allocation.
+Default to one 262,144-token inference slot. Configure the running context
+through the Vast entry point of the Ansible llama role.
