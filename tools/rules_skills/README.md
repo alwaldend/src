@@ -137,7 +137,9 @@ bazel run //.agents:write_skills
 bazel test //.agents:write_skills_test
 ```
 
-The generated check requires exactly the declared names: missing, extra, or
+Each `skills_write` declaration also generates a `<name>_test` check target;
+the generated target is not declared in the consuming build file. The
+generated check requires exactly the declared names: missing, extra, or
 stale entries fail, and a written entry must match its declared source
 byte-for-byte. The updater holds a sibling `<discovery_dir>.lock` directory
 while it changes entries; a process killed without running its exit trap can

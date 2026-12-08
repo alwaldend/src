@@ -432,3 +432,14 @@ func selectOpenPullRequest(
 	}
 	return nil, refusals
 }
+
+// countOpenPullRequests reports the number of open pull requests among all.
+func countOpenPullRequests(all []pullRequest) int {
+	count := 0
+	for _, candidate := range all {
+		if strings.EqualFold(candidate.State, "OPEN") {
+			count++
+		}
+	}
+	return count
+}

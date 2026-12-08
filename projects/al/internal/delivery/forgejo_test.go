@@ -46,7 +46,8 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 		{"pushed", "create_pull_request"},
 		{"published", "inspect_reviews"},
 		{"edited", "inspect_pull_request"},
-		{"closed", "inspect_pull_request"},
+		{"closed", "create_pull_request"},
+		{"ambiguous", "inspect_pull_request"},
 		{"diverged", "inspect_branch"},
 		{"read_error", ""},
 		{"wrong_repo", ""},
@@ -94,6 +95,27 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 							title = "Human edit"
 						case "closed":
 							state = "closed"
+						case "ambiguous":
+							payload = []any{
+								map[string]any{
+									"number":   42,
+									"state":    "open",
+									"html_url": "https://codeberg.org/owner/repo/pulls/42",
+									"title":    projection.Title,
+									"body":     projection.Body,
+									"base":     apiRef("master", base, "owner/repo"),
+									"head":     apiRef("feature", head, "owner/repo"),
+								},
+								map[string]any{
+									"number":   43,
+									"state":    "open",
+									"html_url": "https://codeberg.org/owner/repo/pulls/43",
+									"title":    projection.Title,
+									"body":     projection.Body,
+									"base":     apiRef("master", base, "owner/repo"),
+									"head":     apiRef("feature", head, "owner/repo"),
+								},
+							}
 						case "malformed":
 							payload = map[string]string{"error": "missing inventory"}
 						case "duplicate":
