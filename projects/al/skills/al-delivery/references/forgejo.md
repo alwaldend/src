@@ -17,7 +17,7 @@ or push. Forgejo delivery proceeds through the commands and tools below.
 The report includes the local and remote candidate OIDs, the remote base OID,
 and same-repository PR identities across open and closed history.
 `next_action: create_pull_request` identifies an already-pushed single commit
-on the selected base without a matching PR. After confirming ownership,
+on the selected base without a matching open PR. After confirming ownership,
 passing checks and local review, proceed directly to `fj pr create`.
 `inspect_branch` requires reconciling Git evidence. `inspect_pull_request`
 requires resolving the reported PR state or metadata. `inspect_reviews` means

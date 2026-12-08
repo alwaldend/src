@@ -298,8 +298,10 @@ func (f forgejoReader) inspect(ctx context.Context, remote deliveryRemote, base 
 	if report.RemoteHeadOID != head {
 		return report, nil
 	}
+	// A closed or merged pull request is history for the candidate; only
+	// ambiguous open matches require inspection before proceeding.
 	selected, refusals := selectOpenPullRequest(pulls)
-	if len(refusals) > 0 {
+	if len(refusals) > 0 && countOpenPullRequests(pulls) > 1 {
 		report.NextAction = "inspect_pull_request"
 		return report, nil
 	}
