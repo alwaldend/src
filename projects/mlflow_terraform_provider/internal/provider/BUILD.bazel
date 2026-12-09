@@ -23,6 +23,7 @@ go_library(
         "@com_github_hashicorp_terraform_plugin_framework//resource/schema",
         "@com_github_hashicorp_terraform_plugin_framework//resource/schema/planmodifier",
         "@com_github_hashicorp_terraform_plugin_framework//resource/schema/stringplanmodifier",
+        "@com_github_hashicorp_terraform_plugin_framework//tfsdk",
         "@com_github_hashicorp_terraform_plugin_framework//types",
     ],
 )

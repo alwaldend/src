@@ -1,0 +1,28 @@
+{
+    "connections": {
+        "openai": {
+            "llm_provider": "openai"
+        },
+        "openrouter": {
+            "llm_provider": "openrouter"
+        }
+    },
+    "gateways": {
+        "openai-astra": {
+            "connection": "openai",
+            "model_name": "gpt-6.2-astra"
+        },
+        "openai-sol": {
+            "connection": "openai",
+            "model_name": "gpt-6.2-sol"
+        },
+        "openai-terra": {
+            "connection": "openai",
+            "model_name": "gpt-6.1-terra"
+        },
+        "openrouter": {
+            "connection": "openrouter",
+            "model_name": "~deepseek/deepseek-flash-latest"
+        }
+    }
+}

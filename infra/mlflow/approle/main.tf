@@ -18,6 +18,7 @@ module "approle" {
   policies = [
     module.dns.policy_name,
     module.ssh.policy,
+    vault_policy.gateway_token.name,
   ]
   secrets                  = "secrets"
   disable_yc_folder_policy = true

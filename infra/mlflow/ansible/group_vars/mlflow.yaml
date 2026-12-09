@@ -23,7 +23,7 @@ mlflow_oidc_issuer: https://vault.alwaldend.com:8200/v1/identity/oidc/provider/s
 mlflow_oidc_groups: [global_admins]
 mlflow_oidc_admin_groups: [global_admins]
 mlflow_enable_coordinator: false
-mlflow_oidc_providers: "{{ [mlflow_oidc_browser_provider] + (mlflow_oidc_workload_providers if mlflow_enable_coordinator | bool else []) }}"
+mlflow_oidc_providers: "{{ [mlflow_oidc_browser_provider, mlflow_oidc_gateway_provider] + (mlflow_oidc_workload_providers if mlflow_enable_coordinator | bool else []) }}"
 mlflow_oidc_browser_provider:
   id: default
   type: oidc
@@ -32,6 +32,16 @@ mlflow_oidc_browser_provider:
   issuer: "{{ mlflow_oidc_issuer }}"
   audience: "{{ mlflow_oidc_client_id }}"
   client_id: "{{ mlflow_oidc_client_id }}"
+mlflow_gateway_issuer: "{{ mlflow_oidc_issuer.split('/provider/')[0] }}"
+mlflow_oidc_gateway_provider:
+  id: "{{ lookup('ansible.builtin.env', 'MLFLOW_GATEWAY_PROVIDER_ID', default=undef()) }}"
+  type: oidc
+  interactive: false
+  provisioning: none
+  admin_source: none
+  discovery_url: "{{ mlflow_gateway_issuer }}/.well-known/openid-configuration"
+  issuer: "{{ mlflow_gateway_issuer }}"
+  audience: "{{ lookup('ansible.builtin.env', 'MLFLOW_GATEWAY_AUDIENCE', default=undef()) }}"
 mlflow_oidc_workload_providers:
   - id: workloads
     type: oidc
@@ -50,12 +60,37 @@ traefik_acme_path: pki/ica_servers/roles/src_infra_mlflow_pki_server/acme
 traefik_acme_url: "https://vault.alwaldend.com:8200/v1/{{ traefik_acme_path }}/directory"
 
 firewall_allow_port_from:
-  - {src: "any", port: 22, proto: tcp, comment: Administrative SSH}
-  - {src: "192.168.1.0/24", port: 80, proto: tcp, comment: Site LAN HTTP and ACME}
-  - {src: "192.168.1.0/24", port: 443, proto: tcp, comment: Site LAN MLflow HTTPS}
-  - {src: "192.168.10.0/24", port: 80, proto: tcp, comment: Guest LAN HTTP and ACME}
-  - {src: "192.168.10.0/24", port: 443, proto: tcp, comment: Guest LAN MLflow HTTPS}
-  - {src: "10.10.0.1/32", port: 443, proto: tcp, comment: Shared ingress HTTPS}
+  - { src: "any", port: 22, proto: tcp, comment: Administrative SSH }
+  - {
+      src: "192.168.1.0/24",
+      port: 80,
+      proto: tcp,
+      comment: Site LAN HTTP and ACME,
+    }
+  - {
+      src: "192.168.1.0/24",
+      port: 443,
+      proto: tcp,
+      comment: Site LAN MLflow HTTPS,
+    }
+  - {
+      src: "192.168.10.0/24",
+      port: 80,
+      proto: tcp,
+      comment: Guest LAN HTTP and ACME,
+    }
+  - {
+      src: "192.168.10.0/24",
+      port: 443,
+      proto: tcp,
+      comment: Guest LAN MLflow HTTPS,
+    }
+  - {
+      src: "10.10.0.1/32",
+      port: 443,
+      proto: tcp,
+      comment: Shared ingress HTTPS,
+    }
   - src: "{{ victoria_metrics_collector_address }}/32"
     port: "{{ traefik_metrics_port }}"
     proto: tcp

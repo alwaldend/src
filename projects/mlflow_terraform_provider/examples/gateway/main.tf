@@ -35,8 +35,9 @@ resource "mlflow_gateway_model" "chat" {
 }
 
 resource "mlflow_gateway_endpoint" "chat" {
-  name     = "chat"
-  model_id = mlflow_gateway_model.chat.id
+  name           = "chat"
+  model_id       = mlflow_gateway_model.chat.id
+  usage_tracking = true
 }
 
 output "chat_endpoint" {

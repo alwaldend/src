@@ -57,6 +57,10 @@ func newEndpoint() resource.Resource {
 		attributes: map[string]schema.Attribute{
 			"name":     schema.StringAttribute{Required: true, Description: "Endpoint name used by callers."},
 			"model_id": schema.StringAttribute{Required: true, Description: "MLflow model definition ID for the primary model."},
+			"usage_tracking": schema.BoolAttribute{
+				Optional: true, Computed: true,
+				Description: "Record requests as traces in MLflow. When omitted, defaults to false on creation and preserves the server setting on updates.",
+			},
 		},
 	}
 }

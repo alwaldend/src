@@ -29,6 +29,8 @@ al_ansible_package(
     configs = ["//infra/mlflow:al"],
     plugin_labels = {
         "ansible": "1",
+        "mlflow_ansible_ssh": "1",
+        "mlflow_gateway_identity": "1",
         "vault_env": "default_default",
     },
     renames = {
@@ -49,6 +51,8 @@ al_binary_run(
     data = [":ansible_bin"],
     plugin_labels = {
         "ansible": "1",
+        "mlflow_ansible_ssh": "1",
+        "mlflow_gateway_identity": "1",
         "mlflow_coordinator": "1",
         "vault_env": "default_default",
     },

@@ -100,7 +100,8 @@ bazel run //infra/mlflow:vault.kv_put -- -cas=0 \
 The [AppRole](approle/README.md), shared Vault memberships, and [DNS
 records](dns/dnsconfig.json) are deployment prerequisites.
 
-1. Apply `//infra/mlflow/approle:tf.apply` to register the Vault OIDC client.
+1. Apply `//infra/mlflow/approle:tf.apply` to register the browser OIDC client
+   and gateway workload identity before deploying tracking.
 2. Synchronize the AppRole in Xen Orchestra using the
    [resource-set workflow](../xcp_ng/tf/README.md). Apply the shared resource
    set before running the guest setup.
@@ -115,6 +116,31 @@ initialize the coordinator and workload KV entries, and run
 `bazel run //infra/mlflow/ansible:ansible.coordinator`. Register the workload
 accounts in MLflow before submitting runs. Use the coordinator target for
 subsequent deployments that use the workload issuer.
+
+## Terraform gateway access
+
+The tracking deployment trusts a dedicated non-interactive Vault identity
+provider independently of the Vast.ai coordinator. The AppRole stack creates
+an audience-bound token role and grants access to the existing
+`src_infra_mlflow` AppRole.
+Terraform-managed metadata supplies the account name and Vault entity ID
+to the tracking deployment.
+
+After applying the AppRole stack and deploying tracking, sign into Vault as
+an operator authorized for the MLflow browser OIDC provider. Set
+`MLFLOW_TRACKING_CLIENT_CERT_PATH` to the ingress client certificate and key,
+then run `bazel run //infra/mlflow:gateway_account`. The command authorizes
+the MLflow login using the operator's Vault token helper, creates the
+subject-bound external administrator through MLflow's JSON API, and logs
+out. Existing accounts must match the declared account type, provider, and
+subject. Terraform then authenticates as that MLflow administrator using
+short-lived tokens minted by the existing AppRole.
+
+Use the [gateway Terraform root](tf/README.md) to manage endpoints. Normal
+plan and apply commands select the reusable `//infra/mlflow:gateway_al`
+configuration with the `mlflow_gateway_token=1` label. Other Terraform roots
+using the provider can select the same config and label. AL mints a one-hour
+token for each invocation and supplies it as `MLFLOW_TRACKING_TOKEN`.
 
 ## Run a project
 

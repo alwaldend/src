@@ -1,0 +1,87 @@
+load("//projects/al:defs.bzl", "al_config", "al_inject")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_SECRET_PATH = "alwaldend.com/vault1/approles/src_infra_mlflow"
+
+vault_tf_backend(
+    name = "backend",
+    labels = {"tf": "mlflow_gateway"},
+    path = _SECRET_PATH + "/tf_backend/gateway",
+    vault_auth = "mlflow_gateway",
+)
+
+al_inject(
+    name = "gateway_credentials",
+    labels = {"mlflow_gateway_credentials": "1"},
+    res_env = {
+        "TF_VAR_api_keys": {
+            "deps": [
+                "openai",
+                "openrouter",
+            ],
+            "value": """{"openai":{{ to_json .Res.openai.Data.data.api_key }},"openrouter":{{ to_json .Res.openrouter.Data.data.api_key }}}""",
+        },
+        "TF_VAR_api_key_revisions": {
+            "deps": [
+                "openai",
+                "openrouter",
+            ],
+            "value": """{"openai":{{ to_json .Res.openai.Data.metadata.version }},"openrouter":{{ to_json .Res.openrouter.Data.metadata.version }}}""",
+        },
+    },
+    res_op = {
+        provider: {
+            "method": "read",
+            "path": "secrets/data/" + _SECRET_PATH + "/gateway_credentials/" + provider,
+            "vault_auth": "mlflow_gateway",
+        }
+        for provider in [
+            "openai",
+            "openrouter",
+        ]
+    },
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":backend",
+        ":gateway_credentials",
+        "//infra/mlflow:gateway_al",
+    ],
+)
+
+_CONFIG = [
+    "gateways.json",
+    "main.tf",
+    "//infra/mlflow/dns:dnsconfig",
+]
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {
+        "mlflow_gateway_credentials": "1",
+        "mlflow_gateway_token": "1",
+        "tf": "mlflow_gateway",
+    },
+    providers = ["//projects/mlflow_terraform_provider:provider"],
+    test_kwargs = {
+        "data": _CONFIG,
+        "validate": True,
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = [
+        "README.md",
+        "gateways.json",
+    ],
+    visibility = ["//infra/mlflow:__pkg__"],
+)
