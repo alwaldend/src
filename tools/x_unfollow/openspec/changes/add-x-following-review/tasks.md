@@ -7,6 +7,7 @@
 
 - [x] 2.1 Verify the browser workflow with an offline X fixture.
 - [x] 2.2 Verify the Bazel package and OpenSpec workspace.
+- [x] 2.3 Register the README with the shared documentation build.
 
 ## Verification
 
