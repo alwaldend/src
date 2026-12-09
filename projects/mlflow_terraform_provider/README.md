@@ -24,6 +24,12 @@ can be queried through the OpenAI-compatible API using the endpoint name
 as the model. Configure the tracking server, permissions, budgets, and
 multi-model routing separately as needed.
 
+Set `usage_tracking = true` to record gateway requests as traces in an
+MLflow experiment. Traces can include model inputs and outputs. MLflow
+creates the experiment when enabling usage tracking. The example enables
+it explicitly. Omission disables tracking on new endpoints and preserves
+the server setting on existing endpoints.
+
 ## Build and configure
 
 ```sh

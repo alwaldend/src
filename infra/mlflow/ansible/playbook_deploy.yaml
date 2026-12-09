@@ -2,6 +2,11 @@
   hosts: mlflow
   become: true
   pre_tasks:
+    - name: Require distinct MLflow OIDC issuers
+      ansible.builtin.assert:
+        that:
+          - (mlflow_oidc_providers | map(attribute='issuer') | unique | length) == (mlflow_oidc_providers | length)
+        fail_msg: Each MLflow OIDC provider, including the coordinator workload provider, requires a distinct issuer.
     - name: Configure persistent service disks
       ansible.builtin.import_tasks: tasks/storage.yaml
   roles:

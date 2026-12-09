@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -65,7 +66,7 @@ func readString(ctx context.Context, source attributeReader, field string, diagn
 	return value.ValueString()
 }
 
-func (r *gatewayResource) save(ctx context.Context, action, id string, plan, config attributeReader, diagnostics *diag.Diagnostics) string {
+func (r *gatewayResource) save(ctx context.Context, action, id string, plan tfsdk.Plan, config tfsdk.Config, state *tfsdk.State, diagnostics *diag.Diagnostics) {
 	payload := make(map[string]any)
 	for attribute, field := range r.fields {
 		value := readString(ctx, plan, attribute, diagnostics)
@@ -90,12 +91,16 @@ func (r *gatewayResource) save(ctx context.Context, action, id string, plan, con
 			ModelID: readString(ctx, plan, "model_id", diagnostics), Linkage: "PRIMARY", Weight: 1,
 		}}
 		delete(payload, "model_definition_id")
-		if action == "create" {
+		var tracking types.Bool
+		diagnostics.Append(config.GetAttribute(ctx, path.Root("usage_tracking"), &tracking)...)
+		if !tracking.IsUnknown() && !tracking.IsNull() {
+			payload["usage_tracking"] = tracking.ValueBool()
+		} else if action == "create" {
 			payload["usage_tracking"] = false
 		}
 	}
 	if diagnostics.HasError() {
-		return ""
+		return
 	}
 	if id != "" {
 		payload[r.idField] = id
@@ -103,17 +108,18 @@ func (r *gatewayResource) save(ctx context.Context, action, id string, plan, con
 	entity, err := r.request(ctx, http.MethodPost, action, id, payload)
 	if err != nil {
 		addOperationError(diagnostics, action, err)
-		return ""
+		return
 	}
-	return stringField(entity, r.idField)
+
+	state.Raw = plan.Raw
+	diagnostics.Append(state.SetAttribute(ctx, path.Root("id"), stringField(entity, r.idField))...)
+	if r.envelope == "endpoint" {
+		setUsageTracking(ctx, state, entity, diagnostics)
+	}
 }
 
 func (r *gatewayResource) Create(ctx context.Context, request resource.CreateRequest, response *resource.CreateResponse) {
-	id := r.save(ctx, "create", "", request.Plan, request.Config, &response.Diagnostics)
-	if !response.Diagnostics.HasError() {
-		response.State.Raw = request.Plan.Raw
-		response.Diagnostics.Append(response.State.SetAttribute(ctx, path.Root("id"), id)...)
-	}
+	r.save(ctx, "create", "", request.Plan, request.Config, &response.State, &response.Diagnostics)
 }
 
 func (r *gatewayResource) Read(ctx context.Context, request resource.ReadRequest, response *resource.ReadResponse) {
@@ -157,6 +163,18 @@ func (r *gatewayResource) Read(ctx context.Context, request resource.ReadRequest
 	for attribute, value := range values {
 		response.Diagnostics.Append(response.State.SetAttribute(ctx, path.Root(attribute), value)...)
 	}
+	if r.envelope == "endpoint" {
+		setUsageTracking(ctx, &response.State, entity, &response.Diagnostics)
+	}
+}
+
+func setUsageTracking(ctx context.Context, state *tfsdk.State, entity map[string]json.RawMessage, diagnostics *diag.Diagnostics) {
+	var tracking *bool
+	if json.Unmarshal(entity["usage_tracking"], &tracking) != nil || tracking == nil {
+		diagnostics.AddError("Invalid MLflow gateway response", "The response did not include a valid usage tracking flag.")
+		return
+	}
+	diagnostics.Append(state.SetAttribute(ctx, path.Root("usage_tracking"), *tracking)...)
 }
 
 func (r *gatewayResource) Update(ctx context.Context, request resource.UpdateRequest, response *resource.UpdateResponse) {
@@ -164,11 +182,7 @@ func (r *gatewayResource) Update(ctx context.Context, request resource.UpdateReq
 	if response.Diagnostics.HasError() {
 		return
 	}
-	r.save(ctx, "update", id, request.Plan, request.Config, &response.Diagnostics)
-	if !response.Diagnostics.HasError() {
-		response.State.Raw = request.Plan.Raw
-		response.Diagnostics.Append(response.State.SetAttribute(ctx, path.Root("id"), id)...)
-	}
+	r.save(ctx, "update", id, request.Plan, request.Config, &response.State, &response.Diagnostics)
 }
 
 func (r *gatewayResource) Delete(ctx context.Context, request resource.DeleteRequest, response *resource.DeleteResponse) {

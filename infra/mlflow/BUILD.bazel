@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
 load("//infra:al_config.bzl", "infra_ansible_keys", "infra_xo_login")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
@@ -7,11 +8,15 @@ load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
-_SECRET_PATH = "alwaldend.com/vault1/approles/src_infra_mlflow"
+_APPROLE = "src_infra_mlflow"
+
+_SECRET_PATH = "alwaldend.com/vault1/approles/" + _APPROLE
+
+_GATEWAY_IDENTITY_PATH = _SECRET_PATH + "/gateway_identity"
 
 al_vault_auth(
     name = "auth",
-    approle = "src_infra_mlflow",
+    approle = _APPROLE,
     extends = "//tools/al:auth",
 )
 
@@ -23,7 +28,7 @@ infra_xo_login(
 
 infra_ansible_keys(
     name = "ansible_keys",
-    labels = {"ansible": "1"},
+    labels = {"mlflow_ansible_ssh": "1"},
     vault_ssh = {
         "backend": "ssh/clients/sign/admins",
         "ttl": 7200,
@@ -42,6 +47,75 @@ infra_terraform_dns_config(
     backend_path = _SECRET_PATH + "/tf_backend/dns",
     dc1 = True,
     visibility = ["//infra/mlflow/dns:__pkg__"],
+)
+
+al_vault_auth(
+    name = "gateway_auth",
+    approle = _APPROLE,
+    config_name = "mlflow_gateway",
+)
+
+al_inject(
+    name = "gateway_token",
+    labels = {"mlflow_gateway_token": "1"},
+    res_env = {
+        "MLFLOW_TRACKING_TOKEN": {
+            "value": "{{ .Last.Data.token }}",
+            "deps": ["gateway_identity_token"],
+        },
+    },
+    res_op = {
+        "gateway_identity_token": {
+            "method": "read",
+            "path": "identity/oidc/token/" + _APPROLE + "_gateway",
+            "vault_auth": "mlflow_gateway",
+        },
+    },
+)
+
+al_config(
+    name = "gateway_al",
+    configs = [
+        ":gateway_auth",
+        ":gateway_token",
+        "//tools/al:config",
+    ],
+    visibility = ["//:__subpackages__"],
+)
+
+native_binary(
+    name = "gateway_account",
+    src = "//tools/vault/cmd/mlflow_gateway_account",
+    args = [
+        "$(rootpath :gateway_al)",
+        "$(rootpath //infra/mlflow/dns:dnsconfig)",
+        _GATEWAY_IDENTITY_PATH,
+    ],
+    data = [
+        ":gateway_al",
+        "//infra/mlflow/dns:dnsconfig",
+    ],
+)
+
+al_inject(
+    name = "gateway_identity",
+    labels = {"mlflow_gateway_identity": "1"},
+    res_env = {
+        "MLFLOW_GATEWAY_AUDIENCE": {
+            "value": "{{ .Last.Data.audience }}",
+            "deps": ["gateway_identity"],
+        },
+        "MLFLOW_GATEWAY_PROVIDER_ID": {
+            "value": "{{ .Last.Data.provider_id }}",
+            "deps": ["gateway_identity"],
+        },
+    },
+    res_kv = {
+        "gateway_identity": {
+            "mount": "secrets",
+            "path": _GATEWAY_IDENTITY_PATH,
+        },
+    },
 )
 
 al_inject(
@@ -149,6 +223,7 @@ al_config(
         ":auth",
         ":coordinator_credentials",
         ":credentials",
+        ":gateway_identity",
         ":tf_backend",
         ":xo_login",
         "//infra:al",
@@ -169,6 +244,7 @@ docs_filegroup(
         "//infra/mlflow/approle:docs",
         "//infra/mlflow/docs",
         "//infra/mlflow/openspec:docs",
+        "//infra/mlflow/tf:docs",
     ],
 )
 

@@ -9,7 +9,7 @@ docs_filegroup(
     deps = subpackages(
         include = ["*"],
         allow_empty = True,
-    ),
+    ) + ["//tools/vault/cmd/mlflow_gateway_account:docs"],
 )
 
 alias(

@@ -17,3 +17,7 @@ The pinned upstream binary is owned by
 [`cmd/ssh_key`](cmd/ssh_key/README.md) creates or reuses an Ed25519 SSH pair
 directly in Vault KV v2. Callers select its mount and path and own deployment;
 the tool preserves the cached identity and refuses implicit rotation.
+
+[`cmd/mlflow_gateway_account`](cmd/mlflow_gateway_account/README.md)
+reconciles the MLflow gateway administrator using the operator’s Vault OIDC
+login and MLflow’s account API.
