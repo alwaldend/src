@@ -12,10 +12,22 @@ Vault state path. The disposable account authenticated as an administrator
 with a fresh Vault bearer token. Terraform created and removed the gateway
 resources, recorded a trace, and produced a no-change plan.
 
-The bootstrap command was built through Bazel. Production Vault login and
-shared ingress remain unverified.
+The bootstrap command was built through Bazel.
 
 The gateway root read the API keys and revisions from disposable Vault KV
 entries. Writing a new OpenAI version updated only its existing gateway
 connection. OpenRouter retained its original revision, and a follow-up plan
 reported no changes. Terraform state contained neither API key.
+
+## Staged production deployment
+
+The Vault AppRole apply created the gateway identity record in its own
+namespace and granted the MLflow AppRole read access to that record. The
+follow-up AppRole plan reported no changes. Ansible verified guest HTTPS
+after deploying tracking, and the account command verified the administrator
+binding through Vault OIDC and the MLflow account API.
+
+The gateway Terraform apply created two provider connections and four model
+definitions. An authenticated read of the MLflow API verified the four model
+IDs and zero callable endpoints. The follow-up gateway plan reported no
+changes. This verification used the private guest route.

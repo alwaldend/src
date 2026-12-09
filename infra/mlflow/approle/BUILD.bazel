@@ -16,6 +16,7 @@ al_config(
     name = "al",
     configs = [
         ":approle_backend",
+        "//infra/mlflow:gateway_identity_path",
         "//infra/vault:al",
     ],
 )

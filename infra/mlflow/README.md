@@ -117,14 +117,22 @@ initialize the coordinator and workload KV entries, and run
 accounts in MLflow before submitting runs. Use the coordinator target for
 subsequent deployments that use the workload issuer.
 
+## AI Gateway
+
+The diagram shows the enabled gateway. Solid arrows show request routing and
+trace collection. Dotted arrows show Terraform configuration.
+
+[![Enabled MLflow AI Gateway showing LAN clients, public ingress, HTTPS over proxy to OpenAI and OpenRouter, request traces, and Terraform configuration](docs/assets/gateway.svg)](docs/assets/gateway.svg)
+
 ## Terraform gateway access
 
 The tracking deployment trusts a dedicated non-interactive Vault identity
 provider independently of the Vast.ai coordinator. The AppRole stack creates
 an audience-bound token role and grants access to the existing
 `src_infra_mlflow` AppRole.
-Terraform-managed metadata supplies the account name and Vault entity ID
-to the tracking deployment.
+The Vault administration AppRole writes the identity metadata, and the
+MLflow AppRole has read access to that record. The tracking deployment and
+account command use it to configure OIDC trust and account binding.
 
 After applying the AppRole stack and deploying tracking, sign into Vault as
 an operator authorized for the MLflow browser OIDC provider. Set

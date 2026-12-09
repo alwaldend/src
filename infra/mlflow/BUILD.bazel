@@ -12,7 +12,7 @@ _APPROLE = "src_infra_mlflow"
 
 _SECRET_PATH = "alwaldend.com/vault1/approles/" + _APPROLE
 
-_GATEWAY_IDENTITY_PATH = _SECRET_PATH + "/gateway_identity"
+_GATEWAY_IDENTITY_PATH = "alwaldend.com/vault1/approles/src_infra_dc1_vault/mlflow/gateway_identity"
 
 al_vault_auth(
     name = "auth",
@@ -95,6 +95,15 @@ native_binary(
         ":gateway_al",
         "//infra/mlflow/dns:dnsconfig",
     ],
+)
+
+al_inject(
+    name = "gateway_identity_path",
+    labels = {"tf": "approle_src_infra_mlflow"},
+    res_env = {
+        "TF_VAR_gateway_identity_path": {"value": _GATEWAY_IDENTITY_PATH},
+    },
+    visibility = ["//infra/mlflow/approle:__pkg__"],
 )
 
 al_inject(

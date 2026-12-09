@@ -1,0 +1,22 @@
+flowchart LR
+    external("External client<br/>MLflow bearer token")
+    ingress["Shared ingress<br/>ingress.alwaldend.com"]
+
+    subgraph infrastructure["Local infrastructure"]
+        local("Local client<br/>MLflow bearer token")
+        terraform["Terraform via AL"]
+        vault["Vault<br/>vault.alwaldend.com"]
+        gateway["AI Gateway<br/>mlflow.alwaldend.com"]
+        traces[("Request traces")]
+    end
+
+    providers["OpenAI<br/>api.openai.com<br/><br/>OpenRouter<br/>openrouter.ai"]
+
+    external -->|mTLS| ingress
+    ingress -->|HTTPS over WireGuard| gateway
+    local -->|HTTPS on LAN| gateway
+    gateway -->|HTTPS over proxy| providers
+    gateway -->|Usage tracking| traces
+
+    terraform -.->|Request OIDC token<br/>and API keys| vault
+    terraform -.->|MLflow management API| gateway

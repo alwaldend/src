@@ -22,8 +22,11 @@ AL reads each key and its KV version together. It passes the keys to
 Terraform as ephemeral inputs and uses the KV versions to detect rotation.
 Write a new version of the relevant Vault entry and apply to rotate a key.
 
-Usage tracking defaults to enabled. Removing an endpoint from the inventory
-plans its deletion.
+The current inventory sets `enable_endpoints` to `false` while VPN egress is
+pending. Terraform creates the connections and model definitions. Set
+`enable_endpoints` to `true` once VPN egress is ready to provision callable
+endpoints with usage tracking enabled by default. Disabling endpoint
+provisioning or removing an endpoint from the inventory plans its deletion.
 
 ```sh
 bazel run //infra/mlflow/tf:tf.plan
