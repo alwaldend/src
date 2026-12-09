@@ -19,3 +19,13 @@ The MLflow deployment SHALL configure non-interactive trust for the gateway issu
 - **WHEN** the tracking service starts without the coordinator and an administrator reconciles the gateway account
 - **THEN** the gateway service account can authenticate using the MLflow AppRole subject and audience
 - **AND** the account has the MLflow administrator privilege needed for Terraform administration
+
+### Requirement: The inventory supports staging gateway configuration
+
+The system SHALL manage provider connections and model definitions independently of callable gateway endpoints. The inventory SHALL specify whether Terraform provisions the endpoints.
+
+#### Scenario: Gateway configuration is staged before VPN egress
+
+- **WHEN** the inventory disables endpoint provisioning
+- **THEN** Terraform provisions the declared provider connections and model definitions
+- **AND** Terraform declares no callable endpoints for those model definitions

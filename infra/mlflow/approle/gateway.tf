@@ -1,3 +1,8 @@
+variable "gateway_identity_path" {
+  description = "Vault KV path for gateway identity metadata in the administration AppRole namespace."
+  type        = string
+}
+
 locals {
   gateway_role     = "${local.name}_gateway"
   gateway_username = "terraform-gateway"
@@ -27,12 +32,16 @@ resource "vault_policy" "gateway_token" {
     path "identity/oidc/token/${vault_identity_oidc_role.gateway.name}" {
       capabilities = ["read"]
     }
+
+    path "${module.approle.secret_mount}/data/${var.gateway_identity_path}" {
+      capabilities = ["read"]
+    }
   EOT
 }
 
 resource "vault_kv_secret_v2" "gateway_identity" {
   mount = module.approle.secret_mount
-  name  = "${module.approle.secret_path}/gateway_identity"
+  name  = var.gateway_identity_path
   data_json = jsonencode({
     audience    = vault_identity_oidc_role.gateway.client_id
     provider_id = "gateway-terraform"

@@ -10,15 +10,28 @@ mermaid_diagram(
     webp_aspect_ratio = [],
 )
 
+mermaid_diagram(
+    name = "gateway",
+    src = "gateway.mmd",
+    out = "rendered/gateway",
+    webp_aspect_ratio = [],
+)
+
 docs_filegroup(
     name = "docs",
-    srcs = ["architecture.mmd"],
+    srcs = [
+        "architecture.mmd",
+        "gateway.mmd",
+    ],
     visibility = ["//infra/mlflow:__pkg__"],
     deps = [":docs_assets"],
 )
 
 docs_filegroup(
     name = "docs_assets",
-    srcs = [":architecture_svg"],
+    srcs = [
+        ":architecture_svg",
+        ":gateway_svg",
+    ],
     prefix = "content/docs/infra/mlflow/docs/assets",
 )

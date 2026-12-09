@@ -46,7 +46,9 @@ resource "mlflow_gateway_model" "gateway" {
 }
 
 resource "mlflow_gateway_endpoint" "gateway" {
-  for_each       = local.inventory.gateways
+  for_each = {
+    for name, gateway in local.inventory.gateways : name => gateway if local.inventory.enable_endpoints
+  }
   name           = each.key
   model_id       = mlflow_gateway_model.gateway[each.key].id
   usage_tracking = coalesce(try(each.value.usage_tracking, null), true)

@@ -1,4 +1,5 @@
 {
+    "enable_endpoints": false,
     "connections": {
         "openai": {
             "llm_provider": "openai"
