@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Terraform provider for self-hosted MLflow.

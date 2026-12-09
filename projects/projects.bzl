@@ -25,6 +25,7 @@ PROJECTS = [
     "mcp_cordis",
     "media",
     "mermaid_3d",
+    "mlflow_terraform_provider",
     "mlflow_vastai_backend",
     "nexus_security_plugin",
     "rules_bend",

@@ -3,7 +3,7 @@ title: X Following Review
 description: Review an X Following list against a local interaction report
 ---
 
-The [browser userscript](cmd/x_following_review.user.js) matches accounts in
+The [browser userscript](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/tools/x_unfollow/cmd/x_following_review.user.js) matches accounts in
 your own X Following list by numeric account ID. It uses the English X web
 interface and retains accounts marked **Follows you**.
 
