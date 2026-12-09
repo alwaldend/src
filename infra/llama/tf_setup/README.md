@@ -27,6 +27,9 @@ with the selected GGUF and the host driver. For Qwen4, select a build with
 Qwen4 support and mmap-backed embedding loading. Keep the same input selection
 for lifecycle operations.
 
+Set `TF_VAR_gpu_name='RTX PRO 5000'` to select the 48 GB Blackwell GPU model.
+Terraform still requires a verified datacenter offer within the hourly ceiling.
+
 ```sh
 export TF_VAR_image=vastai/llama-cpp:b13019-mix-d3b4684-cuda-12.9
 bazel run //infra/llama/tf_setup:tf.plan

@@ -49,6 +49,12 @@ variable "context_size" {
   }
 }
 
+variable "gpu_name" {
+  type        = string
+  default     = null
+  description = "Optional exact Vast.ai GPU model for offer selection, for example RTX PRO 5000."
+}
+
 locals {
   web_username = "llama"
 }
@@ -78,6 +84,7 @@ module "llama" {
   web_username   = local.web_username
   web_password   = random_password.web.result
   min_gpu_ram_gb = 47
+  gpu_name       = var.gpu_name
   disk_gb        = 100
   local_port     = 18000
   label          = "src_infra_llama"
