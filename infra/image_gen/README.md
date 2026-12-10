@@ -43,6 +43,10 @@ prompt-sequence workflows reuse the selected inputs across a series of images.
 Choose `moss-image-heal` with the [Ansible model profile selector](ansible/README.md)
 to install the pinned INT8 ConvRot checkpoint, the shared MOSS encoder and VAE,
 and the [Heal workflows and Apps](../../projects/comfyui_tools/README.md#moss-image-heal).
+The [Ming-Image 0.2 Design profile](tf_setup/README.md#ming-image-02-design)
+targets 48 GB hardware and includes native ComfyUI workflows and Apps for
+text-to-image, reference edits, prompt and directory sequences, and layer
+decomposition.
 The [MiniMax H3 Video profile](tf_setup/README.md#minimax-h3-video) installs
 quantized H3 weights and saved workflows for text-to-video, first/last-frame,
 and reference-conditioned video generation with stereo audio.

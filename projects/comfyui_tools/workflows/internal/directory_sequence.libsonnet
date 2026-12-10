@@ -28,7 +28,7 @@ local variants(name, base, feedback=null) =
   local link = base.last_link_id + 1;
   local chain = feedback != null;
   local carry = if feedback == 'latent' then 'LATENT' else 'IMAGE';
-  local encoders = [node for node in base.nodes if std.member(['CLIPTextEncode', 'TextEncodeQwenImageEditPlus', 'TextEncodeMOSSImageEdit'], node.type)];
+  local encoders = [node for node in base.nodes if std.member(['CLIPTextEncode', 'TextEncodeQwenImageEditPlus', 'TextEncodeMOSSImageEdit', 'TextEncodeMingImageEdit'], node.type)];
   local byId = { [std.toString(node.id)]: node for node in base.nodes };
   // Follow the conditioning itself. Zeroing a positive encoder produces a separate negative branch.
   local isNegative(node) = std.any([
@@ -64,7 +64,7 @@ local variants(name, base, feedback=null) =
     [previous + 1 + i, 0, e[3], e[4]],
   ], targets))
   else if feedback == 'encoder' then [
-    [start, 4, node.id, if node.type == 'TextEncodeMOSSImageEdit' then 2 else 3]
+    [start, 4, node.id, if std.member(['TextEncodeMOSSImageEdit', 'TextEncodeMingImageEdit'], node.type) then 2 else 3]
     for node in encoders
     if node.type != 'CLIPTextEncode'
   ]
@@ -149,7 +149,7 @@ function(profile, family)
   else if profile == 'moss-image' then family.edit
   else std.get(family, 'ref-style');
   local feedback = if sdxl then 'adapter'
-  else if std.member(['moss-image', 'qwen', 'krea-2'], profile) then 'encoder'
+  else if std.member(['moss-image', 'qwen', 'krea-2', 'ming-image'], profile) then 'encoder'
   else if std.member(['flux', 'flux2-dev', 'umo-uno', 'uso'], profile) then 'latent';
   // Krea's text-only encoder cannot describe the current subject to an edit prompt.
   local img2img = if profile == 'krea-2' then

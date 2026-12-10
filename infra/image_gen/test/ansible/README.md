@@ -2,14 +2,15 @@
 
 `bazel test //infra/image_gen/test/ansible:assets_test` runs the real packaged
 deployment playbook with the `workflows` tag against a disposable local-only
-inventory for every configured profile. The selected NoobAI profile also runs
-the actual playbook JSON translation with tiny local model/Git substitutes, real packaged
-first-party sources and a fixture API/restart command. Python dependency
+inventory for every configured profile. The NoobAI and Ming-Image profiles also exercise
+model installation with small local downloads, packaged first-party node
+sources, and a fixture API and restart command. NoobAI uses a local Git
+repository for its external node pack. Python dependency
 installation and Vulkan discovery are disabled only in this fixture. It verifies that the installed native
 JSON and App contents exactly match their generated sources, and emits a
 `profile-workflows.json` receipt. For the Anima and MOSS-Image profiles it
 compares all 92 installed OpenPoses files with their packaged contents and
 checks that the deployment preserves an existing upload.
-All untagged tasks, including downloads, Vault
-reads and service operations, are excluded. The shared role's separate local
+Workflow-only cases skip model downloads and service operations. All cases run
+offline without Vault. The shared role's separate local
 fixture covers model destinations, Git pins, source updates and idle protection.

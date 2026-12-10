@@ -12,6 +12,15 @@ local ports = {
   CreateBoundingBoxes: { inputs: [{ name: 'background', type: 'IMAGE', shape: 7 }, { name: 'bboxes', type: 'BOUNDING_BOX,ARRAY,STRING', shape: 7 }], outputs: [{ name: 'preview', type: 'IMAGE' }, { name: 'bboxes', type: 'BOUNDING_BOX' }, { name: 'elements', type: 'ARRAY' }] },
   MOSSImageLayoutPrompt: { inputs: [{ name: 'element', type: 'ARRAY' }, { name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }], outputs: [{ name: 'prompt', type: 'STRING' }] },
   MOSSImageControl: { inputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'vae', type: 'VAE' }, { name: 'color_map', type: 'IMAGE', shape: 7 }, { name: 'depth_map', type: 'IMAGE', shape: 7 }], outputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }] },
+  TextEncodeMingImageEdit: {
+    inputs: [
+      { name: 'clip', type: 'CLIP' },
+      { name: 'images.image_1', type: 'IMAGE', label: 'image_1' },
+      { name: 'images.image_2', type: 'IMAGE', label: 'image_2', shape: 7 },
+      { name: 'vae', type: 'VAE', shape: 7 },
+    ],
+    outputs: [{ name: 'CONDITIONING', type: 'CONDITIONING' }],
+  },
   TextEncodeMOSSImageEdit: { inputs: [{ name: 'clip', type: 'CLIP' }, { name: 'images.image_0', type: 'IMAGE' }, { name: 'images.image_1', type: 'IMAGE', shape: 7 }, { name: 'vae', type: 'VAE', shape: 7 }], outputs: [{ name: 'CONDITIONING', type: 'CONDITIONING' }] },
   SkipLayerGuidanceDiTSimple: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'MODEL', type: 'MODEL' }] },
   TemporalScoreRescaling: { inputs: [{ name: 'model', type: 'MODEL' }], outputs: [{ name: 'patched_model', type: 'MODEL' }] },
@@ -75,6 +84,14 @@ local ports = {
   ImagegenSavePromptSequence: { inputs: [{ name: 'images', type: 'IMAGE' }, { name: 'filename_prefix', type: 'STRING' }, { name: 'panel_prompt', type: 'STRING' }, { name: 'negative_prompt', type: 'STRING' }, { name: 'sequence_prompt', type: 'STRING', shape: 7 }], outputs: [] },
   ImagegenReferenceImages: { inputs: [], outputs: [{ name: 'references', type: 'IMAGE' }, { name: 'continuation_image', type: 'IMAGE' }] },
   ImagegenScenePrompts: { inputs: [], outputs: [{ name: 'shared_prompt', type: 'STRING' }, { name: 'actions', type: 'STRING' }] },
+  ImagegenMingLayerLatent: {
+    inputs: [
+      { name: 'width', type: 'INT', widget: { name: 'width' } },
+      { name: 'height', type: 'INT', widget: { name: 'height' } },
+    ],
+    outputs: [{ name: 'LATENT', type: 'LATENT' }, { name: 'STRING', type: 'STRING' }],
+  },
+  ImagegenMingLayerBatch: { inputs: [{ name: 'samples', type: 'LATENT' }], outputs: [{ name: 'LATENT', type: 'LATENT' }] },
   ImagegenOptionalLora: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'clip', type: 'CLIP' }], outputs: [{ name: 'MODEL', type: 'MODEL' }, { name: 'CLIP', type: 'CLIP' }] },
   ImagegenImageSequence: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'clip', type: 'CLIP' }, { name: 'vae', type: 'VAE' }, { name: 'continuation_image', type: 'IMAGE', shape: 7 }, { name: 'control_net', type: 'CONTROL_NET', shape: 7 }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },
   ImagegenQwenChainedImageToImageGIF: { inputs: [{ name: 'model', type: 'MODEL' }, { name: 'prompts', type: 'STRING' }, { name: 'negative_prompt', type: 'STRING' }, { name: 'latent_image', type: 'LATENT' }, { name: 'vae', type: 'VAE' }, { name: 'clip', type: 'CLIP' }, { name: 'reference_image', type: 'IMAGE' }], outputs: [{ name: 'IMAGE', type: 'IMAGE' }] },

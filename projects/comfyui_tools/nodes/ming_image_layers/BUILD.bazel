@@ -1,0 +1,10 @@
+# Python dependencies are supplied by the ComfyUI runtime.
+# gazelle:python_extension disabled
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+filegroup(
+    name = "source",
+    srcs = ["ming_image_layers.py"],
+    visibility = ["//projects/comfyui_tools:asset_consumers"],
+)
