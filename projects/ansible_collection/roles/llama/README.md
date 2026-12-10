@@ -25,5 +25,6 @@ The `vast` task, default, and handler entry points configure an existing
 Supervisor-managed service in the Vast llama.cpp image. The caller supplies
 `llama_vast_ui_archive`, a controller-side archive for the browser UI. Set
 `llama_vast_context_size` to override the default context of 262144 tokens.
-The `context` tag selects the context update, readiness check, and recovery
-without installing the UI.
+Supply `llama_vast_projector` with `repository`, `url`, `sha256`, and `path`
+to enable vision for a matching model repository. The `context` tag selects
+model configuration, readiness checks, and recovery without installing the UI.
