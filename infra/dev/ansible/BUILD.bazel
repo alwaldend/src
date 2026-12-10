@@ -33,6 +33,7 @@ al_ansible_package(
     name = "ansible",
     srcs = [
         "inventory.yaml",
+        "//infra/mlflow/dns:dnsconfig",
     ] + glob([
         "group_vars/**/*.yaml",
         "files/**",
@@ -53,6 +54,7 @@ al_ansible_package(
         "ansible": "",
         "runner": "1",
     },
+    renames = {"//infra/mlflow/dns:dnsconfig": "files/mlflow-dns.json"},
 )
 
 al_binary_run(

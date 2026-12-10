@@ -1,0 +1,24 @@
+model_provider = "mlflow"
+model = "openai-sol"
+
+{{ lookup('ansible.builtin.file', 'files/codex_config.toml') }}
+
+[model_providers.mlflow]
+name = "MLflow AI Gateway"
+base_url = {{ ('https://' + codex_mlflow_hostname + '/gateway/openai/v1') | to_json }}
+wire_api = "responses"
+requires_openai_auth = false
+supports_websockets = false
+
+[model_providers.mlflow.auth]
+command = "bazel"
+cwd = {{ repo_tool_workspace_root | to_json }}
+args = [
+  "run",
+  "--noshow_progress",
+  "//infra/dev:vault.kv_get",
+  "--",
+  "-field=token",
+  "alwaldend.com/vault1/approles/src_infra_dev/codex_mlflow",
+]
+timeout_ms = 60_000

@@ -13,6 +13,7 @@ filegroup(
     name = "dnsconfig",
     srcs = ["dnsconfig.json"],
     visibility = [
+        "//infra/dev/ansible:__pkg__",
         "//infra/ingress/ansible:__pkg__",
         "//infra/mlflow:__subpackages__",
     ],

@@ -396,6 +396,34 @@
         - abliteration
       tags:
         - codex
+    - name: Configure the isolated MLflow Codex profile
+      become: false
+      vars:
+        codex_profile_directory: "{{ dev_vm_bazel_home }}/.codex-mlflow"
+        codex_profile_config: "{{ lookup('ansible.builtin.template', 'codex_mlflow_config.toml.j2') }}"
+        codex_mlflow_hostname: >-
+          {{ (lookup('ansible.builtin.file', 'files/mlflow-dns.json') | from_json).records.local.A.name }}
+      tags:
+        - codex
+        - codex_mlflow
+      block:
+        - name: Inspect the MLflow Codex home
+          ansible.builtin.stat:
+            path: "{{ codex_profile_directory }}"
+            follow: false
+          register: codex_mlflow_home
+        - name: Require a dedicated directory for the MLflow profile
+          ansible.builtin.assert:
+            that:
+              - not (codex_mlflow_home.stat.islnk | default(false))
+        - name: Install the MLflow Codex home
+          ansible.builtin.import_role:
+            name: alwaldend.main.codex_profile
+        - name: Configure isolated MLflow Codex instructions
+          ansible.builtin.copy:
+            src: codex_agents.md
+            dest: "{{ codex_profile_directory }}/AGENTS.md"
+            mode: "0600"
     - name: Create the isolated Abliteration Codex directory
       become: false
       ansible.builtin.file:
