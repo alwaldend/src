@@ -12,9 +12,10 @@ Vast.ai instance record. Follow the [Vast rental SSH verification
 procedure](../../image_gen/ansible/README.md#verify-the-rental-ssh-host-key).
 Use the registered SSH identity and a verified `known_hosts` file.
 
-Run the playbook when the service can restart. It preserves the rental and its
-downloaded model, checks the active context and UI, and restores the previous
-startup arguments if the model fails to serve the requested context.
+Run the playbook when the service can restart. It checks the active context and
+UI. For the default AtomicChat Qwen4 model it installs the checksum-pinned F16
+vision projector and checks for vision support. It restores the previous
+startup arguments if the model fails to serve the requested configuration.
 
 ```sh
 export LLAMA_SSH_HOST=PROVIDER_REPORTED_HOST
@@ -23,7 +24,7 @@ export LLAMA_KNOWN_HOSTS="$PWD/out/TASK/known_hosts"
 bazel run //infra/llama/ansible:ansible
 ```
 
-Pass `-- --tags context` to apply only the context configuration.
+Pass `-- --tags context` to apply the model configuration without installing the UI.
 
 Open the rental's `https_url` with its Vault web login after verifying the
 [Vast certificate](../../../projects/tf_modules/vastai_instance/README.md#certificates).

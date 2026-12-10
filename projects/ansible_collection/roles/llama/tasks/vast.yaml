@@ -1,10 +1,16 @@
-- name: Configure and verify the running context
+- name: Configure and verify the running model
   tags: [context]
   vars:
-    llama_vast_context_argument: ' -c [0-9]+(?= )'
+    llama_vast_context_argument: " -c [0-9]+(?= )"
     # The Vast bootstrap recognizes this marker and preserves the managed line.
-    llama_vast_arguments_marker: ' # imagegen-ansible'
+    llama_vast_arguments_marker: " # imagegen-ansible"
     llama_vast_previous_arguments: "{{ llama_vast_environment_arguments.stdout_lines | last }}"
+    llama_vast_enable_vision: >-
+      {{ llama_vast_projector.repository | default('') ==
+         llama_vast_previous_models.json.data[0].id.split(':')[0] }}
+    llama_vast_context_arguments: >-
+      {{ llama_vast_previous_arguments.split(llama_vast_arguments_marker)[0]
+         | regex_replace(llama_vast_context_argument, ' -c ' ~ llama_vast_context_size) }}
   block:
     - name: Read the active model before changing context
       ansible.builtin.uri:
@@ -17,7 +23,8 @@
 
     - name: Read the native llama startup arguments
       ansible.builtin.command:
-        argv: [grep, '^export LLAMA_ARGS=', "{{ llama_vast_environment_file }}"]
+        argv:
+          [grep, "^export LLAMA_ARGS=", "{{ llama_vast_environment_file }}"]
       register: llama_vast_environment_arguments
       changed_when: false
       no_log: true
@@ -30,26 +37,50 @@
           - llama_vast_previous_arguments | regex_findall(llama_vast_context_argument) | length == 1
           - llama_vast_previous_models.json.data[0].meta.n_ctx is integer
 
-    - name: Apply the new context and recover if the model fails to load
+    - name: Prepare the matching vision projector
+      when: llama_vast_enable_vision
       block:
-        - name: Set the context in the native llama startup arguments
+        - name: Verify that the launch arguments can select the projector
+          ansible.builtin.assert:
+            that: >-
+              ' --no-mmproj ' in llama_vast_previous_arguments or
+              (' --mmproj ' ~ llama_vast_projector.path ~ ' ') in llama_vast_previous_arguments
+
+        - name: Install the checksum-verified projector
+          ansible.builtin.get_url:
+            url: "{{ llama_vast_projector.url }}"
+            dest: "{{ llama_vast_projector.path }}"
+            checksum: "sha256:{{ llama_vast_projector.sha256 }}"
+            mode: "0644"
+            timeout: 60
+
+        - name: Read the active model modalities before changing arguments
+          ansible.builtin.uri:
+            url: "{{ llama_vast_server_url }}/props"
+            status_code: 200
+          register: llama_vast_previous_properties
+
+    - name: Apply the launch arguments and recover if verification fails
+      block:
+        - name: Set the native llama startup arguments
           ansible.builtin.lineinfile:
             path: "{{ llama_vast_environment_file }}"
-            regexp: '^export LLAMA_ARGS='
+            regexp: "^export LLAMA_ARGS="
             line: >-
-              {{ llama_vast_previous_arguments.split(llama_vast_arguments_marker)[0]
-                 | regex_replace(llama_vast_context_argument, ' -c ' ~ llama_vast_context_size) }}{{ llama_vast_arguments_marker }}
+              {{ (llama_vast_context_arguments | replace(' --no-mmproj ', ' --mmproj ' ~ llama_vast_projector.path ~ ' ')
+                  if llama_vast_enable_vision else llama_vast_context_arguments) }}{{ llama_vast_arguments_marker }}
             validate: /bin/bash -n %s
           register: llama_vast_context_update
           no_log: true
           diff: false
 
-        - name: Restart llama to load the configured context
+        - name: Restart llama to load the configured arguments
           ansible.builtin.command:
             argv: "{{ llama_vast_restart_command }}"
           when: >-
             llama_vast_context_update is changed or
-            llama_vast_previous_models.json.data[0].meta.n_ctx != llama_vast_context_size | int
+            llama_vast_previous_models.json.data[0].meta.n_ctx != llama_vast_context_size | int or
+            (llama_vast_enable_vision and not (llama_vast_previous_properties.json.modalities.vision | default(false)))
 
         - name: Wait for the model to resume serving
           ansible.builtin.uri:
@@ -65,14 +96,24 @@
             that: llama_vast_models.json.data[0].meta.n_ctx == llama_vast_context_size | int
             success_msg: "llama.cpp is serving a {{ llama_vast_context_size }}-token context."
 
+        - name: Verify the active model accepts vision input
+          when: llama_vast_enable_vision
+          ansible.builtin.uri:
+            url: "{{ llama_vast_server_url }}/props"
+            status_code: 200
+          register: llama_vast_properties
+          failed_when: >-
+            llama_vast_properties.status != 200 or
+            not (llama_vast_properties.json.modalities.vision | default(false))
+
       rescue:
-        - name: Restore and verify the previous context
+        - name: Restore and verify the previous launcher settings
           when: llama_vast_context_update is changed
           block:
             - name: Restore the previous llama startup arguments
               ansible.builtin.lineinfile:
                 path: "{{ llama_vast_environment_file }}"
-                regexp: '^export LLAMA_ARGS='
+                regexp: "^export LLAMA_ARGS="
                 line: "{{ llama_vast_previous_arguments }}"
                 validate: /bin/bash -n %s
               no_log: true
@@ -93,9 +134,9 @@
                 llama_vast_restored_models.status == 200 and
                 llama_vast_restored_models.json.data[0].meta.n_ctx == llama_vast_previous_models.json.data[0].meta.n_ctx
 
-        - name: Report the requested context failed
+        - name: Report the runtime configuration failure
           ansible.builtin.fail:
-            msg: "llama.cpp did not serve the requested {{ llama_vast_context_size }}-token context."
+            msg: llama.cpp did not serve the requested context or vision configuration.
 
 - name: Require a running llama model before installation
   ansible.builtin.uri:

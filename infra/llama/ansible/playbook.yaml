@@ -10,3 +10,8 @@
         handlers_from: vast
       vars:
         llama_vast_ui_archive: "{{ playbook_dir }}/files/llama-ui.tar.gz"
+        llama_vast_projector:
+          repository: AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF
+          url: https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/056c2fff7a5a15c1068cd0741bb9eb1b9c40b39e/mmproj-Qwen4-35B-A3B-F16.gguf
+          sha256: 2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855
+          path: /workspace/mmproj-Qwen4-35B-A3B-F16.gguf
