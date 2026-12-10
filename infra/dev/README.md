@@ -216,6 +216,11 @@ Start it with `CODEX_HOME="$HOME/.codex-api" codex`. In T3 Code, set
 `CODEX_HOME path` to `/var/home/simeonwarrenbot/.codex-api` and start a new thread.
 Ansible does not provision or copy API credentials.
 
+The MLflow Codex home at `~/.codex-mlflow` uses the MLflow AI Gateway's
+OpenAI Responses route and defaults to `openai-sol`. It reads the MLflow
+access token from Vault at runtime. For installation, credential setup, and
+T3 Code configuration, see the [MLflow Codex profile](ansible/README.md#mlflow-codex-profile).
+
 OpenRouter is available through its isolated Codex home. Its
 configuration reads its API key from the desktop keyring entry selected by
 `service=openrouter` and `application=codex`; the key is not stored in the

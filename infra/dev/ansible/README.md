@@ -63,6 +63,32 @@ packaged playbook's `fj` tasks with a local connection and privilege escalation
 disabled, independently of the Vault/SSH deployment wrapper. `-- --list-tasks`
 and `-- --syntax-check` inspect this selection without installing it.
 
+## MLflow Codex profile
+
+Install `~/.codex-mlflow` for the managed dev1 user with:
+
+```sh
+bazel run //infra/dev/ansible -- --limit dev1.dev.alwaldend.com --tags codex_mlflow
+```
+
+Store an MLflow access token as the `token` field at
+`alwaldend.com/vault1/approles/src_infra_dev/codex_mlflow` in the `secrets` KV
+mount. Use an MLflow account with permission to invoke the selected endpoint.
+Codex reads the token through the dev1 user's Vault login and the development
+AppRole. The profile uses the workstation's site-local HTTPS route to MLflow.
+
+The default model is the `openai-sol` endpoint alias. Enable that endpoint
+through the [gateway Terraform workflow](../../mlflow/tf/README.md) before
+using the profile. Start a fresh session with:
+
+```sh
+CODEX_HOME="$HOME/.codex-mlflow" codex
+```
+
+In T3 Code, select `/var/home/simeonwarrenbot/.codex-mlflow` as the
+**CODEX_HOME path** for a separate Codex provider and start a new thread.
+If selecting a custom model, use the MLflow endpoint alias.
+
 ## Llama Codex profile
 
 After the [rental workflow](../../llama/tf_setup/README.md) publishes the
