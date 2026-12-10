@@ -23,6 +23,7 @@ copy_to_directory(
     srcs = [
         "//projects/comfyui_tools/nodes/chained_img2img_gif:source",
         "//projects/comfyui_tools/nodes/image_sequence:source",
+        "//projects/comfyui_tools/nodes/ming_image_layers:source",
         "//projects/comfyui_tools/nodes/prompt_sequence:source",
     ],
     root_paths = ["projects/comfyui_tools/nodes/*"],
@@ -34,6 +35,7 @@ filegroup(
     srcs = [
         "//projects/comfyui_tools/nodes/chained_img2img_gif:source",
         "//projects/comfyui_tools/nodes/image_sequence:source",
+        "//projects/comfyui_tools/nodes/ming_image_layers:source",
         "//projects/comfyui_tools/nodes/prompt_sequence:source",
         "//projects/comfyui_tools/workflows:catalog",
     ],

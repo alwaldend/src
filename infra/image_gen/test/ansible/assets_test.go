@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -49,7 +50,9 @@ func TestProfileWorkflows(t *testing.T) {
 	profiles := registry["model_profiles"].(map[string]any)
 	installed := map[string]int{}
 	poseFiles := map[string]int{}
+	fullProfiles := []string{}
 	for name, raw := range profiles {
+		fullProfile := name == "noobai" || name == "ming-image"
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			workflows := filepath.Join(root, "ComfyUI", "user", "default", "workflows")
@@ -72,7 +75,7 @@ func TestProfileWorkflows(t *testing.T) {
 			extra := map[string]any{"imagegen_configuration": selected, "comfyui_tools_directory": filepath.Join(root, "ComfyUI"), "ansible_python_interpreter": "{{ ansible_playbook_python }}"}
 			arguments := []string{"--tags", "workflows"}
 			playbook := filepath.Join(packagedRoot, "playbook.yaml")
-			if name == "noobai" {
+			if fullProfile {
 				// Exercise the actual playbook JSON translation with local substitutes.
 				if err := os.WriteFile(filepath.Join(root, "ComfyUI", "main.py"), []byte("# fixture application\n"), 0o600); err != nil {
 					t.Fatal(err)
@@ -102,32 +105,34 @@ func TestProfileWorkflows(t *testing.T) {
 					asset := selected["downloads"].(map[string]any)[filename.(string)].(map[string]any)
 					asset["url"], asset["sha256"] = server.URL+"/model", checksum
 				}
-				repository := filepath.Join(root, "node-fixture")
-				if err := os.MkdirAll(repository, 0o700); err != nil {
-					t.Fatal(err)
-				}
-				git := func(args ...string) string {
-					gitContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-					defer cancel()
-					command := exec.CommandContext(gitContext, "git", args...)
-					command.Dir = repository
-					command.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0")
-					output, err := command.CombinedOutput()
-					if err != nil {
-						t.Fatalf("fixture git: %v: %s", err, shortDiagnostics(output))
+				if name == "noobai" {
+					repository := filepath.Join(root, "node-fixture")
+					if err := os.MkdirAll(repository, 0o700); err != nil {
+						t.Fatal(err)
 					}
-					return strings.TrimSpace(string(output))
-				}
-				git("init", "--quiet")
-				if err := os.WriteFile(filepath.Join(repository, "__init__.py"), []byte("NODE_CLASS_MAPPINGS = {}\n"), 0o600); err != nil {
-					t.Fatal(err)
-				}
-				git("add", "__init__.py")
-				git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Fixture node")
-				revision := git("rev-parse", "HEAD")
-				for _, node := range selected["custom_nodes"].(map[string]any) {
-					entry := node.(map[string]any)
-					entry["url"], entry["ref"] = (&url.URL{Scheme: "file", Path: repository}).String(), revision
+					git := func(args ...string) string {
+						gitContext, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+						defer cancel()
+						command := exec.CommandContext(gitContext, "git", args...)
+						command.Dir = repository
+						command.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0")
+						output, err := command.CombinedOutput()
+						if err != nil {
+							t.Fatalf("fixture git: %v: %s", err, shortDiagnostics(output))
+						}
+						return strings.TrimSpace(string(output))
+					}
+					git("init", "--quiet")
+					if err := os.WriteFile(filepath.Join(repository, "__init__.py"), []byte("NODE_CLASS_MAPPINGS = {}\n"), 0o600); err != nil {
+						t.Fatal(err)
+					}
+					git("add", "__init__.py")
+					git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Fixture node")
+					revision := git("rev-parse", "HEAD")
+					for _, node := range selected["custom_nodes"].(map[string]any) {
+						entry := node.(map[string]any)
+						entry["url"], entry["ref"] = (&url.URL{Scheme: "file", Path: repository}).String(), revision
+					}
 				}
 				touch, err := exec.LookPath("touch")
 				if err != nil {
@@ -173,9 +178,6 @@ func TestProfileWorkflows(t *testing.T) {
 				t.Fatalf("unexpected inputs installed for %s: %v", name, err)
 			}
 			if name == "noobai" {
-				if _, err := os.Stat(filepath.Join(root, "restarted")); err != nil {
-					t.Fatal("full installation did not restart the fixture")
-				}
 				for _, filename := range []string{"txt2img-noobai.app.json", "tag-search-danbooru.app.json", "tag-search-danbooru.json"} {
 					if _, err := os.Stat(filepath.Join(workflows, filename)); err != nil {
 						t.Fatalf("required NoobAI workflow %s was not installed: %v", filename, err)
@@ -188,6 +190,11 @@ func TestProfileWorkflows(t *testing.T) {
 						t.Fatalf("tag search asset %s was not installed: %v", filename, err)
 					}
 				}
+			}
+			if fullProfile {
+				if _, err := os.Stat(filepath.Join(root, "restarted")); err != nil {
+					t.Fatalf("%s full installation did not restart the fixture: %v", name, err)
+				}
 				for _, node := range raw.(map[string]any)["first_party_nodes"].([]any) {
 					sourceName := selected["first_party_nodes"].(map[string]any)[node.(string)].(map[string]any)["source"].(string)
 					expected, err := os.ReadFile(filepath.Join(packagedRoot, "files", "nodes", sourceName))
@@ -199,10 +206,26 @@ func TestProfileWorkflows(t *testing.T) {
 						t.Fatalf("selected first-party node %s differs: %v", node, err)
 					}
 				}
-				expected, err := os.ReadFile(filepath.Join(root, "ComfyUI", "models", "checkpoints", "NoobAI-XL-v1.1.safetensors"))
-				if err != nil || string(expected) != "public profile model fixture" {
-					t.Fatalf("selected checkpoint was not installed: %v", err)
+				directories := map[string]string{
+					"checkpoint": "diffusion_models", "text_encoder": "text_encoders",
+					"vae": "vae", "controlnet": "controlnet",
+					"ipadapter": "ipadapter", "clip_vision": "clip_vision",
 				}
+				if name == "noobai" {
+					directories["checkpoint"] = "checkpoints"
+				}
+				for _, filename := range raw.(map[string]any)["downloads"].([]any) {
+					asset := selected["downloads"].(map[string]any)[filename.(string)].(map[string]any)
+					modelDirectory, ok := directories[asset["kind"].(string)]
+					if !ok {
+						t.Fatalf("no fixture destination for model %s", filename)
+					}
+					installedModel, err := os.ReadFile(filepath.Join(root, "ComfyUI", "models", modelDirectory, filename.(string)))
+					if err != nil || string(installedModel) != "public profile model fixture" {
+						t.Fatalf("model %s was not installed in %s: %v", filename, modelDirectory, err)
+					}
+				}
+				fullProfiles = append(fullProfiles, name)
 			}
 			for _, rawName := range raw.(map[string]any)["workflows"].([]any) {
 				filename := rawName.(string) + ".json"
@@ -219,7 +242,8 @@ func TestProfileWorkflows(t *testing.T) {
 		})
 	}
 	if directory := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); directory != "" {
-		evidence, err := json.Marshal(map[string]any{"installed_workflows": installed, "installed_pose_files": poseFiles, "all_contents_preserved": true, "full_profile_with_local_substitutes": "noobai", "json_translation": "playbook", "live_operations": 0})
+		slices.Sort(fullProfiles)
+		evidence, err := json.Marshal(map[string]any{"installed_workflows": installed, "installed_pose_files": poseFiles, "all_contents_preserved": true, "full_profiles_with_local_substitutes": fullProfiles, "json_translation": "playbook", "live_operations": 0})
 		if err != nil {
 			t.Fatal(err)
 		}

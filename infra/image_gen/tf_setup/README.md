@@ -252,6 +252,22 @@ source image, or apply one or two style references to each prompt.
 See the [Krea 2 workflow guide](../../../projects/comfyui_tools/README.md#krea-2-turbo)
 for inputs and sampling controls.
 
+### Ming-Image 0.2 Design
+
+Select `ming-image` in the [Ansible installation](../ansible/README.md) using
+`--extra-vars imagegen_model_profile=ming-image`. Use the existing `48gb` hardware
+profile. This public profile needs no Hugging Face token.
+
+The profile installs about 64 GB of model files. Generation and editing load
+the BF16 Design checkpoint and INT8 Ling encoder by default, and share the BF16
+RGBA VAE. The INT8 Design checkpoint is available in the editable graphs.
+Layer decomposition loads its own INT8 checkpoint and encoder. The pinned
+runtime already supplies the native Ming model support.
+
+See the [workflow and App catalog](../../../projects/comfyui_tools/README.md#ming-image-02-design).
+The 48 GB target is based on the selected weights and workflow defaults. Peak
+VRAM and image quality still require a GPU run.
+
 ### MiniMax H3 Video
 
 Select `minimax-h3-video` with the

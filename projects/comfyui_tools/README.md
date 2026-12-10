@@ -320,6 +320,27 @@ The sequence requires the first-party [Prompt Sequence node](nodes/prompt_sequen
 The [image-generation Ansible profile](../../infra/image_gen/ansible/README.md)
 installs the models, node and workflow files.
 
+## Ming-Image 0.2 Design
+
+The `ming-image` family provides these editable workflows and matching Apps.
+
+| Workflow prefix                                        | Inputs and result                                                                                                                                                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `txt2img`                                              | A design prompt and a 2048 × 2048 canvas by default. Quote the text that should appear in the image. For a transparent background, include `RGBA, 4-channel, transparent background` in the prompt. |
+| `ref`, `ref-multi`                                     | An instruction and one or two reference images. In the two-image workflow, describe what to retain from the first image and what to take from the second.                                           |
+| `prompt-seq`, `prompt-seq-ref`, `prompt-seq-ref-multi` | One prompt per nonempty line. The reference variants reuse the same selected images across the sequence. The App produces a preview and a ZIP of the PNGs.                                          |
+| `dir-seq-ref`, `dir-seq-ref-prev`                      | A folder and a shared edit instruction. The second workflow passes the previous result as a second reference after the first frame.                                                                 |
+| `layers`                                               | One source image, the number of desired layers, and a description of what each layer contains. Saves the generated composite first, followed by one RGBA PNG per layer.                             |
+
+Append `-ming-image` to the prefix, and `.app` for the App. Edits and layer
+decomposition default to a one-megapixel working canvas based on the source
+aspect ratio. Generation and editing use 12 Euler steps and CFG 1. Layer
+decomposition uses CFG 2 and the separate Design-Layer checkpoint. The editable
+graphs also let you select the bundled INT8 Design checkpoint to reduce
+memory pressure.
+
+[Profile installation](../../infra/image_gen/tf_setup/README.md#ming-image-02-design)
+
 ## MiniMax H3 Video
 
 - [Text to video](workflows/minimax-h3-video/txt2vid-minimax-h3-video.json)

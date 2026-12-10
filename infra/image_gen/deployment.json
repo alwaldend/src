@@ -51,6 +51,13 @@
                 "ImagegenQwenChainedImageToImageGIF"
             ]
         },
+        "ming_image_layers": {
+            "source": "ming_image_layers.py",
+            "node_classes": [
+                "ImagegenMingLayerLatent",
+                "ImagegenMingLayerBatch"
+            ]
+        },
         "image_sequence": {
             "source": "image_sequence.py",
             "node_classes": [

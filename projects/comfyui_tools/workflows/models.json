@@ -68,6 +68,39 @@
             },
             "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
+        "ming-image": {
+            "workflows": [
+                "txt2img-ming-image",
+                "txt2img-ming-image.app",
+                "ref-ming-image",
+                "ref-ming-image.app",
+                "ref-multi-ming-image",
+                "ref-multi-ming-image.app",
+                "layers-ming-image",
+                "layers-ming-image.app",
+                "prompt-seq-ming-image",
+                "prompt-seq-ming-image.app",
+                "prompt-seq-ref-ming-image",
+                "prompt-seq-ref-ming-image.app",
+                "prompt-seq-ref-multi-ming-image",
+                "prompt-seq-ref-multi-ming-image.app",
+                "dir-seq-ref-ming-image",
+                "dir-seq-ref-ming-image.app",
+                "dir-seq-ref-prev-ming-image",
+                "dir-seq-ref-prev-ming-image.app"
+            ],
+            "components": {
+                "checkpoint": "ming_image_0.2_design_bf16.safetensors",
+                "text_encoder": "ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
+                "vae": "ming_image_vae_bf16.safetensors",
+                "layer_checkpoint": "ming_image_0.2_design_layer_int8_convrot.safetensors",
+                "layer_text_encoder": "ming_image_0.2_ling_mini_2.0_layer_int8_convrot.safetensors"
+            },
+            "extra_downloads": [
+                "ming_image_0.2_design_int8_convrot.safetensors"
+            ],
+            "first_party_nodes": ["prompt_sequence", "ming_image_layers"]
+        },
         "minimax-h3-video": {
             "workflows": [
                 "txt2vid-minimax-h3-video",
@@ -437,6 +470,36 @@
             "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/588feaf955b08b9ac4723eeb751752ab045dba71/loras/krea2_style_reference.safetensors",
             "kind": "lora",
             "sha256": "f50df5a9e62e4be8aa926a63dd5bb1a64770c4004f763c1208007ae13daa82b8"
+        },
+        "ming_image_0.2_design_bf16.safetensors": {
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/diffusion_models/ming_image_0.2_design_bf16.safetensors",
+            "kind": "checkpoint",
+            "sha256": "a1c168101f77348673a22106e81c5e3247a14035c1ce4f90a166af394fcabb03"
+        },
+        "ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors": {
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/text_encoders/ming_image_0.2_ling_mini_2.0_int8_convrot.safetensors",
+            "kind": "text_encoder",
+            "sha256": "ea4403f8b20a46585273e277ea3ce505e0b96469e0b6ff3e9884654691fd9310"
+        },
+        "ming_image_vae_bf16.safetensors": {
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/vae/ming_image_vae_bf16.safetensors",
+            "kind": "vae",
+            "sha256": "7f5bed402dc8c77dc2e0ab1929a85d4df433b7cf7b599dfa8c353da98db0b90a"
+        },
+        "ming_image_0.2_design_layer_int8_convrot.safetensors": {
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/diffusion_models/ming_image_0.2_design_layer_int8_convrot.safetensors",
+            "kind": "checkpoint",
+            "sha256": "b5fab38660e0350634a199a04f39b019ec5fe0d134b60934a3541bf28dd5b86f"
+        },
+        "ming_image_0.2_ling_mini_2.0_layer_int8_convrot.safetensors": {
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/text_encoders/ming_image_0.2_ling_mini_2.0_layer_int8_convrot.safetensors",
+            "kind": "text_encoder",
+            "sha256": "7fa50b3b2eafc0013a0d5eeade692007f841218c751893c0944f9f318253edca"
+        },
+        "ming_image_0.2_design_int8_convrot.safetensors": {
+            "url": "https://huggingface.co/Comfy-Org/Ming-Image/resolve/6d403d8d73dcad7de33d60c856ceeb1e6a90e591/diffusion_models/ming_image_0.2_design_int8_convrot.safetensors",
+            "kind": "checkpoint",
+            "sha256": "40732a86d99e47df8decc99acdee45ee42fd5d7ea6d3c70d5b6d40ec999a55a1"
         },
         "minimax_h3_fl2va_pruned_int8_convrot.safetensors": {
             "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/4b53a35191437de05370da548e59aeabe2a5a09a/diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors",

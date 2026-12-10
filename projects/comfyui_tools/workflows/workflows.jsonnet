@@ -4,6 +4,7 @@ local families = {
   anima: (import 'anima/workflows.libsonnet')(profiles.anima.components),
   danbooru: import 'danbooru/workflows.libsonnet',
   'krea-2': (import 'krea-2/workflows.libsonnet')(profiles['krea-2'].components),
+  'ming-image': (import 'ming-image/workflows.libsonnet')(profiles['ming-image'].components),
   'minimax-h3-video': (import 'minimax-h3-video/workflows.libsonnet')(profiles['minimax-h3-video'].components),
   'moss-image': (import 'moss-image/workflows.libsonnet')(profiles['moss-image'].components),
   'moss-image-heal': (import 'moss-image-heal/workflows.libsonnet')(profiles['moss-image-heal'].components),
