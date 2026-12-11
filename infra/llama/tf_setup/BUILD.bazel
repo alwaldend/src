@@ -5,6 +5,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
     "main.tf",
+    "//infra/llama:deployment.json",
     "//projects/tf_modules/vastai_instance",
 ]
 

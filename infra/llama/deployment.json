@@ -1,0 +1,13 @@
+{
+    "model_profile": "atomicchat-qwen4",
+    "model_profiles": {
+        "atomicchat-qwen4": {
+            "repository": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
+            "quantization": "AD-Q5_K_M"
+        },
+        "kujira-qwen4": {
+            "repository": "Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF",
+            "quantization": "UD-Q4_K_M"
+        }
+    }
+}

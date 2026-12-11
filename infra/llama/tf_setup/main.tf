@@ -33,9 +33,8 @@ variable "image" {
 
 variable "model" {
   type        = string
-  default     = "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-Q5_K_M"
-  nullable    = false
-  description = "Public GGUF repository and optional quantization passed to the image's native loader."
+  default     = null
+  description = "Model profile name or public Hugging Face GGUF identifier with optional quantization. Null uses the configured default profile."
 }
 
 variable "context_size" {
@@ -56,7 +55,14 @@ variable "gpu_name" {
 }
 
 locals {
-  web_username = "llama"
+  configuration = jsondecode(file("${path.module}/../deployment.json"))
+  profile_identifiers = {
+    for name, profile in local.configuration.model_profiles :
+    name => join(":", compact([profile.repository, try(profile.quantization, null)]))
+  }
+  default_model    = local.profile_identifiers[local.configuration.model_profile]
+  model_identifier = var.model == null ? local.default_model : lookup(local.profile_identifiers, var.model, var.model)
+  web_username     = "llama"
 }
 
 resource "random_password" "web" {
@@ -96,7 +102,7 @@ module "llama" {
     arguments          = "--host 127.0.0.1 --port 18000 --no-mmproj --jinja --load-mode mmap --lazy-mode auto -ngl all -c ${var.context_size} -np 1"
     model_root         = "/workspace/models"
     model_directories  = {}
-    model_environment  = { LLAMA_MODEL = var.model }
+    model_environment  = { LLAMA_MODEL = local.model_identifier }
     portal_name        = "Llama.cpp"
   }
 }
