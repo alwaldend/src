@@ -12,7 +12,9 @@
     imagegen_anima_pose_control: "{{ imagegen_profile.anima_pose_control | default(false) }}"
 
     comfyui_tools_directory: "{{ imagegen_configuration.workspace_directory }}/{{ imagegen_runtime.model_root | basename }}"
-    comfyui_tools_arguments: "{{ imagegen_runtime.arguments }}"
+    comfyui_tools_arguments: >-
+      {{ imagegen_runtime.arguments ~
+         (' --use-pytorch-cross-attention' if imagegen_model_profile == 'qwen-image-2-1-omni' else '') }}
     comfyui_tools_api_url: "http://127.0.0.1:{{ imagegen_runtime.port }}"
     comfyui_tools_model_directories: "{{ imagegen_runtime.model_directories | combine({'checkpoint': imagegen_profile.checkpoint_directory | default(imagegen_runtime.model_directories.checkpoint)}) }}"
     comfyui_tools_models: >-
