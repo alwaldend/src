@@ -8,6 +8,10 @@
         "kujira-qwen4": {
             "repository": "Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF",
             "quantization": "UD-Q4_K_M"
+        },
+        "obliteratus-qwen4": {
+            "repository": "OBLITERATUS/Qwen4-35B-A3B-OBLITERATED",
+            "quantization": "Q4_K_M"
         }
     }
 }
