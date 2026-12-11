@@ -7,6 +7,16 @@ bazel_dep(name = "rules_pkg", version = "1.2.0")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
 bazel_dep(name = "bazelrc-preset.bzl", version = "1.9.2")
 
+# Nix
+bazel_dep(name = "rules_nixpkgs_core", version = "0.14.2")
+
+# Convert flake dependency labels to the strings required by the repository rule.
+single_version_override(
+    module_name = "rules_nixpkgs_core",
+    patch_strip = 1,
+    patches = ["//third_party:rules_nixpkgs_flake_package.patch"],
+)
+
 # Python
 bazel_dep(name = "rules_python", version = "2.4.2")
 bazel_dep(name = "rules_python_gazelle_plugin", version = "2.4.2")
