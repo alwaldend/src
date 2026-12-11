@@ -32,6 +32,9 @@ MOSS-Image SFT/Base INT8, full Chroma1-HD, FLUX.2 dev 32B FP8, Juggernaut XL v9,
 HiDream-I1 Full 17B, Illustrious XL v2.0-STABLE, FLUX.2 klein Base 9B FP8,
 NoobAI XL 1.1 and Qwen-Image-Edit-2511 remain selectable profiles;
 see [model configuration](tf_setup/README.md#download-models).
+The [Qwen-Image-2.1 profile](tf_setup/README.md#qwen-image-21) provides
+text-to-image, single-image and two-reference edits, and independent
+prompt-sequence generation.
 The [Anima Base v1 profile](tf_setup/README.md#anima-base-v1) provides
 text-to-image, image-to-image and prompt-sequence generation with an App
 and an editable graph for each.

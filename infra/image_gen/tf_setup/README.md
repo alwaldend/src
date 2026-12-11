@@ -252,6 +252,16 @@ source image, or apply one or two style references to each prompt.
 See the [Krea 2 workflow guide](../../../projects/comfyui_tools/README.md#krea-2-turbo)
 for inputs and sampling controls.
 
+### Qwen-Image-2.1
+
+Select `qwen-image-2-1` with the [Ansible model profile selector](../ansible/README.md#run-the-playbook)
+on the existing 48 GB hardware option. The managed bundle downloads about
+17.3 GB of public weights, including the INT8 diffusion model, INT8 Qwen3-VL 8B
+encoder and BF16 Qwen-Image-2.1 VAE.
+
+The [workflow and App catalog](../../../projects/comfyui_tools/README.md#qwen-image-21)
+lists the inputs and sampling defaults.
+
 ### Ming-Image 0.2 Design
 
 Select `ming-image` in the [Ansible installation](../ansible/README.md) using
