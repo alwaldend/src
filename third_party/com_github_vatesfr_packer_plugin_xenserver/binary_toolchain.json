@@ -1,0 +1,62 @@
+{
+    "toolchains": [
+        {
+            "name": "packer_plugin_xenserver",
+            "version": "0.12.0"
+        }
+    ],
+    "archives": [
+        {
+            "toolchain_name": "packer_plugin_xenserver",
+            "toolchain_version": "0.12.0",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "packer_plugin_xenserver",
+                    "path": "out/packer-plugin-xenserver_v0.12.0_x5.0_linux_amd64"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-CTmNlcI7rwux/iC5WMApQrQezjitTTc6DEVrzZC9q5g=",
+                        "output": "out",
+                        "url": "https://github.com/vatesfr/packer-plugin-xenserver/releases/download/v0.12.0/packer-plugin-xenserver_v0.12.0_x5.0_linux_amd64.zip"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "packer_plugin_xenserver",
+            "toolchain_version": "0.12.0",
+            "archive_name": "linux_aarch64",
+            "binaries": [
+                {
+                    "name": "packer_plugin_xenserver",
+                    "path": "out/packer-plugin-xenserver_v0.12.0_x5.0_linux_arm64"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-lpt3s+qYl9I0MWiHXMR0Z7sJb8S24FMf9TP8fz2TdbI=",
+                        "output": "out",
+                        "url": "https://github.com/vatesfr/packer-plugin-xenserver/releases/download/v0.12.0/packer-plugin-xenserver_v0.12.0_x5.0_linux_arm64.zip"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:aarch64"
+                ]
+            }
+        }
+    ]
+}
