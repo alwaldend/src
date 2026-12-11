@@ -1,0 +1,18 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = ":build_api_consumers")
+
+# Public rules can be instantiated in other Bazel modules.
+package_group(
+    name = "build_api_consumers",
+    packages = ["public"],
+)
+
+exports_files(["extensions.bzl"])
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    prefix = "content/docs/tools/rules_packer",
+    visibility = ["//visibility:public"],
+)

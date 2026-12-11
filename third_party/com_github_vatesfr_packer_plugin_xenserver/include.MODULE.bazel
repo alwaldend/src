@@ -1,20 +1,27 @@
-binary_toolchain_extension = use_extension(
-    "//tools/rules_binary_toolchain/rules:binary_toolchain_extension.bzl",
-    "binary_toolchain_extension",
-)
-binary_toolchain_extension.toolchains(
-    archives = {},
-    lock = "//third_party/com_github_vatesfr_packer_plugin_xenserver:binary_toolchain.json",
-    toolchains_map = {
-        "packer_plugin_xenserver": "com_github_vatesfr_packer_plugin_xenserver",
-    },
+packer_plugins = use_extension("//tools/rules_packer:extensions.bzl", "packer_plugins")
+
+packer_plugins.archive(
+    name = "com_github_vatesfr_packer_plugin_xenserver_linux_amd64",
+    binary = "packer-plugin-xenserver_v0.12.0_x5.0_linux_amd64",
+    integrity = "sha256-CTmNlcI7rwux/iC5WMApQrQezjitTTc6DEVrzZC9q5g=",
+    platform = "linux_amd64",
+    source = "github.com/vatesfr/xenserver",
+    urls = ["https://github.com/vatesfr/packer-plugin-xenserver/releases/download/v0.12.0/packer-plugin-xenserver_v0.12.0_x5.0_linux_amd64.zip"],
+    version = "0.12.0",
 )
 
-register_toolchains(
-    "@com_github_vatesfr_packer_plugin_xenserver//:all",
+packer_plugins.archive(
+    name = "com_github_vatesfr_packer_plugin_xenserver_linux_arm64",
+    binary = "packer-plugin-xenserver_v0.12.0_x5.0_linux_arm64",
+    integrity = "sha256-lpt3s+qYl9I0MWiHXMR0Z7sJb8S24FMf9TP8fz2TdbI=",
+    platform = "linux_arm64",
+    source = "github.com/vatesfr/xenserver",
+    urls = ["https://github.com/vatesfr/packer-plugin-xenserver/releases/download/v0.12.0/packer-plugin-xenserver_v0.12.0_x5.0_linux_arm64.zip"],
+    version = "0.12.0",
 )
 
 use_repo(
-    binary_toolchain_extension,
-    "com_github_vatesfr_packer_plugin_xenserver",
+    packer_plugins,
+    "com_github_vatesfr_packer_plugin_xenserver_linux_amd64",
+    "com_github_vatesfr_packer_plugin_xenserver_linux_arm64",
 )

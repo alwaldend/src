@@ -1,0 +1,6 @@
+package(transitive_visibility = "//tools/rules_packer:build_api_consumers")
+
+exports_files([
+    "defs.bzl",
+    "plugins.bzl",
+])
