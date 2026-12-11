@@ -338,6 +338,16 @@ aspect ratio from the first reference. Prompt Sequence exports independent
 results together. See the [model profile](../../infra/image_gen/tf_setup/README.md#qwen-image-21)
 for installation.
 
+### Qwen-Image 2.1 Omni
+
+Select `qwen-image-2-1-omni` with the [Ansible model profile selector](../../infra/image_gen/ansible/README.md#run-the-playbook).
+It installs the [ChatR Labs FP8 checkpoint](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized)
+and uses the Qwen-Image 2.1 text encoder and VAE.
+
+The `txt2img`, `edit`, `edit-multi`, and `prompt-seq` workflows and Apps
+use the `qwen-image-2-1-omni` suffix. They start at 1024 pixels with 35
+ER-SDE steps, simple scheduling, CFG 5, and a single-space negative prompt.
+
 ## Ming-Image 0.2 Design
 
 The `ming-image` family provides these editable workflows and matching Apps.

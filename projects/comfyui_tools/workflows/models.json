@@ -119,6 +119,24 @@
             },
             "first_party_nodes": ["prompt_sequence"]
         },
+        "qwen-image-2-1-omni": {
+            "workflows": [
+                "txt2img-qwen-image-2-1-omni",
+                "txt2img-qwen-image-2-1-omni.app",
+                "edit-qwen-image-2-1-omni",
+                "edit-qwen-image-2-1-omni.app",
+                "edit-multi-qwen-image-2-1-omni",
+                "edit-multi-qwen-image-2-1-omni.app",
+                "prompt-seq-qwen-image-2-1-omni",
+                "prompt-seq-qwen-image-2-1-omni.app"
+            ],
+            "components": {
+                "checkpoint": "qwen-image-2.1-step90000-FP8-comfy.safetensors",
+                "text_encoder": "qwen3vl_8b_int8_convrot.safetensors",
+                "vae": "qwen_image_2.1_vae_bf16.safetensors"
+            },
+            "first_party_nodes": ["prompt_sequence"]
+        },
         "minimax-h3-video": {
             "workflows": [
                 "txt2vid-minimax-h3-video",
@@ -523,6 +541,11 @@
             "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
             "kind": "checkpoint",
             "sha256": "cb74113cb03faecd79611b01fd7fd642f0aa60d6f0b95086abee214d75eaa57d"
+        },
+        "qwen-image-2.1-step90000-FP8-comfy.safetensors": {
+            "url": "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/f915224f6db309c1b5ab8d65bac13223f0f3a142/qwen-image-2.1-step90000-FP8-comfy.safetensors",
+            "kind": "checkpoint",
+            "sha256": "ff341f9485d8f8e57ea4dbb4817eac5f8fddfd3c95299b20b66e691732cd698e"
         },
         "qwen3vl_8b_int8_convrot.safetensors": {
             "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
