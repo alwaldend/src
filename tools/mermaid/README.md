@@ -21,10 +21,47 @@ rules require `label_font_license` alongside `label_font`; both must describe
 the same face. The renderer supplies a local stylesheet, subset font, and
 license to the CLI, which writes the SVG without geometry post-processing.
 
-[`theme.json`](theme.json) owns the diagram appearance. It applies a
-documentation palette, typography, layout, and the `handDrawn` look to every
-diagram, so rendered work shares one visual contract instead of Mermaid's
-built-in default. Shapes stay semantic: `()` and other inherently rounded
+## Native site diagrams
+
+Use `mermaid_diagram` from
+[`projects/alwaldend.com/pkg/mermaid/defs.bzl`](../../projects/alwaldend.com/pkg/mermaid/defs.bzl)
+for maintained non-blog diagrams. Its aggregate target builds `.svg`,
+`.dark.svg`, `.webp`, and `.dark.webp` from one source and output stem.
+The `_svg` target builds both SVGs. The `_webp` and `_dark_webp` targets
+capture their respective SVGs directly. A single WebP request builds the
+SVG pair and captures only the requested color scheme. See the
+[authoring guide](skills/mermaid-diagrams/SKILL.md) for examples. Set `webp_scale` and `webp_aspect_ratio` to configure
+both rasters together.
+
+The macro defaults to the native `//internal/assets:mermaid_theme` target.
+The theme bundles generated configuration and light/dark palette JSON with
+the pinned font and its license. Its preset draws rounded caption
+plates using Mermaid's `themeCSS` and flowchart settings. The site's compact
+preset uses basis curves and `flowchart.edgeSpacing`; the
+[pinned dependency patch](../../third_party/com_github_mermaid_js_mermaid/README.md)
+passes the latter through to Dagre before layout, including nested subgraphs.
+
+Native rules accept a bundled theme target. `MermaidThemeInfo` and
+`mermaid_theme` in `theme.bzl` define its configuration, palette, font, and
+license files. A standalone JSON configuration can instead supply separate
+`palette` JSON, `label_font`, and `label_font_license` inputs. A palette maps
+`light` and `dark` to concrete Mermaid theme-variable colors; the renderer
+reads it directly and exposes matching `--mermaid-*` properties on the diagram
+root for input `themeCSS`. `mermaid_svg` requires `dark_out`, while
+`mermaid_webp` selects one `color_scheme`. Font embedding uses the CLI's CSS
+input. Returned SVG bytes are written directly without geometry or color
+post-processing. The historical non-native JSON theme API remains available.
+
+Both SVGs are packaged beside each other. The site selects the `.dark.svg`
+sibling using its existing theme attribute and always prints the light image.
+A diagram used by documentation and a historical blog post can expose both
+render targets from one authoritative `.mmd` source. Blog consumers keep their
+original `mermaid_svg` target and its existing appearance.
+
+## Historical hand-drawn preset
+
+[`theme.json`](theme.json) supplies the standalone rules and interactive
+CLI with their default palette, typography, layout, and `handDrawn` look. Shapes stay semantic: `()` and other inherently rounded
 shapes render rounded, while `[]` boxes render as sketched rectangles. Nothing
 forces every node into a rounded outline.
 
@@ -140,7 +177,7 @@ their internal nodes connect outside the group. Both Dagre and ELK exhibit
 this limitation on the T3 Code graph, so verify the rendered arrangement rather
 than assuming a direction declaration took effect.
 
-## Actors
+## Actors in the hand-drawn preset
 
 An actor is an ordinary rounded node marked with the `actor` class. The theme
 owns the figure: a `.actor div` rule paints a hand-drawn stick figure as a
@@ -224,41 +261,6 @@ mermaid_svg(
 This is a comparison input, not a second appearance the repository maintains. It
 exists so a before-and-after pair renders from one source through the same
 pipeline; a diagram's own look still comes from `theme.json`.
-
-## Native site diagrams
-
-Use `mermaid_diagram` from
-[`projects/alwaldend.com/pkg/mermaid/defs.bzl`](../../projects/alwaldend.com/pkg/mermaid/defs.bzl)
-for maintained non-blog diagrams. Its aggregate target builds `.svg`,
-`.dark.svg`, `.webp`, and `.dark.webp` from one source and output stem.
-The `_svg` target builds both SVGs. The `_webp` and `_dark_webp` targets
-build one raster each. Set `webp_scale` and `webp_aspect_ratio` to configure
-both rasters together.
-
-The macro defaults to the native `//internal/assets:mermaid_theme` target.
-The theme bundles generated configuration and light/dark palette JSON with
-the pinned font and its license. Its preset draws rounded caption
-plates using Mermaid's `themeCSS` and flowchart settings. The site's compact
-preset uses basis curves and `flowchart.edgeSpacing`; the
-[pinned dependency patch](../../third_party/com_github_mermaid_js_mermaid/README.md)
-passes the latter through to Dagre before layout, including nested subgraphs.
-
-Native rules accept a bundled theme target. `MermaidThemeInfo` and
-`mermaid_theme` in `theme.bzl` define its configuration, palette, font, and
-license files. A standalone JSON configuration can instead supply separate
-`palette` JSON, `label_font`, and `label_font_license` inputs. A palette maps
-`light` and `dark` to concrete Mermaid theme-variable colors; the renderer
-reads it directly and exposes matching `--mermaid-*` properties on the diagram
-root for input `themeCSS`. `mermaid_svg` requires `dark_out`, while
-`mermaid_webp` selects one `color_scheme`. Font embedding uses the CLI's CSS
-input. Returned SVG bytes are written directly without geometry or color
-post-processing. The historical non-native JSON theme API remains available.
-
-Both SVGs are packaged beside each other. The site selects the `.dark.svg`
-sibling using its existing theme attribute and always prints the light image.
-A diagram used by documentation and a historical blog post can expose both
-render targets from one authoritative `.mmd` source. Blog consumers keep their
-original `mermaid_svg` target and its existing appearance.
 
 ## Raster renders
 
@@ -380,7 +382,7 @@ bazel run //tools/mermaid:mmdc -- \
   -o "${repo_root}/path/to/diagram.svg"
 ```
 
-Declare a maintained diagram as a `mermaid_svg` action and feed the output to
+Declare a maintained diagram with `mermaid_diagram` and feed the output to
 its consumer, which uses declared Bazel paths and needs no absolute-path
 handling. The [diagram skill](skills/mermaid-diagrams/SKILL.md) defines direct
 documentation consumption and checked-in publication assets for blog posts.

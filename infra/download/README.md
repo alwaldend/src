@@ -111,8 +111,6 @@ records publication and mirroring of version 2026.44.0. Public apex/www routing
 is enabled; the [DNS owner](../dns/openspec/changes/activate-public-download-site/evidence.md)
 records the completed cutover and trusted HTTPS checks.
 
-![Publication, maintenance, and recovery operations](assets/operations.svg)
-
 Use `ssh.local` or `ssh.yandex` for operator access through the shared
 [`ssh_binary`](../../tools/ssh/README.md) rule. Each invocation authenticates
 with the component AppRole, injects a temporary Vault-signed client key, and
@@ -134,6 +132,8 @@ bazel run //infra/download:ssh.local -- \
 Invocation arguments follow the fixed SSH destination and form the remote
 command. Omitting them opens a shell. Select `ssh.yandex` explicitly for cloud
 access. The target supplies authentication, not authority to change a host.
+
+![Visitors see the new site only after activation](assets/operations.svg)
 
 Artifact publication explicitly selects `publish.local` or `publish.yandex`.
 Website extraction uses `website.extract.local` or `website.extract.yandex`;

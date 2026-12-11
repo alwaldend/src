@@ -2,6 +2,7 @@ flowchart LR
     subgraph controller["Controller"]
         ansible["Ansible"]
         engine["ClamAV engine<br/>Fresh signatures"]
+        reports[("Collected reports")]
     end
 
     subgraph target["Target host"]
@@ -13,8 +14,8 @@ flowchart LR
 
     ansible -->|Run| lynis
     ansible -->|Run| client
-    ansible -->|copy| lynis_report
-    ansible -->|copy| clamav_report
+    lynis_report -->|Report files| reports
+    clamav_report -->|Report files| reports
     lynis -->|Produces| lynis_report
     client -->|Produces| clamav_report
     engine <-->|File stream over SSH<br/>Scan result| client

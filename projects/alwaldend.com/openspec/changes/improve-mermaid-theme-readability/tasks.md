@@ -19,3 +19,7 @@
 
 - [x] 3.1 Run formatting and OpenSpec validation and prepare scoped publication
       inputs; final candidate checks and PR state belong to delivery receipts.
+
+## Diagram review
+
+- [x] Measure displayed text and test theme-aware full-size links on phones.

@@ -61,7 +61,8 @@ if (flags["color-scheme"] !== undefined && (!flags.native || !flags.raster))
     throw new Error("A color scheme requires native raster rendering");
 if (flags["aspect-ratio"] !== undefined && !flags.raster)
     throw new Error("An aspect ratio requires raster rendering");
-if (!plain && flags.config === undefined)
+const rendered = flags.raster && flags.input.endsWith(".svg");
+if (!plain && !rendered && flags.config === undefined)
     throw new Error("Missing required flag --config");
 
 // Resolve against the process working directory. The action runs in the
@@ -81,9 +82,10 @@ const fontDirectories = asList(flags["font-directory"]).map((directory) =>
 // glyphs its geometry was measured with; see embed_font.mjs.
 const embedFontFile =
     flags.font === undefined ? undefined : path.resolve(flags.font);
-const mermaidConfig = plain
-    ? undefined
-    : JSON.parse(await fs.readFile(config, "utf8"));
+const mermaidConfig =
+    plain || rendered
+        ? undefined
+        : JSON.parse(await fs.readFile(config, "utf8"));
 
 // Render scratch lives beside the action's working directory and is removed
 // below, so a rendered diagram never depends on host Fontconfig state.
@@ -110,16 +112,12 @@ try {
               }),
     };
     if (flags.raster) {
-        for (const required of ["font"])
-            if (!flags[required])
-                throw new Error(`Missing required flag --${required}`);
         if (plain)
             throw new Error("A raster render requires the maintained theme");
-        // Render the same SVG document as the corresponding SVG action, then
-        // let the existing encoder project it to a raster. The SVG is scratch,
-        // not a declared output, so it lives in the render scratch.
-        const svgPath = path.join(scratch, "raster.svg");
-        if (flags.native) {
+        if (!rendered && !flags.font)
+            throw new Error("Missing required flag --font");
+        const svgPath = rendered ? input : path.join(scratch, "raster.svg");
+        if (flags.native && !rendered) {
             await renderNative({
                 input,
                 output: svgPath,
@@ -131,7 +129,7 @@ try {
                 fontSubsetter: path.resolve(flags["font-subsetter"]),
                 puppeteerConfig,
             });
-        } else {
+        } else if (!rendered) {
             await run(input, svgPath, {
                 puppeteerConfig,
                 parseMMDOptions: {

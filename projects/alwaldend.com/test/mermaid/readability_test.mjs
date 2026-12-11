@@ -148,7 +148,11 @@ function measure() {
             const advances = [
                 ...new Set(element.textContent.match(/[A-Za-z0-9]/g) || []),
             ].map((glyph) => canvas.measureText(glyph).width);
+            const frame = element.closest("foreignObject") ?? element;
+            const matrix = frame.getScreenCTM();
             return {
+                screenSize:
+                    parseFloat(css.fontSize) * Math.hypot(matrix.c, matrix.d),
                 text: element.textContent.trim(),
                 family,
                 size: css.fontSize,
@@ -269,7 +273,9 @@ try {
         verify(
             result.fonts.length > 0 &&
                 result.labels.length > 0 &&
-                result.labels.every((label) => label.available),
+                result.labels.every(
+                    (label) => label.available && label.screenSize > 0,
+                ),
             "embedded label fonts load",
         );
         verify(

@@ -70,7 +70,10 @@ Mermaid's `subGraphTitleMargin` setting. Compact node/rank spacing and the
 pinned renderer's `edgeSpacing` option separate nested title plates. Package the
 `_svg` target's two outputs and reference the light `.svg`. Markdown and the SVG shortcode recognize
 its `.dark.svg` sibling. The site theme selects the visible image, and print
-always uses light. Historical blog diagrams retain their original files and
+always uses light. Select an image or focus its link and press Enter to open
+the current variant at native size. Scroll inside the viewer and use Escape
+or Close to return to the image. Links to other destinations keep their
+original behavior. Historical blog diagrams retain their original files and
 presentation. Select a diagram's `_webp` or `_dark_webp` target for syndication
 and social previews.
 

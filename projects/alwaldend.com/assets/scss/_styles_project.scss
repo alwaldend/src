@@ -217,3 +217,35 @@
         padding-top: calc(#{$td-navbar-min-height} + clamp(3rem, 8vh, 6rem));
     }
 }
+
+.diagram-viewer {
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+
+    &::backdrop {
+        background: rgb(0 0 0 / 60%);
+    }
+
+    button {
+        display: block;
+        margin: 0 0 0.5rem auto;
+        color: inherit;
+        background: transparent;
+        border: 1px solid currentColor;
+        border-radius: 0.25rem;
+        padding: 0.25rem 0.75rem;
+    }
+
+    div {
+        overflow: auto;
+        max-height: 75dvh;
+    }
+
+    img {
+        display: block;
+        max-width: none;
+    }
+}

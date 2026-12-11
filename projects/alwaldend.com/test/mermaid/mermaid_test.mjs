@@ -199,7 +199,8 @@ try {
             colors.contrastingPixels > 20,
             `${name}: text and lines contrast with the canvas ${JSON.stringify(colors)}`,
         );
-        report.push({ name, mode, ...colors });
+        const { width } = await image.boundingBox();
+        report.push({ name, mode, ...colors, width });
     };
     await check("light", "light");
     await select("dark");
@@ -418,7 +419,16 @@ try {
                 ),
             "Nodes and containers have rounded corners",
         );
+        const labelSizes = await svgPage.$$eval(
+            ".node .nodeLabel p",
+            (labels) =>
+                labels.map((label) =>
+                    parseFloat(getComputedStyle(label).fontSize),
+                ),
+        );
+        assert.ok(labelSizes.length > 0);
         report.push({
+            smallestNodeTextPx: Math.min(...labelSizes),
             diagram: diagram.alt,
             ...details,
             mode: diagram.mode,
@@ -433,12 +443,67 @@ try {
     await page.setViewport({ width: 390, height: 844 });
     await select("dark");
     await check("mobile-dark", "dark");
+    for (const entry of report.filter((item) => item.area)) {
+        const original = report.find(
+            (item) => item.diagram && item.mode === entry.mode,
+        );
+        entry.smallestNodeTextPx =
+            (original.smallestNodeTextPx * entry.width) /
+            original.geometry.width;
+        assert.ok(entry.smallestNodeTextPx > 0);
+    }
     assert.ok(
         await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
         ),
         "No mobile page overflow",
     );
+    for (const [section, filename] of [
+        ["dev", "t3code-architecture"],
+        ["download", "operations"],
+    ]) {
+        await page.goto(`${base}/docs/infra/${section}/`, {
+            waitUntil: "networkidle0",
+        });
+        for (const mode of ["light", "dark"]) {
+            await select(mode);
+            const suffix = mode === "dark" ? ".dark.svg" : ".svg";
+            const figure = await page.waitForSelector(
+                `img[src$="/${filename}${suffix}"]`,
+            );
+            await figure.scrollIntoView();
+            await page.waitForFunction(
+                (img) => img.complete && img.naturalWidth > 0,
+                {},
+                figure,
+            );
+            const src = await figure.evaluate((img) => {
+                const link = img.closest("a");
+                if (link?.href !== img.src)
+                    throw new Error("Wrong diagram link");
+                link.focus();
+                return img.src;
+            });
+            if (mode === "dark") await page.keyboard.press("Enter");
+            else await figure.click();
+            const enlarged = await page.waitForSelector("dialog[open] img", {
+                visible: true,
+            });
+            const width = await enlarged.evaluate(async (img) => {
+                await img.decode();
+                return img.getBoundingClientRect().width;
+            });
+            assert.equal(await enlarged.evaluate((img) => img.src), src);
+            assert.ok(width > (await figure.boundingBox()).width);
+            await page.keyboard.press("Escape");
+            assert.ok(
+                await figure.evaluate(
+                    (img) => document.activeElement === img.closest("a"),
+                ),
+            );
+            report.push({ src, enlargedWidth: width });
+        }
+    }
     await page.goto(`${base}/_print/docs/infra/dev/`, {
         waitUntil: "networkidle0",
     });

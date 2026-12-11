@@ -332,3 +332,7 @@ targets; no live infrastructure operation is part of this documentation change.
 
 - [x] 23.1 Move the DC1 Download address to its inventory hostname and update dependent DNS and VM inputs. Verify Download and F-Droid in DC1 before the website DNS cutover.
 - [x] 23.2 Remove the applied DNS address move and verify a no-change plan.
+
+## Diagram review
+
+- [x] Show publication, extraction and activation in the website release diagram.

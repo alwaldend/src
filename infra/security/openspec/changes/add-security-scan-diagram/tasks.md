@@ -12,6 +12,8 @@
       and dark geometry for legible labels, contained titles, and clear edges.
 - [x] 2.2 Validate this OpenSpec record, check the scoped diff, and return
       rendered artifact paths with repeatable validation evidence.
+- [x] 2.3 Show both target report files flowing to controller storage and
+      verify their destinations against the Ansible fetch tasks and rendered SVGs.
 
 The optional design artifact is omitted: this is a diagram-only change using
 the established renderer and documentation asset pattern.

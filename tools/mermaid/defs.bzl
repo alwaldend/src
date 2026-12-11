@@ -189,6 +189,9 @@ mermaid_svg = rule(
 
 def _mermaid_webp_impl(ctx):
     source = ctx.file.src
+    rendered = source.extension == "svg"
+    if rendered and ctx.attr.native:
+        fail("a rendered SVG already contains its selected appearance")
     theme = _theme_inputs(ctx)
     output = ctx.outputs.out
 
@@ -221,8 +224,9 @@ def _mermaid_webp_impl(ctx):
             args.add("--aspect-ratio", str(term))
     else:
         args.add("--aspect-ratio", "natural")
-    args.add("--config", theme.config.path)
-    args.add("--font", label_font.path)
+    if not rendered:
+        args.add("--config", theme.config.path)
+        args.add("--font", label_font.path)
     if ctx.attr.native:
         args.add("--native")
         args.add("--font-subsetter", ctx.executable._font_subsetter.path)
@@ -241,7 +245,9 @@ def _mermaid_webp_impl(ctx):
     for directory in font_directories:
         args.add("--font-directory", directory)
 
-    inputs = [source, theme.config] + ctx.files._body_fonts + ctx.files._label_fonts + [label_font]
+    inputs = [source] + font_files
+    if not rendered:
+        inputs.append(theme.config)
     if theme.palette:
         inputs.append(theme.palette)
 
@@ -280,9 +286,9 @@ mermaid_webp = rule(
             executable = True,
         ),
         "src": attr.label(
-            allow_single_file = [".mmd"],
+            allow_single_file = [".mmd", ".svg"],
             mandatory = True,
-            doc = "Mermaid source file.",
+            doc = "Mermaid source or a self-contained rendered SVG.",
         ),
         "out": attr.output(
             mandatory = True,
