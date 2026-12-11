@@ -1,11 +1,10 @@
 ---
 title: Talos Linux
-description: Upstream Talos CLI and XCP-ng boot disk
+description: Upstream Talos CLI
 ---
 
 [Upstream releases](https://github.com/siderolabs/talos/releases) publish the
 Linux x86-64 and ARM64 executables pinned in `binary_toolchain.json`.
 
-The `:nocloud_amd64_image` target fetches the Talos v1.14.7 NoCloud boot disk
-with the `siderolabs/xen-guest-agent` extension from Image Factory. See the
-[XCP-ng template workflow](../../infra/xcp_ng/README.md#talos-template).
+The [Talos NoCloud definition](../../infra/images/defs/talos_nocloud/README.md)
+owns the boot disk pin.

@@ -1,0 +1,117 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("//infra:al_config.bzl", "infra_yc_account", "infra_yc_auth", "infra_yc_bucket_auth")
+load("//projects/al:defs.bzl", "al_binary_run", "al_binary_run_map", "al_config", "al_inject")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+vault_tf_backend(
+    name = "tf_backend_tf",
+    labels = {"tf": "main"},
+    path = "alwaldend.com/vault1/approles/src_infra_images/tf_backend/publish",
+)
+
+al_inject(
+    name = "image_bucket",
+    labels = {
+        "packer": "yc",
+        "tf": "main",
+    },
+    res_env = {"TF_VAR_bucket_name": {"value": "com-alwaldend-src-infra-images"}},
+)
+
+infra_yc_bucket_auth(
+    name = "yc_bucket_auth",
+    labels = {"tf": "main"},
+    path = "yandex.cloud/org1/folders/src-infra-images/account_static_key",
+)
+
+infra_yc_auth(
+    name = "yc_auth",
+    labels = {
+        "packer": "yc",
+        "tf": "main",
+    },
+    path = "yandex.cloud/org1/folders/src-infra-images/account_iam_key",
+)
+
+infra_yc_account(
+    name = "yc_account",
+    labels = {
+        "packer": "yc",
+        "tf": "main",
+    },
+    path = "yandex.cloud/org1/folders/src-infra-images/account",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":image_bucket",
+        ":tf_backend_tf",
+        ":yc_account",
+        ":yc_auth",
+        ":yc_bucket_auth",
+        "//infra/images:al",
+    ],
+    visibility = ["//infra/images/publish/tf:__pkg__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//infra/images:__pkg__"],
+    deps = subpackages(
+        include = ["*"],
+        allow_empty = True,
+    ),
+)
+
+write_file(
+    name = "deploy_proxmox_script",
+    out = "deploy_proxmox_script.sh",
+    content = [
+        "#!/usr/bin/env sh",
+        "set -eu",
+        'for iso in "${@}"; do',
+        "target=pve.alwaldend.com:/var/lib/vz/template/iso/",
+        'echo "Deploying ${iso} to ${target}" >&2',
+        'rsync -a "${iso}" "${target}"',
+        "done",
+    ],
+    is_executable = True,
+)
+
+al_binary_run_map(
+    name = "deploy_proxmox",
+    args = {
+        "": [
+            "$(rootpath :deploy_proxmox_script)",
+            "$(rootpath //infra/images/defs/fedora_cloud:image)",
+        ],
+    },
+    configs = [
+        ":al",
+    ],
+    data = [
+        ":deploy_proxmox_script",
+        "//infra/images/defs/fedora_cloud:image",
+    ],
+    run_args = [
+    ],
+)
+
+al_binary_run(
+    name = "deploy_yc",
+    args = [
+        "$(rootpath //infra/images/fedora_cloud/packer:yc_build)",
+        "-var=disk_path=$(rootpath //infra/images/defs/fedora_cloud:image)",
+    ],
+    configs = [":al"],
+    data = [
+        "//infra/images/defs/fedora_cloud:image",
+        "//infra/images/fedora_cloud/packer:yc_build",
+    ],
+    plugin_labels = {"packer": "yc"},
+)

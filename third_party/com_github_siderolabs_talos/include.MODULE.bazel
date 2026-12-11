@@ -11,14 +11,3 @@ binary_toolchain_extension.toolchains(
 use_repo(binary_toolchain_extension, "com_github_siderolabs_talos")
 
 register_toolchains("@com_github_siderolabs_talos//:all")
-
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-http_file(
-    name = "com_github_siderolabs_talos_nocloud_amd64",
-    downloaded_file_path = "nocloud-amd64.raw.xz",
-    integrity = "sha256-sqAPfZJa++qRiJHM0gulvxlq6RjtF+uYFYA4kwa4CBg=",
-    urls = [
-        "https://factory.talos.dev/image/53b20d86399013eadfd44ee49804c1fef069bfdee3b43f3f3f5a2f57c03338ac/v1.14.7/nocloud-amd64.raw.xz",
-    ],
-)

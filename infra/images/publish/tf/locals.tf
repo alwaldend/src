@@ -1,6 +1,6 @@
 locals {
   labels = {
-    "project" : "third_party_tf",
+    "project" : "infra_images",
     "managed_by" : "terraform",
   }
 }

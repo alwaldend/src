@@ -13,13 +13,18 @@ docs_filegroup(
     ),
 )
 
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+) + [
+    "//projects/tf_modules/tf_backend",
+    "//projects/tf_modules/yc_folder",
+]
+
 al_terraform_package(
     name = "tf",
     configs = ["//infra/yandex_cloud/org1:al"],
-    data = glob(["*.tf"]) + [
-        "//projects/tf_modules/tf_backend",
-        "//projects/tf_modules/yc_folder",
-    ],
+    data = _CONFIG + ["backend.tf"],
     plugin_labels = {
         "tf": "",
         "vault_env": "default_default",
@@ -28,6 +33,9 @@ al_terraform_package(
         "@terraform_provider_hashicorp_vault//:provider",
         "@terraform_provider_yandex_cloud_yandex//:provider",
     ],
+    test_kwargs = {
+        "data": _CONFIG,
+        "validate": True,
+    },
     tests_name = "tf_test",
-    tests_use_al = True,
 )

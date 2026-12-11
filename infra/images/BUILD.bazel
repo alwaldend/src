@@ -28,5 +28,12 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra:__pkg__"],
-    deps = ["//infra/images/approle:docs"],
+    deps = [
+        "//infra/images/approle:docs",
+        "//infra/images/defs/fedora_cloud:docs",
+        "//infra/images/defs/talos_nocloud:docs",
+        "//infra/images/defs/truenas_scale:docs",
+        "//infra/images/defs/xcp_ng:docs",
+        "//infra/images/publish:docs",
+    ],
 )

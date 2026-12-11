@@ -1,28 +1,36 @@
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
-package(transitive_visibility = "//third_party:transitive_consumers")
+package(transitive_visibility = "//infra:transitive_consumers")
 
 docs_filegroup(
     name = "docs",
     srcs = glob(["*.md"]),
-    visibility = ["//third_party/images:__pkg__"],
+    visibility = ["//infra/images/publish:__pkg__"],
     deps = subpackages(
         include = ["*"],
         allow_empty = True,
     ),
 )
 
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+) + [
+    "//projects/tf_modules/tf_backend",
+]
+
 al_terraform_package(
     name = "tf",
-    configs = ["//third_party:al"],
-    data = glob(["*.tf"]) + [
-        "//projects/tf_modules/tf_backend",
-    ],
+    configs = ["//infra/images/publish:al"],
+    data = _CONFIG + ["backend.tf"],
     plugin_labels = {"tf": ""},
     providers = [
         "@terraform_provider_yandex_cloud_yandex//:provider",
     ],
+    test_kwargs = {
+        "data": _CONFIG,
+        "validate": True,
+    },
     tests_name = "tf_test",
-    tests_use_al = True,
 )
