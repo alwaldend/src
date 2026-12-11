@@ -1,7 +1,15 @@
 local g = import '../internal/graph.libsonnet';
 local n = import '../internal/nodes.libsonnet';
 
-function(models)
+function(models, preset={})
+  local settings = {
+    steps: 25,
+    cfg: 1,
+    sampler: 'euler',
+    negative_prompt: '',
+    output_directory: 'QwenImage21',
+    sequence_name: 'qwen-image-2-1-sequence',
+  } + preset;
   local prompt = 'A green ceramic teapot on a sunny kitchen windowsill, with a small handwritten label reading "MINT TEA".';
   local instruction = 'Change the teapot to cobalt blue. Preserve the label and the composition.';
   local twoReferences = 'Keep the composition of the first image and apply the color palette of the second.';
@@ -23,15 +31,15 @@ function(models)
         n.node(1, 'UNETLoader', [models.checkpoint, 'default'], [0, 0], [360, 100]),
         n.node(2, 'CLIPLoader', [models.text_encoder, 'qwen_image', 'default'], [0, 130], [360, 120]),
         n.node(3, 'VAELoader', [models.vae], [0, 280], [360, 80]),
-        n.node(4, 'TextEncodeQwenImage21', [text, '', 1024], [420, 120], [400, 300], title=if editing then 'Edit instruction' else 'Image prompt', bindings=['prompt', 'negative_prompt']) {
+        n.node(4, 'TextEncodeQwenImage21', [text, settings.negative_prompt, 1024], [420, 120], [400, 300], title=if editing then 'Edit instruction' else 'Image prompt', bindings=['prompt', 'negative_prompt']) {
           inputs+: [
             { name: 'images.image_' + std.toString(index), type: 'IMAGE', shape: 7 }
             for index in referenceNumbers
           ],
         },
-        n.node(6, 'KSampler', [0, 'randomize', 25, 1, 'euler', 'simple', 1], [880, 120], [315, 290]),
+        n.node(6, 'KSampler', [0, 'randomize', settings.steps, settings.cfg, settings.sampler, 'simple', 1], [880, 120], [315, 290]),
         n.node(7, 'VAEDecode', [], [1240, 120], [240, 80]),
-        n.node(8, 'SaveImage', ['QwenImage21/' + prefix], [1520, 120], [420, 440]),
+        n.node(8, 'SaveImage', [settings.output_directory + '/' + prefix], [1520, 120], [420, 440]),
       ] + (if editing then [
              n.node(9 + index, 'LoadImage', ['reference-' + std.toString(index) + '.png', 'image'], [0, 400 + 360 * (index - 1)], [350, 330], title='Reference image ' + std.toString(index), bindings=['reference_' + std.toString(index)])
              for index in referenceNumbers
@@ -69,7 +77,7 @@ function(models)
     ], 8),
     'prompt-seq': g.sequence(
       self.txt2img,
-      n.node(12, 'ImagegenPromptSequence', [prompt + '\nA blue ceramic mug on the same sunny windowsill.', '', 'line', 'qwen-image-2-1-sequence'], [420, -450], [560, 370], title='Image prompts and shared context'),
+      n.node(12, 'ImagegenPromptSequence', [prompt + '\nA blue ceramic mug on the same sunny windowsill.', '', 'line', settings.sequence_name], [420, -450], [560, 370], title='Image prompts and shared context'),
       4,
       null,
       8,
