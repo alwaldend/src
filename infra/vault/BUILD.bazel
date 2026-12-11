@@ -15,6 +15,7 @@ package_group(
         "//infra/flux/approle",
         "//infra/grafana/approle",
         "//infra/harbor/approle",
+        "//infra/images/approle",
         "//infra/ingress/approle",
         "//infra/llama/approle",
         "//infra/mlflow/approle",
