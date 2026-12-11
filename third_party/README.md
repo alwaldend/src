@@ -21,6 +21,52 @@ and provenance requirements.
 - An explicit repackaging or mirroring target MAY publish an upstream artifact
   under its owner and license policy.
 
+## NixOS images
+
+Use the [Nixpkgs Bazel extension](https://github.com/tweag/rules_nixpkgs) to
+expose an image from a checked-in NixOS flake. For an ISO, include a NixOS
+installer ISO module and expose the resulting `config.system.build.isoImage`
+derivation as `packages.<system>.nixos-image` in `flake.nix`. Keep `flake.lock`
+beside `flake.nix` and declare the local source files the flake reads so Bazel
+can detect changes to them.
+
+For example, declare the image repository in `infra/example/include.MODULE.bazel`:
+
+```starlark
+rules_nixpkgs = use_extension(
+    "@rules_nixpkgs_core//extensions:rules_nixpkgs.bzl",
+    "rules_nixpkgs",
+)
+rules_nixpkgs.flake_package(
+    name = "example_nixos_image",
+    build_file_content = """
+filegroup(
+    name = "iso",
+    srcs = glob(["iso/*.iso"], allow_empty = False),
+    visibility = ["//visibility:public"],
+)
+""",
+    nix_flake_file = "//infra/example:flake.nix",
+    nix_flake_file_deps = ["//infra/example:configuration.nix"],
+    nix_flake_lock_file = "//infra/example:flake.lock",
+    nixopts = ["--no-update-lock-file"],
+    package = "nixos-image",
+)
+use_repo(rules_nixpkgs, "example_nixos_image")
+```
+
+Regenerate the root module after adding the include. A machine that fetches
+the image repository needs `nix` and `nix-build` on `PATH` and a Nix builder
+that supports the image's system. Bazel invokes Nix during repository fetch.
+Nix uses its store and configured substituters, and the Bazel target exposes
+the ISO file from the resulting output directory.
+
+```sh
+bazel run //tools/bazel_module:update
+bazel build @example_nixos_image//:iso
+bazel cquery --output=files @example_nixos_image//:iso
+```
+
 ## Blender assets
 
 - [Pipkin Pippa mesh and diffuse texture](ai_darlin_pippa/README.md)

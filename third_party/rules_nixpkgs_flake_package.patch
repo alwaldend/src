@@ -1,0 +1,11 @@
+--- a/extensions/rules_nixpkgs.bzl
++++ b/extensions/rules_nixpkgs.bzl
+@@ -29,7 +29,8 @@ def _rules_nixpkgs_impl(module_ctx):
+                 build_file_content = flake_package.build_file_content,
+                 nixopts = flake_package.nixopts,
+                 quiet = flake_package.quiet,
+                 fail_not_supported = flake_package.fail_not_supported,
++                _bzlmod = True,
+             )
+ 
+             if mod.is_root:
