@@ -1,0 +1,7 @@
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+reboot: false
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/xvda" || disk.dev_path == "/dev/sda"
+  wipe: true
