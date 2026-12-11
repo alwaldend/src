@@ -105,12 +105,12 @@ pageRef = "/infra"
 [[menus.main]]
 name = "Blog"
 weight = 90
-url = "/blog/"
+pageRef = "/blog"
 
 [[menus.main]]
 name = "Docs"
 weight = 100
-url = "/docs/"
+pageRef = "/docs"
 
 [security.exec]
 # allow = [".*"]

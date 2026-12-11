@@ -57,6 +57,10 @@ body {
         border-radius: $border-radius;
         font-weight: $shared-navigation-weight;
 
+        &.active {
+            font-weight: $font-weight-semibold;
+        }
+
         &:hover,
         &.active {
             background-color: var(--bs-tertiary-bg);
@@ -133,14 +137,14 @@ body {
             }
         }
 
-        &.active {
-            font-weight: 500;
-        }
-
         &.tree-root {
             border-bottom: 0;
             margin-bottom: 0.5rem;
             font-weight: 500;
+        }
+
+        &.active {
+            font-weight: $font-weight-semibold;
         }
     }
 
@@ -159,6 +163,11 @@ body {
 }
 
 .td-sidebar-toc {
+    // Let the document scroll the entire column below the fixed navbar.
+    position: static;
+    height: auto;
+    overflow-y: visible;
+    overflow-wrap: anywhere;
     border-left: 0;
     font-size: 0.8125rem;
     padding-inline: 1rem;
@@ -278,6 +287,10 @@ body {
             border-left: 0;
             border-radius: $border-radius-sm;
 
+            &.active {
+                font-weight: $font-weight-semibold;
+            }
+
             &:hover,
             &.active {
                 color: var(--bs-emphasis-color);
@@ -298,7 +311,7 @@ body {
 
 .td-search__input.form-control {
     background-color: var(--bs-tertiary-bg);
-    border-color: var(--bs-border-color);
+    border-color: var(--alwaldend-control-border);
     border-radius: $border-radius;
     font-size: 0.875rem;
 }
@@ -557,6 +570,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 summary:focus-visible,
+.accordion-button:focus-visible,
 .td-navbar .nav-link:focus-visible {
     outline: $shared-focus-outline-width solid var(--bs-emphasis-color);
     outline-offset: $shared-focus-outline-offset;

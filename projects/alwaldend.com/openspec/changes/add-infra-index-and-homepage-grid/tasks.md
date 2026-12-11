@@ -5,6 +5,7 @@
 - [x] 1.3 Build the site, verify the rendered links and responsive layout,
       and capture screenshots.
 - [x] 1.4 Verify the shared menu order in the header and the homepage Site section.
+- [x] 1.5 Use page references for Blog and Docs so the shared header marks the current section on index and descendant pages.
 
 ## Verification
 

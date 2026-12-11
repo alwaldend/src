@@ -9,6 +9,7 @@
 // follows the neutral tokens from `_shared_accent.scss`.
 @mixin alwaldend-light-palette {
     color-scheme: light;
+    --alwaldend-control-border: #{$shared-control-border};
 
     --bs-body-bg: #{$body-bg};
     --bs-body-bg-rgb: #{to-rgb($body-bg)};
@@ -40,6 +41,7 @@
 
 @mixin alwaldend-dark-palette {
     color-scheme: dark;
+    --alwaldend-control-border: #{$shared-control-border-dark};
 
     --bs-body-bg: #{$body-bg-dark};
     --bs-body-bg-rgb: #{to-rgb($body-bg-dark)};
