@@ -10,6 +10,26 @@ the selected GGUF on first boot. `TF_VAR_model` and `TF_VAR_context_size` apply
 to that bootstrap. The [Ansible playbook](../ansible/README.md) manages the running
 context.
 
+## Model selection
+
+The `model_profile` field in [deployment.json](../deployment.json) selects the
+default from `model_profiles`. Each profile defines a Hugging Face `repository`
+and can specify `quantization`. Omitting `quantization` lets llama.cpp select
+its default. Set `TF_VAR_model` to a profile name or a public Hugging Face
+repository identifier with an optional quantization suffix.
+
+To use Kujira Qwen4 35B A3B CHiPS Abliterated, select `kujira-qwen4`. Its
+`UD-Q4_K_M` quantization downloads as two GGUF shards totaling about 35.2 GB.
+See the [Hugging Face model card](https://huggingface.co/Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF#files).
+
+```sh
+export TF_VAR_model=kujira-qwen4
+```
+
+Use the same model selection for the rental lifecycle commands below. Selecting
+a different model for an existing rental changes the startup script and requires
+instance replacement.
+
 ## Credentials
 
 Deploy the [llama AppRole](../approle/README.md) and the shared

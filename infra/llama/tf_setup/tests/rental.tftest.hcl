@@ -52,3 +52,32 @@ run "reject_fractional_context" {
   variables { context_size = 131072.5 }
   expect_failures = [var.context_size]
 }
+
+run "select_configured_default_model" {
+  command = plan
+
+  assert {
+    condition     = local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
+    error_message = "Omitting the model input must select the deployment configuration's default profile."
+  }
+}
+
+run "select_kujira_model_profile" {
+  command = plan
+  variables { model = "kujira-qwen4" }
+
+  assert {
+    condition     = local.model_identifier == "Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF:UD-Q4_K_M"
+    error_message = "The Kujira profile must resolve to the published UD-Q4_K_M model."
+  }
+}
+
+run "select_custom_model_identifier" {
+  command = plan
+  variables { model = "example/Example-GGUF:Q4_K_M" }
+
+  assert {
+    condition     = local.model_identifier == var.model
+    error_message = "A custom Hugging Face identifier must pass through unchanged."
+  }
+}

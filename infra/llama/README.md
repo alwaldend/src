@@ -4,8 +4,9 @@ date: 2026-12-06
 description: Authenticated Vast.ai rental for long-context text generation
 ---
 
-This component provisions one verified Vast.ai GPU rental for llama.cpp. It
-defaults to the public AtomicChat Qwen4 35B A3B AD-Q5_K_M GGUF and one session.
+This component provisions one verified Vast.ai GPU rental for llama.cpp. The
+[deployment configuration](deployment.json) defines the model profiles and
+selects the default. The rental starts one session.
 Ansible configures the session for 256K tokens. The rental uses a 48 GB-class
 GPU, 100 GB of local disk, and the shared module's hourly price ceiling.
 Retrieve the web login from Vault before
@@ -23,3 +24,6 @@ Vault. The llama Codex launch target retrieves the Basic login at runtime. The
 [dev1 profile](../dev/ansible/README.md#llama-codex-profile) uses that target.
 The Vast image starts llama.cpp and loads the public GGUF through its native
 loader. Provide a pinned image that supports the model architecture.
+
+See [model selection](tf_setup/README.md#model-selection) to choose a GGUF for
+the rental.
