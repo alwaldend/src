@@ -2,8 +2,8 @@
 
 `bazel test //infra/image_gen/test/ansible:assets_test` runs the real packaged
 deployment playbook with the `workflows` tag against a disposable local-only
-inventory for every configured profile. The NoobAI and Ming-Image profiles also exercise
-model installation with small local downloads, packaged first-party node
+inventory for every configured profile. NoobAI, Ming-Image and Qwen-Image-2.1
+also exercise model installation with small local downloads, packaged first-party node
 sources, and a fixture API and restart command. NoobAI uses a local Git
 repository for its external node pack. Python dependency
 installation and Vulkan discovery are disabled only in this fixture. It verifies that the installed native

@@ -15,6 +15,7 @@ local families = {
   'hidream-i1-full': (import 'hidream-i1-full/workflows.libsonnet')(profiles['hidream-i1-full'].components),
   flux: (import 'flux/workflows.libsonnet')(profiles.flux.components),
   qwen: (import 'qwen/workflows.libsonnet')(profiles.qwen.components),
+  'qwen-image-2-1': (import 'qwen-image-2-1/workflows.libsonnet')(profiles['qwen-image-2-1'].components),
   juggernaut: (import 'juggernaut/workflows.libsonnet')(profiles.juggernaut.components),
   chroma: (import 'chroma/workflows.libsonnet')(),
   'chroma-hd': (import 'chroma/workflows.libsonnet')(profiles['chroma-hd'].components, { steps: 40, cfg: 3, sampler: 'euler', min_padding: 0, filename_prefix: 'ChromaHD', style_weight: 0.5, style_end: 15 }, sequences=true),

@@ -52,7 +52,7 @@ func TestProfileWorkflows(t *testing.T) {
 	poseFiles := map[string]int{}
 	fullProfiles := []string{}
 	for name, raw := range profiles {
-		fullProfile := name == "noobai" || name == "ming-image"
+		fullProfile := name == "noobai" || name == "ming-image" || name == "qwen-image-2-1"
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			workflows := filepath.Join(root, "ComfyUI", "user", "default", "workflows")

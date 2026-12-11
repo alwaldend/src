@@ -320,6 +320,24 @@ The sequence requires the first-party [Prompt Sequence node](nodes/prompt_sequen
 The [image-generation Ansible profile](../../infra/image_gen/ansible/README.md)
 installs the models, node and workflow files.
 
+## Qwen-Image-2.1
+
+The `qwen-image-2-1` profile includes an editable graph and an App for each
+workflow:
+
+| Workflow                    | Inputs                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------- |
+| `txt2img-qwen-image-2-1`    | Scene prompt and output width and height.                                                 |
+| `edit-qwen-image-2-1`       | Source image and edit instruction.                                                        |
+| `edit-multi-qwen-image-2-1` | Two reference images and an instruction that describes what to use from each.             |
+| `prompt-seq-qwen-image-2-1` | One image prompt per nonempty line, optional shared context, and output width and height. |
+
+The graphs start at 1024 pixels, 25 Euler steps, simple scheduling, and CFG 1.
+Set CFG above 1 to use the negative prompt. Edit workflows derive the output
+aspect ratio from the first reference. Prompt Sequence exports independent
+results together. See the [model profile](../../infra/image_gen/tf_setup/README.md#qwen-image-21)
+for installation.
+
 ## Ming-Image 0.2 Design
 
 The `ming-image` family provides these editable workflows and matching Apps.

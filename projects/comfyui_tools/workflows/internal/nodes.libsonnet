@@ -12,6 +12,17 @@ local ports = {
   CreateBoundingBoxes: { inputs: [{ name: 'background', type: 'IMAGE', shape: 7 }, { name: 'bboxes', type: 'BOUNDING_BOX,ARRAY,STRING', shape: 7 }], outputs: [{ name: 'preview', type: 'IMAGE' }, { name: 'bboxes', type: 'BOUNDING_BOX' }, { name: 'elements', type: 'ARRAY' }] },
   MOSSImageLayoutPrompt: { inputs: [{ name: 'element', type: 'ARRAY' }, { name: 'width', type: 'INT', widget: { name: 'width' } }, { name: 'height', type: 'INT', widget: { name: 'height' } }], outputs: [{ name: 'prompt', type: 'STRING' }] },
   MOSSImageControl: { inputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }, { name: 'vae', type: 'VAE' }, { name: 'color_map', type: 'IMAGE', shape: 7 }, { name: 'depth_map', type: 'IMAGE', shape: 7 }], outputs: [{ name: 'positive', type: 'CONDITIONING' }, { name: 'negative', type: 'CONDITIONING' }] },
+  TextEncodeQwenImage21: {
+    inputs: [
+      { name: 'clip', type: 'CLIP' },
+      { name: 'vae', type: 'VAE', shape: 7 },
+    ],
+    outputs: [
+      { name: 'positive', type: 'CONDITIONING' },
+      { name: 'negative', type: 'CONDITIONING' },
+      { name: 'latent', type: 'LATENT' },
+    ],
+  },
   TextEncodeMingImageEdit: {
     inputs: [
       { name: 'clip', type: 'CLIP' },
