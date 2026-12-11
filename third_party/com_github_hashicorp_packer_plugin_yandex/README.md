@@ -3,7 +3,8 @@ title: Yandex Cloud Packer plugin
 description: Packer builder for Yandex Compute Cloud images
 ---
 
-Bazel uses the publisher's Linux x86-64 and ARM64 archives.
+The Packer Bzlmod extension verifies the publisher's Linux x86-64 and ARM64
+archives. The `:plugin` target selects the archive for the target platform.
 [Release checksums](https://github.com/hashicorp/packer-plugin-yandex/releases/download/v1.1.3/packer-plugin-yandex_v1.1.3_SHA256SUMS).
 
 From the repository root, build and install the pinned plugin into a local
