@@ -26,6 +26,9 @@ See the [Hugging Face model card](https://huggingface.co/Kujira/Qwen4-35B-A3B-CH
 export TF_VAR_model=kujira-qwen4
 ```
 
+Set `TF_VAR_model=obliteratus-qwen4` to select the publisher's 35.5 GB
+`Q4_K_M` GGUF. See the [OBLITERATUS GGUF files](https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED/tree/main/gguf).
+
 Use the same model selection for the rental lifecycle commands below. Selecting
 a different model for an existing rental changes the startup script and requires
 instance replacement.
