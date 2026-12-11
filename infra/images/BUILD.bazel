@@ -1,0 +1,32 @@
+load("//projects/al:defs.bzl", "al_config", "al_vault_auth")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault:defs.bzl", "vault_binary")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+al_vault_auth(
+    name = "auth",
+    approle = "src_infra_images",
+    extends = "//tools/al:auth",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":auth",
+        "//infra:al",
+    ],
+    visibility = ["//infra/images:__subpackages__"],
+)
+
+vault_binary(
+    name = "vault",
+    configs = [":al"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra:__pkg__"],
+    deps = ["//infra/images/approle:docs"],
+)
