@@ -29,9 +29,10 @@ API and SSH.
 
 Use `Fedora-Server-netinst-x86_64-44-1.7.iso` and its published checksum.
 Set `ssh_public_key_file` and `ssh_private_key_file` to absolute paths for a
-build-only SSH keypair. The guest must reach Packer's HTTP server to fetch
-Kickstart. Packer removes build SSH access and clears cloud-init state before
-converting the VM to a template.
+build-only SSH keypair. Packer attaches Kickstart on a seed CD and discovers
+the installed guest through Xen guest tools. The Packer host needs `xorriso`
+or `mkisofs` for the seed CD. Packer removes build SSH access and clears
+cloud-init state before converting the VM to a template.
 
 ```sh
 bazel run //infra/images/fedora_cloud/packer:deploy_xcp_ng -- -var-file=/absolute/path/fedora.pkrvars.hcl

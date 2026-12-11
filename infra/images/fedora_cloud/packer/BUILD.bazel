@@ -7,7 +7,7 @@ packer_binary(
     name = "xcp_ng_build",
     srcs = ["xcp_ng.pkr.hcl"],
     arguments = ["build"],
-    data = ["http/fedora.ks"],
+    data = ["fedora.ks"],
     packer = "//third_party/com_hashicorp_packer:packer",
     plugins = ["//third_party/com_github_vatesfr_packer_plugin_xenserver:plugin"],
     template = "xcp_ng.pkr.hcl",

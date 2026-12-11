@@ -78,8 +78,8 @@ source "xenserver-iso" "fedora_cloud" {
   keep_vm         = "on_success"
   format          = "none"
 
-  http_directory       = "http"
-  ip_getter            = "http"
+  cd_files             = ["fedora.ks"]
+  ip_getter            = "tools"
   ssh_username         = "packer"
   ssh_private_key_file = var.ssh_private_key_file
   ssh_timeout          = "30m"
@@ -87,7 +87,7 @@ source "xenserver-iso" "fedora_cloud" {
   boot_command = [
     "<up>c<wait>",
     "linux /images/pxeboot/vmlinuz inst.stage2=hd:LABEL=Fedora-S-dvd-x86_64-44 ip=dhcp",
-    " inst.text inst.ks=http://{{ .HTTPIP }}:{{ .HTTPPort }}/fedora.ks",
+    " inst.text inst.ks=hd:LABEL=cidata:/fedora.ks",
     " packer.sshkey=${base64encode(trimspace(file(var.ssh_public_key_file)))}<enter><wait>",
     "initrd /images/pxeboot/initrd.img<enter><wait>",
     "boot<enter>",
