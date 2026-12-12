@@ -5,12 +5,15 @@
     # The Vast bootstrap recognizes this marker and preserves the managed line.
     llama_vast_arguments_marker: " # imagegen-ansible"
     llama_vast_previous_arguments: "{{ llama_vast_environment_arguments.stdout_lines | last }}"
-    llama_vast_enable_vision: >-
-      {{ llama_vast_projector.repository | default('') ==
-         llama_vast_previous_models.json.data[0].id.split(':')[0] }}
+    llama_vast_repository: "{{ llama_vast_previous_models.json.data[0].id.split(':')[0] }}"
+    llama_vast_enable_vision: "{{ llama_vast_projector.repository | default('') == llama_vast_repository }}"
+    llama_vast_enable_lora: "{{ llama_vast_lora.repository | default('') == llama_vast_repository }}"
+    llama_vast_lora_argument: "{{ ' --lora ' ~ llama_vast_lora.path if llama_vast_lora else '' }}"
     llama_vast_context_arguments: >-
       {{ llama_vast_previous_arguments.split(llama_vast_arguments_marker)[0]
-         | regex_replace(llama_vast_context_argument, ' -c ' ~ llama_vast_context_size) }}
+         | replace(llama_vast_lora_argument ~ ' ', ' ')
+         | regex_replace(llama_vast_context_argument,
+                         (llama_vast_lora_argument if llama_vast_enable_lora else '') ~ ' -c ' ~ llama_vast_context_size) }}
   block:
     - name: Read the active model before changing context
       ansible.builtin.uri:
@@ -36,6 +39,16 @@
           - llama_vast_context_size | int > 1
           - llama_vast_previous_arguments | regex_findall(llama_vast_context_argument) | length == 1
           - llama_vast_previous_models.json.data[0].meta.n_ctx is integer
+
+    - name: Install the matching LoRA adapter
+      when: llama_vast_enable_lora
+      ansible.builtin.get_url:
+        url: "{{ llama_vast_lora.url }}"
+        dest: "{{ llama_vast_lora.path }}"
+        checksum: "sha256:{{ llama_vast_lora.sha256 }}"
+        mode: "0644"
+        timeout: 60
+      register: llama_vast_lora_download
 
     - name: Prepare the matching vision projector
       when: llama_vast_enable_vision
@@ -79,6 +92,7 @@
             argv: "{{ llama_vast_restart_command }}"
           when: >-
             llama_vast_context_update is changed or
+            llama_vast_lora_download is changed or
             llama_vast_previous_models.json.data[0].meta.n_ctx != llama_vast_context_size | int or
             (llama_vast_enable_vision and not (llama_vast_previous_properties.json.modalities.vision | default(false)))
 
@@ -105,6 +119,17 @@
           failed_when: >-
             llama_vast_properties.status != 200 or
             not (llama_vast_properties.json.modalities.vision | default(false))
+
+        - name: Verify the configured LoRA adapter is active at full scale
+          when: llama_vast_enable_lora
+          ansible.builtin.uri:
+            url: "{{ llama_vast_server_url }}/lora-adapters"
+            status_code: 200
+          register: llama_vast_adapters
+          failed_when: >-
+            llama_vast_adapters.status != 200 or
+            llama_vast_adapters.json | selectattr('path', 'equalto', llama_vast_lora.path)
+            | map(attribute='scale') | list != [1]
 
       rescue:
         - name: Restore and verify the previous launcher settings
@@ -136,7 +161,7 @@
 
         - name: Report the runtime configuration failure
           ansible.builtin.fail:
-            msg: llama.cpp did not serve the requested context or vision configuration.
+            msg: llama.cpp did not serve the requested context, vision or LoRA configuration.
 
 - name: Require a running llama model before installation
   ansible.builtin.uri:
