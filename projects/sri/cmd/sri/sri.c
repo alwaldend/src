@@ -169,10 +169,15 @@ bool sri_calculate(char* digest_type, FILE* in, unsigned char* out,
         errors_append(err);
         return false;
     };
-    strncat((char*)out, digest_type, digest_type_length);
-    strncat((char*)out, "-", 1);
-    strncat((char*)out, (char*)digest_base64, digest_base64_length);
+    if (digest_type_length + digest_base64_length + 2 > BUFSIZ) {
+        errors_append("digest output exceeds buffer");
+        return false;
+    }
+    memcpy(out, digest_type, digest_type_length);
+    out[digest_type_length] = '-';
+    memcpy(out + digest_type_length + 1, digest_base64, digest_base64_length);
     *out_length = digest_type_length + 1 + digest_base64_length;
+    out[*out_length] = 0;
     return true;
 }
 
