@@ -16,6 +16,10 @@ _RPC_TIMEOUT: float = 10.0
 """Maximum time to wait for a single job service call."""
 
 
+class _SubmissionRejected(mlflow.exceptions.ExecutionException):
+    """The coordinator declined the request before reserving a worker."""
+
+
 class ChannelFactory(typing.Protocol):
     """Create a channel for one MLflow operation."""
 
@@ -76,6 +80,13 @@ class JobServiceSession:
                     grpc.StatusCode.DEADLINE_EXCEEDED,
                 ):
                     continue
+                if attempt == 1 and code in (
+                    grpc.StatusCode.INVALID_ARGUMENT,
+                    grpc.StatusCode.FAILED_PRECONDITION,
+                ):
+                    raise _SubmissionRejected(
+                        f"Submission rejected for MLflow run {request.job_id} ({code.name})"
+                    ) from error
                 detail: str = code.name if code is not None else str(error)
                 raise mlflow.exceptions.ExecutionException(
                     f"Submission unconfirmed for MLflow run {request.job_id} ({detail})"
@@ -166,7 +177,11 @@ class JobService:
                     ),
                 )
             )
-            session.submit_job(request)
+            try:
+                session.submit_job(request)
+            except _SubmissionRejected as error:
+                self._tracking.mark_failed(run.run_id, error)
+                raise
         return request.job_id
 
     def connect(self) -> JobServiceSession:

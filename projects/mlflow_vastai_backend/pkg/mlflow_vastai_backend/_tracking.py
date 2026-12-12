@@ -70,7 +70,7 @@ def _write_project_archive(
                 raise mlflow.exceptions.ExecutionException(
                     f"Expected a regular file inside the project: {name}"
                 )
-            archive.add(path, arcname=f"./{relative}", recursive=False)
+            archive.add(path, arcname=str(relative), recursive=False)
 
 
 def _project_tags(
@@ -247,11 +247,11 @@ class TrackingService:
             return run.info, command
         except Exception as error:
             if run is not None:
-                self._mark_failed(run.info.run_id, error)
+                self.mark_failed(run.info.run_id, error)
             raise
 
-    def _mark_failed(self, run_id: str, error: Exception) -> None:
-        """Record a staging failure while retaining the original exception."""
+    def mark_failed(self, run_id: str, error: Exception) -> None:
+        """Record a staging or admission failure while retaining the original exception."""
         status: str = mlflow.entities.RunStatus.to_string(
             mlflow.entities.RunStatus.FAILED
         )

@@ -119,7 +119,7 @@ func extractProject(ctx context.Context, filesystem afero.Fs, archive, root stri
 
 // extractEntry validates the archive member before creating a filesystem entry.
 func extractEntry(filesystem afero.Fs, root string, header *tar.Header, reader io.Reader) error {
-	name := strings.TrimSuffix(header.Name, "/")
+	name := strings.TrimPrefix(strings.TrimSuffix(header.Name, "/"), "./")
 	if name == "." || !fs.ValidPath(name) || strings.ContainsRune(name, 0) {
 		return fmt.Errorf("invalid archive member %q", name)
 	}

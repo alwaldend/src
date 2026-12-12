@@ -55,6 +55,10 @@ class _JobFixture(vastai_job_pb2_grpc.JobServiceServicer):
         context: grpc.ServicerContext,
     ) -> vastai_job_pb2.Job:
         """Accept a job and lose its first response to exercise replay."""
+        if request.worker == "unavailable-worker":
+            context.abort(
+                grpc.StatusCode.FAILED_PRECONDITION, "no eligible rental"
+            )
         assert request.worker == "fixture-worker"
         assert request.ByteSize() < 4096
         assert (
@@ -109,9 +113,9 @@ class _JobFixture(vastai_job_pb2_grpc.JobServiceServicer):
                 )
                 with tarfile.open(archive_path, mode="r:gz") as archive:
                     assert set(archive.getnames()) == {
-                        "./MLproject",
-                        "./train.py",
-                        "./fixture-data.bin",
+                        "MLproject",
+                        "train.py",
+                        "fixture-data.bin",
                     }
                     archive.extractall(self._root, filter="data")
             env: dict[str, str] = os.environ.copy()
@@ -299,6 +303,29 @@ def _main() -> None:
             assert fixture.submission_count == 2
             assert not client.search_runs([channel_experiment])
 
+            rejected_experiment: str = client.create_experiment(
+                "no-eligible-rental",
+                artifact_location=(root / "rejected-artifacts").as_uri(),
+            )
+            try:
+                run_project(
+                    experiment_id=rejected_experiment,
+                    backend_config={**config, "worker": "unavailable-worker"},
+                )
+            except mlflow.exceptions.ExecutionException as error:
+                assert isinstance(error.__cause__, grpc.RpcError)
+                assert (
+                    error.__cause__.code()
+                    == grpc.StatusCode.FAILED_PRECONDITION
+                )
+            else:
+                raise AssertionError("A rejected job unexpectedly started")
+            assert fixture.submission_count == 2
+            assert [
+                run.info.status
+                for run in client.search_runs([rejected_experiment])
+            ] == ["FAILED"]
+
             ambiguous_experiment: str = client.create_experiment(
                 "submit-replies-lost",
                 artifact_location=(root / "ambiguous-artifacts").as_uri(),
@@ -432,6 +459,7 @@ def _main() -> None:
                             "cancelled": True,
                             "upload_failure_prevented_submission": True,
                             "channel_failure_prevented_run_creation": True,
+                            "rejection_closed_run": True,
                             "lost_replies_left_run_active": True,
                             "project_snapshot_boundary_verified": True,
                             "separate_tracking_server_verified": True,

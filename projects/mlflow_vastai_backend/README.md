@@ -126,6 +126,7 @@ The snapshot uses the current contents of Git-tracked files under the project
 directory. Set `project_files` to a JSON list of additional project-relative
 regular files. For a project outside Git, supply the full file list this way.
 
+A definitive admission rejection marks the staged run failed.
 If the client reports an unconfirmed submission, use the reported MLflow run
 ID to locate the existing job before submitting again.
 
