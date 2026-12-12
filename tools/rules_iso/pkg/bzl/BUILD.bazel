@@ -7,7 +7,7 @@ package(
 
 filegroup(
     name = "release_sources",
-    srcs = ["BUILD.bazel"] + glob(["*.bzl"]),
+    srcs = glob(["*.bzl"]),
 )
 
 bzl_library(
@@ -25,4 +25,9 @@ bzl_library(
     name = "iso_extension",
     srcs = ["iso_extension.bzl"],
     deps = [":iso_flash_repo"],
+)
+
+exports_files(
+    ["BUILD.bazel"],
+    visibility = ["//tools/rules_iso:__pkg__"],
 )

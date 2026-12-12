@@ -4,6 +4,11 @@ exports_files(["defs.bzl"])
 
 filegroup(
     name = "release_sources",
-    srcs = ["BUILD.bazel"] + glob(["*.bzl"]),
+    srcs = glob(["*.bzl"]),
     visibility = ["//visibility:public"],
+)
+
+exports_files(
+    ["BUILD.bazel"],
+    visibility = ["//tools/rules_systemd:__pkg__"],
 )

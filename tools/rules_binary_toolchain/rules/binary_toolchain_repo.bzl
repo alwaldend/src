@@ -50,7 +50,9 @@ def _impl(ctx):
         elif action.execute:
             execute = {} | action.execute
             arguments = execute.pop("arguments", [])
-            ctx.execute(arguments, **execute)
+            result = ctx.execute(arguments, **execute)
+            if result.return_code:
+                fail("tool preparation {} failed with exit code {}".format(arguments[0], result.return_code))
     ctx.file(
         "BUILD.bazel",
         _BUILD.format(

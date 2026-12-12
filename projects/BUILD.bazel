@@ -23,35 +23,19 @@ docs_filegroup(
 al_release_binary(
     name = "deploy_heads",
     srcs = [
-        "//projects/{}/releases:head".format(package)
-        for package in subpackages(
-            include = ["*"],
-            exclude = [
-                "al",
-                "anki_as_code",
-                "mcp_cordis",
-                "mermaid_3d",
-                "mlflow_vastai_backend",
-                "mlops_2026",
-                "alwaldend.com",
-                "ansible_collection",
-                "bazel_registry",
-                "bazel_deps_analyzer",
-                "bazel_gazelle_enforce_transitive_visibility",
-                "comfyui_tools",
-                "goal",
-                "icon_generator",
-                "useless_qt_gui",
-                "media",
-                "rules_bend",
-                "rules_trufflehog",
-                "x_article_uploader",
-                "x_profile_cleaner",
-                "llama_responses_bridge",
-                "vastai_terraform_provider",
-            ],
-        )
-    ] + [],
+        "//projects/activitywatch_ingester_android/releases:head",
+        "//projects/android_launcher/releases:head",
+        "//projects/anki_grpc/releases:head",
+        "//projects/autoscroll/releases:head",
+        "//projects/ci_platform/releases:head",
+        "//projects/dotfiles/releases:head",
+        "//projects/infinitime/releases:head",
+        "//projects/kustomization/releases:head",
+        "//projects/leetcode_downloader/releases:head",
+        "//projects/nexus_security_plugin/releases:head",
+        "//projects/sri/releases:head",
+        "//projects/tf_modules/releases:head",
+    ],
 )
 
 al_release_deployment(

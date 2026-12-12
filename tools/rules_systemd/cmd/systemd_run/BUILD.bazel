@@ -12,7 +12,7 @@ go_binary(
 
 filegroup(
     name = "release_sources",
-    srcs = ["BUILD.bazel"] + glob(["*.go"]),
+    srcs = glob(["*.go"]),
     visibility = ["//visibility:public"],
 )
 
@@ -29,4 +29,9 @@ go_library(
         "@com_github_spf13_cobra//:cobra",
         "@rules_go//go/runfiles",
     ],
+)
+
+exports_files(
+    ["BUILD.bazel"],
+    visibility = ["//tools/rules_systemd:__pkg__"],
 )

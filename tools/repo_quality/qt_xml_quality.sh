@@ -25,10 +25,10 @@ check | fix) ;;
     ;;
 esac
 
-if [[ -n "${BUILD_WORKING_DIRECTORY:-}" ]]; then
-    workspace="$BUILD_WORKING_DIRECTORY"
-elif [[ -n "${BUILD_WORKSPACE_DIRECTORY:-}" ]]; then
+if [[ -n "${BUILD_WORKSPACE_DIRECTORY:-}" ]]; then
     workspace="$BUILD_WORKSPACE_DIRECTORY"
+elif [[ -n "${BUILD_WORKING_DIRECTORY:-}" ]]; then
+    workspace="$BUILD_WORKING_DIRECTORY"
 elif [[ -n "${WORKSPACE_MARKER:-}" ]]; then
     workspace="$(dirname "$(realpath "${WORKSPACE_MARKER}")")"
 else

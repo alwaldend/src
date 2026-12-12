@@ -1,7 +1,7 @@
+package(transitive_visibility = "//projects:transitive_consumers")
+
 # Python dependencies are supplied by the ComfyUI runtime.
 # gazelle:python_extension disabled
-
-package(transitive_visibility = "//projects:transitive_consumers")
 
 filegroup(
     name = "source",

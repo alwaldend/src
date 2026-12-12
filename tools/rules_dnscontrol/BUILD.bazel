@@ -1,6 +1,7 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("//tools/bzl/rules:al_release_build_files.bzl", "al_release_build_files")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
@@ -41,9 +42,15 @@ pkg_files(
     },
 )
 
+al_release_build_files(
+    name = "release_build_files",
+    packages = ["rules"],
+)
+
 pkg_tar(
     name = "release_archive",
     srcs = [
+        ":release_build_files",
         ":release_metadata",
         ":release_sources",
     ],

@@ -6,6 +6,11 @@ package(transitive_visibility = "//tools:transitive_consumers")
 al_bzl_library_map(
     name = "libs",
     libs = {
+        "al_release_build_files": [
+            "@bazel_skylib//lib:paths",
+            "@bazel_skylib//rules:expand_template",
+            "@rules_pkg//pkg:bzl_srcs",
+        ],
         "al_alias_map": [
             "@rules_pkg//pkg:bzl_srcs",
             "@bazel_skylib//rules:write_file",

@@ -154,9 +154,7 @@ func writeSources(ctx context.Context, root, commit, path string, output *tar.Wr
 				return fmt.Errorf("read source %q: %w", header.Name, err)
 			}
 			updated := rewrite.Replace(string(source))
-			if header.Name == "openspec/BUILD.bazel" || header.Name == "openspec/BUILD" {
-				updated = relocateOpenSpecPackage(updated)
-			}
+			updated = relocatePackage(updated)
 			header.Size = int64(len(updated))
 			contents = strings.NewReader(updated)
 		}
@@ -174,21 +172,37 @@ func writeSources(ctx context.Context, root, commit, path string, output *tar.Wr
 	if !foundManifest {
 		return fmt.Errorf("missing release.MODULE.bazel in %q", path)
 	}
-	for _, entry := range [][2]string{
+	metadata := [][2]string{
 		{".bazeliskrc", ".bazeliskrc"},
 		{".bazelignore", ".bazelignore"},
 		{"internal/license/LICENSE.txt", "LICENSE.txt"},
-	} {
+	}
+	if path == "projects/al" {
+		// The skill tests share a repository-owned evaluation profile.
+		metadata = append(metadata, [2]string{"tools/agents/evals/codex/promptfooconfig.yaml", "skills/promptfooconfig.yaml"})
+		if err := writeMetadata(output, "skills/BUILD.bazel", []byte("exports_files([\"promptfooconfig.yaml\"], visibility = [\"//skills:__subpackages__\"])\n")); err != nil {
+			return err
+		}
+	}
+	for _, entry := range metadata {
 		data, err := gitOutput(ctx, root, "show", commit+":"+entry[0])
 		if err != nil {
 			return fmt.Errorf("read release metadata %q: %w", entry[0], err)
 		}
-		if err := output.WriteHeader(&tar.Header{Name: entry[1], Mode: 0o644, Size: int64(len(data))}); err != nil {
-			return fmt.Errorf("write metadata header %q: %w", entry[1], err)
+		if err := writeMetadata(output, entry[1], data); err != nil {
+			return err
 		}
-		if _, err := output.Write(data); err != nil {
-			return fmt.Errorf("write release metadata %q: %w", entry[1], err)
-		}
+	}
+	return nil
+}
+
+// writeMetadata publishes a standalone file using reproducible permissions.
+func writeMetadata(output *tar.Writer, name string, data []byte) error {
+	if err := output.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(data))}); err != nil {
+		return fmt.Errorf("write metadata header %q: %w", name, err)
+	}
+	if _, err := output.Write(data); err != nil {
+		return fmt.Errorf("write release metadata %q: %w", name, err)
 	}
 	return nil
 }
