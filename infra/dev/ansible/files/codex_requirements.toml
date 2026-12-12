@@ -1,4 +1,9 @@
-allowed_approval_policies = ["on-request", "never"]
+allowed_approval_policies = [
+    "on-request",
+    "never",
+    # T3 Code Full Access still prompts for MCP elicitations.
+    { granular = { sandbox_approval = false, rules = false, skill_approval = false, request_permissions = false, mcp_elicitations = true } },
+]
 default_permissions = "host-bot"
 
 [allowed_permission_profiles]
