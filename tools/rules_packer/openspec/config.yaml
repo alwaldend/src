@@ -1,6 +1,0 @@
-schema: spec-driven
-
-context: |
-  rules_packer provides reusable Bazel rules for Packer commands. Callers
-  select the CLI and plugins from Bazel targets and own template definitions,
-  credentials, and infrastructure operations.

@@ -1,0 +1,39 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+go_library(
+    name = "yc_image_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+        "publish.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/yc_image/cmd/yc_image",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//tools/go/pkg/sensitiveerr",
+        "@com_github_golang_jwt_jwt_v4//:jwt",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)
+
+go_binary(
+    name = "yc_image",
+    args = ["--aws=$(rootpath //tools/aws)"],
+    data = ["//tools/aws"],
+    embed = [":yc_image_lib"],
+    visibility = ["//tools/yc_image:__pkg__"],
+)
+
+go_test(
+    name = "yc_image_test",
+    srcs = ["main_test.go"],
+    data = ["//tools/aws"],
+    embed = [":yc_image_lib"],
+    env = {"AWS_CLI": "$(rlocationpath //tools/aws)"},
+    deps = [
+        "@com_github_golang_jwt_jwt_v4//:jwt",
+        "@rules_go//go/runfiles",
+    ],
+)

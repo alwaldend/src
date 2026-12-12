@@ -145,16 +145,6 @@ al_config(
     ],
 )
 
-al_config(
-    name = "packer_al",
-    configs = [
-        ":auth.xcp_ng",
-        ":xcpng_host_login",
-        "//infra:al",
-    ],
-    visibility = ["//infra/images:__subpackages__"],
-)
-
 vault_binary_map(
     name = "vault",
     configs = [":al"],

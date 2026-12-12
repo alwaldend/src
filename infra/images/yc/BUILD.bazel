@@ -1,0 +1,85 @@
+load("//infra:al_config.bzl", "infra_yc_account", "infra_yc_auth", "infra_yc_bucket_auth")
+load("//projects/al:defs.bzl", "al_config", "al_inject")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+load(":config.bzl", "IMAGE_BUCKET")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+vault_tf_backend(
+    name = "tf_backend_tf",
+    labels = {"tf": "main"},
+    path = "alwaldend.com/vault1/approles/src_infra_images/tf_backend/publish",
+)
+
+al_inject(
+    name = "image_bucket",
+    labels = {"tf": "main"},
+    res_env = {"TF_VAR_bucket_name": {"value": IMAGE_BUCKET}},
+)
+
+infra_yc_bucket_auth(
+    name = "yc_bucket_auth",
+    labels = {
+        "publish": "yc",
+        "tf": "main",
+    },
+    path = "yandex.cloud/org1/folders/src-infra-images/account_static_key",
+)
+
+infra_yc_auth(
+    name = "yc_auth",
+    labels = {
+        "publish": "yc",
+        "tf": "main",
+    },
+    path = "yandex.cloud/org1/folders/src-infra-images/account_iam_key",
+)
+
+infra_yc_account(
+    name = "yc_account",
+    labels = {"tf": "main"},
+    path = "yandex.cloud/org1/folders/src-infra-images/account",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":image_bucket",
+        ":tf_backend_tf",
+        ":yc_account",
+        ":yc_auth",
+        ":yc_bucket_auth",
+        "//infra/images:al",
+    ],
+    visibility = ["//infra/images/defs:__subpackages__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/images:__pkg__"],
+)
+
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+) + [
+    "//projects/tf_modules/tf_backend",
+]
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {"tf": ""},
+    providers = [
+        "@terraform_provider_yandex_cloud_yandex//:provider",
+    ],
+    test_kwargs = {
+        "data": _CONFIG,
+        "validate": True,
+    },
+    tests_name = "tf_test",
+)
