@@ -166,25 +166,31 @@ al_inject(
     res_env = {
         "OPENCODE_SERVER_USERNAME": {
             "value": "{{ .Last.Data.opencode_server_username }}",
-            "deps": ["opencode"],
+            "deps": ["opencode_server"],
         },
         "OPENCODE_SERVER_PASSWORD": {
             "value": "{{ .Last.Data.opencode_server_password }}",
-            "deps": ["opencode"],
+            "deps": ["opencode_server"],
         },
         "OPENCODE_YANDEX_CLOUD_TOKEN": {
-            "value": "{{ .Last.Data.yc_secret_key }}",
+            "value": "{{ .Last.Data.secret_key }}",
             "deps": ["opencode"],
         },
         "OPENCODE_YANDEX_CLOUD_FOLDER": {
-            "value": "{{ .Last.Data.yc_folder_id }}",
+            "value": "{{ .Last.Data.folder_id }}",
             "deps": ["opencode"],
         },
     },
-    res_kv = {"opencode": {
-        "mount": "secrets",
-        "path": "alwaldend.com/vault1/approles/user_simeonwarren/opencode",
-    }},
+    res_kv = {
+        "opencode_server": {
+            "mount": "secrets",
+            "path": "alwaldend.com/vault1/approles/user_simeonwarren/opencode_server",
+        },
+        "opencode": {
+            "mount": "secrets",
+            "path": "alwaldend.com/vault1/approles/user_simeonwarren/opencode",
+        },
+    },
 )
 
 al_config(

@@ -30,11 +30,11 @@ func run() error {
 			continue
 		}
 		sub := fmt.Sprintf("https://%s%s/sub/%s", host, base_path, *subId)
-		log.Printf("Fetching subscription for host %s, %s", host, sub)
+		log.Printf("Fetching subscription for host %s", host)
 		sub = strings.TrimSpace(sub)
 		resp, err := http.Get(sub)
 		if err != nil {
-			return fmt.Errorf("could not get subscription %d: %w", i, err)
+			return fmt.Errorf("could not get subscription %d from %s", i, host)
 		}
 		defer resp.Body.Close()
 		body, err := io.ReadAll(resp.Body)
@@ -42,7 +42,7 @@ func run() error {
 			return fmt.Errorf("could not read response body: %w", err)
 		}
 		if resp.StatusCode != 200 {
-			return fmt.Errorf("invalid status code %s: %s", resp.Status, string(body))
+			return fmt.Errorf("invalid status code %s", resp.Status)
 		}
 		bodyParsed, err := base64.StdEncoding.DecodeString(string(body))
 		if err != nil {
@@ -53,6 +53,9 @@ func run() error {
 		}
 	}
 	for path := range strings.SplitSeq(*subFile, ",") {
+		if strings.TrimSpace(path) == "" {
+			continue
+		}
 		content, err := os.ReadFile(path)
 		if err != nil {
 			return fmt.Errorf("could not read sub file %s: %w", path, err)
