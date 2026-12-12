@@ -1,0 +1,96 @@
+"""Executable publication rules for the Images definitions."""
+
+load("@bazel_skylib//lib:shell.bzl", "shell")
+load("//infra/images/yc:config.bzl", "IMAGE_BUCKET")
+load("//projects/al:defs.bzl", "AlConfigInfo")
+
+visibility("//infra/images/defs/...")
+
+def _runtime(publisher, client):
+    return {
+        "config": attr.label(mandatory = True, providers = [AlConfigInfo], doc = "AL configuration for the publication destination."),
+        "_al": attr.label(default = "//projects/al/cmd/al", executable = True, cfg = "target"),
+        "_client": attr.label(default = client, executable = True, cfg = "target"),
+        "_publisher": attr.label(default = publisher, executable = True, cfg = "target"),
+    }
+
+def _publish(ctx, source, selector, arguments):
+    config = ctx.attr.config[AlConfigInfo].config
+    command = [
+        ctx.executable._al.short_path,
+        "run",
+        "--config",
+        config.short_path,
+        "--plugin_label",
+        selector,
+        "--",
+        ctx.executable._publisher.short_path,
+    ] + arguments
+    launcher = ctx.actions.declare_file(ctx.label.name)
+    ctx.actions.write(
+        output = launcher,
+        is_executable = True,
+        content = """#!/bin/sh
+set -eu
+cd "${{RUNFILES_DIR:-$0.runfiles}}"
+export RUNFILES_DIR="$PWD"
+cd {workspace}
+exec {command} "$@"
+""".format(
+            workspace = shell.quote(ctx.workspace_name),
+            command = " ".join([shell.quote(arg) for arg in command]),
+        ),
+    )
+    runfiles = ctx.runfiles(files = [
+        source,
+        config,
+        ctx.executable._al,
+        ctx.executable._client,
+        ctx.executable._publisher,
+    ]).merge_all([
+        dep[DefaultInfo].default_runfiles
+        for dep in [ctx.attr._al, ctx.attr._client, ctx.attr.config, ctx.attr._publisher]
+    ])
+    return [DefaultInfo(executable = launcher, runfiles = runfiles)]
+
+def _yc_publish_impl(ctx):
+    if not ctx.attr.family.strip():
+        fail("The image family must not be empty", attr = "family")
+    return _publish(ctx, ctx.file.disk, "publish=yc", [
+        "--aws=" + ctx.executable._client.short_path,
+        "--disk=" + ctx.file.disk.short_path,
+        "--family=" + ctx.attr.family,
+        "--bucket=" + IMAGE_BUCKET,
+        "--prefix=images",
+    ])
+
+images_yc_publish = rule(
+    implementation = _yc_publish_impl,
+    executable = True,
+    doc = "Upload a prepared disk to the private Images bucket and register it in Compute Cloud.",
+    attrs = _runtime("//tools/yc_image", "//tools/aws") | {
+        "disk": attr.label(mandatory = True, allow_single_file = True, doc = "Prepared disk image."),
+        "family": attr.string(mandatory = True, doc = "Compute Cloud image family."),
+    },
+)
+
+def _oci_publish_impl(ctx):
+    return _publish(ctx, ctx.file.inventory, "forgejo", [
+        "push",
+        "--pull",
+        "--owner",
+        "alwaldend",
+        "--inventory",
+        ctx.file.inventory.short_path,
+        "--oras",
+        ctx.executable._client.short_path,
+    ])
+
+images_oci_publish = rule(
+    implementation = _oci_publish_impl,
+    executable = True,
+    doc = "Stage the pinned OCI indexes and publish them to Forgejo after digest verification.",
+    attrs = _runtime("//tools/artifact_mirror", "//third_party/land_oras_oras:oras") | {
+        "inventory": attr.label(mandatory = True, allow_single_file = [".json"], doc = "OCI image inventory."),
+    },
+)

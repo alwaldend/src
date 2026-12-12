@@ -37,8 +37,8 @@ func loadInventory(filename string) (pins inventory, result error) {
 	if err := json.Unmarshal(data, &pins); err != nil {
 		return inventory{}, fmt.Errorf("decode artifact pins %q: %w", filename, err)
 	}
-	if len(pins.Charts) == 0 || len(pins.Images) == 0 {
-		return inventory{}, fmt.Errorf("artifact pins must include charts and images")
+	if len(pins.Charts) == 0 && len(pins.Images) == 0 {
+		return inventory{}, fmt.Errorf("artifact pins must include at least one chart or image")
 	}
 	for _, artifact := range pins.Charts {
 		name := artifact.filename()

@@ -9,6 +9,11 @@ Publish the pinned Fedora Cloud base disk directly to Yandex Cloud.
 The Images project SHALL publish the original Fedora disk without building
 a guest, changing bucket access or creating temporary storage credentials.
 
+#### Scenario: Build the publication target
+
+- **WHEN** Bazel builds the Yandex publication rule
+- **THEN** it packages the declared disk and runtime dependencies without authenticating or uploading
+
 #### Scenario: An operator publishes the pinned disk
 
 - **WHEN** an authorized operator runs `//infra/images/defs/fedora_cloud:publish`

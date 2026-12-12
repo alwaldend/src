@@ -1,5 +1,4 @@
-load("//infra/images/yc:config.bzl", "IMAGE_BUCKET")
-load("//projects/al:defs.bzl", "al_binary_run")
+load("//infra/images/defs:publish.bzl", "images_yc_publish")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -18,23 +17,11 @@ alias(
     visibility = [":image_consumers"],
 )
 
-al_binary_run(
+images_yc_publish(
     name = "publish",
-    args = [
-        "$(rootpath //tools/yc_image)",
-        "--aws=$(rootpath //tools/aws)",
-        "--disk=$(rootpath :image)",
-        "--family=fedora-cloud",
-        "--bucket=" + IMAGE_BUCKET,
-        "--prefix=images",
-    ],
-    configs = ["//infra/images/yc:al"],
-    data = [
-        ":image",
-        "//tools/aws",
-        "//tools/yc_image",
-    ],
-    plugin_labels = {"publish": "yc"},
+    config = "//infra/images/yc:al",
+    disk = ":image",
+    family = "fedora-cloud",
 )
 
 docs_filegroup(

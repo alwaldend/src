@@ -1,4 +1,5 @@
 load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -44,4 +45,11 @@ go_library(
         "//tools/go/pkg/sensitiveerr",
         "@com_github_spf13_cobra//:cobra",
     ],
+)
+
+sh_test(
+    name = "inventory_test",
+    srcs = ["inventory_test.sh"],
+    args = ["$(rootpath :artifact_mirror)"],
+    data = [":artifact_mirror"],
 )

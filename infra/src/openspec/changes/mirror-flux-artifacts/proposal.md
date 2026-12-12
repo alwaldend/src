@@ -1,21 +1,19 @@
 ## Why
 
-Provide local copies of the Flux artifacts and publish those same versions
-to the repository's Forgejo package registries.
+The artifact mirror requires charts and images in every inventory.
+A publisher that owns only one type of artifact cannot use it independently.
 
 ## What Changes
 
-- Add explicit Bazel pull and push targets for the Flux and Flux Operator
-  chart archives and images.
-- Pin upstream artifacts and retain their exact archive and image contents.
+Support independent chart and image inventories in the shared mirror.
 
 ## Capabilities
 
-### New Capabilities
+### Modified Capabilities
 
-- `third-party-flux-mirror` provides reproducible Flux artifact transfer.
+- `third-party-flux-mirror` — Support independent chart and image inventories in the shared mirror.
 
 ## Impact
 
-The targets use the pinned Helm and ORAS tools and the third-party Forgejo
-authentication configuration.
+Existing combined inventories and the separate pull and push commands
+remain supported. Inventory ownership is independent of the tool change.
