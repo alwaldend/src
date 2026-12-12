@@ -3,6 +3,8 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "projects/sri/cmd/sri/errors.h"
 #include "projects/sri/cmd/sri/sri.h"
@@ -91,10 +93,23 @@ int cmd_run(int argc, char** argv) {
     if (arguments.output_file == NULL) {
         output_file = stdout;
     } else {
-        output_file = fopen(arguments.output_file, "w");
+        output_file = fopen(arguments.output_file, "a");
         if (output_file == NULL) {
             fprintf(stderr, "could not open output file %s: %s\n",
                     arguments.output_file, strerror(errno));
+            fclose(input_file);
+            return 1;
+        }
+        struct stat input, output;
+        if (fstat(fileno(input_file), &input) != 0 ||
+            fstat(fileno(output_file), &output) != 0 ||
+            (input.st_dev == output.st_dev && input.st_ino == output.st_ino) ||
+            (S_ISREG(output.st_mode) &&
+             ftruncate(fileno(output_file), 0) != 0)) {
+            fprintf(stderr,
+                    "output must be writable and distinct from input\n");
+            fclose(input_file);
+            fclose(output_file);
             return 1;
         }
     }

@@ -61,7 +61,12 @@ class Autoscroll(support.Base):
 
     def _update_from_config_file(self) -> None:
         self.config.wait()
-        self.update(**self.config.parse_config_file())
+        try:
+            changes = self.config.parse_config_file()
+        except (OSError, UnicodeError, SystemExit):
+            time.sleep(self.config.interval)
+            return
+        self.update(**changes)
         self.config._print("config", self.debug.file, ["content"])
         time.sleep(self.config.interval)
 

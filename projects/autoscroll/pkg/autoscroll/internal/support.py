@@ -740,7 +740,7 @@ class Config(Base):
     debug_keys_ignore = "content"
 
     def __init__(self, *args, **kwargs) -> None:
-        self._stamp: float = 0
+        self._stamp: tuple[int, int] | None = None
         self.event_enabled: threading.Event = threading.Event()
         self._parse_config_file_content: dict[str, typing.Any] = {}
         self.argument_parser: arguments.ArgparseParser = (
@@ -774,24 +774,20 @@ class Config(Base):
         return self._parse_config_file_content
 
     def _parse_config_file(self) -> dict[str, typing.Any]:
-        if not self._has_file_changed():
+        metadata = os.stat(self.path)
+        stamp = (metadata.st_ino, metadata.st_mtime_ns)
+        if stamp == self._stamp:
             return {}
         with open(self.path, "r") as config_file:
             config = config_file.read()
         result = self.parse_string(config.replace("\n", " "))
+        self._stamp = stamp
         return result
 
     def _parse(self, *args, **kwargs) -> dict[str, typing.Any]:
         return arguments.parse_arguments(
             **vars(self.argument_parser.parse_args(*args, **kwargs))
         )
-
-    def _has_file_changed(self) -> bool:
-        stamp = os.stat(self.path).st_mtime
-        if stamp == self._stamp:
-            return False
-        self._stamp = stamp
-        return True
 
     @property
     def enable(self) -> bool:

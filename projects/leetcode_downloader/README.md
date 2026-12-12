@@ -30,6 +30,18 @@ LeetCode bot protection.
 
 ## Usage
 
+### Update a submission file offline
+
+Pass a JSON response as the argument to the update command. The command
+merges new submission IDs into the file used by generate. Existing entries
+take precedence over repeated IDs.
+
+```sh
+bazel run //projects/leetcode_downloader -- \
+    --submissions-file "$PWD/out/submissions.json" \
+    update '{"submissions_dump":[{"id":123,"title":"Example"}]}'
+```
+
 ### Generate submission from a submission file
 
 ```sh
