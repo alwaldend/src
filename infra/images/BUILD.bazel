@@ -34,6 +34,6 @@ docs_filegroup(
         "//infra/images/defs/talos_nocloud:docs",
         "//infra/images/defs/truenas_scale:docs",
         "//infra/images/defs/xcp_ng:docs",
-        "//infra/images/publish:docs",
+        "//infra/images/yc:docs",
     ],
 )

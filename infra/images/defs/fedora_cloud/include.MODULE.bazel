@@ -4,7 +4,7 @@ _NAME = "Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2"
 
 http_file(
     name = "org_fedora_cloud",
-    downloaded_file_path = "{}.iso".format(_NAME),
+    downloaded_file_path = _NAME,
     integrity = "sha256-KGgP5bNxpaguv0OjGSbghqFo5ZlJ0DlpxQk+cHH5C38=",
     urls = [
         "https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/{}".format(_NAME),
