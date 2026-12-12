@@ -95,18 +95,18 @@ the `src_infra_dev/tf_backend/dns` backend. The authorized handoff adopted all
 records the state boundaries and rollout results.
 DNS, Vault and host deployment remain separately authorized operations.
 
-T3 Code controls permissions per thread. Its **Auto** mode maps to Codex
-Auto-review. The managed Codex requirements allow read-only and `host-bot`
-permissions with on-request approvals, so threads cannot select **Full
-access** or disable approvals. The requirements file only allowlists the
-`host-bot` profile; it must not define the profile because T3 Code supplies a
-per-thread config layer with the same name, and Codex rejects profiles defined
-by both requirements and config. The normal and isolated provider configs
-define `host-bot` with workspace writes, public command-network access, and
-write access to the Bazel cache and Bazelisk directories while keeping local
-network binding and loopback connections available for Bazel servers. Other
-private network targets remain blocked. T3 Code must select that profile for
-the thread. Hosted web search is not restricted by this role.
+T3 Code requests the built-in `:workspace` profile for **Auto** and
+**Auto-accept edits**. Both use on-request approvals. Auto uses Codex
+Auto-review, while Auto-accept edits sends approval requests to the user.
+The managed requirements also permit `:read-only`, `:danger-full-access`
+and the `never` approval policy.
+
+The managed default is `host-bot`. The provider configuration defines this
+profile once and extends `:workspace` with write access to the Bazel caches
+and Bazelisk directory. It enables public network access, local binding and
+loopback connections for Bazel servers while blocking other private network
+targets. Clients that explicitly request `:workspace` do not inherit these
+additional grants. Hosted web search is not restricted by this role.
 
 The deployment installs pinned Bazelisk as `~/.local/bin/bazel` and AL as
 `~/.local/bin/al`. Run builds and tests with ordinary `bazel` commands.
