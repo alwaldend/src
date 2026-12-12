@@ -3,6 +3,7 @@ default_permissions = "host-bot"
 
 [allowed_permission_profiles]
 ":read-only" = true
+":workspace" = true
 "host-bot" = true
 ":danger-full-access" = true
 
