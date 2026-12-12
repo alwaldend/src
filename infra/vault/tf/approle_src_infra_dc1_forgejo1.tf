@@ -51,8 +51,9 @@ module "src_infra_dc1_forgejo1_provider" {
 }
 
 resource "vault_identity_group" "src_infra_dc1_forgejo1_users" {
-  name = "src_infra_dc1_forgejo1_users"
-  type = "internal"
+  name              = "src_infra_dc1_forgejo1_users"
+  type              = "internal"
+  member_entity_ids = [data.vault_identity_entity.standalone_approles["src_infra_images"].entity_id]
   member_group_ids = [
     vault_identity_group.dev.id,
     vault_identity_group.approles.id,
@@ -86,9 +87,12 @@ resource "vault_identity_group" "src_infra_dc1_forgejo1_admins" {
 }
 
 resource "vault_identity_group" "src_infra_dc1_forgejo1_package_writers" {
-  name              = "src_infra_dc1_forgejo1_package_writers"
-  type              = "internal"
-  member_entity_ids = [module.src_third_party_approle.entity_id]
+  name = "src_infra_dc1_forgejo1_package_writers"
+  type = "internal"
+  member_entity_ids = [
+    module.src_third_party_approle.entity_id,
+    data.vault_identity_entity.standalone_approles["src_infra_images"].entity_id,
+  ]
   metadata = {
     comment = "Forgejo organization package writers"
   }

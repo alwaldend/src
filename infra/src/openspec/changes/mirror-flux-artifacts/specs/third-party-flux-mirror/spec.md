@@ -1,17 +1,18 @@
-## Purpose
-
-Mirror pinned Flux and Flux Operator artifacts into Forgejo using the third-party publication workflow.
-
-## ADDED Requirements
+## MODIFIED Requirements
 
 ### Requirement: Flux artifact mirroring
 
-The Flux and Flux Operator packages SHALL each provide Bazel targets to pull
-their pinned charts and images and publish them to Forgejo using the
-third-party AppRole.
+The third-party packages SHALL mirror the pinned Flux and Flux Operator
+charts. Images SHALL mirror their OCI images through a single publication
+target per definition. Each owner SHALL use its own AppRole for publication.
 
 #### Scenario: Publish an existing local mirror
 
-- **WHEN** an operator runs the push target with that package’s staged artifacts
-- **THEN** chart archives are published to the Helm registry
-- **AND** image manifests retain their upstream digests and platform entries
+- **WHEN** an operator runs a chart push target
+- **THEN** the corresponding archive is published to the Helm registry without OCI login
+
+#### Scenario: Publish the images independently
+
+- **WHEN** an operator runs an Images publication target
+- **THEN** image manifests retain their upstream digests and platform entries
+- **AND** no chart archive is required

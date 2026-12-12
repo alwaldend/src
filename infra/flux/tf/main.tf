@@ -26,7 +26,8 @@ locals {
   registry        = "${local.mirror_host}/${local.mirror_owner}"
   helm_repository = "https://${local.mirror_host}/api/packages/${local.mirror_owner}/helm"
   operator        = jsondecode(file("${path.module}/../../../third_party/io_controlplane_flux_operator/artifacts.json"))
-  flux            = jsondecode(file("${path.module}/../../../third_party/io_fluxcd_flux/artifacts.json"))
+  operator_image  = one(jsondecode(file("${path.module}/../../images/defs/flux_operator/images.json")).images)
+  flux            = jsondecode(file("${path.module}/../../images/defs/flux/images.json"))
   flux_cli        = one([for image in local.flux.images : image if endswith(image.repository, "/flux-cli")])
   flux_version    = trimprefix(local.flux_cli.tag, "v")
 }
@@ -44,8 +45,8 @@ resource "helm_release" "operator" {
   values = [yamlencode({
     installCRDs = true
     image = {
-      repository = "${local.registry}/flux-operator"
-      tag        = "${one(local.operator.images).tag}@${one(local.operator.images).digest}"
+      repository = "${local.registry}/${basename(local.operator_image.repository)}"
+      tag        = "${local.operator_image.tag}@${local.operator_image.digest}"
     }
     extraEnvs = [{
       name  = "SSL_CERT_FILE"

@@ -15,9 +15,12 @@ _CONFIG = [
     "//infra/flux:operator_issuer",
     "//infra/flux:ingress_access",
     "//infra/flux/dns:dnsconfig",
+    "//infra/images/defs/cert_manager:images.json",
+    "//infra/images/defs/flux:images.json",
+    "//infra/images/defs/flux_operator:images.json",
+    "//infra/images/defs/traefik:images.json",
     "//third_party/io_cert_manager_cert_manager:artifacts.json",
     "//third_party/io_controlplane_flux_operator:artifacts.json",
-    "//third_party/io_fluxcd_flux:artifacts.json",
     "//third_party/io_traefik_traefik:artifacts.json",
 ]
 

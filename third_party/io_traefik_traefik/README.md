@@ -9,5 +9,5 @@ tags:
 
 - Repo: https://github.com/traefik/traefik
 
-The package's `pull` and `push` targets mirror the pinned Traefik chart and
-its image index for Flux.
+The package's `pull` and `push` targets mirror the pinned Traefik chart.
+[Images](../../infra/images/README.md#oci-images) publishes its OCI index.

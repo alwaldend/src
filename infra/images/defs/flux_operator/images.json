@@ -1,0 +1,9 @@
+{
+    "images": [
+        {
+            "repository": "ghcr.io/controlplaneio-fluxcd/flux-operator",
+            "tag": "v0.53.0",
+            "digest": "sha256:2f41fb0bfd57f4a9d592cc49fe6cc57dfad0013961455e050effc8a0987e2372"
+        }
+    ]
+}

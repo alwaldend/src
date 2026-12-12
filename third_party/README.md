@@ -106,13 +106,10 @@ bazel run //third_party/io_controlplane_flux_operator:push
 Each pair uses `out/artifact-mirror` by default. Pass
 `-- --directory /absolute/path` to use another staging directory.
 The [artifact mirror tool](../tools/artifact_mirror/README.md) handles transfers.
-Each package pulls and pushes only its own chart and images. Push uses the
-third-party Forgejo publication configuration and the `src_third_party` AppRole.
-It uploads the archives to the [Forgejo Helm repository](https://forgejo.alwaldend.com/api/packages/alwaldend/helm)
-and the images to `forgejo.alwaldend.com/alwaldend/<image>:<tag>`.
+Each package stages only its pinned Helm archive. Push uses the
+`src_third_party` AppRole to publish the archive to the
+[Forgejo Helm repository](https://forgejo.alwaldend.com/api/packages/alwaldend/helm).
 
-The [Flux](io_fluxcd_flux/artifacts.json) and
-[Flux Operator](io_controlplane_flux_operator/artifacts.json)
-inventories own the upstream pins.
-When installing a mirrored chart, set its image repositories to the
-corresponding Forgejo OCI paths.
+The [Images project](../infra/images/README.md#oci-images) owns OCI image
+pins and publication for Flux, Flux Operator, cert-manager and Traefik.
+Publish both the chart and its images before installing a release.
