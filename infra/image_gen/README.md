@@ -44,8 +44,10 @@ The [Krea 2 Turbo profile](tf_setup/README.md#krea-2-turbo) supports text-to-ima
 image-to-image and generation guided by one or two style references. Its
 prompt-sequence workflows reuse the selected inputs across a series of images.
 Choose `moss-image-heal` with the [Ansible model profile selector](ansible/README.md)
-to install the pinned INT8 ConvRot checkpoint, the shared MOSS encoder and VAE,
-and the [Heal workflows and Apps](../../projects/comfyui_tools/README.md#moss-image-heal).
+to install Heal, Base and SFT INT8 ConvRot checkpoints, the shared MOSS encoder
+and VAE, edit and SFT pose adapters, and the 46 OpenPose guides. The
+[storyboard Apps](../../projects/comfyui_tools/README.md#moss-storyboards)
+default to Heal for editing and use SFT for skeleton guidance.
 The [Ming-Image 0.2 Design profile](tf_setup/README.md#ming-image-02-design)
 targets 48 GB hardware and includes native ComfyUI workflows and Apps for
 text-to-image, reference edits, prompt and directory sequences, and layer
@@ -133,8 +135,9 @@ managed by this root according to that record. Component credentials remain depl
 The requested MOSS-Image deployment created instance 60541185 on the named
 48 GB RTX PRO 5000 profile. All twelve examples, including six sequence variants,
 are staged; single-image SFT text-to-image and
-Base layout-guided generation completed. Sequence and edit/control execution remain
-unverified. See [the historical MOSS deployment record](openspec/changes/add-moss-image-examples/design.md).
+Base layout-guided generation completed. That trial left sequence and edit/control
+execution unverified. See [the historical MOSS deployment record](openspec/changes/add-moss-image-examples/design.md)
+and the [MOSS storyboard trial](openspec/changes/add-moss-reference-storyboards/design.md).
 USO and UMO-UNO remain source-only alternatives. The
 [earlier NoobAI record](openspec/changes/add-parallel-evaluations/design.md)
 documents deployment and its verification limits; the [earlier Chroma acceptance](openspec/changes/add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)

@@ -305,11 +305,14 @@ public. The pose-guided workflow adds the 290 MB
 and uses the native MOSS edit encoders.
 
 The six single-image examples cover SFT/Base text-to-image, SFT/Base layout guidance,
-image editing and prepared color/depth maps. The Base model is selected only by
-the `moss-image-base-*` examples; the other examples use SFT. The six original
+image editing and prepared color/depth maps. The six original
 examples have prompt-sequence counterparts with shared negative text, progress
 and grouped ordered filenames. Ansible installs those workflows and the
-50-step Euler Base and two-reference image-edit variants. See
+50-step Euler Base and two-reference image-edit variants. The
+[storyboard Apps](../../../projects/comfyui_tools/README.md#moss-storyboards)
+allow changing the edit checkpoint. The `moss-image-heal` installation
+includes all three denoisers, the shared encoder and VAE, and the edit and pose adapters.
+See
 [workflow instructions](../../../projects/comfyui_tools/README.md#moss-image-examples)
 for inputs and sampling defaults. The existing ComfyUI v0.44.0 runtime provides
 their native nodes. The examples omit optional prompt enhancement and automatic

@@ -283,7 +283,7 @@ Control variants reuse the selected maps. Panels are independent generations,
 with no joint attention or guaranteed character continuity. Sampling defaults
 and reference requirements match the corresponding single-image examples.
 
-The image-generation Ansible stage installs all twelve selected examples.
+The image-generation Ansible stage installs the selected examples.
 You can also save a generated workflow through the authenticated API, for example:
 
 ```sh
@@ -293,12 +293,43 @@ bazel run //infra/image_gen:comfy -- workflow save \
   --name prompt-seq-moss-image --where local
 ```
 
-Repeat the save command for the other five sequence variants. This stages user
+Repeat the save command for other sequence variants as needed. This stages user
 workflows without replacing the running rental or changing its startup command.
 
 These are editable examples, not guarantees of exact edits, layout or reference
 fidelity. Actual GPU execution and its limitations belong to the
 [deployment record](../../infra/image_gen/openspec/changes/add-moss-image-examples/design.md).
+
+### MOSS storyboards
+
+The Heal installation includes Heal, SFT and Base. Choose the edit checkpoint
+in either App to compare the same inputs. The standard MOSS profile supplies
+the same Apps with the `-moss-image` suffix and defaults to SFT.
+
+- `prompt-seq-edit-multi-moss-image-heal.app` takes four images in order.
+  Supply a setting, a character, a style example and a previous illustration
+  or recurring detail. Image 1 determines the output aspect ratio.
+  The graph scales image 1 to about one megapixel and images 2–4 to a
+  quarter megapixel each. Explain each image's role and name the visible
+  details to preserve in the shared instructions. Enter one action
+  per line, such as “The traveler reads a map on the bench” and “The traveler
+  stands up and points to the mountains.” Each panel uses all four images
+  separately through the edit LoRA. The App exports individual PNGs in a ZIP
+  and a scroll preview. To carry an approved result into another group,
+  select it as image 4. References stay fixed within a run.
+- `pose-ref-multi-moss-image-heal.app` renders one panel per skeleton.
+  Choose an OpenPose PNG and describe the scene, including the character's
+  clothes and any props that need to appear. The SFT pose pass produces
+  image 1 for the edit. Supply the character, style and continuity images
+  in slots 2–4. Describe which details to transfer while retaining the pose.
+  Choose another skeleton for the next panel. The bundled poses guide body
+  joints down to the wrists and ankles. Use the same scene description
+  across panels and change the action to agree with the skeleton.
+
+Start with the pose App for large changes in stance. In the
+[station trial](openspec/changes/add-moss-reference-storyboards/design.md),
+the references alone did not preserve the traveler's outfit. Inspect
+faces, hands, props and background geometry before reusing a panel.
 
 ## MOSS-Image-heal
 
@@ -313,9 +344,13 @@ images, 25 ER-SDE/simple steps and CFG 2.5.
   from noise.
 - `prompt-seq-ref-multi-moss-image-heal` uses two uploaded reference
   images for the initial latent of every panel.
+- `edit-moss-image-heal`, `edit-ref-dual-moss-image-heal` and
+  `prompt-seq-edit-moss-image-heal` reuse the MOSS editing workflows with Heal.
+  For separate reference roles, use the [storyboard Apps](#moss-storyboards).
 
-The text-to-image and both prompt-sequence graphs also have `.app.json` variants
-with prompt, size and sampling controls.
+The text-to-image and prompt-only sequence Apps expose prompt, size and
+sampling controls. The storyboard Apps use the first image or pose guide
+for framing and expose the references, edit checkpoint and instructions.
 The sequence requires the first-party [Prompt Sequence node](nodes/prompt_sequence/README.md).
 The [image-generation Ansible profile](../../infra/image_gen/ansible/README.md)
 installs the models, node and workflow files.

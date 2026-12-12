@@ -19,7 +19,7 @@ The playbook combines that directory with the application name from the
 shared runtime declaration. The same workspace setting is passed to Terraform's
 native bootstrap. Changing it is not an in-place migration of existing data.
 
-The Anima and MOSS-Image profiles install 46 pairs of OpenPoses references with
+The Anima, MOSS-Image and MOSS-Image-heal profiles install 46 pairs of OpenPoses references with
 their workflows. Select a skeleton such as `openposes_dance_01.png` in the
 Load Image node. Its editable reference is `ComfyUI/input/openposes/dance_01.json`. The
 [OpenPose renderer](../../../tools/openpose/README.md) can render edited JSON.
