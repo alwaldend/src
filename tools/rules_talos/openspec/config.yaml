@@ -1,0 +1,6 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Bazel rules for assembling Talos boot disks locally.
+  Keep image assembly independent of publication and machine provisioning.
+  Verify generated artifacts offline using pinned inputs.

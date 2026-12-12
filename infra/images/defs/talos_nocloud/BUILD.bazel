@@ -1,4 +1,5 @@
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_talos/talos:defs.bzl", "talos_image")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
@@ -6,6 +7,14 @@ alias(
     name = "image",
     actual = "@com_github_siderolabs_talos_nocloud_amd64//file",
     visibility = ["//infra/xcp_ng:__subpackages__"],
+)
+
+talos_image(
+    name = "local",
+    arch = "amd64",
+    extensions = ["@ghcr_io_siderolabs_xen_guest_agent_linux_amd64"],
+    platform = "nocloud",
+    tags = ["manual"],
 )
 
 docs_filegroup(

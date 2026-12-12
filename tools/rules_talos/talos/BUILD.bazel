@@ -1,0 +1,8 @@
+package(transitive_visibility = "//tools:build_api_consumers")
+
+exports_files(["defs.bzl"])
+
+toolchain_type(
+    name = "toolchain_type",
+    visibility = ["//visibility:public"],
+)
