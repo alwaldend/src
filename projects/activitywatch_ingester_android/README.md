@@ -19,7 +19,8 @@ permission for anything else.
 
 ## How it works
 
-- Enabling accessibility for this app lets it read the focused address bar.
+- URL collection requires Android accessibility permission and both the app’s
+  accessibility and URL extraction switches. Disabling either clears pending URLs.
 - The accessibility service matches browser view IDs (`url_bar` and common
   Chrome-derived variants), extracts the current URL, and sends an
   ActivityWatch heartbeat for the `web.tab.current` bucket to a configurable

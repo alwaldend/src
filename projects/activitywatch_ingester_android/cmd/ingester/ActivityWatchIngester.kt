@@ -19,6 +19,11 @@ private class HeartbeatWorker : Executor {
   private val latest = AtomicReference<Runnable?>(null)
   private val worker = Executors.newSingleThreadExecutor()
 
+  fun stop() {
+    latest.set(null)
+    worker.shutdown()
+  }
+
   override fun execute(task: Runnable) {
     latest.set(task)
     worker.execute {
@@ -34,11 +39,19 @@ class ActivityWatchIngester(
     private val now: () -> Instant = Instant::now,
     private val executor: Executor = HeartbeatWorker(),
 ) {
+  @Volatile private var enabled = true
+
+  fun stop() {
+    enabled = false
+    (executor as? HeartbeatWorker)?.stop()
+  }
+
   fun send(browser: String, url: String, duration: Duration = Duration.ZERO) {
     val event = ActivityWatchEvent(now(), browser, url, duration)
     executor.execute {
+      if (!enabled) return@execute
       ensureBucket()
-      post(event.toJson())
+      if (enabled) post(event.toJson())
     }
   }
 

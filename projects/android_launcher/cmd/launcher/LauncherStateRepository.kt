@@ -67,7 +67,15 @@ class LauncherStateRepository(private val dataStore: DataStore<Model.State>) {
   }
 
   suspend fun updateSettingsFromInputStream(stream: InputStream): Settings {
-    return updateSettings { mergeFrom(stream) }
+    val bytes = stream.readBytes()
+    val legacy =
+        try {
+          Model.State.parseFrom(bytes)
+        } catch (_: com.google.protobuf.InvalidProtocolBufferException) {
+          null
+        }
+    val restored = if (legacy?.hasSettings() == true) legacy.settings else Settings.parseFrom(bytes)
+    return update { settings = restored }.settings
   }
 
   suspend fun reloadState(newApps: Model.Apps, isHomeApp: Boolean) {
