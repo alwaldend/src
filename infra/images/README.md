@@ -4,13 +4,22 @@ date: 2026-12-11
 description: Build and publication of infrastructure images
 ---
 
-`infra/images` owns the build definitions and publishing workflows for
-infrastructure images. The project currently provides a dedicated
+`infra/images` owns the infrastructure image pins and
+[publishing workflows](publish/README.md). The project provides a dedicated
 [Vault AppRole](approle/README.md) and Bazel authentication configuration.
 
-Future build and publishing targets can use `//infra/images:al` for Vault
-authentication. The `//infra/images:vault` target runs Vault commands with the
-same identity after the AppRole is provisioned.
+Yandex Cloud publishing and bucket management use `//infra/images:al` for
+Vault authentication. The `//infra/images:vault` target uses the same identity.
+Follow the [storage setup](publish/tf/README.md) before the first publication.
+
+## Image definitions
+
+Each directory under `defs/` owns its upstream pin and Bazel image targets.
+
+- [Fedora Cloud](defs/fedora_cloud/README.md)
+- [Talos NoCloud](defs/talos_nocloud/README.md)
+- [TrueNAS SCALE](defs/truenas_scale/README.md)
+- [XCP-ng](defs/xcp_ng/README.md)
 
 ## Build and deploy XCP-ng templates
 

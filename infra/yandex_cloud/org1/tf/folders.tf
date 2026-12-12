@@ -1,5 +1,13 @@
 locals {
-  entities_by_name = { for _, entity in data.vault_identity_entity.approles_entities : entity.entity_name => entity }
+  folder_entities = setunion(
+    toset([for entity in data.vault_identity_entity.approles_entities : entity.entity_name]),
+    toset([data.vault_identity_entity.images.entity_name]),
+  )
+}
+
+# Images publishes without the general group's PKI and child token policies.
+data "vault_identity_entity" "images" {
+  entity_name = "src_infra_images"
 }
 
 data "vault_identity_group" "approles" {
@@ -12,7 +20,7 @@ data "vault_identity_entity" "approles_entities" {
 }
 
 module "approle_folders" {
-  for_each    = local.entities_by_name
+  for_each    = local.folder_entities
   source      = "../../../../projects/tf_modules/yc_folder"
   name        = replace(each.key, "_", "-")
   secret_name = format("yandex.cloud/org1/folders/%s", replace(each.key, "_", "-"))

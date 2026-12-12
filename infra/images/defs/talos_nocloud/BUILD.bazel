@@ -1,0 +1,15 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+alias(
+    name = "image",
+    actual = "@com_github_siderolabs_talos_nocloud_amd64//file",
+    visibility = ["//infra/xcp_ng:__subpackages__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/images:__pkg__"],
+)

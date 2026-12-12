@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("//projects/al:defs.bzl", "al_binary_run")
 load("//tools/rules_packer/packer:defs.bzl", "packer_binary", "packer_test")
 
@@ -30,4 +31,50 @@ packer_test(
     ],
     packer = "//third_party/com_hashicorp_packer:packer",
     template = "xcp_ng.pkr.hcl",
+)
+
+# Yandex import requires a .qcow2 suffix. Keep the .iso name for Proxmox.
+copy_file(
+    name = "yc_disk",
+    src = "//infra/images/defs/fedora_cloud:image",
+    out = "fedora-cloud.qcow2",
+    allow_symlink = True,
+)
+
+packer_test(
+    name = "yc_validate_test",
+    srcs = ["yc.pkr.hcl"],
+    arguments = [
+        "validate",
+        "-var=bucket_name=offline-images",
+        "-var=disk_path=fedora-cloud.qcow2.iso",
+        "-var=folder_id=offline",
+        "-var=service_account_id=offline",
+    ],
+    data = [":yc_disk"],
+    packer = "//third_party/com_hashicorp_packer:packer",
+    plugins = ["//third_party/com_github_hashicorp_packer_plugin_yandex:plugin"],
+    template = "yc.pkr.hcl",
+)
+
+packer_test(
+    name = "yc_fmt_test",
+    srcs = ["yc.pkr.hcl"],
+    arguments = [
+        "fmt",
+        "-check",
+    ],
+    packer = "//third_party/com_hashicorp_packer:packer",
+    template = "yc.pkr.hcl",
+)
+
+packer_binary(
+    name = "yc_build",
+    srcs = ["yc.pkr.hcl"],
+    arguments = ["build"],
+    data = [":yc_disk"],
+    packer = "//third_party/com_hashicorp_packer:packer",
+    plugins = ["//third_party/com_github_hashicorp_packer_plugin_yandex:plugin"],
+    template = "yc.pkr.hcl",
+    visibility = ["//infra/images/publish:__pkg__"],
 )

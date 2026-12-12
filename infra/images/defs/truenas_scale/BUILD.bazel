@@ -1,0 +1,21 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+alias(
+    name = "iso",
+    actual = "@com_truenas_scale//file:file",
+    visibility = ["//infra:__subpackages__"],
+)
+
+alias(
+    name = "iso_flash",
+    actual = "@com_truenas_scale_flash//:iso_flash",
+    visibility = ["//infra:__subpackages__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/images:__pkg__"],
+)

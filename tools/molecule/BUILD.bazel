@@ -93,7 +93,7 @@ py_binary(
     data = [
         ":qmp",
         ":seed_iso",
-        "//third_party/org_fedora_cloud",
+        "//infra/images/defs/fedora_cloud:image",
         "//tools/ansible:molecule",
     ] + glob([
         "internal/*.yml",
@@ -117,7 +117,7 @@ py_binary(
             "molecule_ssh=smoke",
             "--",
             "$(rootpath :smoke_runner)",
-            "$(rlocationpath //third_party/org_fedora_cloud)",
+            "$(rlocationpath //infra/images/defs/fedora_cloud:image)",
             "$(rlocationpath :seed_iso)",
             mode,
         ],
@@ -125,7 +125,7 @@ py_binary(
             ":seed_iso",
             ":signing",
             ":smoke_runner",
-            "//third_party/org_fedora_cloud",
+            "//infra/images/defs/fedora_cloud:image",
         ],
         tags = [
             "external",

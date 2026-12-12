@@ -8,7 +8,7 @@ resource "yandex_kms_symmetric_key" "images" {
 }
 
 resource "yandex_storage_bucket" "images" {
-  bucket                = "com-alwaldend-src-third-party-images"
+  bucket                = var.bucket_name
   folder_id             = var.folder_id
   tags                  = local.labels
   max_size              = (1024 * 1024 * 1024) * 1000

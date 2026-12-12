@@ -1,5 +1,4 @@
 packer_plugins = use_extension("//tools/rules_packer:extensions.bzl", "packer_plugins")
-
 packer_plugins.archive(
     name = "com_github_vatesfr_packer_plugin_xenserver_linux_amd64",
     binary = "packer-plugin-xenserver_v0.12.0_x5.0_linux_amd64",
@@ -9,7 +8,6 @@ packer_plugins.archive(
     urls = ["https://github.com/vatesfr/packer-plugin-xenserver/releases/download/v0.12.0/packer-plugin-xenserver_v0.12.0_x5.0_linux_amd64.zip"],
     version = "0.12.0",
 )
-
 packer_plugins.archive(
     name = "com_github_vatesfr_packer_plugin_xenserver_linux_arm64",
     binary = "packer-plugin-xenserver_v0.12.0_x5.0_linux_arm64",
@@ -19,7 +17,6 @@ packer_plugins.archive(
     urls = ["https://github.com/vatesfr/packer-plugin-xenserver/releases/download/v0.12.0/packer-plugin-xenserver_v0.12.0_x5.0_linux_arm64.zip"],
     version = "0.12.0",
 )
-
 use_repo(
     packer_plugins,
     "com_github_vatesfr_packer_plugin_xenserver_linux_amd64",
