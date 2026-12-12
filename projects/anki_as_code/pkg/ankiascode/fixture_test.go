@@ -77,7 +77,9 @@ func (client *fixtureClient) close() error {
 		_, collectionErr = client.collections.CloseCollection(ctx, &ankicol.CloseCollectionRequest{})
 		client.opened = false
 	}
-	workerErr := client.worker.Stop(ctx)
+	stopContext, stopCancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer stopCancel()
+	workerErr := client.worker.Stop(stopContext)
 	client.worker = nil
 	if collectionErr != nil {
 		collectionErr = fmt.Errorf("close fixture collection: %w", collectionErr)
@@ -95,7 +97,7 @@ func fixtureCLIPath() string {
 
 // fixtureApplication configures application workflows with the linked CLI's server command.
 func fixtureApplication() *App {
-	factory := ankigrpc.NewFactory(ankigrpc.SubprocessAddress(fixtureCLIPath(), "server", "serve"))
+	factory := ankigrpc.NewFactory(ankigrpc.SubprocessAddress(fixtureCLIPath(), "server", "serve") + "&shutdown_timeout=30s")
 	factory.RegisterClientFactory("subprocess", ankigrpc.ToClientFactory(ankigrpc.NewSubprocessClient))
 	return New(Options{NewClient: factory.NewClient})
 }
@@ -109,7 +111,7 @@ func connectFixture(t *testing.T, database string) *fixtureClient {
 // connectFixtureWithBinary opens storage through the explicitly selected worker.
 func connectFixtureWithBinary(t *testing.T, database, binary string) *fixtureClient {
 	t.Helper()
-	worker := ankiclient.NewSTD(ankiclient.ClientSTDOptions{Binary: binary, Arguments: []string{"server", "serve"}})
+	worker := ankiclient.NewSTD(ankiclient.ClientSTDOptions{Binary: binary, Arguments: []string{"server", "serve"}, ShutdownTimeout: 30 * time.Second})
 	if err := worker.Start(context.Background()); err != nil {
 		t.Fatal(err)
 	}

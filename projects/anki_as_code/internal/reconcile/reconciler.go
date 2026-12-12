@@ -2,11 +2,14 @@ package reconcile
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	ankiascodepb "git.alwaldend.com/alwaldend/src/projects/anki_as_code/api/ankiascodepb"
 	"git.alwaldend.com/alwaldend/src/projects/anki_as_code/internal/resource"
 	"git.alwaldend.com/alwaldend/src/projects/anki_as_code/internal/state"
+	"github.com/ankitects/anki/proto/anki/notes"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -41,7 +44,7 @@ func (reconciler *Reconciler) Apply(ctx context.Context, planned *ankiascodepb.C
 	}
 	run := applier{resources: reconciler.resources, plan: planned, bindings: proto.CloneOf(planned.ProposedBindings)}
 	if err := run.execute(ctx); err != nil {
-		return false, fmt.Errorf("execute collection plan: %w", err)
+		return false, run.discardUnboundNotes(ctx, fmt.Errorf("execute collection plan: %w", err))
 	}
 	recorded := &ankiascodepb.State{Version: stored.Version, Resources: run.bindings}
 	if stored.Resources == nil && proto.Equal(recorded.Resources, &ankiascodepb.Resources{}) {
@@ -50,8 +53,33 @@ func (reconciler *Reconciler) Apply(ctx context.Context, planned *ankiascodepb.C
 	stateChanged := !proto.Equal(stored, recorded)
 	if stateChanged {
 		if _, err := reconciler.states.Replace(ctx, recorded); err != nil {
-			return false, fmt.Errorf("persist executed bindings: %w", err)
+			failure := fmt.Errorf("persist executed bindings: %w", err)
+			// A lost response can conceal a successful commit. Compensate
+			// only when the original state is still authoritative.
+			check, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+			current, readErr := reconciler.states.Dump(check)
+			cancel()
+			if readErr == nil && proto.Equal(current, stored) {
+				failure = run.discardUnboundNotes(ctx, failure)
+			} else if len(run.addedNotes) != 0 && (readErr != nil || !proto.Equal(current, recorded)) {
+				failure = fmt.Errorf("verify note bindings %v before retry: %w", run.addedNotes, failure)
+			}
+			return false, errors.Join(failure, readErr)
 		}
 	}
 	return run.changed || stateChanged, nil
+}
+
+// discardUnboundNotes removes only newly created notes from a failed attempt.
+func (run *applier) discardUnboundNotes(ctx context.Context, failure error) error {
+	if len(run.addedNotes) == 0 {
+		return failure
+	}
+	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	request := &notes.RemoveNotesRequest{NoteIds: run.addedNotes}
+	if _, err := run.resources.Notes.RemoveNotes(cleanup, request); err != nil {
+		return errors.Join(failure, fmt.Errorf("remove unbound notes %v before retry: %w", run.addedNotes, err))
+	}
+	return failure
 }

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
@@ -158,6 +159,9 @@ func (backend *ClientSTD) connect() error {
 	var dialed atomic.Bool
 	connection, err := grpc.NewClient("passthrough:///anki-worker",
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		// A cold WASM worker can compile longer than the default handshake
+		// deadline. The caller still bounds startup through waitForReady.
+		grpc.WithConnectParams(grpc.ConnectParams{Backoff: backoff.DefaultConfig, MinConnectTimeout: 2 * time.Minute}),
 		grpc.WithDisableRetry(),
 		grpc.WithUnaryInterceptor(backend.intercept),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(math.MaxInt32), grpc.MaxCallSendMsgSize(math.MaxInt32)),

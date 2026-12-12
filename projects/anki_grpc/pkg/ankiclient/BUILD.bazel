@@ -24,6 +24,7 @@ go_library(
     deps = [
         "//third_party/com_github_ankitects_anki:backend",
         "@org_golang_google_grpc//:grpc",
+        "@org_golang_google_grpc//backoff",
         "@org_golang_google_grpc//connectivity",
         "@org_golang_google_grpc//credentials/insecure",
         "@org_golang_google_grpc//metadata",
