@@ -22,7 +22,7 @@ bazel run //tools/bzl/cmd/release_archives -- --output-directory "$PWD/out/relea
 
 The command packages the committed source at `HEAD`, translates package labels
 for standalone consumers, removes the enclosing monorepo visibility directive
-from OpenSpec packages, and installs each `release.MODULE.bazel` as
+from packaged BUILD files, and installs each `release.MODULE.bazel` as
 `MODULE.bazel` inside its archive. Use those
 manifests and archive checksums to prepare registry entries. DNSControl,
 ISO, and systemd provide their own `release_archive` build targets.

@@ -19,8 +19,12 @@ def install_directory(
             target_path = target_dir / rel_path / file
             print(f"{rel_path / file} -> {target_path}")
             target_path.parent.mkdir(parents=True, exist_ok=True)
-            target_path.unlink(missing_ok=True)
-            shutil.copyfile(source_path, target_path)
+            with tempfile.TemporaryDirectory(
+                dir=target_path.parent
+            ) as staging:
+                staged: pathlib.Path = pathlib.Path(staging, "entry")
+                shutil.copy(source_path, staged)
+                staged.replace(target_path)
 
 
 def install_archive(archive: pathlib.Path, target_dir: pathlib.Path) -> None:

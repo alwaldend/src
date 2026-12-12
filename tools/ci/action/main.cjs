@@ -4,6 +4,7 @@ const {
     mkdirSync,
     mkdtempSync,
     realpathSync,
+    renameSync,
     rmSync,
 } = require("node:fs");
 const { tmpdir, userInfo } = require("node:os");
@@ -45,10 +46,15 @@ function prepareStableCheckout(source, destination, revision) {
         );
     }
     if (!existsSync(destination)) {
-        mkdirSync(destination, { mode: 0o700 });
-        git(destination, "init", "--template=", "--initial-branch=ci");
-        git(destination, "lfs", "install", "--local");
-        git(destination, "config", "--local", "ci.stable-checkout", "true");
+        const staging = mkdtempSync(destination + ".initializing-");
+        try {
+            git(staging, "init", "--template=", "--initial-branch=ci");
+            git(staging, "lfs", "install", "--local");
+            git(staging, "config", "--local", "ci.stable-checkout", "true");
+            renameSync(staging, destination);
+        } finally {
+            rmSync(staging, { recursive: true, force: true });
+        }
     }
     if (
         git(destination, "rev-parse", "--show-toplevel") !== destination ||

@@ -63,13 +63,20 @@ func readArchiveLayout(ctx context.Context, root, commit string) (archiveLayout,
 // archiveLabels maps repository-relative Bazel labels to the release layout.
 func archiveLabels(owner string, modules map[string]string) *strings.Replacer {
 	pairs := make([]string, 0, 4*len(modules)+2)
+	if owner == "projects/al" {
+		pairs = append(pairs, "//tools/agents/evals/codex:promptfooconfig.yaml", "//skills:promptfooconfig.yaml")
+	}
 	for project, name := range modules {
 		prefix := "@" + name + "//"
 		if project == owner {
 			prefix = "//"
 			pairs = append(pairs, `strip_import_prefix = "/`+project+`"`, `strip_import_prefix = "/"`)
 		}
-		pairs = append(pairs, "//"+project+":", prefix+":", "//"+project+"/", prefix)
+		pairs = append(pairs,
+			"//"+project+":", prefix+":",
+			"//"+project+"/", prefix,
+			"//"+project+`"`, prefix+":"+path.Base(project)+`"`,
+		)
 	}
 	return strings.NewReplacer(pairs...)
 }
@@ -79,12 +86,14 @@ func containsBazelLabels(name string) bool {
 	return path.Base(name) == "BUILD" || strings.HasSuffix(name, ".bazel") || strings.HasSuffix(name, ".bzl")
 }
 
-// monorepoOpenSpecVisibility identifies the generated package directive for a
+// monorepoVisibility identifies the generated package directive for a
 // monorepo tree whose package group is outside the archived module.
-var monorepoOpenSpecVisibility = regexp.MustCompile(`(?m)^package\(transitive_visibility = "//(?:projects|tools):transitive_consumers"\)\n(?:\n|$)`)
+var monorepoVisibility = regexp.MustCompile(`(?m)^package\(transitive_visibility = "//(?:projects|tools):(?:transitive_consumers|build_api_consumers)"\)\n(?:\n|$)`)
 
-// relocateOpenSpecPackage removes the reference to the enclosing monorepo's
-// package group while preserving the module's own OpenSpec targets and visibility.
-func relocateOpenSpecPackage(source string) string {
-	return monorepoOpenSpecVisibility.ReplaceAllString(source, "")
+var monorepoVisibilityField = regexp.MustCompile(`(?m)^    transitive_visibility = "//(?:projects|tools):(?:transitive_consumers|build_api_consumers)",\n`)
+
+// relocatePackage removes the reference to the enclosing monorepo's
+// package group while preserving the module's own targets and visibility.
+func relocatePackage(source string) string {
+	return monorepoVisibilityField.ReplaceAllString(monorepoVisibility.ReplaceAllString(source, ""), "")
 }

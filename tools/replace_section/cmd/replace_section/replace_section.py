@@ -40,18 +40,21 @@ def replace_section(
             continue
         else:
             yield line
+    if found_start:
+        raise ValueError(f"missing closing marker: {end}")
 
 
 def replace_section_in_file(
     file_path: str, section: str, replacement: str
 ) -> None:
     file = pathlib.Path(file_path)
-    with tempfile.TemporaryDirectory() as temp_dir:
+    with tempfile.TemporaryDirectory(dir=file.parent) as temp_dir:
         temp_file = pathlib.Path(temp_dir, "temp.txt")
         with temp_file.open("a") as temp_file_obj, file.open("r") as file_obj:
             for line in replace_section(file_obj, section, replacement):
                 temp_file_obj.write(line)
-        shutil.move(temp_file, file)
+        shutil.copymode(file, temp_file)
+        temp_file.replace(file)
 
 
 def output_replacement_in_file(

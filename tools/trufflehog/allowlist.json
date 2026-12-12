@@ -154,6 +154,13 @@
             "file_sha256": "a88b8c5671443477338f5ee3ffbaedd952afbacf23f4a74a7da95f3a68620625",
             "line": 353,
             "reason": "Public Hugging Face model download revision."
+        },
+        {
+            "detector": "Circle",
+            "path": "projects/comfyui_tools/workflows/models.json",
+            "file_sha256": "e2f9f9f5b08458488e451e928b3c836fa8572830b7b63b26fa1eed0dbf6de466",
+            "line": 486,
+            "reason": "Pinned model revision in the download URL."
         }
     ]
 }
