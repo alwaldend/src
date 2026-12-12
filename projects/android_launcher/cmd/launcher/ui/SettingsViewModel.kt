@@ -77,7 +77,7 @@ class SettingsViewModel(
   fun writeSettingsToFile(getFile: () -> ParcelFileDescriptor?) {
     stateAction {
       getFile()?.use { file ->
-        FileOutputStream(file.fileDescriptor).use { stream -> prevState.writeTo(stream) }
+        FileOutputStream(file.fileDescriptor).use { stream -> prevState.settings.writeTo(stream) }
       }
     }
   }

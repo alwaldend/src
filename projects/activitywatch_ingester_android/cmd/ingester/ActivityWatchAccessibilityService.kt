@@ -11,7 +11,6 @@ private const val KEY_BASE_URL = "base_url"
 private const val KEY_API_KEY = "api_key"
 private const val KEY_ACCESSIBILITY_ENABLED = "accessibility_enabled"
 private const val KEY_URL_EXTRACTION_ENABLED = "url_extraction_enabled"
-private const val KEY_KEY_LOGGING_ENABLED = "key_logging_enabled"
 private const val DEFAULT_BASE_URL = "http://127.0.0.1:5600"
 
 class ActivityWatchAccessibilityService : AccessibilityService() {
@@ -21,9 +20,11 @@ class ActivityWatchAccessibilityService : AccessibilityService() {
   private var preferences: SharedPreferences? = null
   private var accessibilityEnabled = false
   private var urlExtractionEnabled = false
-  private var keyLoggingEnabled = false
   private val preferenceListener =
       SharedPreferences.OnSharedPreferenceChangeListener { prefs, _ ->
+        ingester.stop()
+        lastUrl = null
+        lastSentAt = null
         ingester = createIngester(prefs)
         readAccessibilityPreferences(prefs)
       }
@@ -37,6 +38,7 @@ class ActivityWatchAccessibilityService : AccessibilityService() {
   }
 
   override fun onUnbind(intent: Intent?): Boolean {
+    ingester.stop()
     preferences?.unregisterOnSharedPreferenceChangeListener(preferenceListener)
     preferences = null
     return super.onUnbind(intent)
@@ -49,16 +51,16 @@ class ActivityWatchAccessibilityService : AccessibilityService() {
   }
 
   private fun readAccessibilityPreferences(preferences: SharedPreferences) {
-    accessibilityEnabled =
-        preferences.getBoolean(KEY_ACCESSIBILITY_ENABLED, false) ||
-            preferences.getBoolean(KEY_URL_EXTRACTION_ENABLED, false) ||
-            preferences.getBoolean(KEY_KEY_LOGGING_ENABLED, false)
+    accessibilityEnabled = preferences.getBoolean(KEY_ACCESSIBILITY_ENABLED, false)
     urlExtractionEnabled = preferences.getBoolean(KEY_URL_EXTRACTION_ENABLED, false)
-    keyLoggingEnabled = preferences.getBoolean(KEY_KEY_LOGGING_ENABLED, false)
+    if (!accessibilityEnabled || !urlExtractionEnabled) {
+      lastUrl = null
+      lastSentAt = null
+    }
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent) {
-    if (!accessibilityEnabled) {
+    if (!accessibilityEnabled || !urlExtractionEnabled) {
       return
     }
     val packageName = event.packageName?.toString() ?: return
