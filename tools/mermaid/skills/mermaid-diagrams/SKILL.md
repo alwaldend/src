@@ -9,9 +9,10 @@ description: >-
 
 # Write repository diagrams
 
-Read [`tools/mermaid/README.md`](../../README.md) for the theme contract and the
-measured reasons behind each setting before changing a diagram that depends on
-one of them.
+The [site preset](../../../../internal/assets/README.md) supplies classic
+shapes, embedded Liberation Mono, and light and dark palettes. The
+[renderer guide](../../README.md) also documents the historical hand-drawn
+preset used by standalone rules and the interactive CLI.
 
 ## Use the diagram macro by default
 
@@ -79,7 +80,7 @@ A regular infrastructure diagram is a left-to-right Mermaid flowchart
 The site theme supplies classic shapes, curved connectors, fonts, and colors.
 The diagram source contains nodes, arrows, and labels.
 
-Use rectangles for services, rounded nodes for people or clients, and
+Use boxes for services, stadiums for people or clients, and
 cylinders for persistent stores. Group nodes when they share a deployment
 boundary such as a VM or network. Use short node labels and label edges
 with a protocol, action, or payload when it helps explain the flow. Use
@@ -88,7 +89,7 @@ such as configuration.
 
 ```mermaid
 flowchart LR
-    client("Client") -->|HTTPS| service[Service]
+    client([Client]) -->|HTTPS| service[Service]
     service --> store[(Persistent data)]
 ```
 
@@ -108,40 +109,27 @@ Subgraph directions are ignored when internal nodes connect outside the group;
 switching between Dagre and ELK does not fix that case. Verify the actual
 render before claiming that groups follow their declared direction.
 
-## Keep theme changes in `tools/mermaid/theme.json`
+## Keep appearance in the site preset
 
-The theme owns appearance, so a diagram carries structure and labels only. A
-diagram that needs a different look should not carry a local `themeCSS` block:
-change the theme when the look should apply everywhere.
+Use the [gallery flowchart](../../../../projects/alwaldend.com/docs/mermaid-theme/flowchart.mmd)
+as a worked example. The site rounds service box corners, so use a stadium
+for an actor and a diamond for a decision. Keep colors and typography in
+`internal/assets/theme.json` and diagram styling in
+`internal/assets/mermaid/config.json.tmpl`. Avoid per-diagram CSS.
 
-A diagram may still override a specific key with a Mermaid directive, because
-Mermaid merges a directive over the file config:
-
-```text
-%%{init: {"look": "classic"}}%%
-flowchart LR
-    a[Square] --> b(Rounded)
-```
-
-Shapes stay semantic. `()` and the other inherently rounded shapes render
-rounded, `[]` renders as a sketched rectangle, and nothing forces every node
-into one outline. Pick the shape for what the node means rather than for the
-look.
-
-Keep nested container titles short and retain the shared title styling. Dagre
-uses a fixed inset between nested containers, so the theme lifts title plates
-to avoid overlap. Verify title and container containment from the rendered SVG
-rather than assuming that a successful render has readable geometry.
+Give each figure one question to answer. Point action arrows toward the
+recipient and payload arrows toward the destination. Move commands and
+operational limits into nearby prose. Check the figure at article and phone
+widths and open the full-size view in both themes.
 
 ## Render hermetically
 
-The theme is applied by default, both entry points pin Chrome, and both expose
+The build and interactive entry points pin Chrome and expose
 only the repository's pinned fonts through Fontconfig. Never add a CDN script,
 a `<script type="module">` import, a downloaded font, or a network fetch to a
 diagram or theme: rendering must resolve everything from the Bazel graph.
 
-The height of hermeticity is the whole pipeline, not just the render. A themed
-output also embeds the pinned handwriting face, because a page that shows the
+A themed output embeds its pinned font because a page that shows the
 SVG through `<img>` cannot see the page's webfonts and would otherwise lay the
 text out in a wider system font than the renderer measured. Do not remove that
 embedding or reintroduce a webfont dependency, and do not hand a viewer a
@@ -157,7 +145,7 @@ appearance while keeping the render hermetic. The post at
 `//projects/alwaldend.com/content/blog/diagrams-in-ac-era` is the worked
 example.
 
-For an interactive render, `mmdc` needs absolute paths because the launcher
+For a historical hand-drawn preview, `mmdc` needs absolute paths because the launcher
 runs from Bazel's output tree:
 
 ```sh
@@ -167,11 +155,9 @@ bazel run //tools/mermaid:mmdc -- \
   -o "${repo_root}/path/to/diagram.svg"
 ```
 
-`mmdc` applies the same theme, pinned fonts, and paint-order fix as a build
-action, so an interactive render matches the committed one. It writes only the
-file named by `-o` or `--output`, so an SVG printed to stdout is not rewritten.
-Always re-render a maintained diagram through its `mermaid_svg` target before
-handoff, which is the only path a build action verifies.
+The CLI applies the historical `tools/mermaid/theme.json` and lifts title
+plates only for file output. Build the maintained diagram’s `_svg` or
+`_dark_webp` target to inspect the site appearance.
 
 ## Verify
 

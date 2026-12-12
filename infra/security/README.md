@@ -6,7 +6,7 @@ description: Repeatable security scans and package updates without automatic reb
 
 ![Security scan execution and reports](assets/security-scans.svg)
 
-Run and copy label Ansible actions; report data returns to the controller.
+Ansible starts each scan on the target host and fetches its report files to the controller.
 
 The security playbook composes the existing owner inventories, runs the pinned
 Lynis audit, updates all installed packages, and enables native automatic

@@ -37,20 +37,17 @@ def mermaid_diagram(
         visibility = visibility,
     )
 
-    for color_scheme, target_suffix, file_suffix in [
-        ("light", "_webp", ".webp"),
-        ("dark", "_dark_webp", ".dark.webp"),
+    for target_suffix, stem in [
+        ("_webp", out),
+        ("_dark_webp", out + ".dark"),
     ]:
         mermaid_webp(
             name = name + target_suffix,
-            src = src,
-            out = out + file_suffix,
+            src = ":" + stem + ".svg",
+            out = stem + ".webp",
             aspect_ratio = webp_aspect_ratio,
-            color_scheme = color_scheme,
-            native = True,
             scale = webp_scale,
             testonly = testonly,
-            theme = theme,
             visibility = visibility,
         )
 

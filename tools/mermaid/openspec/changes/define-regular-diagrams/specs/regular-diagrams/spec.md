@@ -28,6 +28,7 @@ light and dark SVG and WebP variants from one source and theme.
 - **WHEN** a consumer builds the aggregate target of a `mermaid_diagram` declaration
 - **THEN** it produces `.svg`, `.dark.svg`, `.webp`, and `.dark.webp` files with the same output stem
 - **AND** consumers can select the SVG pair or an individual WebP variant
+- **AND** each WebP action captures the corresponding SVG output directly
 
 #### Scenario: Show a diagram in conversation
 

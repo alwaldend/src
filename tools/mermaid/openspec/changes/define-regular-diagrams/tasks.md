@@ -21,3 +21,7 @@
 ## 5. Layout preservation
 
 - [x] 5.1 Require user approval for additional layout changes and validate the skill.
+
+## Diagram review
+
+- [x] Document the site preset and reuse its rendered SVGs for WebP capture.

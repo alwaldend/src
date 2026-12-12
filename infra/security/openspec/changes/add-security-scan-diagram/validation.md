@@ -36,6 +36,15 @@ files embed the unmodified generated SVGs and repeat the browser measurements.
 inline preview publication. No live infrastructure operation or Git publication
 was performed.
 
+## Report transfer direction, 2026-12-12
+
+The Lynis and ClamAV roles both use `ansible.builtin.fetch` to collect target
+files in their respective controller result directories. Building
+`//infra/security:security_scans` and `//infra/security:docs` produced both
+SVG variants. Each has an end marker on the paths from `lynis_report` and
+`clamav_report` to `reports`. The dark WebP shows both arrowheads entering
+the controller's collected reports node.
+
 ## Session ergonomics
 
 `diagram-evidence-discovery`: an unnecessary full worktree inventory and

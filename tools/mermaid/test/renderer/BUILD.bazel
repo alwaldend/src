@@ -121,29 +121,24 @@ mermaid_webp(
 
 mermaid_webp(
     name = "edge_labels_native_cover_webp",
-    src = "edge_labels.mmd",
+    src = ":edge-labels-native.svg",
     out = "edge-labels-native-cover.webp",
     aspect_ratio = [
         10,
         4,
     ],
-    native = True,
     scale = 1,
-    theme = "//internal/assets:mermaid_theme",
 )
 
 mermaid_webp(
     name = "edge_labels_native_dark_cover_webp",
-    src = "edge_labels.mmd",
+    src = ":edge-labels-native.dark.svg",
     out = "edge-labels-native-dark-cover.webp",
     aspect_ratio = [
         5,
         2,
     ],
-    color_scheme = "dark",
-    native = True,
     scale = 2,
-    theme = "//internal/assets:mermaid_theme",
 )
 
 js_test(

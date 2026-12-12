@@ -76,3 +76,10 @@ and original presentation.
 - **THEN** sequence guides remain visible and lighter than message strokes
 - **AND** mindmap branches contrast with the canvas and root labels contrast
   with their node surface
+
+#### Scenario: Enlarge a documentation diagram
+
+- **WHEN** a reader activates a paired diagram with a pointer or keyboard
+- **THEN** the viewer shows the current color variant at its native size
+- **AND** the reader can scroll the drawing and return focus with Escape
+- **AND** images linked to other destinations retain those links
