@@ -109,16 +109,14 @@ bazel test //...
 find \
   "(" -name "*.bazel" -o -name "*.bzl" -o -name ".bazelrc" -o -name "*.md" ")" \
   -type f \
-  -exec sed -i 's|//bzl/rules/txt|//tools/txt|g' "{}" ";"`
+  -exec sed -i 's|//bzl/rules/txt|//tools/txt|g' "{}" ";"
 ```
 
 ## Parse a tar manifest
 
 ```sh
 bazel build //projects/alwaldend.com:site_source_archive && \
-  cat bazel-bin/projects/alwaldend.com/site_source_archive.manifest | \
-  jq -r --slurp ". | flatten | .[].dest" | \
-  grep "^content"
+  tar -tf bazel-bin/projects/alwaldend.com/site_source_archive.tar | grep "^content"
 ```
 
 ## Remove a rule
@@ -165,7 +163,7 @@ If some repo rules are timing out (java ones, for example), you can add
 ## Update pnpm lock
 
 ```sh
-bazel run //tools/pnpm -- --dir "${PWD}" install
+bazel run //tools/pnpm -- --dir "${PWD}/tools" install
 ```
 
 Documentation: https://github.com/aspect-build/rules_js/blob/main/docs/pnpm.md#update_pnpm_lock
