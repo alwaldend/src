@@ -319,6 +319,10 @@ sh_binary(
         "pages",
     ],
     data = [":site_archive"],
+    target_compatible_with = select({
+        "//tools/bazel_configs:release": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
 )
 
 # The staging site is the same rendered source with the staging base URL, so
