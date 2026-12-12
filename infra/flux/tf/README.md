@@ -9,9 +9,11 @@ from Forgejo. The chart and images support anonymous reads.
 
 The workload root also installs cert-manager with its CRDs and Traefik on
 the worker's pod network. Both pull their pinned charts
-and images from Forgejo. Publish the [cert-manager](../../../third_party/io_cert_manager_cert_manager/README.md)
-and [Traefik](../../../third_party/io_traefik_traefik/README.md) mirrors before
-applying the root.
+and images from Forgejo. Publish the
+[Helm charts](../../../third_party/README.md#mirror-release-artifacts) and
+[OCI images](../../images/README.md#oci-images) separately before applying
+the workload root. The image inventories also supply the Flux CLI version
+used to select the controller distribution.
 
 Apply the [VM setup root](../tf_setup/README.md) to bootstrap Kubernetes
 and check API readiness before using this root. Talos installs the cluster

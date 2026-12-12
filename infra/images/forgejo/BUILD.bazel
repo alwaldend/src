@@ -1,0 +1,18 @@
+load("//projects/al:defs.bzl", "al_config", "al_plugin")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+al_plugin(
+    name = "forgejo_login",
+    labels = {"forgejo": "1"},
+    plugin = "forgejo_login",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":forgejo_login",
+        "//infra/images:al",
+    ],
+    visibility = ["//infra/images/defs:__subpackages__"],
+)

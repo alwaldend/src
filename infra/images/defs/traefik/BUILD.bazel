@@ -1,0 +1,14 @@
+load("//infra/images/defs:publish.bzl", "images_oci_publish")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+exports_files(
+    ["images.json"],
+    visibility = ["//infra/flux/tf:__pkg__"],
+)
+
+images_oci_publish(
+    name = "publish",
+    config = "//infra/images/forgejo:al",
+    inventory = "images.json",
+)

@@ -1,8 +1,9 @@
 locals {
-  cert_manager = jsondecode(file("${path.module}/../../../third_party/io_cert_manager_cert_manager/artifacts.json"))
-  traefik      = jsondecode(file("${path.module}/../../../third_party/io_traefik_traefik/artifacts.json"))
+  cert_manager  = jsondecode(file("${path.module}/../../../third_party/io_cert_manager_cert_manager/artifacts.json"))
+  traefik       = jsondecode(file("${path.module}/../../../third_party/io_traefik_traefik/artifacts.json"))
+  traefik_image = one(jsondecode(file("${path.module}/../../images/defs/traefik/images.json")).images)
   cert_manager_images = {
-    for image in local.cert_manager.images : basename(image.repository) => {
+    for image in jsondecode(file("${path.module}/../../images/defs/cert_manager/images.json")).images : basename(image.repository) => {
       repository = "${local.registry}/${basename(image.repository)}"
       tag        = image.tag
       digest     = image.digest
@@ -53,8 +54,8 @@ resource "helm_release" "traefik" {
   values = [yamlencode({
     image = {
       registry   = local.mirror_host
-      repository = "${local.mirror_owner}/${basename(one(local.traefik.images).repository)}"
-      tag        = "${one(local.traefik.images).tag}@${one(local.traefik.images).digest}"
+      repository = "${local.mirror_owner}/${basename(local.traefik_image.repository)}"
+      tag        = "${local.traefik_image.tag}@${local.traefik_image.digest}"
     }
     nodeSelector = {
       "kubernetes.io/hostname" = split(".", local.dns_records.worker1.A.name)[0]
