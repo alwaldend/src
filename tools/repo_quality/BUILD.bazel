@@ -306,6 +306,7 @@ test_suite(
         ":python_import_quality_test",
         ":qt_xml_quality_test",
         ":repo_format_test",
+        "//tools/agents/test/routing:routing_test",
         "//tools/bazel_module/cmd/update:freshness_test",
         "//tools/go_mod/cmd/go_mod:test",
         "//tools/repo_quality/test/inventory:freshness_test",

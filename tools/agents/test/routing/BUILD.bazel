@@ -1,0 +1,28 @@
+# gazelle:exclude doc.go
+
+load("@rules_go//go:def.bzl", "go_test")
+load(":catalog.bzl", "agents_skill_catalog")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+agents_skill_catalog(
+    name = "catalog",
+    testonly = True,
+    discovery = "//.agents:write_skills",
+)
+
+go_test(
+    name = "routing_test",
+    size = "small",
+    srcs = [
+        "doc.go",
+        "routing_test.go",
+    ],
+    data = [
+        ":catalog",
+        "//:AGENTS.md",
+        "//projects/al/skills/al-openspec:skill",
+    ],
+    visibility = ["//tools/repo_quality:__pkg__"],
+    deps = ["@rules_go//go/runfiles"],
+)

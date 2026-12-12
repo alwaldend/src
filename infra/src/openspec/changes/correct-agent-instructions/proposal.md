@@ -6,6 +6,10 @@ The repository's agent instructions group all Blender work under a reference-mat
 
 - Route Blender asset handling and supplied-reference fidelity work according to their scopes.
 - Make the requested commit boundaries explicit when directing a review.
+- Extend the repository contract to cover conflicting procedures, authority
+  by task, recovery from blocked work and test-first fixes found during review.
+- Verify the routes with the companion change
+  `tools/agents/openspec/changes/correct-skill-operating-instructions`.
 - Use the repository policy for initial reads and the `al-openspec` skill for the supported CLI invocation.
 
 ## Impact
