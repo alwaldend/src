@@ -751,7 +751,7 @@ export class CordisRuntime {
         this.#assertOpen();
         validateScope(scope);
         validateName(name);
-        return this.#mutate(() =>
+        return this.#mutate(scope, () =>
             this.#defineUnlocked({
                 scope,
                 name,
@@ -787,8 +787,9 @@ export class CordisRuntime {
             }
             reloadPending = sourceChanged && !existing.disabled;
         } else {
-            await atomicWrite(filename, source);
-            sourceChanged = true;
+            const previous = await readMaybe(filename);
+            sourceChanged = previous !== source;
+            if (sourceChanged) await atomicWrite(filename, source);
             const entries = structuredClone(state.entries);
             entries.push({
                 id: name,
@@ -799,12 +800,19 @@ export class CordisRuntime {
                 await this.#commitConfig(scope, state.content, entries);
             } catch (error) {
                 try {
-                    await rm(filename, { force: true });
+                    if (
+                        sourceChanged &&
+                        (await readMaybe(filename)) === source
+                    ) {
+                        if (previous === undefined)
+                            await rm(filename, { force: true });
+                        else await atomicWrite(filename, previous);
+                    }
                 } catch (cleanupError) {
                     throw new RuntimeError(
                         "define_cleanup_failed",
                         `failed to define ${packageKey(scope, name)} and ` +
-                            "remove its unreferenced module",
+                            "restore its module",
                         {
                             operation: plainError(error),
                             cleanup: plainError(cleanupError),
@@ -834,7 +842,7 @@ export class CordisRuntime {
         this.#assertOpen();
         validateScope(scope);
         validateName(name);
-        return this.#mutate(async () => {
+        return this.#mutate(scope, async () => {
             await this.root.hmr.awaitRefresh();
             const sourceFile = this.#sourceFile(scope, name);
             validateModuleSource(
@@ -879,7 +887,7 @@ export class CordisRuntime {
         this.#assertOpen();
         validateScope(scope);
         validateName(name);
-        return this.#mutate(async () => {
+        return this.#mutate(scope, async () => {
             await this.root.hmr.awaitRefresh();
             const sourceFile = this.#sourceFile(scope, name);
             const source = prepareSource(await readFile(sourceFile, "utf8"));
@@ -899,7 +907,7 @@ export class CordisRuntime {
         this.#assertOpen();
         validateScope(scope);
         validateName(name);
-        return this.#mutate(async () => {
+        return this.#mutate(scope, async () => {
             await this.root.hmr.awaitRefresh();
             const state = await this.#configState(scope);
             const index = state.entries.findIndex(
@@ -928,12 +936,11 @@ export class CordisRuntime {
         this.#assertOpen();
         validateScope(scope);
         validateName(name);
-        return this.#mutate(async () => {
+        return this.#mutate(scope, async () => {
             await this.root.hmr.awaitRefresh();
             const state = await this.#configState(scope);
             const entries = state.entries.filter((entry) => entry.id !== name);
             if (entries.length === state.entries.length) {
-                await rm(this.#sourceFile(scope, name), { force: true });
                 return {
                     scope,
                     name,
@@ -978,7 +985,7 @@ export class CordisRuntime {
         validateName(name);
         if (targetName !== undefined) validateName(targetName);
         const destination = targetName ?? name;
-        return this.#mutate(async () => {
+        return this.#mutate("project", async () => {
             await this.root.hmr.awaitRefresh();
             const source = await readFile(
                 this.#sourceFile("scratch", name),
@@ -1284,6 +1291,15 @@ export class CordisRuntime {
         const include = this.#include(scope);
         const content = dumpEntries(entries);
         if (content === previousContent) return;
+        if (
+            (await readFile(this.configFiles[scope], "utf8")) !==
+            previousContent
+        ) {
+            throw new RuntimeError(
+                "config_changed",
+                "Configuration changed during edit",
+            );
+        }
         await atomicWrite(this.configFiles[scope], content);
         try {
             await include.refresh();
@@ -1291,6 +1307,15 @@ export class CordisRuntime {
         } catch (error) {
             let rollbackError;
             try {
+                if (
+                    (await readFile(this.configFiles[scope], "utf8")) !==
+                    content
+                ) {
+                    throw new RuntimeError(
+                        "config_changed",
+                        "Configuration changed during refresh",
+                    );
+                }
                 await atomicWrite(this.configFiles[scope], previousContent);
                 await include.refresh();
                 await this.root.loader.await();
@@ -1353,11 +1378,19 @@ export class CordisRuntime {
         return loaded;
     }
 
-    #mutate(callback) {
+    #mutate(scope, callback) {
         this.#assertOpen();
         const preceding = this.#mutation.catch(() => {});
-        const current = preceding.then(() => {
-            return callback();
+        const current = preceding.then(async () => {
+            if (scope !== "project") return callback();
+            const lock = this.configFiles.project + ".lock";
+            const handle = await open(lock, "wx", 0o600);
+            try {
+                return await callback();
+            } finally {
+                await handle.close();
+                await rm(lock);
+            }
         });
         this.#mutation = current;
         return this.#admit(() => current);
