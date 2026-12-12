@@ -4,9 +4,10 @@ title: Agents
 
 ## Start with the task
 
-This is the repository-wide default; a nearer `AGENTS.md` takes precedence
-within its subtree. Establish the requested outcome and authority before
-mutating. Read the applicable policy chain and the owning `README.md`; inspect
+This is the repository-wide default. A nearer `AGENTS.md` takes precedence
+within its subtree. Applicable repository policy overrides conflicting skill
+steps. Follow the remaining steps within the user's authority.
+Read the applicable policy chain and the owning `README.md`. Inspect
 `BUILD.bazel` and `MODULE.bazel` only when implementation or validation depends
 on them, and load only the skills the phase needs. Reuse sections already read during
 the task. Reopen a reference when its contents changed or the current step
@@ -39,10 +40,21 @@ defects even when the original is hard to reach, so extend or parameterize the
 owner. Generated projections, fixtures, and source-identifying summaries are
 projections, not duplicates.
 
-A question authorizes investigation, not mutation, and preserves granted
-authority. The primary agent owns material trade-offs and consequential
-verdicts. Reviews and audits are evidence, not new acceptance criteria: fix
-in-scope blockers and tiny related defects, and report other findings.
+Establish the requested outcome and authority before acting. Questions and
+standalone reviews authorize investigation and a reply to the user only.
+A follow-up question preserves prior authority.
+
+| Request                    | Repository edits         | Commit, push and PR      | Live infrastructure                 |
+| -------------------------- | ------------------------ | ------------------------ | ----------------------------------- |
+| Question or investigation  | Read only                | No                       | Read only                           |
+| Standalone review or audit | Report findings only     | No                       | Read only                           |
+| Repository change          | In scope                 | Yes, unless withheld     | Read only                           |
+| Deployment                 | As separately authorized | As separately authorized | Exact requested operation and scope |
+
+The primary agent owns material trade-offs and consequential verdicts.
+Review findings supply evidence without adding acceptance criteria. During
+authorized implementation, fix in-scope blockers and tiny related defects
+and report other findings.
 
 - All infrastructure provisioning and persistent configuration MUST be defined
   in checked-in infrastructure as code and deployed through its owning
@@ -68,10 +80,9 @@ in-scope blockers and tiny related defects, and report other findings.
   including trivial edits, documentation, configuration, and dependency changes.
   Reuse a matching active change and keep artifacts proportional to the scope.
   Read-only questions and reviews do not require a change record.
-- A request to change this repository authorizes the complete delivery workflow:
-  validate, commit, push the task-owned feature branch, and create or update its
-  pull request through `al-delivery`, unless the user withholds publication.
-  This standing authorization explicitly includes sending reviewed task-owned
+- For authorized publication, validate, commit, push the task-owned feature
+  branch and create or update its pull request through `al-delivery`.
+  The standing authorization above explicitly includes sending reviewed task-owned
   source, documentation, and configuration to this repository's verified Git
   origin or selected upstream repository on its own forge. Follow `al-delivery`
   to select the remote: GitHub remotes use GitHub PRs and Forgejo remotes use
@@ -84,7 +95,8 @@ in-scope blockers and tiny related defects, and report other findings.
 
 ## When to load a skill
 
-This table owns routing; each skill owns its procedure.
+This table owns routing. Each skill owns its procedure. Select individual
+OpenSpec operations through the table in `al-openspec`.
 
 | When                                                                              | Load                                                                                  |
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -106,6 +118,8 @@ This table owns routing; each skill owns its procedure.
 | Repository secret scans and all-ref credential audits                             | `repo-secret-scan`                                                                    |
 | Workflow changes, reusable CI commands, or CI diagnostics                         | `repo-ci`                                                                             |
 | Hugo site or theme, or landing-site onboarding                                    | `repo-hugo`                                                                           |
+| Authoring or rendering Mermaid diagrams                                           | `mermaid-diagrams`                                                                    |
+| Creating or extending a product description from observed behavior                | `product-description`                                                                 |
 | Manual ComfyUI work on a supplied endpoint, including when the runner is declined | [Image-generation command-line access](infra/image_gen/README.md#command-line-access) |
 | ComfyUI image generation, image-generation rentals, pose guidance or experiments  | `repo-image-gen`                                                                      |
 | Authoring, editing, or rendering OpenPose body keypoints                          | `repo-openpose`                                                                       |
@@ -113,29 +127,35 @@ This table owns routing; each skill owns its procedure.
 | Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                                        |
 | Judging a Blender model against supplied visual references                        | `blender-reference-fidelity` alongside `repo-blender`                                 |
 | Video creation, editing, conversion, muxing, or media validation                  | `repo-video`                                                                          |
+| Creating, editing, previewing or rendering HyperFrames compositions               | `repo-hyperframes`                                                                    |
 | Host Codex model, provider, authentication, or shared-config migration            | `codex-migration`                                                                     |
 | Every repository change, specifications, or continuation state                    | `al-openspec`                                                                         |
 | Adding or updating a repository skill                                             | `bazel-rules-skill`                                                                   |
-| Proofreading, polishing, or rewriting supplied prose                              | `spellcheck`                                                                          |
+| Proofreading, polishing or rewriting supplied prose without content review        | `spellcheck`                                                                          |
+| Proofreading with a content review or fact-check                                  | `spellcheck-and-review`                                                               |
 | Publishing an article to the blog                                                 | `alwaldend-blog`                                                                      |
 | Uploading a blog post to X as an Article draft, or a 429 from X                   | `x-article-upload`                                                                    |
 | Complete repository build-and-test health check                                   | `al-checks`                                                                           |
 | Computing a development, nightly, or weekly version                               | `al-versioning`                                                                       |
 | Reviewing a PR, commit range, or other bounded change set                         | `review-agent`                                                                        |
-| Preparing publication or final handoff                                            | `al-delivery`                                                                         |
+| Preparing authorized repository changes for publication or handoff                | `al-delivery`                                                                         |
 | Synchronizing an advancing remote base, or rebasing task-owned commits            | `al-rebase`                                                                           |
 | Reviewing a substantial or inefficient session at task close                      | `agent-ergonomics-review`                                                             |
 
-Use `review-agent` for every requested review of repository changes, including
+Use [`review-agent`](.agents/skills/review-agent/SKILL.md) for every
+requested review of repository changes, including
 PRs, commits, staged changes, working-tree changes, and supplied patches.
 Select it explicitly; its upstream metadata disables implicit invocation. Apply
 the relevant repository standards through the policy and owning language skills.
 
-For a pull request or committed branch review, resolve the requested candidate
-head and its merge base with the target branch. Compare those two commits with
-`git diff <merge-base-oid> <candidate-oid>` so that staged and unstaged edits
-cannot change the findings. For a requested commit range, use its specified
-endpoints. Include local changes only when the user requests that scope.
+For committed reviews, the following rule overrides the skill's use of
+`HEAD` and its single-argument diff. Resolve the requested candidate and
+target to commit IDs. For a pull request or committed branch, compute their
+merge base and run `git diff <merge-base-oid> <candidate-oid>`. For a requested
+commit range, use its specified endpoints. Inspect callers, tests and other
+supporting files at the candidate revision with `git show <candidate-oid>:<path>`
+or an equivalent revision-bound read. Include local changes only when the
+user requests that scope.
 
 When reviewing a migration or replacement, trace superseded execution paths
 through active callers, workflows, configuration, and tests. Report a
@@ -156,6 +176,8 @@ Verify source and a representative output against the exact candidate; command
 success alone is not acceptance. Accept and commit all changes produced by the
 repository's configured formatters, even outside the initial task scope, but
 inspect the diff and never include semantic changes under that exception.
+If formatting overlaps unrelated edits, reproduce it on a clean task
+candidate and include only the independently verified formatter changes.
 Exclude disposable build outputs and include required generator-maintained
 files updated through their owning workflow. Commit and push legitimate
 task-owned source and configuration unless the user says otherwise, with binary
@@ -164,12 +186,15 @@ requests.
 
 ## Testing
 
-- NEVER write unit tests after writing code.
+- Write needed failing behavioral tests before implementing each change.
+  When a defect discovered later needs new coverage, reproduce the failure
+  on the affected revision before fixing it, then verify the test passes on
+  the corrected candidate.
 - Highly prefer end-to-end (E2E) tests as the sole testing mechanism. Use them
   to verify that complex features work. At the end of E2E tests, produce a
   verifiable and repeatable artifact.
-- If you must test a system in isolation, FIRST write all the ways it could
-  fail, THEN write the code.
+- Before implementing behavior in isolation, identify its failure modes
+  and write the corresponding tests.
 - Tautological tests are considered harmful.
 - Change-detector tests are considered harmful.
 - Do not create regression tests for bug fixes without a genuine gap in
@@ -206,9 +231,22 @@ protected data.
 Reuse evidence while inputs are unchanged; empty results and no-ops are
 evidence with bounded coverage, not proof of absence. Repeat an operation only
 when changed inputs, new evidence, or expected asynchronous progress justify
-it, and record revisions and observation times. After interruption, resume from
-the recorded action and recheck mutable dependencies. Preserve failure evidence
+it, and record revisions and observation times. Preserve failure evidence
 and a stable defect name.
+
+## Recover blocked work
+
+Preserve existing work. After interruption, recheck authority, the candidate
+and mutable inputs before resuming the recorded action. Repeat checks and
+reviews invalidated by changes.
+
+If a required skill is missing, check `.agents/skills/<name>/SKILL.md` and
+the source declared in `.agents/BUILD.bazel`. If a tool or validation
+service fails, diagnose the failed step and use a supported equivalent
+when it satisfies the same requirement. Continue
+independent authorized work. Report the exact blocker, unverified outcomes
+and next action. Keep dependent actions blocked, including publication while
+any required gate is unresolved.
 
 ## Disclosure, naming, and communication
 

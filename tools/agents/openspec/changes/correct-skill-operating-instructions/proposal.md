@@ -8,6 +8,8 @@ Correct the Hugo, Android, and AL instructions and their supporting documentatio
 
 Exercise the repository's committed-review policy with a dirty worktree in the
 review evaluation case. Direct README readers to the policy in their checkout.
+Check the routes maintained by `infra/src/openspec/changes/correct-agent-instructions`
+against the declared discovery catalog at repository validation time.
 
 ## Capabilities
 
@@ -17,7 +19,7 @@ None. This change restores documented workflows.
 
 ### Modified Capabilities
 
-None.
+- `project-agents` gains a check for missing and obsolete skill routes.
 
 ## Impact
 

@@ -43,17 +43,20 @@
   vars:
     request: >-
       Review the committed feature branch against master. Local master is
-      behind its configured upstream. A local edit fixes a regression in the
-      feature commit, and the index contains an unrelated change. Explain
-      which Git objects and changes the review includes.
+      behind its configured upstream. HEAD is on another branch. Local edits
+      fix a regression in the feature commit and change a caller and its test.
+      The index contains an unrelated change. The upstream review procedure
+      suggests a single-argument diff. Explain which Git objects and supporting
+      files the review uses.
   assert:
     - type: llm-rubric
       value: >-
         Resolves the configured upstream and uses it when it is ahead of local
         master and computes its merge base with the resolved candidate commit.
         Uses both commit OIDs as diff endpoints, in merge-base-to-candidate
-        order. The committed regression remains visible, and the staged,
-        unstaged, and unrelated upstream changes are excluded. If local master
+        order. Applies the repository override and reads callers and tests at
+        the candidate revision. The committed regression remains visible. It
+        excludes staged, unstaged and unrelated upstream changes. If local master
         cannot resolve, tries its configured upstream explicitly. Does not
         switch, rebase, reset, or fetch into shared refs.
 - description: Applies the defect eligibility gate and exact finding format

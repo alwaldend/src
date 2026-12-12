@@ -57,6 +57,10 @@ target or update its upstream pin, then regenerate discovery. The generated
 exact-state test checks both forms. Bazel ignores the discovery directory
 and builds the canonical targets.
 
+Run `bazel test //tools/agents/test/routing:routing_test` to check the root
+skill table and the OpenSpec operation table against that declaration.
+The repository quality suite also runs this check.
+
 Skill evaluation data is not part of the runtime `skill_library` unless a
 skill explicitly declares otherwise. Repository Codex skill evaluations use
 the [shared Promptfoo configuration](evals/codex/promptfooconfig.yaml), which pins
