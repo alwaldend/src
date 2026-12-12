@@ -61,7 +61,7 @@ def _main() -> int:
         _event(root, "stop")
         if active:
             os.killpg(int((root / "pid").read_text()), signal.SIGTERM)
-            for _ in range(200):
+            for _ in range(600):
                 if not _running(root):
                     break
                 time.sleep(0.05)

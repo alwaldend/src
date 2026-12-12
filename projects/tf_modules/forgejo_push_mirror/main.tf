@@ -27,7 +27,7 @@ variable "mirrors" {
 resource "terraform_data" "push_mirror" {
   for_each = var.mirrors
 
-  triggers_replace = each.value.branch_filter
+  triggers_replace = each.value
 
   input = {
     tool = local.tool
@@ -56,7 +56,7 @@ resource "terraform_data" "push_mirror" {
     interpreter = [abspath(self.input.tool)]
     command     = "ensure"
     environment = merge(self.input.environment, {
-      FORGEJO_MIRROR_BRANCH_FILTER = self.triggers_replace
+      FORGEJO_MIRROR_BRANCH_FILTER = self.triggers_replace.branch_filter
     })
   }
 

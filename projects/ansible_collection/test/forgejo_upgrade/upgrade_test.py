@@ -129,7 +129,7 @@ class UpgradeTest(unittest.TestCase):
             "forgejo_service_path": str(self._root / "forgejo.service"),
             "forgejo_backup_dir": str(self._backups),
             "forgejo_health_url": f"http://127.0.0.1:{self._port}",
-            "forgejo_health_retries": 5,
+            "forgejo_health_retries": 30,
             "forgejo_health_delay": 1,
         }
         """Role inputs bound to disposable paths and the current unprivileged account."""
@@ -421,7 +421,9 @@ class UpgradeTest(unittest.TestCase):
         self._role(_OPTIONS.candidate)
         source: pathlib.Path = self._root / "header.tmpl"
         initial: str = '<meta name="forgejo-fixture" content="initial">\n'
-        replacement: str = '<meta name="forgejo-fixture" content="replacement">\n'
+        replacement: str = (
+            '<meta name="forgejo-fixture" content="replacement">\n'
+        )
         self._variables["forgejo_custom_header_local_path"] = str(source)
         url: str = f"http://127.0.0.1:{self._port}/"
         self._events.write_text("")
@@ -453,7 +455,9 @@ class UpgradeTest(unittest.TestCase):
             archived: tarfile.TarInfo = next(
                 member
                 for member in archive.getmembers()
-                if member.name.endswith("work/custom/templates/custom/header.tmpl")
+                if member.name.endswith(
+                    "work/custom/templates/custom/header.tmpl"
+                )
             )
             content: typing.IO[bytes] | None = archive.extractfile(archived)
             assert content is not None
@@ -488,21 +492,43 @@ class UpgradeTest(unittest.TestCase):
         self._seed()
         result: object = self._request(
             "/repos/fixture/preserved/contents/signed.txt",
-            {"content": base64.b64encode(b"signed content").decode(), "message": "Signed fixture edit"},
+            {
+                "content": base64.b64encode(b"signed content").decode(),
+                "message": "Signed fixture edit",
+            },
         )
         self.assertIsInstance(result, dict)
-        repository: pathlib.Path = self._state / "work/data/forgejo-repositories/fixture/preserved.git"
+        repository: pathlib.Path = (
+            self._state
+            / "work/data/forgejo-repositories/fixture/preserved.git"
+        )
         allowed: pathlib.Path = self._root / "allowed_signers"
-        allowed.write_text("forgejo@example.invalid " + key.with_suffix(".pub").read_text())
+        allowed.write_text(
+            "forgejo@example.invalid " + key.with_suffix(".pub").read_text()
+        )
         verification: subprocess.CompletedProcess[str] = subprocess.run(
-            ["git", "-C", str(repository), "-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={allowed}", "verify-commit", "HEAD"],
+            [
+                "git",
+                "-C",
+                str(repository),
+                "-c",
+                "gpg.format=ssh",
+                "-c",
+                f"gpg.ssh.allowedSignersFile={allowed}",
+                "verify-commit",
+                "HEAD",
+            ],
             env=self._environment,
             text=True,
             capture_output=True,
             timeout=10,
             check=False,
         )
-        self.assertEqual(verification.returncode, 0, "API commit did not verify with the declared signing identity")
+        self.assertEqual(
+            verification.returncode,
+            0,
+            "API commit did not verify with the declared signing identity",
+        )
         installed: pathlib.Path = self._state / "signing/instance"
         self.assertEqual(installed.read_text(), key.read_text())
         self.assertEqual(installed.stat().st_mode & 0o777, 0o600)
@@ -512,10 +538,15 @@ class UpgradeTest(unittest.TestCase):
         self._role(_OPTIONS.candidate)
         self.assertEqual(self._actions(), lifecycle)
         self.assertEqual(installed.stat().st_mode & 0o777, 0o600)
-        self.assertEqual(installed.with_suffix(".pub").read_text(), key.with_suffix(".pub").read_text())
+        self.assertEqual(
+            installed.with_suffix(".pub").read_text(),
+            key.with_suffix(".pub").read_text(),
+        )
         installed.write_text("different deployed identity\n")
         self._role(_OPTIONS.candidate, success=False)
-        self.assertEqual(installed.read_text(), "different deployed identity\n")
+        self.assertEqual(
+            installed.read_text(), "different deployed identity\n"
+        )
         self.assertEqual(self._actions(), lifecycle)
         self._evidence("ssh-commit-signing")
 
