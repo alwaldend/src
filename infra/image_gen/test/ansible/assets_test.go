@@ -52,7 +52,7 @@ func TestProfileWorkflows(t *testing.T) {
 	poseFiles := map[string]int{}
 	fullProfiles := []string{}
 	for name, raw := range profiles {
-		fullProfile := name == "noobai" || name == "ming-image" || name == "qwen-image-2-1"
+		fullProfile := name == "noobai" || name == "ming-image" || name == "qwen-image-2-1" || name == "moss-image-heal"
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			workflows := filepath.Join(root, "ComfyUI", "user", "default", "workflows")
@@ -172,10 +172,27 @@ func TestProfileWorkflows(t *testing.T) {
 			if content, err := os.ReadFile(upload); err != nil || string(content) != "existing upload" {
 				t.Fatalf("profile installation changed an existing input: %v", err)
 			}
-			if name == "anima" || name == "moss-image" {
+			if name == "anima" || name == "moss-image" || name == "moss-image-heal" {
 				poseFiles[name] = verifyPoseCollection(t, filepath.Join(packagedRoot, "files", "openposes.tar.gz"), inputs)
 			} else if entries, err := os.ReadDir(inputs); err != nil || len(entries) != 1 {
 				t.Fatalf("unexpected inputs installed for %s: %v", name, err)
+			}
+			if name == "moss-image-heal" {
+				standard := profiles["moss-image"].(map[string]any)["components"].(map[string]any)
+				for _, component := range []string{"checkpoint", "base_checkpoint", "edit_lora", "pose_lora"} {
+					directory := "diffusion_models"
+					if strings.HasSuffix(component, "_lora") {
+						directory = "loras"
+					}
+					if _, err := os.Stat(filepath.Join(root, "ComfyUI", "models", directory, standard[component].(string))); err != nil {
+						t.Errorf("missing shared MOSS asset %s: %v", component, err)
+					}
+				}
+				for _, prefix := range []string{"prompt-seq-edit-multi", "pose-ref-multi"} {
+					if _, err := os.Stat(filepath.Join(workflows, prefix+"-"+name+".app.json")); err != nil {
+						t.Errorf("missing storyboard App %s: %v", prefix, err)
+					}
+				}
 			}
 			if name == "noobai" {
 				for _, filename := range []string{"txt2img-noobai.app.json", "tag-search-danbooru.app.json", "tag-search-danbooru.json"} {
@@ -208,7 +225,7 @@ func TestProfileWorkflows(t *testing.T) {
 				}
 				directories := map[string]string{
 					"checkpoint": "diffusion_models", "text_encoder": "text_encoders",
-					"vae": "vae", "controlnet": "controlnet",
+					"vae": "vae", "controlnet": "controlnet", "lora": "loras",
 					"ipadapter": "ipadapter", "clip_vision": "clip_vision",
 				}
 				if name == "noobai" {

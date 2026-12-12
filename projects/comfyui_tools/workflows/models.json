@@ -171,11 +171,15 @@
                 "pose-moss-image.app",
                 "pose-ref-moss-image",
                 "pose-ref-moss-image.app",
+                "pose-ref-multi-moss-image",
+                "pose-ref-multi-moss-image.app",
                 "prompt-seq-moss-image",
                 "prompt-seq-base-moss-image",
                 "prompt-seq-layout-moss-image",
                 "prompt-seq-layout-base-moss-image",
                 "prompt-seq-edit-moss-image",
+                "prompt-seq-edit-multi-moss-image",
+                "prompt-seq-edit-multi-moss-image.app",
                 "prompt-seq-color-depth-moss-image",
                 "dir-seq-img2img-moss-image",
                 "dir-seq-img2img-moss-image.app",
@@ -201,6 +205,13 @@
                 "txt2img-moss-image-heal",
                 "txt2img-moss-image-heal.app",
                 "layout-moss-image-heal",
+                "edit-moss-image-heal",
+                "edit-ref-dual-moss-image-heal",
+                "pose-ref-multi-moss-image-heal",
+                "pose-ref-multi-moss-image-heal.app",
+                "prompt-seq-edit-moss-image-heal",
+                "prompt-seq-edit-multi-moss-image-heal",
+                "prompt-seq-edit-multi-moss-image-heal.app",
                 "prompt-seq-moss-image-heal",
                 "prompt-seq-moss-image-heal.app",
                 "prompt-seq-ref-multi-moss-image-heal",
@@ -214,10 +225,15 @@
             ],
             "components": {
                 "checkpoint": "moss_image_heal_int8_convrot.safetensors",
+                "sft_checkpoint": "moss_image_sft_int8_convrot.safetensors",
+                "base_checkpoint": "moss_image_base_int8_convrot.safetensors",
+                "edit_lora": "moss_image_edit_lora_rank_64_bf16.safetensors",
+                "pose_lora": "moss_image_sft_pose_control_lora.safetensors",
                 "text_encoder": "qwen3.5_9b_int8_convrot.safetensors",
                 "vae": "flux2-vae_small.safetensors"
             },
-            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
+            "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"],
+            "openposes": true
         },
         "chroma-hd": {
             "workflows": [

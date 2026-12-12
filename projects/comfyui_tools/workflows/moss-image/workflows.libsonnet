@@ -10,6 +10,75 @@ local boxes = [
 local panels = 'A small blue robot reads a book on a snowy park bench at dawn.\n\nA small blue robot reads a book on a snowy park bench at noon.\n\nA small blue robot reads a book on a snowy park bench at sunset.';
 local sequenceNode(id, prefix, prompts=panels, context='Watercolor illustration, clear silhouettes, soft light.') =
   n.node(id, 'ImagegenPromptSequence', [prompts, context, 'line', prefix], [0, 1640], [680, 380], title='Panel prompts and shared negative text');
+local station = 'Delicate ink and watercolor illustration. A traveler with an auburn bob, round glasses, turquoise cap, yellow duffel coat, dark trousers and red boots. A red suitcase with a white star rests by her feet. A wooden bench at a snowy alpine railway station, red station house to the right, fir trees and mountains in pale morning light.';
+local appearance = 'Use the character design and clothing from Image 2, the drawing style and palette from Image 3, and the recurring details from Image 4.';
+local referenceControls(offset) = [
+  [offset + 15, 'image', { description: 'Image 2: character and outfit.' }],
+  [offset + 17, 'image', { description: 'Image 3: illustration style and colors.' }],
+  [offset + 19, 'image', { description: 'Image 4: approved panel or detail to repeat.' }],
+  [offset + 1, 'unet_name', { description: 'Select the MOSS checkpoint for the edit pass.' }],
+];
+
+// Keep the first two references and append two more to each encoder's autogrow group.
+local storyboardEdit(dual, referenceMP=1) =
+  local additional = ['Illustration style', 'Continuity reference'];
+  local scale = ['lanczos', referenceMP, 16];
+  local encoders = [node for node in dual.nodes if node.type == 'TextEncodeMOSSImageEdit'];
+  g.variant(dual, {
+    nodes: std.flattenArrays(std.mapWithIndex(function(i, title) [
+      n.node(17 + 2 * i, 'LoadImage', ['reference-' + (i + 3) + '.png', 'image'], [1700 + 800 * i, 850], [340, 320], title=title, bindings=['reference_' + (i + 3)]),
+      n.node(18 + 2 * i, 'ImageScaleToTotalPixels', scale, [2100 + 800 * i, 850], [320, 120], title='Scale ' + title),
+    ], additional)),
+    updates: {
+      [std.toString(node.id)]: {
+        inputs: node.inputs[:3] + [
+          { name: 'images.image_' + index, type: 'IMAGE', shape: 7 }
+          for index in [2, 3]
+        ] + node.inputs[3:],
+      }
+      for node in encoders
+    } + {
+      '1': { title: 'MOSS edit checkpoint' },
+      '15': { title: 'Image 2: Character reference' },
+      '16': { widgets_values: scale },
+    },
+    // The VAE follows the variable-length image group.
+    removeLinks: [19, 20],
+    links: [
+      [19, 3, 0, 4, 5],
+      [20, 3, 0, 5, 5],
+      [24, 17, 0, 18, 0],
+      [25, 18, 0, 4, 3],
+      [26, 18, 0, 5, 3],
+      [27, 19, 0, 20, 0],
+      [28, 20, 0, 4, 4],
+      [29, 20, 0, 5, 4],
+    ],
+    metadata: { last_node_id: 20, last_link_id: 29 },
+  });
+
+// The pose pass supplies image 1 and the canvas. A separate edit loader allows
+// switching checkpoints without changing the model used by the SFT pose LoRA.
+local poseEdit(pose, edit, separateModel=false) =
+  local shared = { '2': 2, '3': 3, '6': 6, '12': 9 } + (if separateModel then {} else { '1': 1 });
+  local editId(id) = std.get(shared, std.toString(id), 16 + id);
+  local retained(id) = !std.objectHas(shared, std.toString(id)) && !std.member([11, 13], id);
+  g.variant(pose, {
+    removeNodes: [10],
+    removeLinks: [10],
+    updates: { '4': { title: 'Pose and scene prompt' }, '11': { title: 'Pose skeleton' } },
+    nodes: [
+      node { id: editId(node.id), pos: [node.pos[0] + 2160, node.pos[1]], order: node.order + 16 }
+      for node in edit.nodes
+      if retained(node.id)
+    ],
+    links: [
+      [pose.last_link_id + link[0], editId(link[1]), link[2], editId(link[3]), link[4]]
+      for link in edit.links
+      if retained(link[3])
+    ],
+    metadata: { last_node_id: editId(edit.last_node_id), last_link_id: pose.last_link_id + edit.last_link_id },
+  });
 
 function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-Image', sequence_prefix: 'moss-image' }) {
   txt2img: {
@@ -94,7 +163,7 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
       '5': n.node(5, 'TextEncodeMOSSImageEdit', [negative, 'Moss-Image-Edit', 1], [420, 340], [420, 180]),
       '7': { widgets_values: ['', '22', 0, 1] },
       '8': { widgets_values: [42, 'fixed', 30, 4, 'euler', 'normal', 1] },
-      '10': { widgets_values: ['MOSS-Image-edit-example'] },
+      '10': { widgets_values: [generation.image_prefix + '-edit-example'] },
     },
     removeLinks: [1],
     links: [
@@ -133,7 +202,9 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     removeNodes: [7],
     removeLinks: [4, 12],
     links: [[21, 14, 0, 8, 0]],
-    updates: {
+    updates: (if std.objectHas(models, 'sft_checkpoint') then {
+                '1': { widgets_values: [models.sft_checkpoint, 'default'], title: 'MOSS-Image SFT INT8' },
+              } else {}) + {
       '4': {
         title: 'Prompt',
         widgets_values: ['A full-body watercolor illustration of a dancer in a green coat on a sunlit stage.', 'ai-toolkit', 1],
@@ -153,7 +224,6 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
     [4, 'prompt', { height: 180, description: 'Describe the subject and scene.' }],
   ], 10),
   'pose-ref':
-    local pose = self.pose;
     local edit = g.variant(self['edit-ref-dual'], {
       updates: {
         '4': {
@@ -164,32 +234,34 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
         '15': { title: 'Character reference' },
       },
     });
-    // Both passes share the loaders and empty latent at the pose canvas size.
-    // The decoded pose (9) supplies the edit encoders’ first image (12).
-    local shared = { '1': 1, '2': 2, '3': 3, '6': 6, '12': 9 };
-    local editId(id) = std.get(shared, std.toString(id), 16 + id);
-    local editNodes = [4, 5, 7, 8, 9, 10, 14, 15, 16];
-    g.variant(pose, {
-      removeNodes: [10],
-      removeLinks: [10],
-      updates: { '4': { title: 'Pose and scene prompt' }, '11': { title: 'Pose skeleton' } },
-      nodes: [
-        node { id: editId(node.id), pos: [node.pos[0] + 2160, node.pos[1]], order: node.order + 16 }
-        for node in edit.nodes
-        if std.member(editNodes, node.id)
-      ],
-      links: [
-        [pose.last_link_id + link[0], editId(link[1]), link[2], editId(link[3]), link[4]]
-        for link in edit.links
-        if std.member(editNodes, link[3])
-      ],
-      metadata: { last_node_id: editId(edit.last_node_id), last_link_id: pose.last_link_id + edit.last_link_id },
-    }),
+    poseEdit(self.pose, edit),
   'pose-ref.app': g.app(self['pose-ref'], [
     [11, 'image', { description: 'Choose a skeleton for the body pose and framing.' }],
     [31, 'image', { description: 'Upload the character whose appearance you want to use.' }],
     [4, 'prompt', { height: 180, description: 'Describe the posed subject and scene in Image 1.' }],
     [20, 'prompt', { height: 180, description: 'Describe which details to copy from the character reference in Image 2.' }],
+  ], 26),
+  'pose-ref-multi':
+    local edit = g.variant(storyboardEdit(self['edit-ref-dual']), {
+      updates: {
+        '4': {
+          title: 'Reference transfer instruction',
+          widgets_values: ['Keep the body pose, framing and background of Image 1. ' + appearance, 'Moss-Image-Edit', 1],
+        },
+        '10': { widgets_values: [generation.image_prefix + '/PoseStoryboard'] },
+      },
+    });
+    local pose = g.variant(self.pose, {
+      updates: {
+        '4': { widgets_values: [station + ' Full body, standing with crossed legs and her right arm extended to the side.', 'ai-toolkit', 1] },
+      },
+    });
+    poseEdit(pose, edit, separateModel=true),
+  'pose-ref-multi.app': g.app(self['pose-ref-multi'], [
+    [11, 'image', { description: 'OpenPose skeleton for the first pass.' }],
+    [4, 'prompt', { height: 180, description: 'Describe the subject, clothes, action, setting and recurring objects.' }],
+  ] + referenceControls(16) + [
+    [20, 'prompt', { height: 180, description: 'Image 1 is the posed scene. Describe the details to take from Images 2–4.' }],
   ], 26),
   'control-color-depth': g.variant(self.txt2img, {
     nodes: [
@@ -232,6 +304,25 @@ function(models, generation={ title: 'MOSS-Image SFT INT8', image_prefix: 'MOSS-
   'prompt-seq-base': g.sequence(self['txt2img-base'], sequenceNode(11, 'moss-image-base'), 4, 5, 10, [11, 12, 13]),
   'prompt-seq-layout': g.sequence(self.layout, sequenceNode(14, 'moss-image-layout'), 12, 5, 10, [18, 19, 20], textInput='prompt', negativeTextInput='text'),
   'prompt-seq-layout-base': g.sequence(self['layout-base'], sequenceNode(14, 'moss-image-base-layout'), 12, 5, 10, [18, 19, 20], textInput='prompt', negativeTextInput='text'),
-  'prompt-seq-edit': g.sequence(self.edit, sequenceNode(15, 'moss-image-edit', prompts='Change the robot to red. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to green. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to yellow. Keep the scene, pose and illustration style unchanged.', context=''), 4, 5, 10, [21, 22, 23], textInput='prompt'),
+  'prompt-seq-edit': g.sequence(self.edit, sequenceNode(15, generation.sequence_prefix + '-edit', prompts='Change the robot to red. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to green. Keep the scene, pose and illustration style unchanged.\n\nChange the robot to yellow. Keep the scene, pose and illustration style unchanged.', context=''), 4, 5, 10, [21, 22, 23], textInput='prompt'),
+  'prompt-seq-edit-multi': g.sequence(
+    storyboardEdit(self['edit-ref-dual'], referenceMP=0.25),
+    sequenceNode(21,
+                 generation.sequence_prefix + '-storyboard',
+                 prompts='The traveler stands beside the bench, waving with one hand.\nThe traveler sits on the bench and reads a book.',
+                 context=station + ' Keep the location from Image 1. ' + appearance),
+    4,
+    5,
+    10,
+    [30, 31, 32],
+    textInput='prompt'
+  ),
+  'prompt-seq-edit-multi.app': g.app(self['prompt-seq-edit-multi'], [
+    [11, 'image', { description: 'Image 1: setting and output aspect ratio.' }],
+  ] + referenceControls(0) + [
+    [21, 'context', { height: 140, description: 'Name the details to preserve and explain the role of each image.' }],
+    [21, 'prompts', { height: 180, description: 'One scene per line. Include the action, pose and framing.' }],
+    [21, 'negative_prompt', { height: 100, description: 'What to avoid in every panel.' }],
+  ], 10),
   'prompt-seq-color-depth': g.sequence(self['control-color-depth'], sequenceNode(19, 'moss-image-control'), 4, 5, 10, [27, 28, 29]),
 }
