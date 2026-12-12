@@ -21,3 +21,23 @@ paths. A running loopback Forgejo served both files byte-for-byte and linked
 them from the page without a restart. Chromium confirmed the navigation
 weight and rounding, primary fill, keyboard focus outline, prose underline
 offset, and footer border.
+
+## 3. Shared keyboard focus
+
+- [x] 3.1 Apply the shared focus outline to release accordion headings and verify keyboard navigation in both color modes.
+
+Chromium keyboard navigation through the rendered release partial showed a
+2px outline with a 3px offset on expanded and collapsed headings in light
+and dark modes. Removing the accordion selector reproduced the missing outline.
+
+## 4. Control and navigation contrast
+
+- [x] 4.1 Strengthen search and Forgejo input outlines and distinguish current navigation from hover.
+- [x] 4.2 Bind light web surfaces explicitly and strengthen Mermaid group frames.
+- [x] 4.3 Verify both modes and refresh affected generated diagrams.
+- [x] 4.4 Let the right table of contents scroll with the document so all links are reachable through the page scrollbar.
+
+Chromium confirmed the search border, Forgejo input variables, active navigation
+styles and surface colors in both modes. Current navigation uses semibold text
+and a subtle background without bars or underlines. The gallery flowchart uses the guide
+color for group frames. The blog pipeline image was regenerated from its source.
