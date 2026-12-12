@@ -522,6 +522,7 @@
         mode: "0644"
       tags:
         - codex
+        - codex_requirements
     - name: Setup CA
       ansible.builtin.import_role:
         name: alwaldend.main.install_ca
