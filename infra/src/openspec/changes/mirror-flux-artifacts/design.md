@@ -1,14 +1,22 @@
+## Context
+
+Existing packages stage chart archives and OCI images together. The
+transfer command can also serve callers that supply a single artifact type.
+
+## Goals / Non-Goals
+
+Support independent chart and image inventories in the shared mirror.
+Keep upstream versions, digests and registry paths unchanged.
+
 ## Decisions
 
-- Keep upstream artifact pins in their respective `third_party` packages.
-  Each upstream package declares its own `:pull` and `:push` targets
-  through a shared macro. The generic transfer command lives in `tools/artifact_mirror`.
-  The third-party macro supplies the Forgejo owner and authentication.
-- Store the community Flux chart and upstream Flux Operator chart as Helm
-  archives, and stage image indexes in local OCI layouts.
-- Publish charts to Forgejo's Helm registry and preserve multi-platform image
-  indexes in its OCI registry.
-- Verify artifact digests before publication. Use the third-party Forgejo login
-  integration and an invocation-local ORAS credential file.
-- Document the actor's upstream pulls, Forgejo pushes, and Vault authentication
-  in the tool README with a Bazel-rendered diagram.
+Keep the command compatible with combined inventories and reject empty
+ones. Package only the relevant tools for each owner. Isolate OCI login
+from chart publication. Allow an image push to stage its inputs first and
+keep the local and destination digest checks. Preserve separate pull
+and push commands for callers that stage their inputs in advance.
+
+## Risks / Trade-offs
+
+Reject empty inventories and corrupt staged artifacts before registry
+login. Exercise chart, image and combined inputs using offline fixtures.

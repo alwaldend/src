@@ -7,7 +7,9 @@ requires a private download link but no guest customization.
 
 Remove the Fedora and Talos installers and publish Fedora directly through
 the Fedora definition. Keep setup in yc/ and remove the obsolete Proxmox
-transfer. Preserve all four upstream definitions.
+transfer. Preserve all four upstream definitions. Provide executable
+publication rules for prepared disks and pinned OCI inventories. The OCI
+inventory migration is a separate change.
 
 ## Capabilities
 

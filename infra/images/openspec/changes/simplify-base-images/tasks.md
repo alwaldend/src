@@ -6,3 +6,4 @@
 - [x] 1.4 Check the targets, rendered documentation and four upstream definitions.
 - [x] 1.5 Pass the Fedora settings to the shared command and remove the Python implementation.
 - [x] 1.6 Move setup to yc/, publish from the Fedora definition and verify the backend and disk.
+- [x] 1.7 Declare the Fedora disk and family through an executable Bazel rule and verify its launcher.

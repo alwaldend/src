@@ -30,6 +30,7 @@ func main() {
 	directory := filepath.Join(workspace, "out", "artifact-mirror")
 	var helm, oras, owner string
 	var inventoryFile string
+	var pullFirst bool
 	root := &cobra.Command{Use: "artifact_mirror", SilenceUsage: true}
 	root.PersistentFlags().StringVar(&inventoryFile, "inventory", "", "Artifact pin file")
 	root.PersistentFlags().StringVar(&directory, "directory", directory, "Local mirror directory")
@@ -43,12 +44,18 @@ func main() {
 			if err != nil {
 				return fmt.Errorf("load upstream pins: %w", err)
 			}
+			if pullFirst {
+				if err := pull(cmd.Context(), directory, helm, oras, artifacts); err != nil {
+					return fmt.Errorf("stage artifacts: %w", err)
+				}
+			}
 			if err := push(cmd.Context(), directory, oras, owner, artifacts); err != nil {
 				return fmt.Errorf("publish artifacts: %w", err)
 			}
 			return nil
 		},
 	}
+	publish.Flags().BoolVar(&pullFirst, "pull", false, "Stage pinned artifacts before publishing")
 	publish.Flags().StringVar(&owner, "owner", "", "Forgejo package owner")
 	if err := root.MarkPersistentFlagRequired("inventory"); err != nil {
 		fmt.Fprintln(os.Stderr, "configure inventory flag:", err)
@@ -157,7 +164,28 @@ func verifyImage(ctx context.Context, oras, reference, digest string, args ...st
 }
 
 // pull downloads charts and stages complete pinned image indexes.
-func pull(ctx context.Context, directory, helm, oras string, artifacts inventory) (result error) {
+func pull(ctx context.Context, directory, helm, oras string, artifacts inventory) error {
+	if len(artifacts.Charts) > 0 {
+		if err := pullCharts(ctx, directory, helm, artifacts.Charts); err != nil {
+			return fmt.Errorf("stage charts: %w", err)
+		}
+	}
+	if len(artifacts.Images) > 0 {
+		if err := os.MkdirAll(filepath.Join(directory, "images"), 0o755); err != nil {
+			return fmt.Errorf("create image directory: %w", err)
+		}
+	}
+	for _, artifact := range artifacts.Images {
+		source := artifact.Repository + "@" + artifact.Digest
+		if err := command(ctx, oras, nil, "cp", "--to-oci-layout", source, layoutReference(directory, artifact)); err != nil {
+			return fmt.Errorf("pull image %q: %w", source, err)
+		}
+	}
+	return nil
+}
+
+// pullCharts stages verified archives without disturbing previously staged charts.
+func pullCharts(ctx context.Context, directory, helm string, charts []chart) (result error) {
 	chartDirectory := filepath.Join(directory, "charts")
 	if err := os.MkdirAll(chartDirectory, 0o755); err != nil {
 		return fmt.Errorf("create chart directory %q: %w", chartDirectory, err)
@@ -167,7 +195,7 @@ func pull(ctx context.Context, directory, helm, oras string, artifacts inventory
 		return fmt.Errorf("create chart download directory: %w", err)
 	}
 	defer removeDirectory(staging, &result)
-	for _, artifact := range artifacts.Charts {
+	for _, artifact := range charts {
 		args := []string{"pull", artifact.Source, "--destination", staging}
 		if strings.HasPrefix(artifact.Source, "oci://") {
 			args = append(args, "--version", artifact.Version)
@@ -181,12 +209,6 @@ func pull(ctx context.Context, directory, helm, oras string, artifacts inventory
 		}
 		if err := os.Rename(download, filepath.Join(chartDirectory, artifact.filename())); err != nil {
 			return fmt.Errorf("store verified chart %q: %w", artifact.filename(), err)
-		}
-	}
-	for _, artifact := range artifacts.Images {
-		source := artifact.Repository + "@" + artifact.Digest
-		if err := command(ctx, oras, nil, "cp", "--to-oci-layout", source, layoutReference(directory, artifact)); err != nil {
-			return fmt.Errorf("pull image %q: %w", source, err)
 		}
 	}
 	return nil
@@ -323,14 +345,17 @@ func push(ctx context.Context, directory, oras, owner string, artifacts inventor
 	if err != nil {
 		return fmt.Errorf("authenticate artifact publication: %w", err)
 	}
-	credentials, err := os.MkdirTemp(directory, ".registry-")
-	if err != nil {
-		return fmt.Errorf("create private registry configuration: %w", err)
-	}
-	defer removeDirectory(credentials, &result)
-	registryConfig := filepath.Join(credentials, "config.json")
-	if err := command(ctx, oras, strings.NewReader(token+"\n"), "login", "--registry-config", registryConfig, "--username", username, "--password-stdin", registry.Host); err != nil {
-		return fmt.Errorf("authenticate OCI publication: %w", err)
+	var registryConfig string
+	if len(artifacts.Images) > 0 {
+		credentials, err := os.MkdirTemp(directory, ".registry-")
+		if err != nil {
+			return fmt.Errorf("create private registry configuration: %w", err)
+		}
+		defer removeDirectory(credentials, &result)
+		registryConfig = filepath.Join(credentials, "config.json")
+		if err := command(ctx, oras, strings.NewReader(token+"\n"), "login", "--registry-config", registryConfig, "--username", username, "--password-stdin", registry.Host); err != nil {
+			return fmt.Errorf("authenticate OCI publication: %w", err)
+		}
 	}
 	registryURL := baseURL + "/api/packages/" + url.PathEscape(owner) + "/helm"
 	for _, artifact := range artifacts.Charts {

@@ -7,8 +7,10 @@ operations, timeouts, non-ready images and redacted diagnostics.
 
 The four upstream pins match the base revision. The packaged Yandex
 command passes the pinned disk, Fedora family, prefix and shared bucket
-name to the generic Go command. AL selects the Images account and static
-storage keys. The command test uses a separate raw disk and image family.
+name to the generic Go command. The executable rule selects the Images
+account and static storage keys. An offline AL substitute verified argument
+forwarding and exit status propagation. The command test uses a separate
+raw disk and image family.
 Both Xen Orchestra imports build. The Fedora definition uses the upstream
 QCOW2 filename and preserves its checksum. The Yandex Terraform files and
 Vault backend path are unchanged. The rendered Images page links to the
