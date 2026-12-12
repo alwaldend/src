@@ -152,7 +152,7 @@ locals {
 variable "offer_id" {
   type        = number
   default     = null
-  description = "Optional reviewed on-demand offer ID; otherwise select the cheapest matching datacenter offer."
+  description = "Optional reviewed on-demand offer ID. Automatic selection follows rental_mode."
 
   validation {
     condition     = var.offer_id == null ? true : var.offer_id > 0 && floor(var.offer_id) == var.offer_id
@@ -190,12 +190,25 @@ variable "gpu_name" {
   description = "Optional exact GPU model filter for automatic selection, for example RTX 4090."
 }
 
+variable "rental_mode" {
+  type        = string
+  default     = "long-running"
+  nullable    = false
+  description = "Prioritize download price for short sessions or hourly price for long-running sessions."
+
+  validation {
+    condition     = contains(keys(local.offer_defaults.orders), var.rental_mode)
+    error_message = "rental_mode must be short or long-running."
+  }
+}
+
 locals {
   offer_defaults = jsondecode(file("${path.module}/offer_defaults.json"))
 }
 
 data "vastai_offers" "imagegen" {
-  query = jsonencode(merge(local.offer_defaults, {
+  query = jsonencode(merge(local.offer_defaults.filters, {
+    order             = local.offer_defaults.orders[var.rental_mode]
     gpu_ram           = { gte = var.min_gpu_ram_gb * 1024 }
     direct_port_count = { gte = var.access_mode == "exposed" ? 2 : 1 }
     disk_space        = { gte = var.disk_gb }

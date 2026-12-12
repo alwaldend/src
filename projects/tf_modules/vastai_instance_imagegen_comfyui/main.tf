@@ -34,8 +34,14 @@ variable "image" {
 variable "offer_id" {
   type        = number
   default     = null
-  description = "Optional reviewed on-demand offer ID; otherwise select the cheapest matching datacenter offer."
+  description = "Optional reviewed on-demand offer ID. Automatic selection follows rental_mode."
+}
 
+variable "rental_mode" {
+  type        = string
+  default     = "short"
+  nullable    = false
+  description = "Prioritize download price (short) or hourly price including disk (long-running)."
 }
 
 variable "min_gpu_ram_gb" {
@@ -119,6 +125,7 @@ module "imagegen" {
   web_password     = var.web_password
   image            = var.image
   offer_id         = var.offer_id
+  rental_mode      = var.rental_mode
   min_gpu_ram_gb   = var.min_gpu_ram_gb
   max_hourly_price = var.max_hourly_price
   gpu_name         = var.gpu_name

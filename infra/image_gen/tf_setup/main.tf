@@ -21,6 +21,12 @@ provider "vault" {
 }
 provider "random" {}
 
+variable "rental_mode" {
+  type        = string
+  default     = null
+  description = "Use the ComfyUI default (short) for cheaper downloads or long-running for a lower hourly price."
+}
+
 variable "hardware_profile" {
   type        = string
   description = "Rental hardware profile name from config.json. Null uses the configured default."
@@ -64,6 +70,7 @@ module "imagegen" {
   access_mode         = "exposed"
   web_username        = local.configuration.web_username
   web_password        = random_password.web.result
+  rental_mode         = var.rental_mode
   min_gpu_ram_gb      = local.hardware.min_gpu_ram_gb
   gpu_name            = try(local.hardware.gpu_name, null)
   disk_gb             = local.hardware.disk_gb

@@ -188,6 +188,10 @@ func Run(ctx context.Context, options Options) (resultErr error) {
 	if len(configuration.Jobs) == 0 {
 		return errors.New("evaluation requires at least one job")
 	}
+	query, err := offerQuery(options.OfferDefaults, configuration)
+	if err != nil {
+		return fmt.Errorf("configure evaluation offers: %w", err)
+	}
 	// False reservations exclude uncertain or operator-rejected capacity without waiting for release.
 	usedOffers := map[int64]bool{}
 	for _, id := range options.ExcludedOffers {
@@ -266,7 +270,7 @@ func Run(ctx context.Context, options Options) (resultErr error) {
 	if strings.TrimSpace(profiles.Image) == "" {
 		return errors.New("model registry requires an explicit image")
 	}
-	rentals, err := prepareRentals(ctx, options, configuration, profiles, directory, credentials{username: os.Getenv("IMAGEGEN_WEB_USERNAME"), password: os.Getenv("IMAGEGEN_WEB_PASSWORD"), huggingface: os.Getenv("HF_TOKEN")})
+	rentals, err := prepareRentals(ctx, options, configuration, profiles, query, directory, credentials{username: os.Getenv("IMAGEGEN_WEB_USERNAME"), password: os.Getenv("IMAGEGEN_WEB_PASSWORD"), huggingface: os.Getenv("HF_TOKEN")})
 	if err != nil {
 		return fmt.Errorf("prepare evaluation inputs: %w", err)
 	}
@@ -399,7 +403,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 			if err != nil {
 				return fmt.Errorf("search evaluation offers: %w", err)
 			}
-			sort.Slice(offers, func(i, j int) bool { return offers[i].HourlyPrice < offers[j].HourlyPrice })
+			// Preserve the requested marketplace order while skipping unavailable offers.
 			offersMu.Lock()
 			for _, offer := range offers {
 				_, reserved := usedOffers[offer.ID]

@@ -30,6 +30,17 @@ default model profile and hardware profile definitions. Set
 `TF_VAR_hardware_profile` to a profile name from that registry to select rental
 hardware at invocation time. Use the same selection for operations on that rental.
 Ansible selects the model independently.
+
+Set `TF_VAR_rental_mode` to choose how Vast.ai ranks eligible offers for a new
+ComfyUI rental. The [evaluation runner](../evals/README.md) uses the same variable.
+
+- `short` (default) prioritizes the lowest download price per GB.
+- `long-running` prioritizes the lowest hourly price including the requested disk.
+
+Use `export TF_VAR_rental_mode=long-running` for a longer session and
+`unset TF_VAR_rental_mode` to restore the default. Changing the mode alone
+leaves an existing rental in place. Both modes keep the hardware and price limits.
+
 Other model profiles remain available
 as `chroma-hd`, `flux2-dev`, `juggernaut`, `hidream-i1-full`, `illustrious`, `flux`,
 `qwen`, `noobai`, `uso` and `umo-uno`. Selecting a profile does not rent until an explicitly authorized apply.
@@ -54,8 +65,8 @@ bazel run //infra/image_gen/tf_setup:tf.rent
 VRAM, 100 GB disk and a USD 1/hour ceiling. The optional `96gb` profile requests
 at least 95 GiB reported VRAM, 150 GB disk and a USD 3/hour ceiling.
 The optional `standard` profile requests one GPU with at least 32 GiB VRAM, 100 GB
-disk and a USD 1/hour ceiling including disk. The module selects the cheapest
-qualifying Secure Cloud offer. The ceiling is not a total budget and market
+disk and a USD 1/hour ceiling including disk. The module selects the first
+qualifying Secure Cloud offer in marketplace order. The ceiling is not a total budget and market
 availability is not guaranteed.
 
 Model and hardware selections are independent. The named GPU filter applies
