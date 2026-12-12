@@ -389,6 +389,27 @@ func checkFailedPlans(t *testing.T, resources *resource.Store, connection grpc.C
 					},
 				}},
 			}
+			// A note-only retry requires managed decks and types. New native
+			// objects from other failed phases still require explicit import.
+			if stage.method == "/SetDeck" {
+				base := proto.CloneOf(configs)
+				base.Decks[0].Notes = nil
+				setup, err := plan.Build(base, snapshot, stored)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := reconcile.New(resources, states).Apply(ctx, setup); err != nil {
+					t.Fatal(err)
+				}
+				stored, err = states.Dump(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+				snapshot, err = resources.Snapshot(ctx)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
 			planned, err := plan.Build(configs, snapshot, stored)
 			if err != nil {
 				t.Fatal(err)
@@ -405,9 +426,29 @@ func checkFailedPlans(t *testing.T, resources *resource.Store, connection grpc.C
 			if err != nil || !proto.Equal(actual, stored) {
 				t.Fatalf("failed execution persisted partial bindings: %v %v", actual, err)
 			}
+			after, err := resources.Snapshot(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(after.Notes) != len(snapshot.Notes) {
+				t.Fatalf("unbound notes survived failed execution: before %d, after %d", len(snapshot.Notes), len(after.Notes))
+			}
 			created, err := resources.Decks.GetDeckIdByName(ctx, &generic.String{Val: stage.name})
 			if err != nil || created.GetDid() == 0 {
 				t.Fatalf("failure did not follow a committed native operation: %v", err)
+			}
+			if stage.method == "/SetDeck" {
+				retry, err := plan.Build(configs, after, actual)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := reconcile.New(resources, states).Apply(ctx, retry); err != nil {
+					t.Fatalf("retry failed: %v", err)
+				}
+				recovered, err := resources.Snapshot(ctx)
+				if err != nil || len(recovered.Notes) != len(snapshot.Notes)+1 {
+					t.Fatalf("retry should add exactly one note: %v", err)
+				}
 			}
 			if output := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); output != "" {
 				data, err := codec.Encode(planned, codec.JSON)

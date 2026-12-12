@@ -22,6 +22,8 @@ type applier struct {
 	plan *ankiascodepb.CollectionPlan
 	// bindings records actual native identities independently of the input plan.
 	bindings *ankiascodepb.Resources
+	// addedNotes identifies notes owned by this attempt until state publication.
+	addedNotes []int64
 	// changed retains Anki's native mutation flags.
 	changed bool
 }
@@ -206,6 +208,7 @@ func (run *applier) notes(ctx context.Context) error {
 			return fmt.Errorf("add planned notes: %w", err)
 		}
 		run.recordChanges(response.GetChanges())
+		run.addedNotes = response.Nids
 		if len(response.Nids) != len(paths) {
 			return fmt.Errorf("Anki returned %d IDs for %d planned notes", len(response.Nids), len(paths))
 		}

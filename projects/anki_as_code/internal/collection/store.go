@@ -22,7 +22,7 @@ type Options struct {
 	// NewClient constructs clients and selects its default when an operation address is empty.
 	NewClient ankigrpc.ClientFactory
 	// CloseTimeout bounds collection publication and close, independently of request cancellation.
-	// Nonpositive values select ten minutes; transport shutdown has a separate five-second budget.
+	// Nonpositive values select ten minutes; transport shutdown uses a separate deadline.
 	CloseTimeout time.Duration
 }
 

@@ -180,7 +180,7 @@ func (host *hostIO) read(_ context.Context, module api.Module, handle, pointer, 
 	if errors.Is(stream.readError, io.EOF) {
 		return 0
 	}
-	return -1
+	return host.fail(fmt.Errorf("read host stream: %w", stream.readError))
 }
 
 // write retains bounded caller-owned bytes until the host completes their write.

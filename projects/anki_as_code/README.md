@@ -600,8 +600,10 @@ constructs a fresh transport client and a single-use application collection scop
 factory and bounded transport cleanup for raw addressed API access without
 entering the store or reserving a collection. Managed scopes close native
 storage before stopping the worker. Collection publication and close have a ten-minute default budget, configurable
-with Options.CollectionCloseTimeout; transport cleanup has a separate five-second budget
-independent of callback cancellation; source reservations outlive cleanup.
+with Options.CollectionCloseTimeout. Subprocesses use their configured shutdown
+timeout (30 seconds for the WASM CLI worker). Other transports have a separate
+five-second budget. Cleanup is independent of callback cancellation and source
+reservations outlive cleanup.
 
 ```go
 store := collection.New(collection.Options{NewClient: factory.NewClient})
@@ -802,7 +804,9 @@ that Anki normalizes can remain different from stored values in subsequent plans
 accepted values are never written back into TOML.
 
 Database apply updates the supplied collection directly. Anki commits each native
-operation, so later errors can leave earlier operations committed. Archive apply
+operation, so later errors can leave earlier operations committed. After a later
+execution failure, the reconciler removes new notes whose identities were never
+published. If cleanup fails, the error lists the affected IDs. Archive apply
 uses Anki's atomic package export during cleanup. Earlier committed changes can
 persist after later request failures; read operations may repackage unchanged content. Build requires
 a distinct archive output and stages its copy before Apply, publishing the completed

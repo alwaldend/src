@@ -163,14 +163,23 @@ func (owner *scope) Stop(ctx context.Context) error {
 	}
 }
 
+// stopTransport lets subprocess clients enforce their own shutdown_timeout
+// before reaping the worker. Other transports need a separate deadline.
+func (owner *scope) stopTransport(ctx context.Context) error {
+	if _, subprocess := owner.rawClient.(*ankiclient.ClientSTD); subprocess {
+		return owner.rawClient.Stop(ctx)
+	}
+	stopContext, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	return owner.rawClient.Stop(stopContext)
+}
+
 // finish publishes bounded cleanup errors and separately observes native completion.
 func (owner *scope) finish(ctx context.Context) {
 	closeContext, cancelClose := context.WithTimeout(ctx, owner.closeTimeout)
 	released, collectionErr := owner.closeStorage(closeContext)
 	cancelClose()
-	stopContext, cancelStop := context.WithTimeout(ctx, 5*time.Second)
-	transportErr := owner.rawClient.Stop(stopContext)
-	cancelStop()
+	transportErr := owner.stopTransport(ctx)
 	if collectionErr != nil && owner.directory != "" {
 		collectionErr = fmt.Errorf("restore %q retained: %w", owner.directory, collectionErr)
 	}

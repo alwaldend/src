@@ -31,6 +31,9 @@ func run(ctx context.Context, arguments []string) error {
 			return fmt.Errorf("resolve application executable: %w", err)
 		}
 		defaultAddress = ankigrpc.SubprocessAddress(binary, "server", "serve")
+		if nativeServerRunner == nil {
+			defaultAddress += "&shutdown_timeout=30s"
+		}
 	}
 	engines := map[string]func([]string) error{"cgo": nativeServerRunner, "wasm": wasmServerRunner}
 	var command *cobra.Command
