@@ -65,9 +65,17 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.queries = append(f.queries, query)
-		offers := []map[string]any{{"id": 1, "hosting_type": 1, "verification": "verified", "gpu_name": "fixture", "num_gpus": 1, "gpu_ram": 49152, "dph_total": 0.5}}
+		offers := []map[string]any{{"id": 1, "hosting_type": 1, "verification": "verified", "gpu_name": "fixture", "num_gpus": 1, "gpu_ram": 49152, "dph_total": 0.8, "inet_down_cost": 0.001}}
 		if !f.oneOffer {
-			offers = append(offers, map[string]any{"id": 2, "hosting_type": 1, "verification": "verified", "gpu_name": "fixture", "num_gpus": 1, "gpu_ram": 49152, "dph_total": 0.5})
+			offers = append(offers, map[string]any{"id": 2, "hosting_type": 1, "verification": "verified", "gpu_name": "fixture", "num_gpus": 1, "gpu_ram": 49152, "dph_total": 0.5, "inet_down_cost": 0.03})
+			switch fmt.Sprint(query["order"]) {
+			case "[[inet_down_cost asc] [dph_total asc] [inet_down desc]]":
+			case "[[dph_total asc] [inet_down_cost asc] [inet_down desc]]":
+				offers[0], offers[1] = offers[1], offers[0]
+			default:
+				http.Error(w, "unexpected offer ordering", http.StatusBadRequest)
+				return
+			}
 		}
 		if err := json.NewEncoder(w).Encode(map[string]any{"offers": offers}); err != nil {
 			return
@@ -100,7 +108,7 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/instances/":
 		http.Error(w, "deprecated instance listing", 410)
 	case r.URL.Path == "/api/v1/instances/":
-		var rows []map[string]any
+		rows := make([]map[string]any, 0, len(f.labels))
 		for id, label := range f.labels {
 			rows = append(rows, map[string]any{"id": id, "label": label})
 		}
@@ -152,6 +160,34 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"instances":{"id":%d,"label":%q,"actual_status":%q,"public_ipaddr":"127.0.0.1","ports":{"7860/tcp":[{"HostPort":"443"},{"HostPort":"443"}]}}}`, id, label, status)
 	default:
 		http.NotFound(w, r)
+	}
+}
+
+// TestRentalMode exercises the packaged offer priorities through the actual rental request.
+func TestRentalMode(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	for mode, want := range map[string]int64{"": 1, "short": 1, "long-running": 2, "unknown": 0} {
+		t.Run("mode_"+mode, func(t *testing.T) {
+			f := &fixture{labels: map[int]string{}}
+			server := httptest.NewServer(f)
+			defer server.Close()
+			command := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), []map[string]any{fixtureGroup("priority")})
+			if mode != "" {
+				command.Env = append(command.Env, "TF_VAR_rental_mode="+mode)
+			}
+			output, err := command.CombinedOutput()
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if want == 0 {
+				if err == nil || !bytes.Contains(output, []byte("rental_mode")) || len(f.queries)+len(f.createdOffers) != 0 {
+					t.Fatalf("invalid mode must fail before search: %v\n%s", err, output)
+				}
+				return
+			}
+			if err != nil || len(f.createdOffers) != 1 || f.createdOffers[0] != want || len(f.labels) != 0 {
+				t.Fatalf("expected rental of offer %d and release, got %v: %v\n%s", want, f.createdOffers, err, output)
+			}
+		})
 	}
 }
 
@@ -313,8 +349,29 @@ func fixtureGroup(id string) map[string]any {
 // fixtureOffers supplies a mutable public declaration whose predicates must be retained.
 func fixtureOffers(t *testing.T, directory string) string {
 	t.Helper()
+	source, err := runfiles.Rlocation(os.Getenv("OFFER_DEFAULTS"))
+	if err != nil {
+		t.Fatalf("resolve shared offers: %v", err)
+	}
+	data, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatalf("read shared offers: %v", err)
+	}
+	var declaration map[string]any
+	if err := json.Unmarshal(data, &declaration); err != nil {
+		t.Fatalf("decode shared offers: %v", err)
+	}
+	filters, ok := declaration["filters"].(map[string]any)
+	if !ok {
+		t.Fatal("shared offer filters are missing")
+	}
+	filters["rentable"] = map[string]bool{"eq": false}
+	data, err = json.Marshal(declaration)
+	if err != nil {
+		t.Fatalf("encode fixture offers: %v", err)
+	}
 	path := filepath.Join(directory, "offer-defaults.json")
-	if err := os.WriteFile(path, []byte(`{"verified":{"eq":true},"datacenter":{"eq":true},"rentable":{"eq":false},"reliability":{"gte":0.99},"rented":{"eq":false},"num_gpus":{"eq":1},"type":"on-demand","order":[["dph_total","desc"]]}`), 0o600); err != nil {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
 		t.Fatalf("write fixture offer declaration: %v", err)
 	}
 	return path

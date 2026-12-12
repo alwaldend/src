@@ -13,6 +13,14 @@ The shared offer declaration caps both download and upload transfer rates at
 USD 0.04/GB, in addition to hourly-price and host requirements. The evaluator
 inherits these same predicates; it does not maintain a second bandwidth policy.
 
+The [offer declaration](offer_defaults.json) also defines two search orders.
+`short` requests the lowest download price per GB first. `long-running`
+requests the lowest hourly price including disk first. Both ask Vast.ai to
+break ties using the other price and then faster downloads. The marketplace
+can return tied offers in a different order. The base module defaults to
+`long-running` to preserve hourly priority for existing consumers. ComfyUI
+defaults to `short`. A mode change alone does not replace an existing contract.
+
 ## Runtime modules
 
 Use the [Forge wrapper](../vastai_instance_imagegen_forge/README.md) or
@@ -197,8 +205,7 @@ output, replacement, and mapped URLs. `imagegen-lifecycle.json` and
 Actual image boot, TLS/authentication, management-service bindings, model loading,
 and image generation remain unverified without a scoped live acceptance run.
 
-The common offer filters are declared once in offer_defaults.json; callers add
-their hardware, storage, port and price bounds. The ephemeral evaluator reuses
-those filters and the same startup.sh.tftpl through pure template compilation.
+Callers add their hardware, storage, port and price bounds. The ephemeral evaluator
+reuses the shared search policy and the same startup.sh.tftpl through pure template compilation.
 Terraform still owns this module's regular rental lifecycle; it does not own
 evaluation resources.

@@ -3,6 +3,7 @@ package evaluation
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,8 +19,45 @@ type credentials struct {
 	huggingface string
 }
 
+// offerQuery resolves the shared search policy before the run can contact Vast.ai.
+func offerQuery(path string, configuration configuration) (map[string]any, error) {
+	var defaults struct {
+		// Filters contains predicates common to all rental modes.
+		Filters map[string]any `json:"filters"`
+		// Orders maps each session mode to Vast.ai field and direction pairs.
+		Orders map[string][][]string `json:"orders"`
+	}
+	if err := readJSON(path, &defaults); err != nil {
+		return nil, fmt.Errorf("read shared offer defaults: %w", err)
+	}
+	mode, set := os.LookupEnv("TF_VAR_rental_mode")
+	if !set {
+		mode = "short"
+	}
+	order := defaults.Orders[mode]
+	if len(order) == 0 {
+		return nil, fmt.Errorf("TF_VAR_rental_mode must be short or long-running")
+	}
+	query := defaults.Filters
+	for _, name := range []string{"datacenter", "verified"} {
+		predicate, ok := query[name].(map[string]any)
+		if !ok || predicate["eq"] != true {
+			return nil, fmt.Errorf("shared offer declaration must require %s", name)
+		}
+	}
+	query["order"] = order
+	if configuration.MinimumReliability != nil {
+		if *configuration.MinimumReliability == 0 {
+			delete(query, "reliability")
+		} else {
+			query["reliability"] = map[string]any{"gte": *configuration.MinimumReliability}
+		}
+	}
+	return query, nil
+}
+
 // prepareRentals compiles every local input before any allocation is possible.
-func prepareRentals(ctx context.Context, options Options, configuration configuration, profiles registry, directory string, login credentials) ([]preparedRental, error) {
+func prepareRentals(ctx context.Context, options Options, configuration configuration, profiles registry, query map[string]any, directory string, login credentials) ([]preparedRental, error) {
 	var rentals []preparedRental
 	for _, selection := range groupRentals(configuration.Jobs) {
 		model, found := profiles.Models[selection.ModelProfile]
@@ -43,24 +81,8 @@ func prepareRentals(ctx context.Context, options Options, configuration configur
 		if err != nil {
 			return nil, fmt.Errorf("compile rental %q provisioning: %w", selection.ID, err)
 		}
-		query := map[string]any{}
-		if err := readJSON(options.OfferDefaults, &query); err != nil {
-			return nil, fmt.Errorf("read shared offer filters: %w", err)
-		}
-		for _, name := range []string{"datacenter", "verified"} {
-			predicate, ok := query[name].(map[string]any)
-			if !ok || predicate["eq"] != true {
-				return nil, fmt.Errorf("shared offer declaration must require %s", name)
-			}
-		}
-		if configuration.MinimumReliability != nil {
-			if *configuration.MinimumReliability == 0 {
-				delete(query, "reliability")
-			} else {
-				query["reliability"] = map[string]any{"gte": *configuration.MinimumReliability}
-			}
-		}
-		rentals = append(rentals, preparedRental{rental: selection, hardware: hardware, startup: startup, query: query})
+		// Workers add hardware predicates to their own top-level query.
+		rentals = append(rentals, preparedRental{rental: selection, hardware: hardware, startup: startup, query: maps.Clone(query)})
 	}
 	return rentals, nil
 }
@@ -81,7 +103,11 @@ func Check(ctx context.Context, options Options) error {
 	if err := os.MkdirAll(options.Output, 0o700); err != nil {
 		return fmt.Errorf("create offline output: %w", err)
 	}
-	rentals, err := prepareRentals(ctx, options, configuration, profiles, options.Output, credentials{username: "imagegen", password: strings.Repeat("x", 48)})
+	query, err := offerQuery(options.OfferDefaults, configuration)
+	if err != nil {
+		return fmt.Errorf("check evaluation offers: %w", err)
+	}
+	rentals, err := prepareRentals(ctx, options, configuration, profiles, query, options.Output, credentials{username: "imagegen", password: strings.Repeat("x", 48)})
 	if err != nil {
 		return fmt.Errorf("validate packaged evals: %w", err)
 	}

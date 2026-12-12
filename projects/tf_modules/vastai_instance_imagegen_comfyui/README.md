@@ -13,6 +13,10 @@ Paths must be absolute and contain no traversal, whitespace or shell syntax.
 Changing this boot setting is a provisioning change, not a migration of existing
 models, uploads or outputs.
 
+`rental_mode` defaults to `short` for lower download prices. Use `long-running`
+to prioritize hourly price including disk. The [base rental](../vastai_instance/README.md)
+owns both search orders and the common eligibility limits.
+
 Terraform owns rental constraints, the initial restrictive runtime and access
 bootstrap. It does not install model files, LoRAs, node packs, Python dependencies,
 first-party sources or workflows. Use the shared

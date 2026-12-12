@@ -43,9 +43,12 @@ observation errors retain the existing workload deadline. In failure cases, alre
 
 Maximum parallelism is three rentals. Each has a 45-minute lifetime for its
 entire assigned workload, a five-minute readiness deadline and a separate cleanup deadline. The standard hardware profile selects any GPU with at least 32 GiB VRAM,
-100 GB disk and a $1/hour reported offer-price ceiling. Offers are ordered by
-lowest reported hourly price among offers satisfying both transfer-rate caps;
-no GPU model is pinned. The canonical shared offer declaration caps incoming
+100 GB disk and a $1/hour reported offer-price ceiling. The evaluator follows
+the [rental mode](../tf_setup/README.md#rent-and-connect) selected by
+`TF_VAR_rental_mode`. It defaults to `short` for lower download prices. Set
+`long-running` to prioritize the hourly price. Workers reserve the first
+eligible, available offer in marketplace order. The standard profile leaves
+the GPU model open. The canonical shared offer declaration caps incoming
 and outgoing bandwidth at USD 0.04/GB each. This rejects the expensive-transfer
 hosts used in the first experiment without disabling any host requirements. Datacenter and verification are
 mandatory in both the query declaration and returned tier metadata. The explicit

@@ -215,7 +215,8 @@ func TestComfyUIModule(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			data = []byte(strings.Replace(string(data), `template_hash_id = "`+strings.Repeat("a", 32)+`"`, "", 1))
+			data = []byte(strings.Replace(string(data), `template_hash_id = "`+strings.Repeat("a", 32)+`"`, "rental_mode = var.rental_mode", 1))
+			data = append(data, []byte("\nvariable \"rental_mode\" { default = null }\n")...)
 			if err := os.WriteFile(path, data, 0o600); err != nil {
 				t.Fatal(err)
 			}
@@ -255,7 +256,24 @@ func TestComfyUIModule(t *testing.T) {
 				t.Fatal("workflow payload retained in rental startup")
 			}
 
+			f.rental.mu.Lock()
+			defaultOrder := f.offerOrder
+			f.offerID = 18
+			f.rental.mu.Unlock()
+			if defaultOrder != "[[inet_down_cost asc] [dph_total asc] [inet_down desc]]" {
+				t.Fatalf("unexpected default ComfyUI order: %s", defaultOrder)
+			}
+			h.environment = append(h.environment, "TF_VAR_rental_mode=long-running")
 			h.run(t, true, "plan", "-detailed-exitcode", "-no-color")
+			f.rental.mu.Lock()
+			longOrder := f.offerOrder
+			f.rental.mu.Unlock()
+			if longOrder != "[[dph_total asc] [inet_down_cost asc] [inet_down desc]]" {
+				t.Fatalf("unexpected long-running order: %s", longOrder)
+			}
+			if diagnostic := h.run(t, false, "plan", "-no-color", "-var=rental_mode=medium"); !strings.Contains(diagnostic, "rental_mode must be") {
+				t.Fatalf("missing rental mode validation: %s", diagnostic)
+			}
 			h.run(t, true, "destroy", "-auto-approve", "-no-color")
 		})
 	}

@@ -46,6 +46,8 @@ type imagegenFixture struct {
 	exposed bool
 	// offerID changes the search result to verify existing rentals remain stable.
 	offerID int
+	// offerOrder records the priority requested by the Terraform module.
+	offerOrder string
 
 	// comfyUI selects the native ComfyUI service and backend contract.
 	comfyUI bool
@@ -76,7 +78,10 @@ func (f *imagegenFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprint(w, `{"offers":[]}`)
 			return
 		}
+		f.rental.mu.Lock()
+		f.offerOrder = fmt.Sprint(query["order"])
 		id := f.offerID
+		f.rental.mu.Unlock()
 		if id == 0 {
 			id = 17
 		}
