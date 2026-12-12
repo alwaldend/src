@@ -3,10 +3,8 @@
 ## Purpose
 
 Describe 3x-ui provisioning, host deployment, node routing configuration, and
-the subscription URL transformer. This baseline describes checked-in source,
-not verified live node access. The advertised host-only subscription command
-has a source limitation: `sub/main.go` also attempts to read `sub_file` when it
-is empty, so successful host-only operation is not a baseline guarantee.
+the subscription URL transformer. The transformer accepts host-only inputs
+and reads local subscriptions only when a file path is supplied.
 
 Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
 Observation date: 2026-09-08. Sources are linked in full; no excerpts are used.

@@ -2,6 +2,13 @@
   hosts: xcpng
   gather_facts: false
   serial: 1
+  vars:
+    appliance_yum_setup: |
+      set -- /usr/bin/yum --disablerepo='*' --enablerepo=xcp-ng-base --enablerepo=xcp-ng-updates --setopt=timeout=30 --setopt=retries=2
+      set -- "$@" --setopt=gpgcheck=1 --setopt=sslverify=1 --setopt='*.gpgcheck=1' --setopt='*.sslverify=1'
+      if {{ appliance_xcpng_use_origin_mirror | default(false) | bool | ternary('true', 'false') }}; then
+        set -- "$@" --setopt=xcp-ng-base.baseurl=https://updates.xcp-ng.org/8/8.3/base/x86_64/ --setopt=xcp-ng-updates.baseurl=https://updates.xcp-ng.org/8/8.3/updates/x86_64/
+      fi
   tasks:
     - name: Reject unverified automatic updates and check mode
       ansible.builtin.assert:
@@ -57,6 +64,18 @@
         appliance_xcpng_host_uuid: "{{ appliance_update_preflight.stdout | regex_findall('HOST_UUID=([0-9a-f-]{36})') | first }}"
         appliance_xcpng_was_enabled: "{{ 'HOST_ENABLED=true' in appliance_update_preflight.stdout_lines }}"
 
+    - name: Check for updates before disabling VM placement
+      ansible.builtin.raw: |
+        {{ appliance_yum_setup }}
+        "$@" check-update
+      register: appliance_pending_updates
+      changed_when: false
+      failed_when: appliance_pending_updates.rc not in [0, 100]
+
+    - name: Finish maintenance when the host is current
+      ansible.builtin.meta: end_host
+      when: appliance_pending_updates.rc == 0
+
     - name: Apply the vendor control-plane update sequence
       block:
         - name: Temporarily disable new VM placement on the pool coordinator
@@ -73,11 +92,7 @@
 
         - name: Install updates from only the two stable vendor repositories
           ansible.builtin.raw: |
-            set -- /usr/bin/yum --disablerepo='*' --enablerepo=xcp-ng-base --enablerepo=xcp-ng-updates --setopt=timeout=30 --setopt=retries=2
-            set -- "$@" --setopt=gpgcheck=1 --setopt=sslverify=1 --setopt='*.gpgcheck=1' --setopt='*.sslverify=1'
-            if {{ appliance_xcpng_use_origin_mirror | default(false) | bool | ternary('true', 'false') }}; then
-              set -- "$@" --setopt=xcp-ng-base.baseurl=https://updates.xcp-ng.org/8/8.3/base/x86_64/ --setopt=xcp-ng-updates.baseurl=https://updates.xcp-ng.org/8/8.3/updates/x86_64/
-            fi
+            {{ appliance_yum_setup }}
             "$@" -y update
             package_status=$?
             printf '\nPACKAGE_UPDATE_EXIT_CODE=%s\n' "$package_status"

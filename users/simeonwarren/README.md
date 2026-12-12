@@ -53,3 +53,7 @@ command to review that target without loading the 30-day cleanup rules.
 The image-generation rental is owned by
 [infra/image_gen](../../infra/image_gen/README.md), with its own Vault AppRole,
 credentials and Terraform state.
+
+## OpenCode authentication
+
+The account operator owns the opencode_server Vault record beside the Terraform-managed opencode record. Populate opencode_server_username and opencode_server_password there before launching the server. Terraform supplies the model credentials separately.
