@@ -1,21 +1,25 @@
 load("@rules_java//java:defs.bzl", "java_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
-package(transitive_visibility = "//tools:transitive_consumers")
+package(transitive_visibility = "//internal:transitive_consumers")
 
 java_binary(
     name = "openapi_generator",
     main_class = "org.openapitools.codegen.OpenAPIGenerator",
-    visibility = ["//:__subpackages__"],
+    visibility = ["//visibility:private"],
     runtime_deps = ["//third_party/org_openapitools_openapi_generator:cli"],
 )
 
+# Only the rule defined here consumes the executable and its logging config.
+# The resulting SDK sources can flow to the same consumers as other internal code.
 exports_files(
-    [
-        "defs.bzl",
-        "logback.xml",
-    ],
-    visibility = ["//:__subpackages__"],
+    ["logback.xml"],
+    visibility = ["//visibility:private"],
+)
+
+exports_files(
+    ["defs.bzl"],
+    visibility = ["//tools:transitive_consumers"],
 )
 
 docs_filegroup(

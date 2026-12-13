@@ -197,7 +197,6 @@ docs_filegroup(
         "//projects:__pkg__",
     ],
     deps = [
-        "//projects/alwaldend.com/dns:docs",
         "//projects/alwaldend.com/docs",
         "//projects/alwaldend.com/tf:docs",
         "//projects/alwaldend.com/tf_xcp_ng:docs",
@@ -422,6 +421,8 @@ docs_filegroup(
         "//infra:docs",
         "//internal:docs",
         "//projects:docs",
+        # DNS inherits infrastructure visibility, which excludes //projects.
+        "//projects/alwaldend.com/dns:docs",
         "//third_party:docs",
         "//tools:docs",
         "//users:docs",

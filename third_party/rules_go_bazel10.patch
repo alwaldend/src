@@ -1,0 +1,26 @@
+--- a/go/private/BUILD.bazel
++++ b/go/private/BUILD.bazel
+@@ -65,9 +65,8 @@
+         "@bazel_skylib//lib:paths",
+         "@bazel_skylib//rules:common_settings",
+         "@bazel_tools//tools/build_defs/cc:action_names.bzl",
+-        "@bazel_tools//tools/cpp:toolchain_utils.bzl",
+         "@io_bazel_rules_nogo//:scope.bzl",
+-        "@rules_cc//cc:find_cc_toolchain_bzl",  # Transitive dep of @bazel_tools//tools/cpp:toolchain_utils.bzl
++        "@rules_cc//cc:find_cc_toolchain_bzl",
+     ],
+ )
+ 
+--- a/go/private/context.bzl
++++ b/go/private/context.bzl
+@@ -31,8 +31,8 @@
+     "OBJC_COMPILE_ACTION_NAME",
+ )
+ load(
+-    "@bazel_tools//tools/cpp:toolchain_utils.bzl",
+-    "find_cpp_toolchain",
++    "@rules_cc//cc:find_cc_toolchain.bzl",
++    find_cpp_toolchain = "find_cc_toolchain",
+ )
+ load(
+     "@io_bazel_rules_nogo//:scope.bzl",
