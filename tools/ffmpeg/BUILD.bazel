@@ -1,0 +1,16 @@
+load("//projects/al:defs.bzl", "al_binary_run")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+al_binary_run(
+    name = "ffmpeg",
+    args = ["ffmpeg"],
+    visibility = ["//:__subpackages__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//tools:__pkg__"],
+)

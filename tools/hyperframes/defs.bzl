@@ -7,24 +7,28 @@ def _render_impl(ctx):
     out = ctx.outputs.out
     if out.extension not in ["webm", "mp4"]:
         fail("out must end in .webm or .mp4")
+
+    # Source and generated files have different execution roots.
+    prefix = src.short_path.removesuffix(src.basename)
     inputs = [src] + ctx.files.assets
     options = ["--quiet", "--format", out.extension, "--fps", ctx.attr.fps]
     if ctx.file.composition:
         inputs.append(ctx.file.composition)
-        options.extend(["--composition", ctx.file.composition.path.removeprefix(src.dirname + "/")])
+        options.extend(["--composition", ctx.file.composition.short_path.removeprefix(prefix)])
     if ctx.attr.variables:
         options.extend(["--variables", json.encode(ctx.attr.variables)])
-    for item in inputs:
-        if item.is_directory or not item.path.startswith(src.dirname + "/"):
-            fail("Expected a file under %s, got %s" % (src.dirname, item.path))
 
     args = ctx.actions.args()
     args.add(ctx.executable._cli)
     args.add(ctx.executable._browser)
     args.add(out)
-    args.add(src.dirname)
     args.add(json.encode(options))
-    args.add_all(inputs)
+    for item in inputs:
+        relative = item.short_path.removeprefix(prefix)
+        if item.is_directory or not item.short_path.startswith(prefix) or relative.startswith("../"):
+            fail("Expected a file under %s, got %s" % (prefix, item.short_path))
+        args.add(item)
+        args.add(relative)
     ctx.actions.run(
         executable = ctx.executable._render,
         arguments = [args],

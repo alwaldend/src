@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns FFmpeg commands and Bazel conversion rules in tools/ffmpeg.
+  Media projects own their input assets, conversion settings and compositions.
