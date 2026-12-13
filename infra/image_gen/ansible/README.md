@@ -74,6 +74,9 @@ Pass `-- --extra-vars imagegen_model_profile=anima` to select a
 registered model for one installation. Without this argument the playbook uses
 the model selection in `deployment.json`.
 
+The `qwen-image-2-1-omni` profile selects PyTorch cross-attention for masked
+attention on the RTX PRO 5000 Blackwell.
+
 Pass `-- --skip-tags workflows` to preserve later App/workflow edits. The syntax
 entry point does not authenticate or connect to hosts. Public profiles need no Vault model-token entry. For a gated profile, use
 `bazel run //infra/image_gen/ansible:ansible.huggingface`: the existing AL injector
