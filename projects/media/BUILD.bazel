@@ -4,7 +4,11 @@ package(transitive_visibility = "//projects:transitive_consumers")
 
 docs_filegroup(
     name = "docs",
-    srcs = ["README.md"],
+    srcs = [
+        "README.md",
+        "series_of_tubes/series_of_tubes.blend",
+    ],
+    preserve_paths = True,
     visibility = [
         "//projects:__pkg__",
     ],
