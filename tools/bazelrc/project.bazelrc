@@ -1,3 +1,6 @@
+# Reclaim workspace outputs after four idle hours or explicit shutdown.
+startup --max_idle_secs=14400
+startup --delete_output_base_on_shutdown
 # Force bazel to load system certificates, required for custom CA to work
 startup --host_jvm_args=-Djavax.net.ssl.trustStore=/usr/lib/jvm/java-latest-openjdk/lib/security/cacerts
 # Reuse reproducible repository contents through configured cache backends.
