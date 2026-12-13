@@ -1,0 +1,30 @@
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+[
+    hyperframes_render(
+        name = cut,
+        src = "index.html",
+        out = cut + ".webm",
+        assets = [
+            "assets/plush.png",
+            "assets/stone-chamber.png",
+            "dance.css",
+        ],
+        composition = entry,
+        fps = "24",
+        tags = ["manual"],
+    )
+    for cut, entry in [
+        ("short", None),
+        ("album", "compositions/album.html"),
+    ]
+]
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//projects/media:__pkg__"],
+)

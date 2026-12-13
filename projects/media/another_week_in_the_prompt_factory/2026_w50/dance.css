@@ -1,0 +1,60 @@
+html,
+body {
+    margin: 0;
+    background: #111;
+}
+main {
+    position: relative;
+    width: 768px;
+    height: 1024px;
+    overflow: hidden;
+}
+#background {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+#plush {
+    position: absolute;
+    left: 51.896%;
+    top: 42.216%;
+    width: 36.926%;
+    transform-origin: 50% 91%;
+    animation: sway var(--period) ease-in-out var(--cycles) both;
+}
+@keyframes sway {
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(-1deg);
+    }
+    10% {
+        transform: translate(2px, -1px) rotate(4deg);
+    }
+    19% {
+        transform: translate(7px, -4px) rotate(15deg);
+    }
+    30% {
+        transform: translate(-2px, 0) rotate(-3deg);
+    }
+    38% {
+        transform: translate(-5px, -2px) rotate(-9deg);
+    }
+    49% {
+        transform: translate(4px, -2px) rotate(7deg);
+    }
+    55% {
+        transform: translate(8px, -5px) rotate(17deg);
+    }
+    66% {
+        transform: translate(1px, -1px) rotate(3deg);
+    }
+    75% {
+        transform: translate(-5px, -2px) rotate(-9deg);
+    }
+    86% {
+        transform: translate(4px, -3px) rotate(8deg);
+    }
+    93% {
+        transform: translate(6px, -4px) rotate(12deg);
+    }
+}

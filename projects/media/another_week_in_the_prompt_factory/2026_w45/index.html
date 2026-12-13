@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Console screen</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: black;
+      }
+      #console {
+        position: relative;
+        width: 540px;
+        height: 300px;
+        overflow: hidden;
+      }
+      #console-loop {
+        position: absolute;
+        inset: 0;
+        background-image: url("assets/console.png");
+      }
+      #monitor {
+        position: absolute;
+        width: 660px;
+        height: 220px;
+        transform-origin: 0 0;
+        /* Corners in console pixels: (104,-9), (268,24), (256,71), (91,44). */
+        transform: matrix3d(
+          0.299600536,
+          0.054577524,
+          0,
+          0.000190730176,
+          -0.057810935,
+          0.241527979,
+          0,
+          0.000014065647,
+          0,
+          0,
+          1,
+          0,
+          104,
+          -9,
+          0,
+          1
+        );
+      }
+      #viewport {
+        position: absolute;
+        left: 172px;
+        top: 4px;
+        width: 316px;
+        height: 212px;
+        border-radius: 50%;
+        overflow: hidden;
+        background: black;
+        outline: 3.5px solid #b4f5ed;
+        box-shadow: 0 0 3px 3.5px #85e4dc;
+      }
+      #dancer {
+        position: absolute;
+        left: 60px;
+        top: 1px;
+        width: 196px;
+        height: 210px;
+        background-image: url("assets/dancer.png");
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="console"
+      data-composition-id="console-screen"
+      data-fps="25"
+      data-start="0"
+      data-duration="140.08"
+      data-no-timeline
+      data-width="540"
+      data-height="300"
+    >
+      <div id="console-loop" aria-label="Animated console"></div>
+      <div id="monitor">
+        <div id="viewport">
+          <div id="dancer" aria-label="Dancing figure"></div>
+        </div>
+      </div>
+      <audio
+        id="music"
+        src="out/nidhoggr.opus"
+        data-start="0"
+        data-duration="140.047521"
+        data-track-index="2"
+      ></audio>
+    </main>
+    <script>
+      function setFrame(target, frame, columns, width, height) {
+        const x = frame % columns;
+        const y = Math.floor(frame / columns);
+        target.style.backgroundPosition = `-${x * width}px -${y * height}px`;
+      }
+
+      const consoleLoop = document.getElementById("console-loop");
+      const dancer = document.getElementById("dancer");
+      window.addEventListener("hf-seek", (event) => {
+        const frame = Math.floor(event.detail.time * 25 + 0.00001);
+        setFrame(consoleLoop, frame % 28, 7, 540, 300);
+        setFrame(dancer, frame % 270, 15, 196, 210);
+      });
+    </script>
+  </body>
+</html>

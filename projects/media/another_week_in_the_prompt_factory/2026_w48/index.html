@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Audio-driven control room</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: black;
+      }
+      #control-room-canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="control-room"
+      data-composition-id="control-room"
+      data-width="1920"
+      data-height="1492"
+      data-fps="24"
+      data-duration="142.041666667"
+      data-no-timeline
+    >
+      <canvas id="control-room-canvas" width="1920" height="1492"></canvas>
+      <audio
+        id="soundtrack"
+        class="clip"
+        data-start="0"
+        data-duration="142.041666667"
+        data-track-index="1"
+        src="assets/soundtrack.m4a"
+      ></audio>
+    </main>
+    <script src="displays.js"></script>
+  </body>
+</html>
