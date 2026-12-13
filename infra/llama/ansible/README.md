@@ -12,8 +12,9 @@ Vast.ai instance record. Follow the [Vast rental SSH verification
 procedure](../../image_gen/ansible/README.md#verify-the-rental-ssh-host-key).
 Use the registered SSH identity and a verified `known_hosts` file.
 
-Run the playbook when the service can restart. It checks the active context and
-UI. For the default AtomicChat Qwen4 model it installs the checksum-pinned F16
+Run the playbook when the service can restart. It configures two slots sharing
+one model and verifies the 262144-token context per slot and the UI.
+For the default AtomicChat Qwen4 model it installs the checksum-pinned F16
 vision projector and the [v6 repair LoRA](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF#run-v6-with-the-repair-lora).
 It verifies vision and the adapter at scale 1. It restores the previous
 startup arguments if the model fails to serve the requested configuration.

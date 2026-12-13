@@ -9,6 +9,7 @@
         tasks_from: vast
         handlers_from: vast
       vars:
+        llama_vast_slots: 2
         llama_vast_ui_archive: "{{ playbook_dir }}/files/llama-ui.tar.gz"
         llama_vast_lora:
           repository: AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF

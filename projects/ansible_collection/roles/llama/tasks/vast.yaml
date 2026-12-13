@@ -2,6 +2,8 @@
   tags: [context]
   vars:
     llama_vast_context_argument: " -c [0-9]+(?= )"
+    llama_vast_slots_argument: ' -np [0-9]+\b'
+    llama_vast_total_context: "{{ (llama_vast_context_size | int) * (llama_vast_slots | int) }}"
     # The Vast bootstrap recognizes this marker and preserves the managed line.
     llama_vast_arguments_marker: " # imagegen-ansible"
     llama_vast_previous_arguments: "{{ llama_vast_environment_arguments.stdout_lines | last }}"
@@ -13,7 +15,8 @@
       {{ llama_vast_previous_arguments.split(llama_vast_arguments_marker)[0]
          | replace(llama_vast_lora_argument ~ ' ', ' ')
          | regex_replace(llama_vast_context_argument,
-                         (llama_vast_lora_argument if llama_vast_enable_lora else '') ~ ' -c ' ~ llama_vast_context_size) }}
+                         (llama_vast_lora_argument if llama_vast_enable_lora else '') ~ ' -c ' ~ llama_vast_total_context)
+         | regex_replace(llama_vast_slots_argument, ' -np ' ~ llama_vast_slots) }}
   block:
     - name: Read the active model before changing context
       ansible.builtin.uri:
@@ -37,6 +40,8 @@
         that:
           - llama_vast_context_size | string is match('^[1-9][0-9]*$')
           - llama_vast_context_size | int > 1
+          - llama_vast_slots | string is match('^[1-9][0-9]*$')
+          - llama_vast_previous_arguments | regex_findall(llama_vast_slots_argument) | length == 1
           - llama_vast_previous_arguments | regex_findall(llama_vast_context_argument) | length == 1
           - llama_vast_previous_models.json.data[0].meta.n_ctx is integer
 
@@ -67,11 +72,11 @@
             mode: "0644"
             timeout: 60
 
-        - name: Read the active model modalities before changing arguments
-          ansible.builtin.uri:
-            url: "{{ llama_vast_server_url }}/props"
-            status_code: 200
-          register: llama_vast_previous_properties
+    - name: Read the active slots and modalities before changing arguments
+      ansible.builtin.uri:
+        url: "{{ llama_vast_server_url }}/props"
+        status_code: 200
+      register: llama_vast_previous_properties
 
     - name: Apply the launch arguments and recover if verification fails
       block:
@@ -93,6 +98,7 @@
           when: >-
             llama_vast_context_update is changed or
             llama_vast_lora_download is changed or
+            llama_vast_previous_properties.json.total_slots != llama_vast_slots | int or
             llama_vast_previous_models.json.data[0].meta.n_ctx != llama_vast_context_size | int or
             (llama_vast_enable_vision and not (llama_vast_previous_properties.json.modalities.vision | default(false)))
 
@@ -105,20 +111,23 @@
           delay: 5
           until: llama_vast_models.status == 200
 
-        - name: Verify the configured context is active
-          ansible.builtin.assert:
-            that: llama_vast_models.json.data[0].meta.n_ctx == llama_vast_context_size | int
-            success_msg: "llama.cpp is serving a {{ llama_vast_context_size }}-token context."
-
-        - name: Verify the active model accepts vision input
-          when: llama_vast_enable_vision
+        - name: Read the active slot count and modalities
           ansible.builtin.uri:
             url: "{{ llama_vast_server_url }}/props"
             status_code: 200
           register: llama_vast_properties
-          failed_when: >-
-            llama_vast_properties.status != 200 or
-            not (llama_vast_properties.json.modalities.vision | default(false))
+
+        - name: Verify the configured slots and per-slot context are active
+          ansible.builtin.assert:
+            that:
+              - llama_vast_properties.json.total_slots == llama_vast_slots | int
+              - llama_vast_models.json.data[0].meta.n_ctx == llama_vast_context_size | int
+            success_msg: "llama.cpp is serving {{ llama_vast_slots }} slots with {{ llama_vast_context_size }} tokens each."
+
+        - name: Verify the active model accepts vision input
+          when: llama_vast_enable_vision
+          ansible.builtin.assert:
+            that: llama_vast_properties.json.modalities.vision | default(false)
 
         - name: Verify the configured LoRA adapter is active at full scale
           when: llama_vast_enable_lora
@@ -159,9 +168,16 @@
                 llama_vast_restored_models.status == 200 and
                 llama_vast_restored_models.json.data[0].meta.n_ctx == llama_vast_previous_models.json.data[0].meta.n_ctx
 
+            - name: Verify the previous slot count is active
+              ansible.builtin.uri:
+                url: "{{ llama_vast_server_url }}/props"
+                status_code: 200
+              register: llama_vast_restored_properties
+              failed_when: llama_vast_restored_properties.json.total_slots != llama_vast_previous_properties.json.total_slots
+
         - name: Report the runtime configuration failure
           ansible.builtin.fail:
-            msg: llama.cpp did not serve the requested context, vision or LoRA configuration.
+            msg: llama.cpp did not serve the requested slots, context, vision or LoRA configuration.
 
 - name: Require a running llama model before installation
   ansible.builtin.uri:
