@@ -32,9 +32,9 @@ state/
 and `infra/`. All three namespaces return JSON listings for directories.
 Publish assembled public output to `/srv/download/infra/<component>/` using
 the publisher account. This directory is a content-disk publication root,
-separate from repository source. The public `alwaldend.com` serves the selected
-extracted website in Yandex. The local website runs on the dedicated
-[Nanos VM](../../projects/alwaldend.com/tf_xcp_ng/README.md).
+separate from repository source. The extracted site is a fallback copy.
+The [website project](../../projects/alwaldend.com/README.md#deployment)
+operates separate Nanos guests for public and local traffic.
 `www.alwaldend.com` redirects permanently to the apex, preserving the path and
 query. Staging and service state have no public route.
 Directory listings never use a release's `index.html` as an index page.
@@ -236,8 +236,7 @@ root reads another root's complete Terraform state.
   VM replacement reuses the content disk and reserved address.
 - `dns` owns only this component's Cloudflare/RouterOS aliases and
   delegation. Each stage has its own Vault HTTP state key.
-- `infra/dns` retains apex, mail, and `www` ownership. Its public apex follows
-  `download.alwaldend.com`. The public
+- The website project owns the apex and `www`. Shared DNS owns mail. The public
   `download.alwaldend.com` name follows the component's Yandex host.
   The local Download alias follows the Download VM's inventory hostname,
   whose A record provides its canonical address to Terraform.

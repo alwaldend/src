@@ -1,18 +1,5 @@
-variable "staging_bucket" { type = string }
-
-# Only original images without runtime data are published. Compute imports its own copy.
-resource "yandex_storage_bucket" "staging" {
-  bucket   = var.staging_bucket
-  max_size = 10737418240
-  lifecycle_rule {
-    enabled = true
-    expiration { days = 1 }
-  }
-}
-
 locals {
-  zone = "ru-central1-a"
-  nic  = jsondecode(file("${path.module}/../cmd/server/staging.json")).RunConfig.Nics[0]
+  nic = jsondecode(file("${path.module}/../cmd/server/staging.json")).RunConfig.Nics[0]
 }
 
 resource "yandex_vpc_network" "staging" { name = "website-staging" }
@@ -42,7 +29,7 @@ resource "yandex_compute_disk" "staging_state" {
   zone     = local.zone
   type     = "network-hdd"
   size     = 1
-  image_id = "fd851sdul9ovtj6ch8tq"
+  image_id = local.acme_seed_image
   lifecycle { prevent_destroy = true }
 }
 
@@ -74,10 +61,6 @@ resource "yandex_compute_instance" "staging" {
     nat                = true
     security_group_ids = [yandex_vpc_security_group.staging.id]
   }
-}
-
-locals {
-  records = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
 }
 
 resource "yandex_dns_zone" "staging" {

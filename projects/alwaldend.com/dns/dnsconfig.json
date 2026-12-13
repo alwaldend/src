@@ -21,6 +21,22 @@
             },
             "dsp": ["all"]
         },
+        "website_production_ns1": {
+            "NS": {
+                "name": "yc.website",
+                "address": "ns1.yandexcloud.net.",
+                "ttl": 300
+            },
+            "dsp": ["global"]
+        },
+        "website_production_ns2": {
+            "NS": {
+                "name": "yc.website",
+                "address": "ns2.yandexcloud.net.",
+                "ttl": 300
+            },
+            "dsp": ["global"]
+        },
         "website_staging_ns1": {
             "NS": {
                 "name": "yc.website-staging",
@@ -49,7 +65,7 @@
             "CNAME": {
                 "name": "@",
                 "ttl": 300,
-                "target": "download.alwaldend.com."
+                "target": "host1.yc.website.alwaldend.com."
             },
             "dsp": ["global"]
         }

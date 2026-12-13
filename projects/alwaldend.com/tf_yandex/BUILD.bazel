@@ -1,5 +1,6 @@
 load("//infra:al_config.bzl", "infra_yc_auth", "infra_yc_bucket_auth")
 load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject")
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary")
@@ -17,7 +18,7 @@ infra_yc_auth(
     name = "yc_auth",
     labels = {
         "tf": "yandex",
-        "publish": "staging",
+        "publish": "website",
     },
     path = "yandex.cloud/org1/folders/src-projects-alwaldend-com/account_iam_key",
 )
@@ -33,13 +34,13 @@ al_config(
     ],
 )
 
-_STAGING_BUCKET = "com-alwaldend-website-staging-images"
+_IMAGE_BUCKET = "com-alwaldend-website-staging-images"
 
 infra_yc_bucket_auth(
     name = "staging_bucket_auth",
     labels = {
         "tf": "yandex",
-        "publish": "staging",
+        "publish": "website",
     },
     path = "yandex.cloud/org1/folders/src-projects-alwaldend-com/account_static_key",
 )
@@ -47,22 +48,22 @@ infra_yc_bucket_auth(
 al_inject(
     name = "staging_bucket",
     labels = {"tf": "yandex"},
-    res_env = {"TF_VAR_staging_bucket": {"value": _STAGING_BUCKET}},
+    res_env = {"TF_VAR_staging_bucket": {"value": _IMAGE_BUCKET}},
 )
 
 al_binary_run(
-    name = "publish_staging_image",
+    name = "publish_image",
     args = [
         "$(rootpath //tools/yc_image)",
         "--aws=$(rootpath //tools/aws)",
-        "--bucket=" + _STAGING_BUCKET,
+        "--bucket=" + _IMAGE_BUCKET,
     ],
     configs = [":al"],
     data = [
         "//tools/aws",
         "//tools/yc_image",
     ],
-    plugin_labels = {"publish": "staging"},
+    plugin_labels = {"publish": "website"},
 )
 
 _DATA = glob([
@@ -70,6 +71,7 @@ _DATA = glob([
     "tests/*.tftest.hcl",
 ]) + [
     "//projects/alwaldend.com/dns:dnsconfig",
+    "//projects/alwaldend.com/cmd/server:production.json",
     "//projects/alwaldend.com/cmd/server:staging.json",
 ]
 
@@ -92,8 +94,26 @@ terraform_binary(
     providers = _PROVIDERS,
 )
 
+mermaid_diagram(
+    name = "unikernel_deployment",
+    src = "unikernel-deployment.mmd",
+    out = "rendered/unikernel-deployment",
+    webp_aspect_ratio = [],
+    webp_scale = 2,
+)
+
 docs_filegroup(
     name = "docs",
-    srcs = ["README.md"],
+    srcs = [
+        "README.md",
+        "unikernel-deployment.mmd",
+    ],
     visibility = ["//projects/alwaldend.com:__pkg__"],
+    deps = [":docs_assets"],
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [":unikernel_deployment_svg"],
+    prefix = "content/docs/projects/alwaldend.com/tf_yandex/assets",
 )

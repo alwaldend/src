@@ -18,15 +18,9 @@ Apply this component's DNS before configuring the local host. Confirm that
 `fdroid.alwaldend.com` resolve to the Download VM in DC1. The inventory A
 record is the source for the VM address in Terraform and the hostname Ansible
 uses. Its `::ffff` AAAA record follows the existing RouterOS local IPv4 override.
-The public apex follows `download.alwaldend.com` through its configured CNAME,
-which follows the component-owned Yandex host. The former GitHub Pages A/AAAA
-records were removed during the authorized cutover. Renaming the Yandex host
-requires no copied endpoint edit in the apex owner. The staged procedure below
-records that cutover sequence.
 
-## Staged public apex cutover
+## Website ownership
 
-The public apex follows the Yandex Download host through `download.alwaldend.com`.
-The [public DNS cutover evidence](../../dns/openspec/changes/activate-public-download-site/evidence.md)
-records the earlier transition from GitHub Pages. Review public apex changes
-in the shared DNS Terraform root.
+The [website DNS root](../../../projects/alwaldend.com/dns/) routes the
+public apex and `www` to the production Nanos guest. Download retains the
+fallback site from the [earlier cutover](../../dns/openspec/changes/activate-public-download-site/evidence.md).

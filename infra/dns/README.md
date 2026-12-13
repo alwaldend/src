@@ -14,10 +14,9 @@ DNS-only roots moved from `tf/` to `dns/` keep their existing backends.
 This component's
 [dnsconfig.json](dns/dnsconfig.json) owns mail and verification records. The [website](../../projects/alwaldend.com/dns/) owns apex routing, `www`, and staging.
 
-The public apex follows `download.alwaldend.com` to the Yandex download host.
-The dc1 apex continues to use the local download VM. The
-[activation record](openspec/changes/activate-public-download-site/evidence.md)
-documents the authorized cutover and HTTPS acceptance.
+The website routes the public apex to its [Yandex Nanos guest](../../projects/alwaldend.com/tf_yandex/)
+and the DC1 apex to its [XCP-ng Nanos guest](../../projects/alwaldend.com/tf_xcp_ng/).
+Download retains a fallback copy.
 
 ## Architecture
 

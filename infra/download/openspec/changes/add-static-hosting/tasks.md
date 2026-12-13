@@ -336,3 +336,5 @@ targets; no live infrastructure operation is part of this documentation change.
 ## Diagram review
 
 - [x] Show publication, extraction and activation in the website release diagram.
+
+- [x] Document the retained Download fallback after the production switch to Nanos.
