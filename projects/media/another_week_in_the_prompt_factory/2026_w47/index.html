@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dance on the skull</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+      }
+      #scene {
+        position: relative;
+        width: 736px;
+        height: 736px;
+        overflow: hidden;
+      }
+      #backdrop {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #shadow {
+        position: absolute;
+        left: 345px;
+        top: 642.6px;
+        width: 60px;
+        height: 10.8px;
+        background: radial-gradient(
+          ellipse at center,
+          #000a,
+          #0004 60%,
+          transparent 72%
+        );
+      }
+      #dancer {
+        position: absolute;
+        left: 279.75px;
+        top: 469.5px;
+        width: 212px;
+        height: 212px;
+        background: url("assets/pencil_poses.png") no-repeat;
+      }
+      #static {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="scene"
+      data-composition-id="skull-dance"
+      data-no-timeline
+      data-width="736"
+      data-height="736"
+      data-start="0"
+      data-duration="4"
+      data-fps="24"
+    >
+      <img
+        id="backdrop"
+        class="clip"
+        data-start="0"
+        data-duration="4"
+        data-track-index="0"
+        src="assets/backdrop.jpg"
+        alt="Monochrome landscape with a skull beneath a tree"
+      />
+      <div id="shadow"></div>
+      <div
+        id="dancer"
+        class="clip"
+        data-start="0"
+        data-duration="4"
+        data-track-index="1"
+        aria-label="Eight-pose pencil dance"
+      ></div>
+      <canvas id="static" width="736" height="736"></canvas>
+    </main>
+    <script>
+      const dancer = document.getElementById("dancer");
+      const surface = document.getElementById("static").getContext("2d");
+      const grain = document.createElement("canvas");
+      grain.width = grain.height = 192;
+      const paper = grain.getContext("2d");
+      const pixels = paper.createImageData(192, 192);
+      let seed = 451;
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const value = seed & 256 ? 255 : 0;
+        pixels.data.set([value, value, value, (seed >>> 12) % 13], i);
+      }
+      paper.putImageData(pixels, 0, 0);
+      const pattern = surface.createPattern(grain, "repeat");
+      function drawFrame(time) {
+        const frame = Math.floor(time * 24 + 0.00001);
+        const pose = Math.floor(((frame + 2) % 24) / 3);
+        dancer.style.backgroundPosition = `${-212 * (pose % 4)}px ${-212 * Math.floor(pose / 4)}px`;
+        surface.clearRect(0, 0, 736, 736);
+        pattern.setTransform(
+          new DOMMatrix().translate((frame % 12) * 47, (frame % 12) * 31),
+        );
+        surface.fillStyle = pattern;
+        surface.fillRect(0, 0, 736, 736);
+        if (frame % 5 === 0) {
+          surface.fillStyle = "rgba(0,0,0,.012)";
+          surface.fillRect(0, 0, 736, 736);
+        }
+        if (frame % 96 < 2) {
+          surface.fillStyle = "rgba(225,225,225,.05)";
+          surface.fillRect(0, 80 + ((frame * 29) % 580), 736, 2);
+        }
+      }
+      drawFrame(0);
+      window.addEventListener("hf-seek", (event) =>
+        drawFrame(event.detail.time),
+      );
+    </script>
+  </body>
+</html>

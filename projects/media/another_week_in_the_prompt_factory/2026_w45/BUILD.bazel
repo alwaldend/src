@@ -1,0 +1,50 @@
+load("//tools/ffmpeg:defs.bzl", "ffmpeg_convert")
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+ffmpeg_convert(
+    name = "console_sheet",
+    src = "out/console.mp4",
+    out = "assets/console.png",
+    output_args = [
+        "-vf",
+        "fps=25,scale=540:300,tile=7x4",
+        "-frames:v",
+        "1",
+    ],
+    tags = ["manual"],
+)
+
+ffmpeg_convert(
+    name = "dancer_sheet",
+    src = "out/dancer.mp4",
+    out = "assets/dancer.png",
+    output_args = [
+        "-vf",
+        "fps=25,scale=196:210,tile=15x18",
+        "-frames:v",
+        "1",
+    ],
+    tags = ["manual"],
+)
+
+hyperframes_render(
+    name = "render",
+    src = "index.html",
+    out = "console.webm",
+    assets = [
+        ":console_sheet",
+        ":dancer_sheet",
+        "out/nidhoggr.opus",
+    ],
+    fps = "25",
+    tags = ["manual"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//projects/media:__pkg__"],
+)

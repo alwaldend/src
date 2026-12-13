@@ -1,0 +1,108 @@
+html,
+body {
+    margin: 0;
+    background: #071320;
+}
+#montage {
+    position: relative;
+    width: 640px;
+    height: 452px;
+    overflow: hidden;
+}
+.room {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.monitor {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 320px;
+    height: 240px;
+    box-sizing: border-box;
+    background: #0a1726;
+    border: 2px solid rgba(87, 156, 185, 0.24);
+    transform-origin: 0 0;
+    box-shadow: 0 0 7px rgba(106, 184, 223, 0.18);
+}
+/* Project each four-corner CRT face from the 320 × 240 source raster. */
+.left {
+    transform: matrix3d(
+        0.2117159854,
+        0.00590985587,
+        0,
+        0.0002211491609,
+        0.0412615828,
+        0.2485331971,
+        0,
+        0.00008692598076,
+        0,
+        0,
+        1,
+        0,
+        14.7,
+        162.9,
+        0,
+        1
+    );
+}
+.right {
+    transform: matrix3d(
+        0.01704114404,
+        -0.02935723498,
+        0,
+        -0.0002361293749,
+        0.06571700722,
+        0.1945410176,
+        0,
+        0.0001829186054,
+        0,
+        0,
+        1,
+        0,
+        302.2,
+        164.7,
+        0,
+        1
+    );
+}
+.raster {
+    position: absolute;
+    inset: 2%;
+    background: #071320;
+    overflow: hidden;
+}
+.right .raster {
+    inset: 3%;
+}
+.raster video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: saturate(0.69) contrast(0.86) brightness(0.94) blur(1.1px);
+}
+.raster::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(
+            132deg,
+            rgba(128, 206, 232, 0.105),
+            transparent 40%,
+            rgba(53, 129, 179, 0.055)
+        ),
+        radial-gradient(
+            ellipse at 50% 46%,
+            transparent 35%,
+            rgba(2, 12, 25, 0.22)
+        ),
+        repeating-linear-gradient(
+            0deg,
+            transparent 0 6px,
+            rgba(3, 13, 28, 0.052) 6px 8px
+        ),
+        rgba(15, 47, 74, 0.12);
+}

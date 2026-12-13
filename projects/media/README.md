@@ -11,6 +11,10 @@ Media owns repository-produced content and the source assets and workflows
 used to create and verify it. Maintained work uses the shared
 [OpenSpec workspace](https://github.com/alwaldend/src/tree/master/projects/media/openspec/).
 
+[Another Week in the Prompt Factory](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/another_week_in_the_prompt_factory/)
+collects six Monday music videos with editable HyperFrames compositions and
+rendering instructions.
+
 [Reimu Fumo](https://github.com/alwaldend/src/tree/master/projects/media/reimu_fumo/)
 is an unfinished Blender asset. Its
 [OpenSpec change](https://github.com/alwaldend/src/tree/master/projects/media/openspec/changes/reimu-fumo-finish/)

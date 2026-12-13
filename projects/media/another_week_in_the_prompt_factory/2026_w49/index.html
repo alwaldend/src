@@ -1,0 +1,159 @@
+<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"camera","type":"enum","label":"Camera","default":"desk","options":[{"value":"desk","label":"Desk"},{"value":"wide","label":"Wide desk"}]}]'
+>
+  <head>
+    <meta charset="utf-8" />
+    <title>Another Eden · Aerial Dance</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #000;
+      }
+      #flight {
+        width: 1920px;
+        height: 1080px;
+        position: relative;
+        overflow: hidden;
+      }
+      #room {
+        position: absolute;
+        width: 2000px;
+        height: 1125px;
+        transform-origin: 0 0;
+      }
+      #desk {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      /* Project the 420 × 315 plane onto the four measured glass corners
+       in the 2000 × 1125 room artwork. */
+      #glass {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: 0 0;
+        transform: matrix3d(
+          -0.0805513784,
+          0.0062406015,
+          0,
+          -0.000267335004,
+          -0.1715087037,
+          0.5101000801,
+          0,
+          0.000037508738,
+          0,
+          0,
+          1,
+          0,
+          1550.5,
+          411.5,
+          0,
+          1
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="flight"
+      data-composition-id="flight"
+      data-fps="60"
+      data-no-timeline
+      data-width="1920"
+      data-height="1080"
+      data-start="0"
+      data-duration="404.0135"
+    >
+      <div id="room">
+        <img
+          id="desk"
+          src="assets/desk.jpg"
+          alt="A turquoise and green desk with a CRT monitor"
+        />
+        <canvas
+          id="glass"
+          width="420"
+          height="315"
+          aria-label="Pippa flying across the CRT"
+        ></canvas>
+      </div>
+    </main>
+    <script src="assets/percussion.js"></script>
+    <script src="flight.js"></script>
+    <script>
+      const camera = window.__hyperframes?.getVariables?.().camera ?? "desk";
+      const [centerX, centerY, crop] =
+        camera === "wide" ? [1298, 558, 1380] : [1415, 555, 1140];
+      const scale = 1920 / crop;
+      document.getElementById("room").style.transform =
+        "matrix(" +
+        [
+          scale,
+          0,
+          0,
+          scale,
+          960 - scale * centerX,
+          540 - scale * centerY,
+        ].join(",") +
+        ")";
+
+      const glass = document.getElementById("glass").getContext("2d");
+      const strip = new Image();
+      strip.src = "assets/pippa.png";
+
+      function draw(time) {
+        const n = Math.min(
+          frames.length - 1,
+          Math.max(0, Math.round(time * fps)),
+        );
+        const frame = frames[n];
+        const x = ((frame.x % width) + width) % width,
+          y = ((frame.y % height) + height) % height;
+        const xs = horizontalWrap[n]
+          ? [x, x + (x < width / 2 ? width : -width)]
+          : [x];
+        const ys = verticalWrap[n]
+          ? [y, y + (y < height / 2 ? height : -height)]
+          : [y];
+        glass.clearRect(0, 0, width, height);
+        glass.globalAlpha = smooth((399.1 - time) / 2.8);
+        for (const cx of xs)
+          for (const cy of ys) {
+            glass.save();
+            glass.translate(cx, cy);
+            glass.rotate((-frame.angle * PI) / 180);
+            glass.drawImage(
+              strip,
+              319 * frame.sprite,
+              0,
+              319,
+              302,
+              -frame.w / 2,
+              -frame.h / 2,
+              frame.w,
+              frame.h,
+            );
+            glass.restore();
+          }
+      }
+
+      const ready = Promise.all([
+        strip.decode(),
+        document.getElementById("desk").decode(),
+      ]);
+      let requestedTime = 0;
+      ready.then(() => draw(requestedTime));
+      window.addEventListener("hf-seek", (event) => {
+        requestedTime = event.detail.time;
+        const painted = ready.then(() => draw(requestedTime));
+        event.detail.waitUntil?.(painted);
+      });
+    </script>
+  </body>
+</html>

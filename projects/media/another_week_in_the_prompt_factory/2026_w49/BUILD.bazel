@@ -1,0 +1,31 @@
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+[
+    hyperframes_render(
+        name = camera,
+        src = "index.html",
+        out = camera + ".webm",
+        assets = [
+            "assets/desk.jpg",
+            "assets/percussion.js",
+            "assets/pippa.png",
+            "flight.js",
+        ],
+        fps = "60",
+        tags = ["manual"],
+        variables = {"camera": camera},
+    )
+    for camera in [
+        "desk",
+        "wide",
+    ]
+]
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//projects/media:__pkg__"],
+)

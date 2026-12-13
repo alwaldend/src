@@ -1,0 +1,418 @@
+[
+    {
+        "name": "RF DIRECTION",
+        "tag": "LINK",
+        "kind": "polar_strength",
+        "color": "#FFE7A0",
+        "glass": "#75451F",
+        "secondary": "#FFF3D5",
+        "inverse": false,
+        "quad": [
+            [-97, 40],
+            [-9, 42],
+            [13, 155],
+            [-79, 153]
+        ],
+        "wall": true
+    },
+    {
+        "name": "SPECTRUM ANALYZER",
+        "tag": "RF-04",
+        "kind": "spectrum",
+        "color": "#F9D45B",
+        "glass": "#653015",
+        "secondary": "#FFF9BB",
+        "inverse": false,
+        "quad": [
+            [14, 39],
+            [167, 38],
+            [185, 150],
+            [32, 155]
+        ],
+        "wall": true
+    },
+    {
+        "name": "INERTIAL SOLUTION",
+        "tag": "NAV",
+        "kind": "orbit",
+        "color": "#4D3722",
+        "glass": "#D5C4A2",
+        "secondary": "#91492A",
+        "inverse": true,
+        "quad": [
+            [193, 42],
+            [340, 40],
+            [344, 146],
+            [202, 151]
+        ],
+        "wall": true
+    },
+    {
+        "name": "PHASE VECTOR",
+        "tag": "PLL",
+        "kind": "phase",
+        "color": "#573F31",
+        "glass": "#CEBAA2",
+        "secondary": "#A95332",
+        "inverse": true,
+        "quad": [
+            [356, 40],
+            [496, 39],
+            [501, 144],
+            [364, 147]
+        ],
+        "wall": true
+    },
+    {
+        "name": "RECEIVE SEQUENCER",
+        "tag": "SYNC",
+        "kind": "timing",
+        "color": "#FADE6C",
+        "glass": "#744314",
+        "secondary": "#FFAD58",
+        "inverse": false,
+        "quad": [
+            [512, 37],
+            [652, 35],
+            [657, 145],
+            [515, 147]
+        ],
+        "wall": true
+    },
+    {
+        "name": "THERMAL FIELD",
+        "tag": "THM",
+        "kind": "thermal",
+        "color": "#514B2A",
+        "glass": "#C8BD97",
+        "secondary": "#8D4A29",
+        "inverse": true,
+        "quad": [
+            [668, 36],
+            [817, 35],
+            [813, 145],
+            [668, 145]
+        ],
+        "wall": true
+    },
+    {
+        "name": "CHANNEL BANK",
+        "tag": "DSP",
+        "kind": "bars",
+        "color": "#4B413F",
+        "glass": "#BDB29C",
+        "secondary": "#8A514B",
+        "inverse": true,
+        "quad": [
+            [828, 35],
+            [984, 33],
+            [978, 144],
+            [823, 145]
+        ],
+        "wall": true
+    },
+    {
+        "name": "FRAME LOCK",
+        "tag": "LINK",
+        "kind": "sync_ribbon",
+        "color": "#FFF3B1",
+        "glass": "#A77D30",
+        "secondary": "#FFFAD9",
+        "inverse": false,
+        "quad": [
+            [-90, 180],
+            [10, 178],
+            [32, 286],
+            [-70, 289]
+        ],
+        "wall": true
+    },
+    {
+        "name": "TRANSIENT CAPTURE",
+        "tag": "ADC",
+        "kind": "traces",
+        "color": "#FFD56E",
+        "glass": "#713C22",
+        "secondary": "#FFF0C3",
+        "inverse": false,
+        "quad": [
+            [38, 175],
+            [193, 173],
+            [198, 273],
+            [58, 285]
+        ],
+        "wall": true
+    },
+    {
+        "name": "COMMAND HISTORY",
+        "tag": "OPS",
+        "kind": "log",
+        "color": "#EFD19A",
+        "glass": "#624124",
+        "secondary": "#FEF2CC",
+        "inverse": false,
+        "quad": [
+            [204, 173],
+            [349, 168],
+            [354, 270],
+            [212, 275]
+        ],
+        "wall": true
+    },
+    {
+        "name": "ACQUISITION RADAR",
+        "tag": "AZ/EL",
+        "kind": "radar",
+        "color": "#34261A",
+        "glass": "#B19A64",
+        "secondary": "#864E2C",
+        "inverse": true,
+        "quad": [
+            [362, 169],
+            [498, 169],
+            [500, 266],
+            [370, 271]
+        ],
+        "wall": true
+    },
+    {
+        "name": "DISTRIBUTION MAP",
+        "tag": "PWR",
+        "kind": "schematic",
+        "color": "#EFD197",
+        "glass": "#744320",
+        "secondary": "#FFC460",
+        "inverse": false,
+        "quad": [
+            [511, 167],
+            [650, 168],
+            [652, 267],
+            [517, 268]
+        ],
+        "wall": true
+    },
+    {
+        "name": "SPECTRAL WATERFALL",
+        "tag": "FFT",
+        "kind": "waterfall",
+        "color": "#F3CE78",
+        "glass": "#64361D",
+        "secondary": "#BDE3C2",
+        "inverse": false,
+        "quad": [
+            [663, 168],
+            [809, 167],
+            [806, 269],
+            [662, 269]
+        ],
+        "wall": true
+    },
+    {
+        "name": "INTERLOCK STATUS",
+        "tag": "MATRIX",
+        "kind": "matrix",
+        "color": "#45401F",
+        "glass": "#C8B670",
+        "secondary": "#925331",
+        "inverse": true,
+        "quad": [
+            [818, 170],
+            [982, 174],
+            [975, 279],
+            [815, 275]
+        ],
+        "wall": true
+    },
+    {
+        "name": "BUFFER OCCUPANCY",
+        "tag": "T01",
+        "kind": "buffer_ring",
+        "color": "#BFE1A7",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [104, 427],
+            [161, 426],
+            [155, 438],
+            [102, 438]
+        ],
+        "wall": false
+    },
+    {
+        "name": "STEREO BALANCE",
+        "tag": "T02",
+        "kind": "stereo_balance",
+        "color": "#ECC783",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [269, 425],
+            [314, 424],
+            [309, 437],
+            [266, 437]
+        ],
+        "wall": false
+    },
+    {
+        "name": "LOCK MARGIN",
+        "tag": "T03",
+        "kind": "lock_needle",
+        "color": "#ADD2B5",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [417, 425],
+            [465, 424],
+            [462, 437],
+            [415, 438]
+        ],
+        "wall": false
+    },
+    {
+        "name": "RELAY DELAYS",
+        "tag": "T04",
+        "kind": "relay_delays",
+        "color": "#BFE1A7",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [576, 423],
+            [625, 422],
+            [625, 436],
+            [576, 436]
+        ],
+        "wall": false
+    },
+    {
+        "name": "AMPLITUDE DISTRIBUTION",
+        "tag": "T05",
+        "kind": "gain_histogram",
+        "color": "#ECC783",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [730, 422],
+            [783, 421],
+            [787, 435],
+            [732, 435]
+        ],
+        "wall": false
+    },
+    {
+        "name": "FILTER POLES",
+        "tag": "T06",
+        "kind": "filter_poles",
+        "color": "#ADD2B5",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [885, 420],
+            [941, 418],
+            [947, 433],
+            [888, 433]
+        ],
+        "wall": false
+    },
+    {
+        "name": "MEMORY UTILIZATION",
+        "tag": "T07",
+        "kind": "memory_banks",
+        "color": "#BFE1A7",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [148, 469],
+            [222, 467],
+            [223, 498],
+            [146, 499]
+        ],
+        "wall": false
+    },
+    {
+        "name": "PACKET ARRIVAL",
+        "tag": "T08",
+        "kind": "packet_arrival",
+        "color": "#ECC783",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [370, 466],
+            [443, 465],
+            [443, 497],
+            [368, 497]
+        ],
+        "wall": false
+    },
+    {
+        "name": "CARRIER RECOVERY",
+        "tag": "T09",
+        "kind": "eye_pattern",
+        "color": "#ADD2B5",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [591, 466],
+            [663, 464],
+            [666, 497],
+            [594, 497]
+        ],
+        "wall": false
+    },
+    {
+        "name": "X-Y OSCILLOSCOPE",
+        "tag": "T10",
+        "kind": "xy_scope",
+        "color": "#BFE1A7",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [811, 463],
+            [884, 462],
+            [894, 494],
+            [819, 494]
+        ],
+        "wall": false
+    },
+    {
+        "name": "SWITCH CONNECTIONS",
+        "tag": "T11",
+        "kind": "routing_chords",
+        "color": "#ECC783",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [239, 561],
+            [373, 560],
+            [372, 643],
+            [239, 646]
+        ],
+        "wall": false
+    },
+    {
+        "name": "HARMONIC AMPLITUDE",
+        "tag": "T12",
+        "kind": "harmonic_rings",
+        "color": "#ADD2B5",
+        "glass": "#182117",
+        "secondary": "#E5BA71",
+        "inverse": false,
+        "quad": [
+            [630, 560],
+            [766, 559],
+            [771, 645],
+            [633, 644]
+        ],
+        "wall": false
+    }
+]
