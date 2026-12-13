@@ -31,8 +31,8 @@ and small pixel differences are not comparable as one deterministic series.
 
 Render or viewport success is not visual acceptance. Inspect the final image,
 including framing, blank or missing subjects, clipping, lighting failures, and
-the views most likely to expose regressions. Apply a specialist visual skill
-when the request has artistic or reference-fidelity acceptance criteria.
+the views most likely to expose regressions. Compare those views with any
+supplied references and report material differences.
 
 ## Verify the deliverable
 

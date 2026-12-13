@@ -7,7 +7,7 @@ title: Repository Blender evaluations
 This suite records the generic operational boundary for Blender work in this
 repository: pinned Bazel execution, background-versus-foreground selection,
 task-owned outputs, source preservation, deliverable verification, and
-composition with specialist visual workflows. It also covers the narrow,
+visual comparison against supplied references. It also covers the narrow,
 explicitly requested Flatpak exception: a disposable live MCP mutation host
 that never replaces pinned batch verification.
 
