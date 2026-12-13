@@ -78,6 +78,24 @@ al_binary_run(
     },
 )
 
+al_binary_run(
+    name = "codex_vllm",
+    args = [
+        "$(rootpath :ansible_bin)",
+        "--inventory",
+        "inventory.yaml",
+        "playbook_codex_vllm.yaml",
+    ],
+    configs = [
+        "//infra/dev:al",
+    ],
+    data = [":ansible_bin"],
+    plugin_labels = {
+        "ansible": "1",
+        "ssh": "dev1",
+    },
+)
+
 # The fj installation is user-local and has no SSH or Vault inputs.
 al_binary_run_map(
     name = "fj_install",

@@ -5,6 +5,11 @@ load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
+exports_files(
+    ["deployment.json"],
+    visibility = ["//infra/vllm:__subpackages__"],
+)
+
 _APPROLE = "src_infra_vllm"
 
 al_vault_auth(
@@ -58,5 +63,6 @@ docs_filegroup(
     visibility = ["//infra:__pkg__"],
     deps = subpackages(include = [
         "approle",
+        "tf_setup",
     ]),
 )

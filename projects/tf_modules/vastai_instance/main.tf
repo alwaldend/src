@@ -42,7 +42,7 @@ variable "web_password" {
 variable "image" {
   type        = string
   nullable    = false
-  description = "Vast-native image reference selected by the caller."
+  description = "Container image reference selected by the caller."
   validation {
     condition     = can(regex("^[a-zA-Z0-9./_:@-]+$", var.image))
     error_message = "image must be a container image reference without whitespace or shell syntax."
@@ -79,6 +79,24 @@ variable "hugging_face_token" {
   description = "Optional Vault-sourced read-only token for native gated Hugging Face downloads. The rented host can access it."
 }
 
+variable "ssh_service" {
+  type = object({
+    command = string
+    args    = optional(list(string), [])
+    prepare = optional(list(string), [])
+    port    = number
+  })
+  default     = null
+  description = "Direct loopback service for an SSH-only image without the Vast-native boot stack."
+  validation {
+    condition = var.ssh_service == null ? true : (
+      can(regex("^[A-Za-z0-9][A-Za-z0-9 /_.=-]*$", var.ssh_service.command)) &&
+      var.ssh_service.port >= 1024 && var.ssh_service.port <= 65535 && floor(var.ssh_service.port) == var.ssh_service.port
+    )
+    error_message = "Supply a plain command without shell syntax and an unprivileged TCP port."
+  }
+}
+
 variable "runtime" {
   type = object({
     service             = string
@@ -92,10 +110,10 @@ variable "runtime" {
     portal_name         = optional(string)
     portal_entries      = optional(list(string), [])
   })
-  nullable    = false
+  default     = null
   description = "Native runtime contract supplied by a runtime-specific module. All services bind to loopback."
   validation {
-    condition = (
+    condition = var.runtime == null ? true : (
       can(regex("^[a-z][a-z0-9_-]*$", var.runtime.service)) &&
       var.runtime.port >= 1024 && var.runtime.port <= 65535 && floor(var.runtime.port) == var.runtime.port && var.runtime.port != 7860 &&
       can(regex("^[A-Z][A-Z0-9_]*$", var.runtime.arguments_variable)) &&
@@ -295,7 +313,15 @@ data "vastai_template" "imagegen" {
 }
 
 locals {
-  startup_script = templatefile("${path.module}/startup.sh.tftpl", {
+  # Quote each argument independently, including JSON and literal apostrophes.
+  service_args = var.ssh_service == null ? [] : [for arg in var.ssh_service.args : "'${replace(arg, "'", "'\\''")}'"]
+  prepare      = var.ssh_service == null ? [] : [for arg in var.ssh_service.prepare : "'${replace(arg, "'", "'\\''")}'"]
+  startup_script = var.ssh_service != null ? join("\n", compact([
+    "umask 077",
+    "exec >/var/log/vast-service.log 2>&1",
+    length(local.prepare) == 0 ? "" : "${join(" ", local.prepare)} || exit 1",
+    "nohup ${join(" ", concat([var.ssh_service.command], local.service_args))} </dev/null &",
+    ])) : templatefile("${path.module}/startup.sh.tftpl", {
     environment_manifest_sha256 = ""
     model_manifest              = local.model_manifest
     hf_token_b64                = var.hugging_face_token == null ? "" : base64encode(var.hugging_face_token)
@@ -323,6 +349,15 @@ resource "vastai_instance" "imagegen" {
   lifecycle {
     # Marketplace changes must not replace an existing paid contract.
     ignore_changes = [offer_id]
+
+    precondition {
+      condition = var.ssh_service == null ? var.runtime != null : (
+        var.runtime == null && var.access_mode == "ssh_only" && var.template_hash_id == null &&
+        var.hugging_face_token == null && length(var.model_downloads) == 0 && length(var.runtime_files) == 0 &&
+        alltrue([for entries in var.provisioning : length(entries) == 0])
+      )
+      error_message = "Select one native runtime or an SSH-only direct service without templates or native provisioning."
+    }
 
     precondition {
       condition     = alltrue([for model in var.model_downloads : contains(keys(var.runtime.model_directories), model.kind)])
@@ -359,7 +394,7 @@ output "ssh_port" {
 output "ssh_forward_command" {
   value = (vastai_instance.imagegen.ssh_host == null || vastai_instance.imagegen.ssh_port == null) ? null : format(
     "ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:%d:127.0.0.1:%d -p %d root@'%s'",
-    var.local_port, var.runtime.port, vastai_instance.imagegen.ssh_port, replace(vastai_instance.imagegen.ssh_host, "'", "'\"'\"'"),
+    var.local_port, var.ssh_service == null ? var.runtime.port : var.ssh_service.port, vastai_instance.imagegen.ssh_port, replace(vastai_instance.imagegen.ssh_host, "'", "'\"'\"'"),
   )
   description = "Run locally after SSH is ready, then open local_url. Uses the caller's SSH agent or normal SSH identity configuration."
 }

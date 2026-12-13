@@ -1,0 +1,45 @@
+- name: Install the isolated vLLM Codex profile on dev1
+  hosts: dev1
+  gather_facts: false
+  become: false
+  vars:
+    codex_profile_directory: "{{ dev_vm_bazel_home }}/.codex-vllm"
+    codex_profile_config: "{{ lookup('ansible.builtin.template', 'codex_vllm_config.toml.j2') }}"
+    ansible_ssh_common_args: >-
+      -o StrictHostKeyChecking=yes
+      -o UserKnownHostsFile={{ lookup('ansible.builtin.env', 'DEV1_SSH_KNOWN_HOSTS') | quote }}
+    vllm_api_url: http://127.0.0.1:8000/v1
+    vllm_model: "{{ vllm_models.json.data[0] }}"
+  pre_tasks:
+    - name: Inspect the profile directory
+      ansible.builtin.stat:
+        path: "{{ codex_profile_directory }}"
+        follow: false
+      register: vllm_profile_home
+
+    - name: Require a dedicated directory
+      ansible.builtin.assert:
+        that:
+          - not (vllm_profile_home.stat.islnk | default(false))
+
+    - name: Discover the model through the dev1 SSH forward
+      ansible.builtin.uri:
+        url: "{{ vllm_api_url }}/models"
+        follow_redirects: none
+        use_netrc: false
+        use_proxy: false
+        timeout: 10
+      register: vllm_models
+
+    - name: Require one model with an advertised context window
+      ansible.builtin.assert:
+        that:
+          - vllm_models.json.data | default([]) | length == 1
+          - vllm_model.id is string
+          - vllm_model.id is match('^[a-zA-Z0-9_][a-zA-Z0-9_.-]*/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$')
+          - vllm_model.max_model_len | default(none) is integer
+          - vllm_model.max_model_len > 1
+        fail_msg: Forward a single Responses-capable vLLM model with tool calling enabled.
+
+  roles:
+    - role: alwaldend.main.codex_profile

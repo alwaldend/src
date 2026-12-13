@@ -116,3 +116,27 @@ checkout. The dev1 account needs its existing Vault login with access to the
 llama AppRole. Codex receives the Basic header through its process environment.
 Reinstall the profile after a rental or model change. The documented llama.cpp
 b13019 build discards namespaced tools on `/v1/responses`.
+
+## vLLM Codex profile
+
+Start a [tool-capable rental](../../vllm/tf_setup/README.md#tool-calling-for-codex).
+On dev1, keep its SSH tunnel open on `127.0.0.1:8000`. Verify that the
+forward belongs to your rental before sending any prompts. The loopback
+endpoint has no API password and is reachable by other local users.
+
+Install the profile for the managed dev1 account, then start a fresh session
+on dev1.
+
+```sh
+bazel run //infra/dev/ansible:codex_vllm
+CODEX_HOME="$HOME/.codex-vllm" codex
+```
+
+In T3 Code, use a separate Codex provider with the absolute path to
+`~/.codex-vllm` as its **CODEX_HOME path**. The playbook reads one model ID
+and context length from `/v1/models`. Reinstall after changing the model.
+Model discovery alone cannot verify streamed `/v1/responses` or tool calls.
+
+Codex can attach images with `--image` for a vision-capable model. To
+generate images, audio or video, call the corresponding Omni API with an
+external client such as `curl`. A diffusion-only model cannot drive Codex.
