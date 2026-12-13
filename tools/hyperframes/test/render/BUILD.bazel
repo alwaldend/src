@@ -1,0 +1,22 @@
+load("@aspect_rules_js//js:defs.bzl", "js_test")
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+hyperframes_render(
+    name = "sample",
+    src = "index.html",
+    out = "sample.webm",
+    assets = ["assets/frame.css"],
+    fps = "24",
+    tags = ["manual"],
+)
+
+js_test(
+    name = "render_test",
+    size = "medium",
+    args = ["$(rootpath :sample)"],
+    data = [":sample"],
+    entry_point = "render_test.mjs",
+    tags = ["manual"],
+)

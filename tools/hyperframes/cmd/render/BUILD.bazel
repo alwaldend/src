@@ -1,0 +1,9 @@
+load("@aspect_rules_js//js:defs.bzl", "js_binary")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+js_binary(
+    name = "render",
+    entry_point = "main.mjs",
+    visibility = ["//tools/hyperframes:__pkg__"],
+)
