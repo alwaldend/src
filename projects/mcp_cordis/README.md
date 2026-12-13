@@ -22,20 +22,13 @@ silently shadows a reusable package.
 
 ## Run
 
-The repository's `.codex/config.toml` registers `mcp_cordis` as a
-project-scoped stdio server. Codex loads that file for a trusted workspace and
-finds the active Git worktree before starting the server. Separate clones and
-worktrees therefore use their own source, `projects/mcp_cordis` packages, and
-task/run-namespaced scratch packages. Trusting the repository's root checkout
-also covers its linked worktrees; a glob trust entry is neither needed nor
-supported. A new Codex session is needed after the MCP registration itself is
-first added; package changes after that do not require another session.
-
-The registration calls `cmd/mcp_cordis/launch.sh`. The launcher asks Bazel for
-a launch script under the task's ignored `out` directory, then executes it
+The repository does not register Cordis with Codex. To start the server
+from a worktree, run `bash projects/mcp_cordis/cmd/mcp_cordis/launch.sh`.
+The launcher asks Bazel for a launch script under the task's ignored `out`
+directory, then executes it
 after Bazel exits. This releases Bazel's output-base lock before the
 long-lived stdio server starts, so builds and tests can run normally while
-Codex remains connected. The server reads `cordis.yaml` and reusable plugins
+the client remains connected. The server reads `cordis.yaml` and reusable plugins
 from the explicit active workspace; editing a package changes live behavior
 without rebuilding the server runtime.
 

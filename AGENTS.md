@@ -195,9 +195,9 @@ are insufficient, and describing its maintenance and supply-chain costs;
 then ask the user for approval. Do not install, vendor, declare, or add it to
 source or build configuration before approval.
 
-Prefer supported live Cordis handlers, then purpose-built tools, MCP
-capabilities, and repository Bazel targets; use a host shell only when no
-suitable entry point exists. Use `rg`, `rg --files`, bounded `find`, or Bazel
+Prefer purpose-built tools, MCP capabilities, and repository Bazel targets.
+Use a host shell only when no suitable entry point exists. Use `rg`,
+`rg --files`, bounded `find`, or Bazel
 queries rather than recursive searches. Set a timeout for commands that can
 hang or run indefinitely. Extract diagnostic fields before displaying logs
 because raw dumps can leak protected data.
