@@ -42,6 +42,14 @@ is identical across normal and lint configurations to preserve the analysis
 cache when switching modes. `--config=lint` enables the linter aspects and
 requests only lint reports and skill validation, not ordinary target outputs.
 
+## Workspace cleanup
+
+Bazel shuts down after four idle hours and removes the workspace output base.
+Running `bazel shutdown` triggers cleanup immediately. Shared caches remain
+available. With Bazel 10.0.0rc4, changing startup options can also discard
+outputs when Bazel replaces the server. To retain outputs, pass
+`--nodelete_output_base_on_shutdown` at server startup.
+
 ## Repository caching and protobuf
 
 Bazel 9 enables the local repository contents cache by default under
