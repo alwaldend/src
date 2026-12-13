@@ -24,7 +24,9 @@ installations. The role contains no Codex provider or Responses bridge logic.
 The `vast` task, default, and handler entry points configure an existing
 Supervisor-managed service in the Vast llama.cpp image. The caller supplies
 `llama_vast_ui_archive`, a controller-side archive for the browser UI. Set
-`llama_vast_context_size` to override the default context of 262144 tokens.
+`llama_vast_slots` to select the number of concurrent requests (default 1).
+`llama_vast_context_size` sets the context per slot (default 262144 tokens).
+The role multiplies these values to set the server's total context.
 Supply `llama_vast_projector` with `repository`, `url`, `sha256`, and `path`
 to enable vision for a matching model repository. Supply `llama_vast_lora`
 with the same fields to install a checksum-verified adapter and verify its

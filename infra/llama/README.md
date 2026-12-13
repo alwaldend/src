@@ -6,8 +6,8 @@ description: Authenticated Vast.ai rental for long-context text generation
 
 This component provisions one verified Vast.ai GPU rental for llama.cpp. The
 [deployment configuration](deployment.json) defines the model profiles and
-selects the default. The rental starts one session.
-Ansible configures the session for 256K tokens. The rental uses a 48 GB-class
+selects the default. The rental starts with one slot. Ansible configures
+two concurrent slots with 262144 tokens each. The rental uses a 48 GB-class
 GPU, 100 GB of local disk, and the shared module's hourly price ceiling.
 Retrieve the web login from Vault before
 connecting. Caddy verifies HTTP Basic credentials locally for the writing UI
