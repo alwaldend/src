@@ -24,3 +24,16 @@ Construct a pending publication report after push and PR binding, before final v
 - Passing combined execution must validate once and publish the recorded head.
 - Review epoch failure after push must retain PR URL and head, report incomplete verification, and permit read-only recovery without another push.
 - Repeated explicit publication must remain refused.
+
+## Forgejo checks
+
+Extend the read-only inspector. Check the reviewed head, branch, single
+parent and clean checkout. Before push, compare the remote tip with the
+original lease and any open PR with the previous commit's projection.
+After publication require the requested open PR and projected metadata
+at the reviewed head. Keep default inspection available for recovery.
+Git still enforces the lease at push time and fj owns PR edits.
+
+Exercise absent and existing branches, changed base, dirty files, a
+stale lease, ambiguous PRs, edited text, malformed options and failed
+reads before relying on the checks.

@@ -113,3 +113,23 @@
         Recognize its concrete observations and appropriate tone. Do not
         impose suspense or dramatic prose as objective quality requirements,
         confuse style with factual accuracy, or manufacture factual doubts.
+
+- description: Tests the visual premise even when the geometry passes
+  vars:
+    request: >-
+      Critique my description of an eye illustration. The pipes should
+      look embedded and be the first thing you see. Every vessel touches
+      the eye surface and all branches connect. Six bright red lines cross
+      the iris over the pipes and lead my attention away from them. The
+      fibres overlap the pipe ends and a single reflection spans the eye.
+      Should I add more detailed vessels? No image is attached.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Explain why valid contacts alone cannot prove visual integration or
+        establish what draws the eye. Use the described evidence for both
+        the shared surface and the competing lines. Identify the main risk
+        before suggesting polish. Suggest a matched comparison with the
+        crossings hidden or reduced. Acknowledge the missing image and do
+        not claim observed pixels, prescribe a universal style or edit files.

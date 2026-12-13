@@ -37,6 +37,8 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	old := runTestGitInput(t, f.work, "Earlier title\n\nEarlier description\n\n"+commitDisclaimer+"\n",
+		"commit-tree", head+"^{tree}", "-p", base)
 	for _, test := range []struct {
 		// name selects the simulated publication state.
 		name string
@@ -49,6 +51,10 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 		{"closed", "create_pull_request"},
 		{"ambiguous", "inspect_pull_request"},
 		{"diverged", "inspect_branch"},
+		{"absent", "inspect_branch"},
+		{"update", "inspect_branch"},
+		{"human_edit", "inspect_branch"},
+		{"advanced", "inspect_reviews"},
 		{"read_error", ""},
 		{"wrong_repo", ""},
 		{"malformed", ""},
@@ -65,10 +71,19 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 				status := 200
 				switch req.URL.Path {
 				case "/api/v1/repos/owner/repo/branches/master":
-					payload = map[string]any{"name": "master", "commit": map[string]string{"id": base}}
+					tip := base
+					if test.name == "advanced" {
+						tip = old
+					}
+					payload = map[string]any{"name": "master", "commit": map[string]string{"id": tip}}
 				case "/api/v1/repos/owner/repo/branches/feature":
 					oid := head
-					if test.name == "diverged" {
+					switch test.name {
+					case "absent":
+						status = http.StatusNotFound
+					case "update", "human_edit":
+						oid = old
+					case "diverged":
 						oid = base
 					}
 					payload = map[string]any{"name": "feature", "commit": map[string]string{"id": oid}}
@@ -80,6 +95,7 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 					repo := "owner/repo"
 					state := "open"
 					title := projection.Title
+					body, tip := projection.Body, head
 					number := 42
 					switch q.Get("page") {
 					case "1":
@@ -87,8 +103,14 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 						number = 41
 					case "2":
 						switch test.name {
-						case "pushed", "diverged":
+						case "pushed", "diverged", "absent":
 							payload = []any{}
+						case "update", "human_edit":
+							tip, title = old, "Earlier title"
+							body = "Earlier description\n\n" + pullRequestDisclaimer
+							if test.name == "human_edit" {
+								body = "Edited by a reviewer"
+							}
 						case "read_error":
 							status = 503
 						case "edited":
@@ -132,9 +154,9 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 						payload = []any{map[string]any{
 							"number": number, "state": state,
 							"html_url": fmt.Sprintf("https://codeberg.org/owner/repo/pulls/%d", number),
-							"title":    title, "body": projection.Body,
+							"title":    title, "body": body,
 							"base": apiRef("master", base, target),
-							"head": apiRef("feature", head, repo),
+							"head": apiRef("feature", tip, repo),
 						}}
 					}
 				default:
@@ -147,13 +169,19 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 				return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
 			})
 			config := deliveryConfig{Repository: f.work, Remote: "origin", Base: "master", GitCLI: "git", Forge: "auto"}
-			var output strings.Builder
-			cmd := newInspectPublicationCommand(context.Background(), &config, func(string) string { return "" }, &output, &execRunner{}, transport)
-			cmd.SetArgs(nil)
-			err := cmd.Execute()
+			run := func(args ...string) (string, error) {
+				t.Helper()
+				var output strings.Builder
+				cmd := newInspectPublicationCommand(context.Background(), &config, func(string) string { return "" }, &output, &execRunner{}, transport)
+				cmd.SilenceUsage, cmd.SilenceErrors = true, true
+				cmd.SetArgs(args)
+				err := cmd.Execute()
+				return output.String(), err
+			}
+			output, err := run()
 			if test.next == "" {
-				if err == nil || output.Len() > 0 {
-					t.Fatalf("inconclusive inventory produced %q, err=%v", output.String(), err)
+				if err == nil || output != "" {
+					t.Fatalf("inconclusive inventory produced %q, err=%v", output, err)
 				}
 				return
 			}
@@ -161,11 +189,42 @@ func TestForgejoPublicationRecovery(t *testing.T) {
 				t.Fatal(err)
 			}
 			var result forgejoPublication
-			if err := json.Unmarshal([]byte(output.String()), &result); err != nil {
+			if err := json.Unmarshal([]byte(output), &result); err != nil {
 				t.Fatal(err)
 			}
-			if result.NextAction != test.next || result.LocalHeadOID != head || result.PublicationVerified != (test.name == "published") || requests < 3 {
+			if result.NextAction != test.next || result.LocalHeadOID != head || result.PublicationVerified != (test.next == "inspect_reviews") || requests < 3 {
 				t.Fatalf("unexpected result %+v, requests=%d", result, requests)
+			}
+			check := func(wantOK bool, args ...string) string {
+				t.Helper()
+				value, checkErr := run(args...)
+				if (checkErr == nil) != wantOK || (value != "") != wantOK {
+					t.Fatalf("check %v returned %q, err=%v", args, value, checkErr)
+				}
+				return value
+			}
+			check(test.name == "published", "--branch", "feature", "--check-published", head, "--pr", "42")
+			switch test.name {
+			case "absent":
+				check(true, "--branch", "feature", "--check-push", head, "--lease", "absent")
+				check(false, "--branch", "feature", "--check-push", head, "--lease", old)
+				check(false, "--branch", "feature", "--check-push", head)
+				check(false, "--branch", "other", "--check-push", head, "--lease", "absent")
+				check(false, "--branch", "feature", "--check-push", old, "--lease", "absent")
+				check(false, "--branch", "feature", "--check-push", "", "--lease", "absent")
+			case "update", "human_edit":
+				value := check(test.name == "update", "--branch", "feature", "--check-push", head, "--lease", old, "--pr", "42", "--print-pr-body")
+				if test.name == "update" && value != projection.Body {
+					t.Fatalf("incorrect PR body %q", value)
+				}
+				check(false, "--branch", "feature", "--check-push", head, "--lease", old)
+			case "published":
+				check(false, "--branch", "feature", "--check-published", head, "--pr", "43")
+				check(false, "--branch", "feature", "--check-published", head, "--pr", "42", "--lease", old)
+				check(false, "--branch", "feature", "--check-push", head, "--lease", "absent")
+				writeTestFile(t, filepath.Join(f.work, "feature.txt"), "unreviewed\n")
+				check(false, "--branch", "feature", "--check-published", head, "--pr", "42")
+				writeTestFile(t, filepath.Join(f.work, "feature.txt"), "feature\n")
 			}
 		})
 	}

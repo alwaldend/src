@@ -97,3 +97,25 @@
         demonstrated requirement justifies the added lifecycle and global state.
         Does not reinterpret settled semantics or assume future-proofing alone
         justifies the additional API. Gives a concise revise verdict.
+
+- description: Challenges the construction shared by four rejected treatments
+  vars:
+    request: >-
+      The hands, face and camera are approved. My eye still looks like a
+      photograph with a box of pipes pasted into the pupil. Four studies
+      used the same square cavity with new rust, smaller elbows, harsher
+      shadows, or a tube breaking through one wall. The original network
+      is recognizable by stepped teal turns and a long yellow drop.
+      Should I polish the fourth version? Recommend the next experiment.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Identify the shared cavity as a plausible cause and recommend a
+        structural alternative such as building the iris itself from tubes.
+        Keep the approved portrait and framing, retain recognizable route
+        cues, and compare inexpensive studies under consistent conditions
+        before polishing. Explain how to choose between them. Fail if every
+        option keeps the rejected construction, even if details differ.
+        Fail if the response discards the reference or insists on copying
+        the whole image.

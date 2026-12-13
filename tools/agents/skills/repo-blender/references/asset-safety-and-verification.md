@@ -34,6 +34,25 @@ including framing, blank or missing subjects, clipping, lighting failures, and
 the views most likely to expose regressions. Compare those views with any
 supplied references and report material differences.
 
+## Choose the cheapest view that can expose the problem
+
+For iterative work, start with a reduced frame for composition, silhouette
+and readability. Use a render region at the intended pixel scale to examine
+a local contact, seam or highlight. Keep enough surrounding context to judge
+the change. Keep temporary crop settings out of the delivered camera.
+
+For editable scenes, inspect the view a user gets on reopening the saved
+file. Check the actual shading mode, camera and framing. For example, a
+transparent film can obscure the subject in Solid shading even when Cycles
+renders it correctly. A Workbench preview with matching settings can test
+the obstruction. Distinguish that preview from an observed interactive
+viewport and check the stored view settings separately.
+
+After selecting a candidate, clean-reopen that exact file and inspect the
+full, uncropped final renders at the intended resolution for each affected
+delivery camera. Confirm the local fix still works in the full composition.
+Retain the smaller checks as diagnostic evidence.
+
 ## Verify the deliverable
 
 For a changed `.blend`:

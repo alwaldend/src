@@ -1,6 +1,7 @@
 package delivery
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -48,6 +49,49 @@ type forgejoPublication struct {
 	PublicationVerified bool `json:"publication_verified"`
 	// NextAction distinguishes branch preparation, PR creation and review.
 	NextAction string `json:"next_action"`
+	// body is the local projection for explicit --print-pr-body output only.
+	body string
+}
+
+// forgejoCheck binds an optional read-only check to the caller's reviewed candidate.
+type forgejoCheck struct {
+	// push is the reviewed commit before a Git push.
+	push string
+	// published is the reviewed commit after PR synchronization.
+	published string
+	// branch is the expected local and remote feature ref name.
+	branch string
+	// lease is the original remote commit or the literal "absent".
+	lease string
+	// pr identifies the expected open pull request, or zero for a new branch.
+	pr int
+	// printBody selects the reviewed commit's projected body instead of JSON.
+	printBody bool
+}
+
+// validate rejects incomplete checks, including explicitly empty expectations.
+func (c forgejoCheck) validate(cmd *cobra.Command) error {
+	flags := cmd.Flags()
+	push, published := flags.Changed("check-push"), flags.Changed("check-published")
+	if !push && !published {
+		if flags.Changed("branch") || flags.Changed("pr") || flags.Changed("lease") || c.printBody {
+			return fmt.Errorf("specify --check-push or --check-published with publication expectations")
+		}
+		return nil
+	}
+	if push == published || c.branch == "" || !isObjectID(cmp.Or(c.push, c.published)) {
+		return fmt.Errorf("specify --branch and exactly one of --check-push or --check-published with a full commit ID")
+	}
+	if (flags.Changed("pr") || published) && c.pr <= 0 {
+		return fmt.Errorf("expected a positive pull request number with --pr")
+	}
+	if published && (flags.Changed("lease") || c.printBody) {
+		return fmt.Errorf("--lease and --print-pr-body apply only to --check-push")
+	}
+	if push && !isObjectID(c.lease) && (c.lease != "absent" || c.pr != 0) {
+		return fmt.Errorf("specify the original --lease commit ID or 'absent' for a new branch")
+	}
+	return nil
 }
 
 // newInspectPublicationCommand inspects a Forgejo candidate without obtaining a mutation capability.
@@ -59,11 +103,15 @@ func newInspectPublicationCommand(
 	runner commandRunner,
 	transport http.RoundTripper,
 ) *cobra.Command {
-	return &cobra.Command{
+	var check forgejoCheck
+	command := &cobra.Command{
 		Use:   "inspect-publication",
 		Short: "Inspect Forgejo branch and PR publication",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := check.validate(cmd); err != nil {
+				return fmt.Errorf("validate publication check: %w", err)
+			}
 			if config.Base == "" {
 				return fmt.Errorf("specify the expected pull request base with --base")
 			}
@@ -96,9 +144,15 @@ func newInspectPublicationCommand(
 			}
 			readContext, cancel := context.WithTimeout(ctx, time.Minute)
 			defer cancel()
-			report, err := client.inspect(readContext, selected, config.Base)
+			report, err := client.inspect(readContext, selected, config.Base, check)
 			if err != nil {
 				return fmt.Errorf("inspect Forgejo publication: %w", err)
+			}
+			if check.printBody {
+				if _, err := io.WriteString(out, report.body); err != nil {
+					return fmt.Errorf("write projected pull request body: %w", err)
+				}
+				return nil
 			}
 			if err := writeJSON(out, report); err != nil {
 				return fmt.Errorf("write publication report: %w", err)
@@ -106,6 +160,14 @@ func newInspectPublicationCommand(
 			return nil
 		},
 	}
+	flags := command.Flags()
+	flags.StringVar(&check.push, "check-push", "", "check the reviewed commit ID before pushing")
+	flags.StringVar(&check.published, "check-published", "", "require the reviewed commit ID on the synchronized PR")
+	flags.StringVar(&check.branch, "branch", "", "expected feature branch for either check")
+	flags.StringVar(&check.lease, "lease", "", "original remote commit ID or absent for a new branch")
+	flags.IntVar(&check.pr, "pr", 0, "expected open PR number (omit before creating a PR)")
+	flags.BoolVar(&check.printBody, "print-pr-body", false, "on successful push check, emit the local PR body instead of JSON")
+	return command
 }
 
 // forgejoReader performs bounded GET requests against one selected repository.
@@ -256,13 +318,16 @@ func (f forgejoReader) pullRequests(ctx context.Context, repo remoteRepository, 
 }
 
 // inspect correlates the current local candidate, selected remote branches, and PR metadata.
-func (f forgejoReader) inspect(ctx context.Context, remote deliveryRemote, base string) (*forgejoPublication, error) {
+func (f forgejoReader) inspect(ctx context.Context, remote deliveryRemote, base string, check forgejoCheck) (*forgejoPublication, error) {
 	branch, head, err := remote.git.branchHead(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read local candidate: %w", err)
 	}
 	if branch == base {
 		return nil, fmt.Errorf("feature and base branch are identical")
+	}
+	if check.branch != "" && (branch != check.branch || head != cmp.Or(check.push, check.published)) {
+		return nil, fmt.Errorf("local branch or commit differs from the reviewed candidate")
 	}
 	report := &forgejoPublication{
 		Repository:   remote.identity,
@@ -295,6 +360,17 @@ func (f forgejoReader) inspect(ctx context.Context, remote deliveryRemote, base 
 	if err := remote.git.requireBranchHead(ctx, branch, head); err != nil {
 		return nil, fmt.Errorf("recheck local candidate: %w", err)
 	}
+	if check.branch != "" {
+		if err := check.verify(ctx, remote.git, report, pulls); err != nil {
+			return nil, fmt.Errorf("check reviewed candidate: %w", err)
+		}
+		report.NextAction = "push_with_lease"
+		if check.published != "" {
+			report.PublicationVerified = true
+			report.NextAction = "inspect_reviews"
+		}
+		return report, nil
+	}
 	if report.RemoteHeadOID != head {
 		return report, nil
 	}
@@ -325,4 +401,65 @@ func (f forgejoReader) inspect(ctx context.Context, remote deliveryRemote, base 
 		report.NextAction = "inspect_reviews"
 	}
 	return report, nil
+}
+
+// verify checks a clean single-commit candidate and the PR at the expected remote tip.
+// The observation cannot replace Git's atomic lease or authorize a mutation.
+func (c forgejoCheck) verify(ctx context.Context, git *gitRepository, report *forgejoPublication, pulls []pullRequest) error {
+	head := report.LocalHeadOID
+	expected := c.published
+	if c.push != "" {
+		expected = c.lease
+		if expected == "absent" {
+			expected = ""
+		}
+		if report.RemoteHeadOID == head {
+			return fmt.Errorf("candidate is already pushed, inspect publication before continuing")
+		}
+	}
+	if report.RemoteHeadOID != expected {
+		return fmt.Errorf("remote branch differs from the expected tip")
+	}
+	if err := git.requireNoOperation(ctx); err != nil {
+		return fmt.Errorf("check Git operation state: %w", err)
+	}
+	status, err := git.status(ctx)
+	if err != nil {
+		return fmt.Errorf("check candidate status: %w", err)
+	}
+	if !status.clean() {
+		return fmt.Errorf("publication check requires a clean index and worktree")
+	}
+	parents, err := git.text(ctx, "rev-list", "--parents", "-n", "1", head)
+	if err != nil {
+		return fmt.Errorf("read candidate parents: %w", err)
+	}
+	if parents != head+" "+report.BaseOID {
+		return fmt.Errorf("reviewed commit must have the current base as its only parent")
+	}
+	projection, err := git.projection(ctx, head)
+	if err != nil {
+		return fmt.Errorf("project reviewed commit: %w", err)
+	}
+	report.body = projection.Body
+	selected, _ := selectOpenPullRequest(pulls)
+	if c.pr == 0 {
+		if countOpenPullRequests(pulls) != 0 {
+			return fmt.Errorf("unexpected open pull request for the feature branch")
+		}
+		return nil
+	}
+	if selected == nil || selected.Number != c.pr || selected.HeadRefOID != expected {
+		return fmt.Errorf("expected one open pull request #%d at the remote tip", c.pr)
+	}
+	if c.push != "" {
+		projection, err = git.projection(ctx, expected)
+		if err != nil {
+			return fmt.Errorf("project original lease commit: %w", err)
+		}
+	}
+	if !pullRequestMatchesProjection(*selected, projection, report.Base, report.Branch) {
+		return fmt.Errorf("pull request #%d base or metadata changed, inspect before continuing", c.pr)
+	}
+	return nil
 }

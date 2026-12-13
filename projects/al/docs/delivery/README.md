@@ -57,12 +57,17 @@ The installed `al delivery` command is an optional direct entry point. An
 execution failure or delivery refusal requires diagnosis. All examples below
 use the Bazel entry point.
 
-The repository's [delivery skill](../../skills/al-delivery/SKILL.md#choose-the-repository-remote-and-forge)
+The repository's [delivery skill](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/al/skills/al-delivery/SKILL.md)
 owns remote selection. Pass `--remote <name>` consistently when selecting a
 remote other than the default `origin`. The PR belongs on the selected remote's
 forge; a GitHub or Forgejo mirror does not become the destination merely because
-its tooling is available. The [Forgejo procedure](../../skills/al-delivery/references/forgejo.md)
+its tooling is available. The [Forgejo procedure][forgejo]
 uses `inspect-publication` for structured branch and PR observations and fj for PR mutations.
+Use `--check-push` to compare a reviewed commit with the original remote
+lease and `--check-published` to verify the synchronized PR. Plain
+inspection remains available for recovery when a check fails.
+
+[forgejo]: https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/al/skills/al-delivery/references/forgejo.md
 
 The sanitized report distinguishes forge support from Git transport support.
 `adapter_available` reports whether the forge has an adapter;
@@ -237,7 +242,7 @@ GitHub API preflight uses the selected forge CLI in both Git modes. An HTTP
 from retrieving a valid stored credential: the same login can succeed outside
 it. AL's HTTP 401 diagnostic points to an approved-context comparison; it does
 not retry, extract tokens, change login state, or escalate itself. Follow the
-delivery skill's [authentication recovery](../../skills/al-delivery/references/authentication.md)
+delivery skill's [authentication recovery](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/al/skills/al-delivery/references/authentication.md)
 procedure before requesting a new login or changing transport.
 
 `prepare` writes a strict versioned receipt under an ignored
@@ -461,4 +466,4 @@ pull request, and stop when remote or pull-request ownership is uncertain.
 The adapter fails closed when it observes an unsupported or inconsistent
 topology, but that refusal is not a substitute for this caller check.
 
-When the provider advertises Forgejo publication inspection, `al delivery inspect-publication --remote origin --base master` reads the remote branch and exact PR state. A pushed branch without a PR can continue at PR creation after checks and local review. The [Forgejo procedure](../../skills/al-delivery/references/forgejo.md) describes the result fields, authenticated reads and review capabilities.
+When the provider advertises Forgejo publication inspection, `al delivery inspect-publication --remote origin --base master` reads the remote branch and exact PR state. A pushed branch without a PR can continue at PR creation after checks and local review. The [Forgejo procedure][forgejo] describes the result fields, authenticated reads and review capabilities.

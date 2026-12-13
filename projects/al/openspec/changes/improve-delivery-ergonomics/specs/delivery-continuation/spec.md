@@ -41,3 +41,17 @@ AL SHALL inspect the selected same-repository Forgejo remote using bounded read-
 
 - **WHEN** the local and remote heads, open pull request head, requested base and projected title and body agree
 - **THEN** the report confirms publication metadata and directs the caller to inspect review feedback
+
+### Requirement: Check the reviewed Forgejo candidate
+
+Opt-in publication checks SHALL fail on a changed candidate, base, lease or expected open PR. Checks SHALL keep the read-only transport and leave the default inspection report available for recovery.
+
+#### Scenario: Check an update
+
+- **WHEN** the remote tip matches the lease but somebody edited the open PR text
+- **THEN** the pre-push check refuses the update without disclosing the text
+
+#### Scenario: Check publication
+
+- **WHEN** the reviewed branch and commit, current base, PR number and projected metadata agree after publication
+- **THEN** the check succeeds and leaves review inspection to the caller

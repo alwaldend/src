@@ -27,3 +27,7 @@ Forgejo operators need the same ability to resume after a push. Extend the
 read-only inspection surface to correlate the local candidate with the selected
 Forgejo branch and its pull request, including the case where PR creation is
 still outstanding.
+
+Add opt-in checks before and after Forgejo publication. Replace repeated
+comparisons of Git and PR output with checks against the reviewed commit,
+expected branch, remote lease and PR identity.

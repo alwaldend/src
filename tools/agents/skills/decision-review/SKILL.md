@@ -52,3 +52,22 @@ must change before resuming.
 
 Do not relitigate settled preferences without new evidence or burden routine
 low-risk work with a formal decision review.
+
+## Compare creative alternatives
+
+For unresolved visual work, keep a short account of what the user approved,
+what failed and what remains open. Name the cues that make a reference
+recognizable and the freedom the brief allows. Preserve exact matches where
+the user requires them.
+
+When several variants miss the same goal, identify what they all kept.
+Test a construction that changes that assumption before polishing another
+variant. For example, if every pipe network looks pasted into an opening,
+try forming the surrounding surface from pipes. When a detail competes with
+the subject, include a version with it removed.
+
+Use inexpensive studies with the same framing, lighting and scale unless
+one of those is the variable under test. Compare the results against the
+same criteria. Explain which difference changes the decision. In progress
+updates, lead with that discovery and the next experiment. Reuse earlier
+context about tools and checks while it remains current.

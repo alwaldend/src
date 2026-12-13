@@ -56,6 +56,25 @@ flaws, give weak objections equal weight to decisive evidence, or issue a
 negative judgment merely to appear rigorous. A positive assessment is valid
 when supported; uncertainty is valid when evidence is insufficient.
 
+## Assess visual work
+
+Judge the views the audience will see, at their intended size. If only a
+description is available, make clear which conclusions need an image.
+
+- **Intent.** What draws attention first? Identify the cues the user wants
+  to recognize in the subject or reference. Check whether they survive at
+  the viewing scale.
+- **Integration.** Do the parts appear to belong together? Look for evidence
+  in overlaps, scale, lighting and the way materials meet.
+- **Execution.** Inspect the details that might explain a visible problem.
+  Correct geometry can still produce a distracting image.
+
+Identify the strongest visible reason the work might miss its goal before
+recommending polish. Consider whether the detail itself is useful. If
+uncertain, suggest a comparison with that detail hidden. Distinguish an
+observed defect from an aesthetic preference. Keep praise and criticism
+specific to the evidence.
+
 ## Give a calibrated judgment
 
 Lead with the assessment and its decisive basis. Distinguish confirmed
