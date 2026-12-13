@@ -27,7 +27,7 @@ def _root_file(name, source):
     )
     return ":" + name
 
-def infra_terraform_dns_config(name, auth, backend_path, dc1 = False, global_records = True, vault_auth = None, visibility = None):
+def infra_terraform_dns_config(name, auth, backend_path, dc1 = False, global_records = True, vault_auth = None, visibility = None, writer_approle = None):
     """Compose the DNS backend and provider credentials under an owner's AppRole.
 
     Args:
@@ -35,6 +35,7 @@ def infra_terraform_dns_config(name, auth, backend_path, dc1 = False, global_rec
         auth: Owner AppRole config label.
         backend_path: Unique Vault KV backend path for the DNS root.
         dc1: Inject RouterOS credentials.
+        writer_approle: Optional AppRole enrolled in the MikroTik API writer group.
         global_records: Inject Cloudflare credentials.
         vault_auth: Optional named Vault authentication.
         visibility: AL config visibility.
@@ -51,6 +52,7 @@ def infra_terraform_dns_config(name, auth, backend_path, dc1 = False, global_rec
     infra_dns(
         name = providers,
         dc1 = dc1,
+        writer_approle = writer_approle,
         global_records = global_records,
         labels = labels,
         vault_auth = vault_auth,

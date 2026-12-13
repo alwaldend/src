@@ -1,0 +1,99 @@
+load("//infra:al_config.bzl", "infra_yc_auth", "infra_yc_bucket_auth")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+vault_tf_backend(
+    name = "backend",
+    labels = {"tf": "yandex"},
+    path = "alwaldend.com/vault1/approles/src_projects_alwaldend_com/tf_backend/yandex",
+)
+
+infra_yc_auth(
+    name = "yc_auth",
+    labels = {
+        "tf": "yandex",
+        "publish": "staging",
+    },
+    path = "yandex.cloud/org1/folders/src-projects-alwaldend-com/account_iam_key",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":backend",
+        ":staging_bucket",
+        ":staging_bucket_auth",
+        ":yc_auth",
+        "//projects/alwaldend.com:al",
+    ],
+)
+
+_STAGING_BUCKET = "com-alwaldend-website-staging-images"
+
+infra_yc_bucket_auth(
+    name = "staging_bucket_auth",
+    labels = {
+        "tf": "yandex",
+        "publish": "staging",
+    },
+    path = "yandex.cloud/org1/folders/src-projects-alwaldend-com/account_static_key",
+)
+
+al_inject(
+    name = "staging_bucket",
+    labels = {"tf": "yandex"},
+    res_env = {"TF_VAR_staging_bucket": {"value": _STAGING_BUCKET}},
+)
+
+al_binary_run(
+    name = "publish_staging_image",
+    args = [
+        "$(rootpath //tools/yc_image)",
+        "--aws=$(rootpath //tools/aws)",
+        "--bucket=" + _STAGING_BUCKET,
+    ],
+    configs = [":al"],
+    data = [
+        "//tools/aws",
+        "//tools/yc_image",
+    ],
+    plugin_labels = {"publish": "staging"},
+)
+
+_DATA = glob([
+    "*.tf",
+    "tests/*.tftest.hcl",
+]) + [
+    "//projects/alwaldend.com/dns:dnsconfig",
+    "//projects/alwaldend.com/cmd/server:staging.json",
+]
+
+_PROVIDERS = ["@terraform_provider_yandex_cloud_yandex//:provider"]
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _DATA,
+    plugin_labels = {"tf": "yandex"},
+    providers = _PROVIDERS,
+)
+
+# Offline init/validate entry point: no AL plugins, backend, or credentials.
+terraform_binary(
+    name = "offline",
+    testonly = True,
+    arguments = ["--direct"],
+    data = _DATA,
+    providers = _PROVIDERS,
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/alwaldend.com:__pkg__"],
+)

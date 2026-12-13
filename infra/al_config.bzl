@@ -156,8 +156,15 @@ def infra_rclone_config(name, config_name = None, path = "", labels = {}, resour
         **kwargs
     )
 
-def infra_mikrotik(name, config_name = None, path = "", host = "", labels = {}, resource_name = "mikrotik", mount = "secrets", **kwargs):
-    """Declare mikrotik configuration."""
+def _mikrotik_writer_path(approle):
+    return "alwaldend.com/vault1/shared/read/approle/{}/mikrotik".format(approle)
+
+def infra_mikrotik(name, config_name = None, path = "", host = "", labels = {}, resource_name = "mikrotik", mount = "secrets", writer_approle = None, **kwargs):
+    """Inject a writer login or an explicit operator credential."""
+    if bool(path) == bool(writer_approle):
+        fail("Select either a MikroTik writer AppRole or an explicit credential path")
+    if writer_approle:
+        path = _mikrotik_writer_path(writer_approle)
     al_inject(
         name = name,
         config_name = config_name,
@@ -165,19 +172,20 @@ def infra_mikrotik(name, config_name = None, path = "", host = "", labels = {}, 
         res_kv = {resource_name: {"mount": mount, "path": path}},
         res_env = {
             "MIKROTIK_HOST": {"value": host, "deps": [resource_name]},
-            "MIKROTIK_USER": {"value": "{{ .Last.Data.mikrotik_username }}", "deps": [resource_name]},
-            "MIKROTIK_PASSWORD": {"value": "{{ .Last.Data.mikrotik_password }}", "deps": [resource_name]},
+            "MIKROTIK_USER": {"value": "{{ .Last.Data.username }}" if writer_approle else "{{ .Last.Data.mikrotik_username }}", "deps": [resource_name]},
+            "MIKROTIK_PASSWORD": {"value": "{{ .Last.Data.password }}" if writer_approle else "{{ .Last.Data.mikrotik_password }}", "deps": [resource_name]},
         },
         **kwargs
     )
 
-def infra_dns(name, config_name = None, labels = {}, global_records = True, dc1 = False, vault_auth = None, **kwargs):
+def infra_dns(name, config_name = None, labels = {}, global_records = True, dc1 = False, vault_auth = None, writer_approle = None, **kwargs):
     """Construct credentials for the selected DNS provider views.
 
     Args:
         labels: Plugin-call selection labels.
         global_records: Include the public DNS provider.
         dc1: Include the local DNS provider.
+        writer_approle: Optional AppRole enrolled in the MikroTik API writer group.
         vault_auth: Optional named Vault authentication for secret reads.
         **kwargs: Additional plugin-call attributes.
 
@@ -193,7 +201,7 @@ def infra_dns(name, config_name = None, labels = {}, global_records = True, dc1 
             "TF_VAR_dns_cloudflare_zone_id": {"deps": ["dns_cloudflare"], "value": '{{ with index .Last.Data "cloudflare_zone_id" }}{{ . }}{{ end }}'},
         })
     if dc1:
-        kv["dns_mikrotik"] = {"path": "alwaldend.com/vault1/approles/src_infra_dns/mikrotik", "mount": "secrets"}
+        kv["dns_mikrotik"] = {"path": _mikrotik_writer_path(writer_approle) if writer_approle else "alwaldend.com/vault1/approles/src_infra_dns/mikrotik", "mount": "secrets"}
         env.update({
             "TF_VAR_dns_routeros_hosturl": {"deps": ["dns_mikrotik"], "value": "https://router1.dc1.alwaldend.com"},
             "TF_VAR_dns_routeros_username": {"deps": ["dns_mikrotik"], "value": "{{ .Last.Data.username }}"},

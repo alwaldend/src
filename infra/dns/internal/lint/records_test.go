@@ -29,7 +29,7 @@ func TestDifferentFilesCannotManageOneDomain(t *testing.T) {
 		{name: "different types and views", first: "service", second: "service", typeName: "CNAME", view: "dc1"},
 		{name: "relative and absolute", first: "service", second: "service.example.com.", typeName: "TXT", view: "all"},
 		{name: "mixed case", first: "SERVICE", second: "Service.Example.COM", typeName: "A", view: "global"},
-		{name: "apex", first: "@", second: "EXAMPLE.COM.", typeName: "MX", view: "global"},
+		{name: "apex", first: "@", second: "EXAMPLE.COM.", typeName: "CNAME", view: "dc1"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			workspace := fstest.MapFS{
@@ -124,5 +124,19 @@ func TestWriteMarkdownGroupsAndSortsDomainsIncludingEmptyFiles(t *testing.T) {
 		"| projects/service/dnsconfig.json | z.example.com | A, AAAA | dc1, global |\n"
 	if output.String() != want {
 		t.Fatalf("table:\n%s\nwant:\n%s", output.String(), want)
+	}
+}
+
+func TestApexRoutingCanHaveSeparateOwner(t *testing.T) {
+	workspace := fstest.MapFS{
+		"infra/shared/dnsconfig.json":  {Data: recordDocument("@", "MX", "all")},
+		"projects/site/dnsconfig.json": {Data: recordDocument("EXAMPLE.COM.", "CNAME", "global")},
+	}
+	if _, err := Scan(workspace, "example.com"); err != nil {
+		t.Fatal(err)
+	}
+	workspace["infra/other/dnsconfig.json"] = &fstest.MapFile{Data: recordDocument("@", "TXT", "dc1")}
+	if _, err := Scan(workspace, "example.com"); err == nil {
+		t.Fatal("split ownership of shared apex services was accepted")
 	}
 }

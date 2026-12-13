@@ -7,6 +7,7 @@ independent states without restarting Vault or recreating live resources.
 
 ## What Changes
 
+- Move the MikroTik identity and its policies to `infra/mikrotik/approle` using an import-only transfer from healthy core state.
 - Give src_infra_nas, src_infra_dev and src_projects_al standalone Vault roots,
   separate backend paths and plan/apply/state targets.
 - Preserve their existing account, DNS, SSH and PKI behavior; shared groups

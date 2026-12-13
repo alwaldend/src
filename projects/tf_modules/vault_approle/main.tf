@@ -30,6 +30,18 @@ variable "allow_member_secret_access" {
   description = "Grant existing group members the role's own KV namespace policy; disabled for component roles by default."
 }
 
+variable "allow_group_lookup" {
+  type        = bool
+  default     = false
+  description = "Allow the AppRole token to look up Vault identity groups."
+}
+
+variable "allow_entity_lookup" {
+  type        = bool
+  default     = false
+  description = "Allow the AppRole token to look up Vault identity entities."
+}
+
 variable "policies" {
   type        = list(string)
   default     = []
@@ -201,6 +213,8 @@ resource "vault_approle_auth_backend_role" "role" {
     [vault_policy.shared.name],
     var.transit_signing == null ? [vault_policy.approle_secrets.name] : [],
     var.policies,
+    var.allow_group_lookup ? ["allowed_group_lookup"] : [],
+    var.allow_entity_lookup ? ["allowed_entity_lookup"] : [],
     vault_policy.transit_signing[*].name,
     var.disable_yc_folder_policy ? [] : [vault_policy.yc_folder.name],
   )

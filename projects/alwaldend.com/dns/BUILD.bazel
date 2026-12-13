@@ -6,6 +6,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 infra_terraform_dns(
     name = "tf",
     configs = ["//projects/alwaldend.com:dns_al"],
+    dc1 = True,
 )
 
 docs_filegroup(

@@ -18,6 +18,7 @@ package_group(
         "//infra/images/approle",
         "//infra/ingress/approle",
         "//infra/llama/approle",
+        "//infra/mikrotik/approle",
         "//infra/mlflow/approle",
         "//infra/vault/approles/...",
         "//infra/victoria_metrics/approle",

@@ -4,5 +4,5 @@ import (
 	_ "embed"
 )
 
-//go:embed site_archive.tar
+//go:embed site*_archive.tar
 var Site []byte

@@ -12,3 +12,8 @@
 ## 3. Delivery
 
 - [x] 3.1 Resume and verify the authorized NAS/runner deployment; validate and review source plus sanitized migration/deployment receipts for publication.
+
+## 4. MikroTik
+
+- [x] 4.1 Extract the MikroTik AppRole and its policies, leaving shared memberships in core.
+- [x] 4.2 Verify the two roots and record the disposition of existing bindings.

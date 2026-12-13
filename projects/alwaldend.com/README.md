@@ -274,6 +274,9 @@ The tag index wraps its items, and `/404.html` offers links back to the site.
 
 ## Deployment
 
+[Public staging](tf_yandex/README.md) runs its own Nanos guest on Yandex Cloud.
+The Pages target publishes only the fallback copy.
+
 Build and deploy boot images for the local website with the Bazel targets in
 the [XCP-ng deployment guide](tf_xcp_ng/README.md). Terraform provisions the
 VM and its persistent ACME disk. The release procedure below publishes the
@@ -330,10 +333,10 @@ cycle. The Pages commands below remain available during the staged migration.
 
 - DNS setup: [infra/dns](../../infra/dns)
 - This project's [DNS declaration](https://github.com/alwaldend/src/blob/master/projects/alwaldend.com/dns/dnsconfig.json)
-  owns the shared `pages` address. Project landing pages are published by this
+  owns apex routing, `www`, and staging. Project landing pages are published by this
   site under `/projects/<name>/`, so no project owns a CNAME or a dedicated
   hostname. The [project directory](../README.md) links to every landing page.
-  The apex and `www` records stay managed centrally.
+  Mail and verification records remain in shared DNS.
 - Deploy to the Github Pages repo (the `pages` branch of
   `alwaldend/alwaldend.github.io`, which GitHub Pages serves):
   ```sh

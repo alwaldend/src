@@ -1,4 +1,5 @@
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -16,4 +17,14 @@ filegroup(
     name = "vault_approle",
     srcs = ["main.tf"],
     visibility = ["//:__subpackages__"],
+)
+
+terraform_test(
+    name = "lookup_test",
+    srcs = [
+        "lookup.tftest.hcl",
+        "main.tf",
+    ],
+    arguments = ["test"],
+    providers = ["@terraform_provider_hashicorp_vault//:provider"],
 )

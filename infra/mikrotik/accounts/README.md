@@ -1,52 +1,60 @@
-# RouterOS accounts
+# RouterOS API writers
 
-This Terraform root provisions the `src_infra_printers` RouterOS group and user
-on router1. Its group permits `api`, `read`, `rest-api`, and `write`. These are
-router-wide configuration permissions: RouterOS does not scope them to the
-printer firewall rule. The group excludes account-policy administration,
-sensitive-value access, and shell or UI login permissions. RouterOS REST
-authentication on the deployed router requires both `api` and `rest-api`.
+The [Vault writer group](../../vault/tf/approles_dns.tf)
+`src_infra_mikrotik_api_writer` lists the AppRoles allowed to configure router1.
+This root resolves its direct member entities and maintains one RouterOS login,
+generated password and Vault KV v2 credential per AppRole. All logins use one
+RouterOS group with the same name as the Vault group.
 
-The pinned Random provider generates a 32-character alphanumeric password once
-per resource lifecycle. Ordinary plans preserve it. Deliberate replacement of
-`random_password.printers` rotates the router password and the Vault KV v2
-credential together. There are no credential outputs. Terraform state contains
-the password and remains in the protected Vault backend.
+## Permissions
 
-The credential is stored at
-`secrets/alwaldend.com/vault1/approles/src_infra_mikrotik/printers`, with fields
-`mikrotik_username` and `mikrotik_password`. The MikroTik AppRole owns this
-prefix; the printers AppRole receives read access to this exact secret through
-the [Vault definition](../../vault/tf/approles/src_infra_printers/main.tf).
+**Membership grants router-wide configuration write access.** RouterOS
+cannot limit this group to a project's DNS records or firewall rules. A
+compromised member can change other projects' records and network access.
+Review every membership change as a grant of router administration privileges.
+Separate accounts allow individual revocation, rotation and attribution.
 
-## Provisioning prerequisites
+The group grants `read`, `write`, `api` and `rest-api`. Router1 requires both
+API permissions for REST authentication. The group excludes user and group
+administration, sensitive-value access and interactive login permissions.
+See [RouterOS user policies](https://help.mikrotik.com/docs/spaces/ROS/pages/8978504/User).
 
-The `tf=accounts` wrapper authenticates as `src_infra_mikrotik`, uses its
-`tf_backend/accounts` backend, and injects its token for the Vault provider.
-RouterOS provisioning reads the operator-supplied administrator credential at
-`secrets/alwaldend.com/vault1/approles/src_infra_mikrotik/routeros_admin`, with
-fields `mikrotik_username` and `mikrotik_password`. Its existing owner-prefix
-policy grants access; no cross-owner credential read is needed. The account
-must permit user and group management (`policy` as well as read/write and REST
-API access). Printers consumes only its separate generated credential.
+## Add or remove a writer
 
-Operational calls require explicit authority for their exact scope. With that
-authority, review the owning `//infra/mikrotik/accounts:tf.plan` and interactive
-`tf.apply` targets. These four resources are provisioned; an ordinary reconciliation now
-reports no changes. The [deployment receipt](../../printers/openspec/changes/move-printer1-infrastructure/deployment.md)
-records their creation and the completed state adoption.
+1. Edit the direct AppRole entity IDs in the Vault group. Use service
+   identities only. Nested groups do not provision accounts.
+2. Review and apply `//infra/vault/tf:tf.plan` and `:tf.apply` to update membership.
+3. Review `//infra/mikrotik/accounts:tf.plan`, then use the interactive
+   `:tf.apply` in that package. Check the exact names before approving removals.
+   Run the plan again to verify reconciliation.
 
-The shared injection helper supplies `MIKROTIK_HOST`, `MIKROTIK_USER`, and
-`MIKROTIK_PASSWORD` directly to the default RouterOS provider. No Terraform
-credential variables are needed.
+Membership changes take effect on the router **only after the accounts apply**.
+For revocation, complete both applies. The second removes the login and
+soft-deletes the current credential. Removing Vault membership alone leaves
+an existing login usable. If an account is compromised, verify revocation
+immediately.
+
+## Credentials
+
+Each AppRole reads its own `username` and `password` at
+`secrets/alwaldend.com/vault1/shared/read/approle/<approle>/mikrotik`
+through the standard AppRole policy. Set `writer_approle` on
+`infra_mikrotik`, `infra_dns` or `infra_terraform_dns_config` to select this
+credential. The website keeps its existing `src_projects_alwaldend_com_dns`
+login. Other logins use the AppRole name.
+
+A normal apply preserves passwords. Deliberately replacing one
+`random_password.writer["<approle>"]` rotates that login and its Vault
+credential. Passwords remain in protected Terraform state and Vault.
+The `tf=accounts` wrapper uses the MikroTik AppRole, its `tf_backend/accounts`
+backend and the administrator credential under
+`secrets/alwaldend.com/vault1/approles/src_infra_mikrotik/routeros_admin`.
+Only the provisioner needs to manage users and groups.
 
 ## Offline validation
 
 ```sh
-bazel test //infra/mikrotik/accounts:tf_tests.fmt_test \
-  //infra/mikrotik/accounts:tf_tests.validate_test
+bazel test //infra/mikrotik/accounts:tf_tests.{fmt,validate,membership}_test
 ```
 
-These checks package the pinned providers and omit only `backend.tf` so schema
-validation needs no Vault authentication or router access. They do not create
-an account or test its live permissions.
+The membership test uses mock providers and excludes the operational backend.

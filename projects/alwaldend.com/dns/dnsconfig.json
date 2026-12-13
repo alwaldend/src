@@ -1,13 +1,55 @@
 {
     "records": {
-        "pages": {
+        "website_dc1": {
             "A": {
-                "name": "pages",
-                "address": "185.199.108.153"
+                "name": "@",
+                "ttl": 300,
+                "address": "192.168.10.72"
             },
             "AAAA": {
-                "name": "pages",
-                "address": "2606:50c0:8000::153"
+                "name": "@",
+                "ttl": 300,
+                "address": "::ffff"
+            },
+            "dsp": ["dc1"]
+        },
+        "www": {
+            "CNAME": {
+                "name": "www",
+                "ttl": 300,
+                "target": "alwaldend.com."
+            },
+            "dsp": ["all"]
+        },
+        "website_staging_ns1": {
+            "NS": {
+                "name": "yc.website-staging",
+                "address": "ns1.yandexcloud.net.",
+                "ttl": 300
+            },
+            "dsp": ["global"]
+        },
+        "website_staging_ns2": {
+            "NS": {
+                "name": "yc.website-staging",
+                "address": "ns2.yandexcloud.net.",
+                "ttl": 300
+            },
+            "dsp": ["global"]
+        },
+        "www_staging": {
+            "CNAME": {
+                "name": "www-staging",
+                "ttl": 300,
+                "target": "host1.yc.website-staging.alwaldend.com."
+            },
+            "dsp": ["all"]
+        },
+        "download_global": {
+            "CNAME": {
+                "name": "@",
+                "ttl": 300,
+                "target": "download.alwaldend.com."
             },
             "dsp": ["global"]
         }

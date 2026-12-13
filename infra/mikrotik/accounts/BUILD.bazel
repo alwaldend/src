@@ -25,10 +25,14 @@ al_terraform_package(
                 "--recursive",
             ],
             "validate": ["validate"],
+            "membership": ["test"],
         },
         # Omit only the operational backend so checks initialize without Vault.
         "data": glob(
-            ["*.tf"],
+            [
+                "*.tf",
+                "*.tftest.hcl",
+            ],
             exclude = ["backend.tf"],
         ),
     },

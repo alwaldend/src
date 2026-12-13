@@ -7,11 +7,6 @@ locals {
   }
 }
 
-module "src_infra_mikrotik" {
-  source  = "./approles/src_infra_mikrotik"
-  context = local.dns_approle_context
-}
-
 module "src_infra_printers" {
   source  = "./approles/src_infra_printers"
   context = local.dns_approle_context
@@ -165,4 +160,14 @@ module "src_projects_useless_qt_gui" {
 module "src_projects_x_article_uploader" {
   source  = "./approles/src_projects_x_article_uploader"
   context = local.dns_approle_context
+}
+
+# Membership grants router-wide write access on the next accounts apply.
+resource "vault_identity_group" "mikrotik_api_writer" {
+  name = "src_infra_mikrotik_api_writer"
+  type = "internal"
+  member_entity_ids = [
+    module.src_infra_printers.entity_id,
+    module.src_projects_alwaldend_com_approle.entity_id,
+  ]
 }

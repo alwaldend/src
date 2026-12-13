@@ -22,13 +22,11 @@ point; verify actual ordering after adoption or manual firewall changes.
 ## Credentials and state
 
 The `tf=main` wrapper uses the `src_infra_printers` AppRole and its
-`tf_backend/tf` backend. It injects the RouterOS endpoint from shared infra AL
-configuration and the dedicated `mikrotik_username` and `mikrotik_password`
-fields from `secrets/alwaldend.com/vault1/approles/src_infra_mikrotik/printers`.
-The [MikroTik accounts root](../../mikrotik/accounts/README.md) owns account
-creation and rotation; the printers AppRole has only read access to that secret.
-Its [Vault definition](../../vault/tf/approles/src_infra_printers/main.tf) also
-grants the DNS credentials used independently by the DNS root.
+`tf_backend/tf` backend. The firewall and DNS roots both use the printers
+[API writer login](../../mikrotik/accounts/README.md). Its Vault credential is
+`secrets/alwaldend.com/vault1/shared/read/approle/src_infra_printers/mikrotik`.
+The AppRole can read only its own writer credential. RouterOS permissions
+extend to the entire router, including other services' configuration.
 
 The [state transfer](../docs/state-migration.md) is complete; the existing rule
 retains its provider identity.

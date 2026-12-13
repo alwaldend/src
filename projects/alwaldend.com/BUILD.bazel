@@ -28,9 +28,11 @@ vault_binary_map(
     configs = [":al"],
 )
 
+_APPROLE = "src_projects_alwaldend_com"
+
 al_vault_auth(
     name = "auth",
-    approle = "src_projects_alwaldend_com",
+    approle = _APPROLE,
     extends = "//tools/al:auth",
 )
 
@@ -52,7 +54,9 @@ infra_terraform_dns_config(
     name = "dns_al",
     auth = ":auth",
     backend_path = "alwaldend.com/vault1/approles/src_projects_alwaldend_com/tf_backend/dns",
+    dc1 = True,
     visibility = ["//projects/alwaldend.com/dns:__pkg__"],
+    writer_approle = _APPROLE,
 )
 
 al_config(
@@ -197,6 +201,7 @@ docs_filegroup(
         "//projects/alwaldend.com/docs",
         "//projects/alwaldend.com/tf:docs",
         "//projects/alwaldend.com/tf_xcp_ng:docs",
+        "//projects/alwaldend.com/tf_yandex:docs",
     ],
 )
 
@@ -421,4 +426,24 @@ docs_filegroup(
         "//tools:docs",
         "//users:docs",
     ],
+)
+
+# The embedded server reads site.dest independently of the Hugo target name.
+pkg_files(
+    name = "staging_guest_content",
+    srcs = [":site_staging"],
+    renames = {":site_staging": "site.dest"},
+)
+
+pkg_tar(
+    name = "site_guest_archive",
+    srcs = [":staging_guest_content"],
+)
+
+go_library(
+    name = "staging_site_lib",
+    srcs = ["site.go"],
+    embedsrcs = [":site_guest_archive"],
+    importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com",
+    visibility = ["//projects/alwaldend.com/cmd/server:__pkg__"],
 )
