@@ -40,6 +40,10 @@ performed merely by moving the checked-in snapshots.
 
 ## DNS identities
 
+The [MikroTik AppRole](../../mikrotik/approle/README.md) owns its DNS and
+RouterOS credential policies. This root manages the cross-project API writer
+group and resolves the MikroTik entity by name for DNS membership.
+
 [Missing DNS-owner AppRoles](approles_dns.tf) compose the existing reusable
 AppRole module with an owner-specific DNS policy in `approles/<name>/`.
 [DNS access](dns_access/main.tf) grants read-only access to the existing

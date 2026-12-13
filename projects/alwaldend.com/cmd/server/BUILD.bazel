@@ -1,4 +1,5 @@
 load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load(":analysis_test.bzl", "ops_action_test")
 
@@ -50,13 +51,20 @@ mv ./home/.ops/images/alwaldend-com-server $(@)
     visibility = ["//projects/alwaldend.com:__subpackages__"],
 )
 
+exports_files(
+    ["staging.json"],
+    visibility = ["//projects/alwaldend.com/tf_yandex:__pkg__"],
+)
+
+_SERVER_SOURCES = [
+    "fs.go",
+    "main.go",
+    "tls.go",
+]
+
 go_library(
     name = "server_lib",
-    srcs = [
-        "fs.go",
-        "main.go",
-        "tls.go",
-    ],
+    srcs = _SERVER_SOURCES,
     importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com/cmd/server",
     visibility = ["//:__subpackages__"],
     deps = [
@@ -85,4 +93,30 @@ docs_filegroup(
         include = ["*"],
         allow_empty = True,
     ),
+)
+
+go_binary(
+    name = "staging_server",
+    srcs = _SERVER_SOURCES,
+    pure = "on",
+    deps = [
+        "//projects/alwaldend.com:staging_site_lib",
+        "@org_golang_x_crypto//acme",
+        "@org_golang_x_crypto//acme/autocert",
+    ],
+)
+
+sh_binary(
+    name = "build_staging_images",
+    srcs = ["build_staging_images.sh"],
+    args = [
+        "$(rootpath //tools/ops)",
+        "$(rootpath :staging_server)",
+        "$(rootpath :staging.json)",
+    ],
+    data = [
+        "staging.json",
+        ":staging_server",
+        "//tools/ops",
+    ],
 )

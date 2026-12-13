@@ -30,3 +30,17 @@ Final validation passed all 45 repository/affected tests, semantic lint for
 22 targets, documentation packaging, offline Ansible syntax and all five
 affected OpenSpec changes. Final comparison and publication identities belong
 to the task's Git/delivery receipts.
+
+## MikroTik transfer on 2026-12-13
+
+From revision `e9634df97`, the shared root owned ten MikroTik resources and
+the dedicated backend had no Terraform state. The import-only apply adopted
+the role, entity, alias, identity group and six policies without modifying
+any Vault object. All ten provider IDs matched before core removal. Core KV
+version 216 was unchanged at the transfer guard. Removing only those ten
+bindings preserved every other core address.
+
+After removing the temporary imports, MikroTik AppRole, accounts and DNS
+plans reported no changes. The core plan retained the same three unrelated
+Forgejo and TrueNAS group changes as before the transfer. No core apply ran.
+Use the migrated source for both roots before resuming other applies.

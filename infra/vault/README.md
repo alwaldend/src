@@ -238,7 +238,8 @@ bazel run //infra/vault -- read identity/oidc/client/src_infra_dc1_forgejo1_prov
 
 ## Independent AppRole projects
 
-The [NAS](approles/src_infra_nas/README.md),
+The [MikroTik](../mikrotik/approle/README.md),
+[NAS](approles/src_infra_nas/README.md),
 [development](approles/src_infra_dev/README.md),
 [AL](approles/src_projects_al/README.md), and
 [download](approles/src_infra_download/README.md) identities use independent

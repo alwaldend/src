@@ -16,3 +16,11 @@ default bootstrap-only member permissions.
 Opted-in roles also receive list-only permissions on exact metadata ancestors
 so the UI can navigate from the mount root. Those listings reveal folder names;
 they grant no secret-value access outside the role's own namespace.
+
+## Identity lookups
+
+Set `allow_group_lookup = true` to resolve Vault identity groups or
+`allow_entity_lookup = true` to resolve entities. Each option defaults to
+`false` and attaches the corresponding core Vault policy to the AppRole token.
+These options leave the bootstrap group's permissions unchanged. They grant
+no access to KV secrets.

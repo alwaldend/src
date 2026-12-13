@@ -1,6 +1,6 @@
 ---
 title: Shared DNS Terraform
-description: Owner state for common apex and mail records
+description: Owner state for mail and verification records
 tags:
   - terraform
 ---

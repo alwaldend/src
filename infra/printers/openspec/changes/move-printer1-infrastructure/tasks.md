@@ -16,3 +16,7 @@
 
 - [x] 3.1 Check live source bindings and exact provider IDs, provision the dedicated account and AppRole, and preserve existing printer objects during binding transfer.
 - [x] 3.2 Verify no-change plans, rule order and network reachability; remove temporary migration tooling and retain a sanitized deployment receipt.
+
+## 4. API writer credentials
+
+- [x] 4.1 Use the printers AppRole's generated API login for DNS and firewall reconciliation.

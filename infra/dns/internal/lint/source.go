@@ -94,7 +94,7 @@ func Scan(workspace fs.FS, zone string) (Report, error) {
 		report.Records = append(report.Records, records...)
 		problems = append(problems, err)
 	}
-	problems = append(problems, CheckRecords(report.Records))
+	problems = append(problems, CheckRecords(report.Records, zone))
 	return report, errors.Join(problems...)
 }
 

@@ -102,20 +102,25 @@ func parseRecords(source string, data []byte, zone string) ([]Record, error) {
 	return records, errors.Join(problems...)
 }
 
-// CheckRecords requires one dnsconfig.json file per exact canonical domain.
-// Different values, types, and views may coexist in the same file. Parent and
-// child domain names are distinct ownership units.
-func CheckRecords(records []Record) error {
-	names := map[string]Record{}
+// CheckRecords keeps each name together across views. At the zone apex,
+// address and alias records may have a separate owner from other services.
+func CheckRecords(records []Record, zone string) error {
+	type ownership struct {
+		name      string
+		apexRoute bool
+	}
+	names := map[ownership]Record{}
 	var problems []error
 	for _, record := range records {
-		previous, exists := names[record.Name]
+		route := record.Type == "A" || record.Type == "AAAA" || record.Type == "CNAME"
+		key := ownership{record.Name, record.Name == zone && route}
+		previous, exists := names[key]
 		if exists && previous.Source != record.Source {
 			problems = append(problems, fmt.Errorf("domain %s is managed by multiple dnsconfig.json files: %s record %q and %s record %q", record.Name, previous.Source, previous.Key, record.Source, record.Key))
 			continue
 		}
 		if !exists {
-			names[record.Name] = record
+			names[key] = record
 		}
 	}
 	return errors.Join(problems...)

@@ -6,9 +6,11 @@ load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
+_APPROLE = "src_infra_printers"
+
 al_vault_auth(
     name = "auth",
-    approle = "src_infra_printers",
+    approle = _APPROLE,
     extends = "//tools/al:auth",
 )
 
@@ -22,6 +24,7 @@ infra_dns(
     name = "dns_providers",
     dc1 = True,
     labels = {"tf": "dns"},
+    writer_approle = _APPROLE,
 )
 
 vault_tf_backend(
@@ -35,8 +38,8 @@ infra_mikrotik(
     name = "firewall_routeros",
     host = "https://router1.dc1.alwaldend.com",
     labels = {"tf": "main"},
-    path = "alwaldend.com/vault1/approles/src_infra_mikrotik/printers",
     resource_name = "firewall_routeros",
+    writer_approle = _APPROLE,
 )
 
 al_config(

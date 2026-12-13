@@ -49,3 +49,11 @@ Do not restart or reload Vault. Resume the NAS/cache deployment after recovery.
 - Reject nonempty destination states, newer core progress or no-force serial/
   lineage failures; never bypass locks or use force to complete migration.
 - Clean protected temporary state only after successful remote verification.
+
+## MikroTik transfer
+
+Use the component-local AppRole layout and the existing administrative identity.
+For the healthy core backend, import the ten provider IDs into the empty
+destination. Verify the destination plan, exact IDs and unchanged source
+version before removing those bindings from core. Preserve the writer group
+and the existing DNS group membership in core. No raw state export is needed.

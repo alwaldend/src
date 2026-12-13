@@ -27,6 +27,5 @@ filegroup(
     srcs = ["dnsconfig.json"],
     visibility = [
         "//infra:__subpackages__",
-        "//projects/alwaldend.com/cmd/build_xcp_ng_image:__pkg__",
     ],
 )

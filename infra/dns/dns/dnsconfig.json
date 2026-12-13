@@ -1,34 +1,5 @@
 {
     "records": {
-        "website_dc1": {
-            "A": {
-                "name": "@",
-                "ttl": 300,
-                "address": "192.168.10.72"
-            },
-            "AAAA": {
-                "name": "@",
-                "ttl": 300,
-                "address": "::ffff"
-            },
-            "dsp": ["dc1"]
-        },
-        "www": {
-            "CNAME": {
-                "name": "www",
-                "ttl": 300,
-                "target": "alwaldend.com."
-            },
-            "dsp": ["all"]
-        },
-        "www_staging": {
-            "CNAME": {
-                "name": "www-staging",
-                "ttl": 300,
-                "target": "alwaldend.github.io."
-            },
-            "dsp": ["all"]
-        },
         "protonmail_verification": {
             "TXT": {
                 "name": "@",
@@ -201,14 +172,6 @@
                 "content": "v=DKIM1; k=rsa; t=s; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCcYzFVgkeDOhaIIkWM8gNQjxVsv0/aXfU+ax5urB5y6hA6lSjRnjRo6tm0bXbkOJf41GmiwMNgdXpwRtzgzAlX1i2aJbtEr4b9jzibEGLQ7Cvqs44bOYES9f/K3ueQpnvdTOJmFqlRReFL7ZrUyDFCoQ7f4+7h4i8s01cCcRrt5wIDAQAB"
             },
             "dsp": ["all"]
-        },
-        "download_global": {
-            "CNAME": {
-                "name": "@",
-                "ttl": 300,
-                "target": "download.alwaldend.com."
-            },
-            "dsp": ["global"]
         }
     }
 }

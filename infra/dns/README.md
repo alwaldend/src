@@ -12,7 +12,7 @@ through the reusable [Terraform DNS module](../../projects/tf_modules/dns_record
 from a dedicated DNS root with independent state and DNS-only credentials.
 DNS-only roots moved from `tf/` to `dns/` keep their existing backends.
 This component's
-[dnsconfig.json](dns/dnsconfig.json) owns shared apex and mail records.
+[dnsconfig.json](dns/dnsconfig.json) owns mail and verification records. The [website](../../projects/alwaldend.com/dns/) owns apex routing, `www`, and staging.
 
 The public apex follows `download.alwaldend.com` to the Yandex download host.
 The dc1 apex continues to use the local download VM. The
@@ -55,9 +55,9 @@ and prints their DNS declarations as a table. It includes nested project
 workspaces and excludes task scratch, tool caches, and generated directories.
 There is no central source registry to maintain when a project adds a file.
 
-A canonical domain name must belong to one source file. Multiple values, record
-types, and destination views within that file are valid. Duplicate JSON object
-keys and domains declared by different source files are errors. The command
+Each canonical name has one owner across all views. At the zone apex only,
+A, AAAA and CNAME records may belong to a separate file. All other apex
+records stay together. Duplicate JSON keys are errors. The command
 reads checked-in declarations without contacting Terraform backends or DNS
 providers.
 

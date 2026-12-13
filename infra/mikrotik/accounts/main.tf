@@ -21,31 +21,63 @@ provider "vault" {
   skip_child_token = true
 }
 
-resource "random_password" "printers" {
-  length  = 32
-  special = false
+data "vault_identity_group" "api_writer" {
+  group_name = "src_infra_mikrotik_api_writer"
 }
 
-resource "routeros_system_user_group" "printers" {
-  name    = "src_infra_printers"
-  comment = "tf[infra/mikrotik/accounts]: printer network configuration"
+data "vault_identity_entity" "writer" {
+  for_each  = toset(data.vault_identity_group.api_writer.member_entity_ids)
+  entity_id = each.key
+}
+
+locals {
+  # Preserve the website's existing login across the migration.
+  login_names = { src_projects_alwaldend_com = "src_projects_alwaldend_com_dns" }
+  writers = {
+    for entity in data.vault_identity_entity.writer :
+    entity.entity_name => lookup(local.login_names, entity.entity_name, entity.entity_name)
+  }
+}
+
+resource "routeros_system_user_group" "api_writer" {
+  name    = data.vault_identity_group.api_writer.group_name
+  comment = "tf[infra/mikrotik/accounts]: router-wide API writers"
   policy  = ["api", "read", "rest-api", "write"]
+
+  lifecycle {
+    precondition {
+      condition     = length(distinct(values(local.writers))) == length(local.writers)
+      error_message = "RouterOS logins must be unique."
+    }
+    precondition {
+      condition     = alltrue([for name in keys(local.writers) : can(regex("^src_[a-z0-9_]+$", name))])
+      error_message = "Only repository AppRoles may be API writers."
+    }
+  }
 }
 
-resource "routeros_system_user" "printers" {
-  name     = "src_infra_printers"
-  group    = routeros_system_user_group.printers.name
-  password = random_password.printers.result
-  comment  = "tf[infra/mikrotik/accounts]: printers Terraform"
+resource "random_password" "writer" {
+  for_each = local.writers
+  length   = 32
+  special  = false
+}
+
+resource "routeros_system_user" "writer" {
+  for_each = local.writers
+  name     = each.value
+  group    = routeros_system_user_group.api_writer.name
+  password = random_password.writer[each.key].result
+  comment  = "tf[infra/mikrotik/accounts]: ${each.key}"
   disabled = false
 }
 
-resource "vault_kv_secret_v2" "printers" {
-  mount = "secrets"
-  name  = "alwaldend.com/vault1/approles/src_infra_mikrotik/printers"
+resource "vault_kv_secret_v2" "writer" {
+  for_each = local.writers
+  mount    = "secrets"
+  name     = "alwaldend.com/vault1/shared/read/approle/${each.key}/mikrotik"
   data_json = jsonencode({
-    mikrotik_username = routeros_system_user.printers.name
-    mikrotik_password = random_password.printers.result
+    username = routeros_system_user.writer[each.key].name
+    password = random_password.writer[each.key].result
   })
   delete_all_versions = false
 }
