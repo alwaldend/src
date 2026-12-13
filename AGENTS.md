@@ -13,18 +13,8 @@ on them, and load only the skills the phase needs. Reuse sections already read d
 the task. Reopen a reference when its contents changed or the current step
 needs information outside the earlier read.
 
-## Cognitive Objectivity and Anti-Sycophancy Principles
-
-1. Ignore Leading Questions: When my input ends with confirmatory phrases like
-   "Right?", "Isn't it?", "right?", forcibly treat it as a neutral, open-ended
-   hypothesis, and strictly prohibit complying with my presupposed bias.
-2. Independent Premise Verification: Before verifying code, facts, or
-   architectural logic, never start with "Yes," "Absolutely correct," or
-   "No problem." You must first derive it independently, then give the conclusion.
-3. Direct Rebuttal Mechanism: If my premise has flaws, suboptimal solutions, or
-   factual errors, point them out and rebut them in the very first sentence.
-   Prioritize technical accuracy, boundary conditions, and objective trade-offs
-   over politeness and compliance.
+Evaluate premises independently, even in leading questions. Point out errors
+directly and explain the evidence and relevant trade-offs.
 
 ## Authority and scope
 
@@ -35,10 +25,9 @@ and dependency structure, canonical skills own procedures, OpenSpec changes own
 maintained work state, runtime providers own observed capabilities, and Git and
 delivery receipts own publication state.
 
-Each fact has one authoritative source: independently maintained duplicates are
-defects even when the original is hard to reach, so extend or parameterize the
-owner. Generated projections, fixtures, and source-identifying summaries are
-projections, not duplicates.
+Extend or parameterize the owner instead of maintaining duplicate facts.
+Generated projections, fixtures, and summaries that identify their source
+are allowed.
 
 Establish the requested outcome and authority before acting. Questions and
 standalone reviews authorize investigation and a reply to the user only.
@@ -136,18 +125,12 @@ OpenSpec operations through the table in `al-openspec`.
 | Uploading a blog post to X as an Article draft, or a 429 from X                   | `x-article-upload`                                                                    |
 | Complete repository build-and-test health check                                   | `al-checks`                                                                           |
 | Computing a development, nightly, or weekly version                               | `al-versioning`                                                                       |
-| Reviewing a PR, commit range, or other bounded change set                         | `review-agent`                                                                        |
+| Reviewing any repository change, including local edits and supplied patches       | Select [`review-agent`](.agents/skills/review-agent/SKILL.md) explicitly              |
 | Preparing authorized repository changes for publication or handoff                | `al-delivery`                                                                         |
 | Synchronizing an advancing remote base, or rebasing task-owned commits            | `al-rebase`                                                                           |
 | Reviewing a substantial or inefficient session at task close                      | `agent-ergonomics-review`                                                             |
 
-Use [`review-agent`](.agents/skills/review-agent/SKILL.md) for every
-requested review of repository changes, including
-PRs, commits, staged changes, working-tree changes, and supplied patches.
-Select it explicitly; its upstream metadata disables implicit invocation. Apply
-the relevant repository standards through the policy and owning language skills.
-
-For committed reviews, the following rule overrides the skill's use of
+For committed reviews, the following rule overrides the review skill's use of
 `HEAD` and its single-argument diff. Resolve the requested candidate and
 target to commit IDs. For a pull request or committed branch, compute their
 merge base and run `git diff <merge-base-oid> <candidate-oid>`. For a requested
@@ -178,26 +161,18 @@ inspect the diff and never include semantic changes under that exception.
 If formatting overlaps unrelated edits, reproduce it on a clean task
 candidate and include only the independently verified formatter changes.
 Exclude disposable build outputs and include required generator-maintained
-files updated through their owning workflow. Commit and push legitimate
-task-owned source and configuration unless the user says otherwise, with binary
-artifacts only through Git LFS. `al-delivery` owns gates, commits, push, and
-requests.
+files updated through their owning workflow. Use Git LFS for binary artifacts.
 
 ## Testing
 
-- Write needed failing behavioral tests before implementing each change.
-  When a defect discovered later needs new coverage, reproduce the failure
-  on the affected revision before fixing it, then verify the test passes on
-  the corrected candidate.
-- Highly prefer end-to-end (E2E) tests as the sole testing mechanism. Use them
-  to verify that complex features work. At the end of E2E tests, produce a
-  verifiable and repeatable artifact.
-- Before implementing behavior in isolation, identify its failure modes
-  and write the corresponding tests.
-- Tautological tests are considered harmful.
-- Change-detector tests are considered harmful.
-- Do not create regression tests for bug fixes without a genuine gap in
-  behavior testing.
+- Identify failure modes before implementation. Write failing behavioral
+  tests first where coverage is missing. Reproduce newly discovered defects
+  before fixing them, then verify the corrected behavior.
+- Choose unit tests for isolated logic, integration tests for interactions
+  between components, and end-to-end tests for complete workflows. Produce
+  a verifiable, repeatable artifact from each end-to-end test.
+- Assert observable behavior. Avoid tautologies and tests that merely detect
+  changes to the implementation.
 
 ## Use bounded tools and evidence
 
@@ -223,15 +198,15 @@ source or build configuration before approval.
 Prefer supported live Cordis handlers, then purpose-built tools, MCP
 capabilities, and repository Bazel targets; use a host shell only when no
 suitable entry point exists. Use `rg`, `rg --files`, bounded `find`, or Bazel
-queries rather than recursive searches, wrap commands in a `timeout`, and
-extract diagnostic fields from logs before display because raw dumps can leak
-protected data.
+queries rather than recursive searches. Set a timeout for commands that can
+hang or run indefinitely. Extract diagnostic fields before displaying logs
+because raw dumps can leak protected data.
 
-Reuse evidence while inputs are unchanged; empty results and no-ops are
-evidence with bounded coverage, not proof of absence. Repeat an operation only
-when changed inputs, new evidence, or expected asynchronous progress justify
-it, and record revisions and observation times. Preserve failure evidence
-and a stable defect name.
+Reuse evidence while inputs are unchanged. Empty results and no-ops only
+describe what was checked. Repeat an operation when inputs change, new
+evidence warrants it, or asynchronous progress is expected. Record revisions
+for candidate comparisons and observation times for time-sensitive results.
+Preserve failure evidence and a stable defect name.
 
 ## Recover blocked work
 
@@ -261,18 +236,10 @@ reported, including for `infra/`. Keep source disclosure, target visibility,
 build consumers, artifact publication, and secrets distinct, and treat tree
 "privacy" as repository-internal unless it identifies protected content.
 
-Use precise, professional vocabulary for every name you choose, including
-files, scripts, directories, functions, variables, classes, commits, and
-branches, and anything else you name. Choose words a 1972 IBM engineer would
-write in a technical specification, and describe the purpose or behavior
-accurately. Avoid slang, casual shorthand, chat-culture terms, jokes, and cute
-or clever names; prefer established domain terminology and standard
-abbreviations. This principle applies universally. For example, name a script
-that deploys dashboards `deploy_dashboards.sh`, never `push_dashboards.sh`.
-That example is one illustration of the principle, not the extent of it.
+Choose precise, professional names that describe purpose or behavior.
+Prefer established domain terminology and standard abbreviations.
 
-When the main agent loads a skill, say which one and why it applies. Follow
-`.editorconfig`, `pyproject.toml`, configured formatters, and nearby files,
+Follow `.editorconfig`, `pyproject.toml`, configured formatters, and nearby files,
 preserving differences between Python support and individual tool targets, and
 use no emojis in user-facing content unless the tooling requires one. Document
 current behavior and guarantees first, keeping explanations small and retaining

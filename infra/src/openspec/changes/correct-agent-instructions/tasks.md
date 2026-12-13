@@ -17,3 +17,8 @@
   reads returned the original caller and test.
 
 - [x] 2.2 Complete the routing table and verify it against discovery and delegated operations.
+
+## 3. Simplify the root policy
+
+- [x] 3.1 Consolidate ownership, review and delivery rules. Remove mandatory skill announcements and simplify naming guidance.
+- [x] 3.2 Check test selection, command bounds and evidence requirements against routine reads, isolated defects and integration failures. Verify that even a typo needs OpenSpec.

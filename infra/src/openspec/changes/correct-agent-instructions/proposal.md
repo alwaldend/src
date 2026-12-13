@@ -19,3 +19,11 @@ The root policy and the repository-evolution OpenSpec prompt change.
 ## Bazel skill routing
 
 Use the invocation skill for existing targets and add the build-system skill for graph changes. Remove repeated global reading instructions from owner configurations so the task-specific policy in the root applies consistently.
+
+## Simplify the root policy
+
+Consolidate repeated instructions, match tests to failure modes and limit
+timeouts and observation records to operations that need them. Keep OpenSpec
+mandatory for every edit. The companion change in
+`tools/agents/openspec/changes/add-objectivity-guidelines` covers independent
+judgment.
