@@ -9,3 +9,5 @@
 
 - [x] 2.1 Validate the OpenSpec change and inspect the complete formatted
       diff for source fidelity and correct reference placement.
+
+- [x] 2.2 Verify that the concise policy retains all three safeguards without prescribing how to open a reply.

@@ -5,8 +5,8 @@ questions or flawed premises, with the supporting research saved separately.
 
 ## What Changes
 
-- Add the supplied cognitive objectivity and anti-sycophancy principles to
-  the root `AGENTS.md`, preserving their wording.
+- Require independent evaluation of leading questions and direct correction
+  of flawed premises in the root `AGENTS.md`.
 - Save the supplied research link in `tools/agents/README.md`.
 
 ## Capabilities
