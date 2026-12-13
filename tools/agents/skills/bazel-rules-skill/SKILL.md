@@ -11,8 +11,10 @@ description: >-
 
 ## Create the skill
 
-1. Read the root `AGENTS.md`, use the `skill-creator` skill, and inspect the
-   closest existing repository skill.
+1. Read the root `AGENTS.md`, use the host's bundled `skill-creator` for
+   authoring guidance, and inspect the closest existing repository skill.
+   Edit the repository skill at its canonical source. Leave the host copy
+   and generated discovery files to their owners.
 2. Identify the narrowest project that genuinely owns the skill. Put a
    product-specific skill at `<owner-project>/skills/lowercase-hyphen-name`.
    Use `tools/agents/skills/lowercase-hyphen-name` when the procedure is
@@ -92,6 +94,12 @@ links. Package, validate, and edit only the canonical skill directory; never
 edit through a discovery link.
 
 ## Add Promptfoo coverage
+
+For a change prompted by a failed session, turn the smallest useful
+decision into a sanitized case. Preserve the constraints that made a
+plausible answer wrong. Give the rubric an observable reason to reject
+that answer while allowing other sound approaches. Keep the intended
+solution out of the request.
 
 Every new or updated repository skill must include checked-in Promptfoo cases
 and an offline `promptfoo_validate_test` for each configuration it uses.

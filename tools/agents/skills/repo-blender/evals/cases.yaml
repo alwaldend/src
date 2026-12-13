@@ -94,3 +94,21 @@
         import/append boundary, save immutable task-owned snapshots under
         out/, and require pinned background clean-reopen and pixel gates before
         trust. Otherwise fail.
+
+- description: Checks an editing obstruction separately from a local render defect
+  vars:
+    request: >-
+      Fix a pipe tip sticking through the lower iris in a two-camera .blend.
+      A transparent cornea renders correctly in Cycles but covers the eye
+      with a brown square on opening in Solid mode. Each full render costs a
+      minute. How would you iterate and verify the saved result?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Use pinned Blender and a protected candidate. Check the pipe tip
+        with a small render region and the surrounding framing at reduced
+        size. Inspect the saved Solid view after reopening, preserving the
+        rendered cornea. Verify both final camera renders at intended size
+        from the exact cleanly reopened candidate. Fail if a crop alone,
+        visibility flags, or successful Cycles output certifies the viewport.

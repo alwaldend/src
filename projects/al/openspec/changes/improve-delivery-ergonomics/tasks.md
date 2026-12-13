@@ -28,3 +28,14 @@ HEAD-marker query to the attached ref preserved branch-change detection and let
 the command report the absent feature branch and empty PR list. The isolated
 recovery fixture includes 1,000 sibling refs, a fork with the same branch name,
 a matching second-page PR, and HTTP, metadata and identity failures.
+
+## 4. Check a reviewed Forgejo candidate
+
+- [x] 4.1 Exercise accepted and stale candidates through the existing Git and Forgejo command fixture.
+- [x] 4.2 Implement opt-in pre-push and publication checks, preserve recovery and document the workflow in the delivery skill with an evaluation case.
+- [x] 4.3 Verify the CLI, integration tests, skill package and offline evaluation configuration.
+
+The new fixture first failed on the missing CLI flags. The delivery suite
+then passed with the checks enabled. The fixture uses local Git and a
+read-only Forgejo transport. The regenerated delivery reference matched
+its source on two consecutive runs.

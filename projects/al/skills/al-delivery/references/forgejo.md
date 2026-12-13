@@ -24,6 +24,55 @@ requires resolving the reported PR state or metadata. `inspect_reviews` means
 the branch, PR head, base name, title and body match the local candidate.
 Read remote feedback separately. An API error leaves publication unverified.
 
+## Check a reviewed candidate
+
+On supported Forgejo hosts, use the following checks after confirming
+ownership, signing, validation and local review. Use the reviewed commit ID
+and original lease recorded in task scratch. Keep those values fixed. Check
+the selected repository with `provider` and refresh both refs with
+`$al-rebase`. If an older installed AL lacks these flags, use the repository
+Bazel target.
+
+For an existing PR, check the old title and body against the original
+lease commit and write the new body from the reviewed commit. The previous
+commit must still be available locally.
+
+```sh
+al delivery inspect-publication --remote origin --base master \
+  --branch "$branch" --check-push "$reviewed" --lease "$lease" --pr "$number" \
+  --print-pr-body > "$PWD/out/task/pull-request.md"
+```
+
+For a confirmed new branch, replace `--lease "$lease" --pr "$number"`
+with `--lease absent`. Omit `--pr` only when there should be no open PR.
+Without `--print-pr-body`, the check returns JSON. Both checks require a
+clean checkout with the reviewed commit directly on the current base.
+
+Stop on any failure. Discard incomplete body output and inspect the
+unmodified state with plain `inspect-publication`. Preserve human edits.
+If the commit is already pushed, resume from the reported next action.
+
+The checks are read-only observations. Keep the explicit Git lease at
+push time. Use fj for the authorized creation or update after confirming
+the PR still has the expected identity and text. For a short public body,
+pass the text directly to fj. Keep sensitive content out of arguments.
+
+```sh
+body="$(cat "$PWD/out/task/pull-request.md")" &&
+  test -n "$body" &&
+  fj -C "$PWD" pr --remote origin edit "$number" body -- "$body"
+```
+
+After synchronization, require the exact open PR, projected text and
+reviewed head, then inspect feedback separately.
+
+```sh
+al delivery inspect-publication --remote origin --base master \
+  --branch "$branch" --check-published "$reviewed" --pr "$number"
+```
+
+## Inspection transport
+
 AL reads the selected host's HTTPS API. Public repositories support anonymous
 reads. For authorized private reads, supply the existing `FORGEJO_API_TOKEN`
 and its matching HTTPS origin in `FORGEJO_HOST` through the credential

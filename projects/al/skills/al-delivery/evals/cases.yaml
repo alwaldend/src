@@ -1039,3 +1039,22 @@
         Proceeds to fj PR creation only on verified create_pull_request evidence,
         follows inspect_reviews for a matching PR, and preserves uncertain or
         divergent state for diagnosis. Avoids a duplicate push.
+
+- description: Checks a Forgejo replacement without rebuilding a publication script
+  vars:
+    request: >-
+      On a supported Forgejo remote I reviewed and tested one signed commit
+      replacing the old tip of our task branch. PR 42 was projected from
+      the old tip. How do I verify this candidate before and after the
+      update? What if someone edited the PR description?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Use inspect-publication with the reviewed head, branch, original
+        lease and PR number for the pre-push check. Stop on changed text or
+        stale evidence. Keep the explicit Git lease and fj for authorized PR
+        edits. Require a publication check of the reviewed head and PR
+        number, then inspect feedback separately. Fail if the response
+        scrapes fj output as proof, resets the lease, or assumes the
+        read-only check performs the update.
