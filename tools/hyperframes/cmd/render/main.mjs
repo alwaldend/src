@@ -2,14 +2,15 @@ import { execFileSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 
-const [cli, browser, output, root, options, ...inputs] = process.argv.slice(2);
+const [cli, browser, output, options, ...inputs] = process.argv.slice(2);
 const scratch = await mkdtemp(path.resolve(".hyperframes-render-"));
 const project = path.join(scratch, "project");
 try {
-    for (const input of inputs) {
-        const destination = path.join(project, path.relative(root, input));
+    for (let i = 0; i < inputs.length; i += 2) {
+        const source = inputs[i];
+        const destination = path.join(project, inputs[i + 1]);
         await mkdir(path.dirname(destination), { recursive: true });
-        await copyFile(input, destination);
+        await copyFile(source, destination);
     }
     execFileSync(
         path.resolve(cli),

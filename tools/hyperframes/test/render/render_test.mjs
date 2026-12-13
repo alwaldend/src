@@ -26,7 +26,7 @@ assert.deepEqual(streams, [
     },
 ]);
 
-// The nested stylesheet supplies this color. A blank page can also encode successfully.
+// Check the left and right tiles in the image loaded through the nested stylesheet.
 const rgb = execFileSync("ffmpeg", [
     "-v",
     "error",
@@ -35,15 +35,15 @@ const rgb = execFileSync("ffmpeg", [
     "-frames:v",
     "1",
     "-vf",
-    "scale=1:1",
+    "format=rgb24,scale=2:1:flags=neighbor",
     "-f",
     "rawvideo",
     "-pix_fmt",
     "rgb24",
     "-",
 ]);
-assert.equal(rgb.length, 3);
-for (const [channel, expected] of [32, 180, 96].entries()) {
+assert.equal(rgb.length, 6);
+for (const [channel, expected] of [32, 180, 96, 250, 50, 16].entries()) {
     assert.ok(
         Math.abs(rgb[channel] - expected) < 8,
         `Unexpected frame color ${[...rgb]}`,

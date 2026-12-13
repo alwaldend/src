@@ -19,7 +19,8 @@ bazel test //tools/hyperframes/test/render:render_test
 ```
 
 The example writes `bazel-bin/tools/hyperframes/test/render/sample.webm`.
-The test decodes the video and checks its frame count and color.
+The test decodes the video and checks its frame count and both tiles of a
+generated image.
 List the manual exports available in the current media checkout with
 `bazel query 'kind(hyperframes_render, //projects/media/...)'`. Build an
 individual target by its label. The video appears in the corresponding
@@ -47,9 +48,13 @@ hyperframes_render(
 )
 ```
 
-Keep assets under the directory containing `index.html`. Use `composition`
-for an alternate HTML entry in that project and `variables` for string
-overrides. The frame rate can be a rational number such as `30000/1001`.
+Keep assets under the directory containing `index.html`. The `assets` list
+accepts source files and generated files, including outputs of
+[`ffmpeg_convert`](../ffmpeg/README.md). For example, an output named
+`assets/frames.png` is available at that path in the staged project.
+Use `composition` for an alternate HTML entry in that project and `variables`
+for string overrides. The frame rate can be a rational number such as
+`30000/1001`.
 
 ## Use the interactive CLI
 

@@ -4,5 +4,5 @@ body {
 main {
     width: 320px;
     height: 180px;
-    background: #20b460;
+    background: url("frames.png");
 }

@@ -1,13 +1,50 @@
 load("@aspect_rules_js//js:defs.bzl", "js_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("//tools/ffmpeg:defs.bzl", "ffmpeg_convert")
 load("//tools/hyperframes:defs.bzl", "hyperframes_render")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+# Two one-pixel frames in plain-text Netpbm format.
+write_file(
+    name = "colors",
+    out = "colors.ppm",
+    content = [
+        "P3 1 1 255 32 180 96",
+        "P3 1 1 255 250 50 16",
+        "",
+    ],
+)
+
+ffmpeg_convert(
+    name = "sheet",
+    src = ":colors",
+    out = "assets/frames.png",
+    input_args = [
+        "-f",
+        "image2pipe",
+        "-framerate",
+        "2",
+        "-c:v",
+        "ppm",
+    ],
+    output_args = [
+        "-vf",
+        "fps=2,scale=160:180,tile=2x1",
+        "-frames:v",
+        "1",
+    ],
+    tags = ["manual"],
+)
 
 hyperframes_render(
     name = "sample",
     src = "index.html",
     out = "sample.webm",
-    assets = ["assets/frame.css"],
+    assets = [
+        ":sheet",
+        "assets/frame.css",
+    ],
     fps = "24",
     tags = ["manual"],
 )
