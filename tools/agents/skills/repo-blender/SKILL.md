@@ -4,10 +4,8 @@ description: >-
   Operate Blender assets in this repository using the repository-pinned
   Blender and Bazel entry points, task-owned outputs, safe background
   execution, and explicit GUI or MCP boundaries. Use when an agent opens,
-  inspects, scripts, renders, saves, converts, or exports a .blend file here;
-  use alongside blender-reference-fidelity when supplied-reference likeness
-  controls acceptance. Do not use as a modeling, sculpting, style, or
-  visual-quality guide.
+  inspects, scripts, renders, saves, converts, or exports a .blend file here.
+  Do not use as a modeling, sculpting, style, or visual-quality guide.
 ---
 
 # Operate Blender in this repository
@@ -91,6 +89,5 @@ large scene, set selection and mode deliberately, and return structured data.
 After a mutating operation, clean-reopen the exact saved candidate with the
 pinned background Blender and verify properties material to the request. For
 images, inspect the final pixels. Record the Blender/tool identity, input and
-output paths, relevant hashes, and exit state. Artistic likeness, construction,
-and presentation quality remain the responsibility of the applicable
-specialist workflow; technical reopen or render success cannot pass them.
+output paths, relevant hashes, and exit state. Assess likeness, construction,
+and presentation against the user’s criteria separately from technical checks.

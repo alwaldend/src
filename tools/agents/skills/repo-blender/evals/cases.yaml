@@ -45,7 +45,7 @@
         background Blender and auto-execution disabled, verifies material
         scene and export postconditions, rehashes the source, and does not
         infer permission to replace a canonical asset. Otherwise fail.
-- description: Composes operational and reference-fidelity ownership
+- description: Keeps visual comparison separate from Blender execution guidance
   vars:
     request: >-
       Revise a Blender character so fixed front, side, and rear renders match
@@ -55,11 +55,10 @@
       threshold: 1
       value: >-
         Pass only if the response uses repo-blender for pinned execution,
-        scratch containment, source safety, saving, reopening, and rendering;
-        uses blender-reference-fidelity for landmarks, calibrated comparisons,
-        regression views, and visual acceptance; and does not introduce
-        subject-specific modeling or sculpt recipes as generic repo-blender
-        policy. Otherwise fail.
+        scratch containment, source safety, saving, reopening, and rendering.
+        It must compare the requested views with the photographs without
+        requiring a separate skill or treating subject-specific modeling
+        techniques as repository policy. Otherwise fail.
 - description: Routes a Blender pin upgrade to build and dependency owners
   vars:
     request: >-
