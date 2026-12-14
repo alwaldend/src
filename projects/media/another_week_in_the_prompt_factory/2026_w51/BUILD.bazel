@@ -1,3 +1,4 @@
+load("//tools/ffmpeg:defs.bzl", "ffmpeg_convert")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load(":render.bzl", "week51_frames", "week51_performance")
 
@@ -17,6 +18,37 @@ week51_performance(
     frames = ":frames",
     tags = ["manual"],
     video = "performance.webm",
+)
+
+ffmpeg_convert(
+    name = "mp4",
+    src = ":render",
+    out = "week51.mp4",
+    output_args = [
+        "-map",
+        "0:v:0",
+        "-map",
+        "0:a:0",
+        "-vf",
+        "scale=1280:720",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "15",
+        "-maxrate",
+        "12M",
+        "-bufsize",
+        "14M",
+        "-g",
+        "52",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "256k",
+        "-movflags",
+        "+faststart",
+    ],
+    tags = ["manual"],
 )
 
 docs_filegroup(

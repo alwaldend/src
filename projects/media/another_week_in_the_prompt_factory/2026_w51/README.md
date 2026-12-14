@@ -57,10 +57,15 @@ of the recording and uses a simplified set of pitches. The main beat spans
 eight frames at 195 BPM. The triplet passage near 1:21 slows to about 182 BPM.
 After a pause, the hands pick up the faster beat at 1:46.
 
-The opening follows her shadow to the keys. The first wide shot lands
-at frame 578. After the quiet passage the camera tracks along the keys
-at frame 2791. Compare the overhead at frame 5319 with the low arc at 5351. The camera rises over the performer at frame 6631 and returns to
-the first wide shot as the last notes fade.
+The finished video opens on the wide view of all four terraces. FFmpeg
+holds Blender frame 578 for 33 frames (1.27 seconds), then cuts to the
+moving shadow at frame 34. The raw Blender timeline still starts on the
+shadow and reaches the wide view at frame 578.
+
+After the quiet passage the camera tracks along the keys at frame 2791.
+Compare the overhead at frame 5319 with the low arc at 5351. The camera
+rises over the performer at frame 6631 and returns to the wide view as
+the last notes fade.
 
 Fetch both Git LFS files from the repository root. To check a single frame
 before rendering the whole song, run the pinned Blender in the background.
@@ -81,5 +86,13 @@ bazel build "//$week:render"
 
 Under `bazel-bin/$week/`, `week51.webm` contains the 1920 × 1080 performance
 with the complete Opus stream copied into the video. Build
-`//$week:performance.webm` for the silent performance or `//$week:frames`
-for the individual PNGs. Both targets use the animated Terrace camera.
+`//$week:performance.webm` for the silent cut or `//$week:frames` for the
+original PNGs.
+
+For the 1280 × 720 upload copy, use FFmpeg with libx264 and AAC enabled.
+This target converts the finished WebM to `bazel-bin/$week/week51.mp4`
+and keeps the same opening, frame rate and duration.
+
+```sh
+bazel build "//$week:mp4"
+```
