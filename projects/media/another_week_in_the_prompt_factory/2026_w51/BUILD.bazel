@@ -1,15 +1,22 @@
-load("//tools/hyperframes:defs.bzl", "hyperframes_render")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":render.bzl", "week51_frames", "week51_performance")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
-hyperframes_render(
-    name = "render",
-    src = "index.html",
-    out = "week51.webm",
-    assets = ["assets/soundtrack.opus"],
-    fps = "24",
+week51_frames(
+    name = "frames",
+    src = "synth.blend",
     tags = ["manual"],
+)
+
+week51_performance(
+    name = "render",
+    out = "week51.webm",
+    audio = "assets/soundtrack.opus",
+    fps = 26,
+    frames = ":frames",
+    tags = ["manual"],
+    video = "performance.webm",
 )
 
 docs_filegroup(
