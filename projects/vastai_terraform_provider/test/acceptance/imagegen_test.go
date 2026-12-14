@@ -51,6 +51,8 @@ type imagegenFixture struct {
 
 	// comfyUI selects the native ComfyUI service and backend contract.
 	comfyUI bool
+	// direct checks a plain container without Vast-native services.
+	direct bool
 }
 
 // ServeHTTP rejects incorrect template selection or networking before accepting a fixture rental.
@@ -170,14 +172,21 @@ func (f *imagegenFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		arguments := "--port 17860 --server-name 127.0.0.1"
-		if f.comfyUI {
-			arguments = "--listen 127.0.0.1 --port 18188"
-		}
-		for _, required := range []string{"CF_QUICK_TUNNELS=false", "INSTANCE_TEST=false", "--no-update-portal", "--no-update-vast", "unset CF_TUNNEL_TOKEN HOTFIX_SCRIPT BOOT_SCRIPT", arguments, "localhost:1111:11111:/:Instance Portal", "localhost:8080:18080:/:Jupyter", "localhost:6006:16006:/:Tensorboard"} {
-			if !strings.Contains(startup, required) {
+		if f.direct {
+			if !strings.Contains(startup, "nohup vllm serve example/model --omni --host 127.0.0.1 --port 8000") || strings.Contains(startup, "boot_default") {
 				w.WriteHeader(http.StatusBadRequest)
 				return
+			}
+		} else {
+			arguments := "--port 17860 --server-name 127.0.0.1"
+			if f.comfyUI {
+				arguments = "--listen 127.0.0.1 --port 18188"
+			}
+			for _, required := range []string{"CF_QUICK_TUNNELS=false", "INSTANCE_TEST=false", "--no-update-portal", "--no-update-vast", "unset CF_TUNNEL_TOKEN HOTFIX_SCRIPT BOOT_SCRIPT", arguments, "localhost:1111:11111:/:Instance Portal", "localhost:8080:18080:/:Jupyter", "localhost:6006:16006:/:Tensorboard"} {
+				if !strings.Contains(startup, required) {
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
 			}
 		}
 		f.rental.image, _ = input["image"].(string)
@@ -279,8 +288,8 @@ func writeImagegen(t *testing.T, h *harness, endpoint, hash string) {
 	writeImagegenProfile(t, h, endpoint, hash, *imagegenModulePath)
 }
 
-// writeImagegenProfile supplies the selected real module to a fixture consumer.
-func writeImagegenProfile(t *testing.T, h *harness, endpoint, hash, modulePath string) {
+// linkRentalModules preserves sibling module paths in the Terraform fixture.
+func linkRentalModules(t *testing.T, h *harness, modulePath string) string {
 	t.Helper()
 	module, err := runfiles.Rlocation(modulePath)
 	if err != nil {
@@ -290,6 +299,13 @@ func writeImagegenProfile(t *testing.T, h *harness, endpoint, hash, modulePath s
 	if err := os.Symlink(filepath.Dir(filepath.Dir(module)), filepath.Join(h.directory, "modules")); err != nil && !os.IsExist(err) {
 		t.Fatalf("link image generation modules: %v", err)
 	}
+	return module
+}
+
+// writeImagegenProfile supplies the selected real module to a fixture consumer.
+func writeImagegenProfile(t *testing.T, h *harness, endpoint, hash, modulePath string) {
+	t.Helper()
+	module := linkRentalModules(t, h, modulePath)
 	configuration := fmt.Sprintf(`terraform {
   required_providers { vastai = { source = "alwaldend/vastai" } }
 }
@@ -439,5 +455,80 @@ func TestImagegenOfferDefaults(t *testing.T) {
 				t.Fatal("unavailable or over-budget market created a rental")
 			}
 		})
+	}
+}
+
+// TestDirectSSHService verifies the startup request and refreshed forwarding port without renting capacity.
+func TestDirectSSHService(t *testing.T) {
+	f := &imagegenFixture{direct: true, noTemplate: true}
+	f.rental.runtype = "ssh_direct"
+	server := httptest.NewServer(f)
+	defer server.Close()
+	endpoint := server.URL + "/api/v0"
+	h := newHarness(t, endpoint)
+	linkRentalModules(t, h, *imagegenModulePath)
+	configuration := fmt.Sprintf(`terraform {
+  required_providers { vastai = { source = "alwaldend/vastai" } }
+}
+provider "vastai" { endpoint = %q }
+variable "access_mode" { default = "ssh_only" }
+module "direct" {
+  access_mode = var.access_mode
+  web_password = var.access_mode == "exposed" ? sha256("public fixture") : null
+  source = "./modules/vastai_instance"
+  image = "fixture/image:1"
+  disk_gb = 20
+  local_port = 8001
+  ssh_service = {
+    command = "vllm serve example/model --omni --host 127.0.0.1 --port 8000"
+    prepare = ["setup", "plugin==1"]
+    args = ["--config", jsonencode({key = "model's $HOME"})]
+    port = 8000
+  }
+}
+output "forward" { value = module.direct.ssh_forward_command }
+`, endpoint)
+	path := filepath.Join(h.directory, "main.tf")
+	if err := os.WriteFile(path, []byte(configuration), 0o600); err != nil {
+		t.Fatalf("write direct service consumer: %v", err)
+	}
+	h.run(t, true, "get", "-no-color")
+	if got := h.run(t, false, "plan", "-no-color", "-var=access_mode=exposed"); !strings.Contains(got, "SSH-only direct service") {
+		t.Fatalf("expected direct service exposure rejection: %s", got)
+	}
+	h.run(t, true, "apply", "-auto-approve", "-no-color")
+	checkServiceStartup(t, h.directory, f.startup)
+	h.run(t, true, "apply", "-refresh-only", "-auto-approve", "-no-color")
+	if got := h.run(t, true, "output", "-raw", "forward"); !strings.Contains(got, "-L 127.0.0.1:8001:127.0.0.1:8000 ") {
+		t.Fatalf("incorrect direct service forwarding: %s", got)
+	}
+}
+
+// checkServiceStartup runs the generated script with local stand-ins for setup and serving.
+func checkServiceStartup(t *testing.T, directory, startup string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	script := `setup() { [[ "$1" == plugin==1 ]] && return "$status"; }
+nohup() { printf '%s\n' "$@"; }
+` + strings.ReplaceAll(startup, "/var/log/vast-service.log", "service.log") + "\nwait"
+	for _, status := range []string{"1", "0"} {
+		process := exec.CommandContext(ctx, "/bin/bash", "-c", script)
+		process.Dir = directory
+		process.Env = []string{"status=" + status}
+		err := process.Run()
+		if (err != nil) != (status == "1") {
+			t.Fatalf("setup status %s: unexpected startup result %v", status, err)
+		}
+		log, err := os.ReadFile(filepath.Join(directory, "service.log"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status == "1" && len(log) != 0 {
+			t.Fatal("service ran after failed setup")
+		}
+		if status == "0" && !strings.HasSuffix(string(log), "--config\n"+`{"key":"model's $HOME"}`+"\n") {
+			t.Fatalf("service did not receive literal JSON: %s", log)
+		}
 	}
 }

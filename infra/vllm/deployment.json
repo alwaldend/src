@@ -1,0 +1,35 @@
+{
+    "image": "vllm/vllm-omni:v0.32.0",
+    "gguf_plugin_version": "0.0.5",
+    "model_profile": "z-image-turbo",
+    "model_profiles": {
+        "z-image-turbo": {
+            "repository": "Tongyi-MAI/Z-Image-Turbo"
+        },
+        "qwen-image-gguf": {
+            "repository": "Qwen/Qwen-Image",
+            "gguf_model": "QuantStack/Qwen-Image-GGUF/Qwen_Image-Q4_K_M.gguf"
+        },
+        "drama-3": {
+            "repository": "fishaudio/drama-3"
+        },
+        "minicpm-o": {
+            "repository": "openbmb/MiniCPM-o-4_5",
+            "deploy_config": "minicpmo_4_5_turn.yaml",
+            "tool_call_parser": "hermes"
+        }
+    },
+    "hardware_profile": "48gb",
+    "hardware_profiles": {
+        "48gb": {
+            "min_gpu_ram_gb": 47,
+            "disk_gb": 100,
+            "max_hourly_price": 1
+        },
+        "96gb": {
+            "min_gpu_ram_gb": 95,
+            "disk_gb": 150,
+            "max_hourly_price": 3
+        }
+    }
+}

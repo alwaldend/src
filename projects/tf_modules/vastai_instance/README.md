@@ -3,7 +3,7 @@ title: Vast.ai application instance module
 description: Shared Vast rentals with SSH-only or password-protected HTTPS access
 ---
 
-This module rents one GPU with at least **32 GiB VRAM**, using a caller-selected Vast-native image.
+This module rents one GPU with at least **32 GiB VRAM**, using a caller-selected image.
 The default mode is `ssh_only`; `exposed` publishes the application through HTTPS and a
 caller-supplied username/password. The caller supplies provider authentication
 and secure state. The [image-generation infrastructure project](../../../infra/image_gen/README.md)
@@ -22,6 +22,16 @@ can return tied offers in a different order. The base module defaults to
 defaults to `short`. A mode change alone does not replace an existing contract.
 
 ## Runtime modules
+
+For containers without the Vast-native stack, supply `ssh_service` instead
+of `runtime`. The optional `prepare` argument vector runs first and must
+succeed. The service command receives `args` as individual literal arguments.
+Both steps log to
+`/var/log/vast-service.log`. Bind the service to loopback and set its port
+for SSH forwarding. This mode excludes templates, native provisioning and
+public HTTPS. See the [vLLM-Omni rental](../../../infra/vllm/README.md).
+
+### Vast-native images
 
 Use the [Forge wrapper](../vastai_instance_imagegen_forge/README.md) or
 [ComfyUI wrapper](../vastai_instance_imagegen_comfyui/README.md) for application

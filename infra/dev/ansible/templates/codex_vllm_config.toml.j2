@@ -1,0 +1,20 @@
+model = {{ vllm_model.id | to_json }}
+model_provider = "vast_vllm"
+model_context_window = {{ vllm_model.max_model_len }}
+model_auto_compact_token_limit = {{ (vllm_model.max_model_len * 85) // 100 }}
+web_search = "disabled"
+
+[model_providers.vast_vllm]
+name = "Vast vLLM"
+base_url = {{ vllm_api_url | to_json }}
+wire_api = "responses"
+requires_openai_auth = false
+supports_websockets = false
+
+[features]
+apps = false
+plugins = false
+image_generation = false
+
+[permissions.host-bot]
+extends = ":workspace"
