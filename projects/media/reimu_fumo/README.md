@@ -61,7 +61,7 @@ an asset-specific sublicense.
 One explicitly named local Blender session or native artist is the sole model
 writer. Every promoted checkpoint is a new file under
 `out/reimu_fumo_finish/`, clean-reopened and rendered with the
-repository-pinned Blender 5.2.1 toolchain. References, review cameras, lights,
+repository-pinned Blender toolchain. References, review cameras, lights,
 and diagnostics remain outside the reusable export collection.
 
 No external service or third-party generated asset may supply geometry,
