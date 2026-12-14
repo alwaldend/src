@@ -18,9 +18,28 @@ provider "vault" {
   skip_child_token = true
 }
 
+# Only group membership and entity names are used for resource addressing.
+data "vault_generic_secret" "group" {
+  path = "identity/group/name/${module.members.group_name}"
+}
+
+data "vault_generic_secret" "entity" {
+  for_each = toset(coalesce(nonsensitive(jsondecode(data.vault_generic_secret.group.data_json).member_entity_ids), []))
+  path     = "identity/entity/id/${each.key}"
+}
+
+module "members" {
+  source = "../members"
+  names  = [for entity in data.vault_generic_secret.entity : nonsensitive(jsondecode(entity.data_json).name)]
+}
+
 locals {
   configuration = jsondecode(file("${path.module}/../config.json"))
-  api_keys      = toset(local.configuration.teams.alwaldend.api_keys)
+  internal = {
+    for name in local.configuration.teams.alwaldend.api_keys :
+    name => "alwaldend.com/vault1/approles/src_infra_vastai/vastai/alwaldend/${name}"
+  }
+  destinations = merge(local.internal, module.members.destinations)
 }
 
 resource "vastai_environment_variable" "environment" {
@@ -30,11 +49,15 @@ resource "vastai_environment_variable" "environment" {
 }
 
 resource "vastai_api_key" "keys" {
-  for_each    = local.api_keys
+  for_each    = local.destinations
   name        = "infra_vastai_alwaldend_${each.key}"
   permissions = ""
 
   lifecycle {
+    precondition {
+      condition     = !contains(keys(local.internal), each.key) || !contains(keys(module.members.destinations), each.key)
+      error_message = "A rental member cannot reuse an internal team key name."
+    }
     precondition {
       condition     = can(regex("^[a-z][a-z0-9_]*$", each.key))
       error_message = "Invalid team key name: use lowercase letters, digits and underscores."
@@ -45,37 +68,9 @@ resource "vastai_api_key" "keys" {
 resource "vault_kv_secret_v2" "keys" {
   for_each = vastai_api_key.keys
   mount    = "secrets"
-  name     = "alwaldend.com/vault1/approles/src_infra_vastai/vastai/alwaldend/${each.key}"
+  name     = local.destinations[each.key]
   data_json = jsonencode({
     api_key = each.value.key
   })
-  delete_all_versions = false
-}
-
-resource "vastai_api_key" "image_gen" {
-  name        = local.configuration.teams.alwaldend.image_gen_api_key_name
-  permissions = ""
-}
-
-resource "vault_kv_secret_v2" "image_gen" {
-  mount = "secrets"
-  name  = "alwaldend.com/vault1/approles/src_infra_image_gen/vastai"
-  data_json = jsonencode({
-    api_key = vastai_api_key.image_gen.key
-  })
-  delete_all_versions = true
-}
-
-resource "vastai_api_key" "llama" {
-  name        = local.configuration.teams.alwaldend.llama_api_key_name
-  permissions = ""
-}
-
-resource "vault_kv_secret_v2" "llama" {
-  mount = "secrets"
-  name  = "alwaldend.com/vault1/approles/src_infra_llama/vastai"
-  data_json = jsonencode({
-    api_key = vastai_api_key.llama.key
-  })
-  delete_all_versions = true
+  delete_all_versions = contains(keys(module.members.destinations), each.key)
 }

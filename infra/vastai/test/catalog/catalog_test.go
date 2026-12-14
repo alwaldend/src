@@ -40,6 +40,7 @@ func TestCatalog(t *testing.T) {
 		"infra/vastai/tf/main.tf":                      configuration,
 		"infra/vastai/config.json":                     filepath.Join(owner, "config.json"),
 		"infra/vastai/tf/tests/catalog.tftest.hcl":     filepath.Join(filepath.Dir(configuration), "tests", "catalog.tftest.hcl"),
+		"infra/vastai/members/main.tf":                 filepath.Join(owner, "members", "main.tf"),
 		"infra/vastai/alwaldend/main.tf":               filepath.Join(owner, "alwaldend", "main.tf"),
 		"infra/vastai/alwaldend/tests/keys.tftest.hcl": filepath.Join(owner, "alwaldend", "tests", "keys.tftest.hcl"),
 		"infra/vastai/rentals_test/main.tf":            filepath.Join(owner, "rentals_test", "main.tf"),
@@ -109,6 +110,23 @@ func TestCatalog(t *testing.T) {
 	directory = teamDirectory
 	run(true, "init", "-backend=false", "-no-color")
 	run(true, "test", "-no-color")
+	teamFixture := filepath.Join(teamDirectory, "tests", "keys.tftest.hcl")
+	teamTests, err := os.ReadFile(teamFixture)
+	if err != nil {
+		t.Fatalf("read team membership fixture: %v", err)
+	}
+	for _, invalidMember := range []string{"operator", "src_infra_vastai", "src_infra_../other"} {
+		invalid := strings.Replace(string(teamTests), "src_infra_image_gen", invalidMember, 1)
+		if err := os.WriteFile(teamFixture, []byte(invalid), 0o600); err != nil {
+			t.Fatalf("set invalid team member: %v", err)
+		}
+		if output := run(false, "test", "-no-color"); !strings.Contains(output, "Rental members must be consumer infrastructure AppRoles") {
+			t.Fatalf("incorrect membership rejection for %q: %s", invalidMember, output)
+		}
+	}
+	if err := os.WriteFile(teamFixture, teamTests, 0o600); err != nil {
+		t.Fatalf("restore team membership fixture: %v", err)
+	}
 	directory = rentalDirectory
 	run(true, "init", "-backend=false", "-no-color")
 	run(true, "validate", "-no-color")
@@ -145,7 +163,7 @@ func TestCatalog(t *testing.T) {
 		t.Fatalf("invalid key configuration bypassed its guard: %s", output)
 	}
 	if output := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); output != "" {
-		if err := os.WriteFile(filepath.Join(output, "catalog-root.json"), []byte(`{"result":"passed","account_teams":1,"team_roots":1,"rental_roots_validated":1,"invalid_configurations_rejected":1,"ssh_metadata_rotation_checked":true,"invalid_ssh_metadata_rejected":2,"live_operations":0}`), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(output, "catalog-root.json"), []byte(`{"result":"passed","account_teams":1,"team_roots":1,"rental_roots_validated":1,"invalid_configurations_rejected":1,"invalid_members_rejected":3,"ssh_metadata_rotation_checked":true,"invalid_ssh_metadata_rejected":2,"live_operations":0}`), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}

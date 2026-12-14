@@ -3,6 +3,6 @@ schema: spec-driven
 context: |
   This OpenSpec workspace belongs to infra/vastai in alwaldend/src.
   This project owns Vast.ai infrastructure configuration and AL authentication.
-  Vault AppRole declarations belong to infra/vault/tf.
+  The project owns its AppRole and rental group membership.
   Specifications describe checked-in desired state, not deployed resources.
   Source validation does not authorize live infrastructure operations.
