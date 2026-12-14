@@ -3,7 +3,7 @@ mock_provider "vault" {}
 
 override_data {
   target = data.vault_generic_secret.group
-  values = { data_json = "{\"member_entity_ids\":[\"one\",\"two\"]}" }
+  values = { data_json = "{\"member_entity_ids\":[\"one\",\"two\",\"vllm\"]}" }
 }
 
 override_data {
@@ -14,6 +14,11 @@ override_data {
 override_data {
   target = data.vault_generic_secret.entity["two"]
   values = { data_json = "{\"name\":\"src_infra_llama\"}" }
+}
+
+override_data {
+  target = data.vault_generic_secret.entity["vllm"]
+  values = { data_json = "{\"name\":\"src_infra_vllm\"}" }
 }
 
 run "team_keys_and_environment" {
@@ -52,6 +57,11 @@ run "team_keys_and_environment" {
   assert {
     condition     = vault_kv_secret_v2.keys["llama"].name == "alwaldend.com/vault1/approles/src_infra_llama/vastai" && jsondecode(vault_kv_secret_v2.keys["llama"].data_json).api_key == vastai_api_key.keys["llama"].key && vault_kv_secret_v2.keys["llama"].delete_all_versions
     error_message = "The team root must deliver the llama key to its exact Vault entry and own its cleanup."
+  }
+
+  assert {
+    condition     = vastai_api_key.keys["vllm"].name == "infra_vastai_alwaldend_vllm" && vault_kv_secret_v2.keys["vllm"].name == "alwaldend.com/vault1/approles/src_infra_vllm/vastai" && jsondecode(vault_kv_secret_v2.keys["vllm"].data_json).api_key == vastai_api_key.keys["vllm"].key && vault_kv_secret_v2.keys["vllm"].delete_all_versions
+    error_message = "The team root must deliver the vLLM key to its exact Vault entry and own its cleanup."
   }
 }
 
