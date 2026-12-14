@@ -20,6 +20,7 @@ package_group(
         "//infra/llama/approle",
         "//infra/mikrotik/approle",
         "//infra/mlflow/approle",
+        "//infra/vastai/approle",
         "//infra/vault/approles/...",
         "//infra/victoria_metrics/approle",
         "//infra/victoria_metrics/tf_setup/web_auth",

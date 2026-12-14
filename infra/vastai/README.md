@@ -4,7 +4,8 @@ date: 2026-11-04
 description: Account, team, and rental infrastructure with Vault authentication
 ---
 
-This project manages Vast.ai through three independent Terraform roots:
+This project manages Vast.ai through a dedicated [Vault AppRole](approle/README.md)
+and three independent Vast.ai Terraform roots.
 
 | Root                                  | Credential                      | Owns                                           | State suffix  |
 | ------------------------------------- | ------------------------------- | ---------------------------------------------- | ------------- |
@@ -40,7 +41,7 @@ Retained instances continue to consume credit until released.
 ### Credential ownership
 
 The component uses the `src_infra_vastai` Vault AppRole declared in
-[Vault Terraform](../vault/tf/approle_src_infra_vastai.tf). Secret references use
+[the project AppRole root](approle/main.tf). Secret references use
 the `secrets` mount and its existing component namespace. Credentials are
 injected into process environments; they are not command-line arguments or
 persistent CLI key files.
@@ -51,11 +52,11 @@ persistent CLI key files.
 | `vastai/alwaldend`                                                 | Operator-provided root team key        |
 | `vastai/alwaldend/rentals`                                         | Team root's generated rental key       |
 
-The existing [alwaldend root](alwaldend/README.md) also declares a
-dedicated token into the `src_infra_image_gen/vastai` component namespace.
-The existing team Vault writer has an exact-path delivery permission for that
-entry. The infrastructure rental reads it with its own AppRole and uses the
-generated team key to provision the instance.
+The [alwaldend root](alwaldend/README.md) issues a dedicated full-access key
+to each direct entity in the [rental group](approle/group_vastai_rentals.tf).
+Each consumer reads its own `vastai` entry. Follow the
+[membership rollout order](approle/README.md#membership-changes) when adding
+or removing consumers.
 
 Each entry stores field `api_key`. The team root preserves its own seed key.
 New API keys inherit the issuer's current account. The pinned CLI has no team
@@ -88,6 +89,5 @@ bazel run //infra/vastai/alwaldend -- show user
 ```
 
 The HTTP backend stores each root's lock and state under its configured
-`tf_backend/STATE_SUFFIX` entry. The image-generation token and its component Vault entry are owned by the existing
-team backend without reusing the destroyed personal key.
+`tf_backend/STATE_SUFFIX` entry. The team backend owns the component keys and their Vault entries.
 Building or testing these targets does not authenticate or change live infrastructure.

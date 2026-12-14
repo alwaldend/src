@@ -24,6 +24,7 @@ al_terraform_package(
     configs = ["//infra/vastai:al"],
     data = glob(["*.tf"]) + [
         "//infra/vastai:configuration",
+        "//infra/vastai/members",
     ],
     plugin_labels = {
         "tf": "alwaldend",

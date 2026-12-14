@@ -144,8 +144,8 @@ documents deployment and its verification limits; the [earlier Chroma acceptance
 retains its historical workflow results. The component did not reuse personal state or credentials. Historical
 Vault versions can remain protected; the shared team and operator seed remain.
 
-Deployment is staged: authorize the component role and delivery policy through
-Vault Terraform, create the dedicated key through the team root, then rent
+Deploy the component role and follow the [rental membership rollout](../vastai/approle/README.md#membership-changes)
+to grant delivery access and issue the dedicated key. Then rent
 through this project's `tf_setup`, then install the selected application profile through Ansible. Each live apply requires its own reviewed
 interactive plan. Building and testing the source performs none of these steps.
 

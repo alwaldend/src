@@ -68,11 +68,11 @@ identities by name for cross-component grants.
 
 ## Vast team token delivery
 
-[The Vast infrastructure role](approle_src_infra_vastai.tf) grants access to
-the exact `src_infra_image_gen/vastai` and `src_infra_llama/vastai` entries
-outside its own namespace. Each policy grants data lifecycle operations and
-metadata read/delete access for its entry. It lets the team root deliver and
-later remove the generated key using its own identity.
+The [Vast.ai AppRole root](../../vastai/approle/README.md) owns the issuer,
+its exact-path policies and the [rental group](../../vastai/approle/group_vastai_rentals.tf).
+Each direct member is eligible for a full-access alwaldend team key.
+Follow the [membership rollout order](../../vastai/approle/README.md#membership-changes)
+when adding or removing consumers.
 
 [The image-generation role](approle_src_infra_image_gen.tf) owns its own KV and
 state subtree. Its operator member can bootstrap the AppRole and browse that

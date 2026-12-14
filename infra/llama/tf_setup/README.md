@@ -35,8 +35,8 @@ instance replacement.
 
 ## Credentials
 
-Deploy the [llama AppRole](../approle/README.md) and the shared
-[Vault delivery policy](../../vault/tf/README.md#vast-team-token-delivery).
+Deploy the [llama AppRole](../approle/README.md) and reconcile its
+[Vault rental membership and delivery policy](../../vastai/approle/README.md#membership-changes).
 Then apply the [Vast.ai team root](../../vastai/alwaldend/README.md) to create the
 dedicated llama key and deliver it to the component's Vault namespace.
 
