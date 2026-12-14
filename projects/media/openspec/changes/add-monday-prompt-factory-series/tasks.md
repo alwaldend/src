@@ -32,3 +32,4 @@
 - [x] 4.11 Animate the full recording with section-specific playing, weight shifts, gestures and releases. Check contact and timing across the tempo changes.
 - [x] 4.12 Time the camera moves to the music, replace the loop with one pass over the full timeline and verify framing, transitions and original audio.
 - [x] 4.13 Replace the fixed viewpoint with moving shots around the performer. Check the terrace projection, musical accents and visual continuity in motion.
+- [x] 4.14 Open the finished video with 33 frames of the wide view from frame 578. Verify the cut to frame 34, the complete soundtrack and the 720p MP4 export.

@@ -51,13 +51,24 @@ def _performance_impl(ctx):
     video = ctx.outputs.video
     audio = ctx.file.audio
     fps = str(ctx.attr.fps)
+
+    # Replace the first 33 frames with the wide shot without shifting the music.
+    opening_frames = 33
     _ffmpeg(ctx, [frames], video, [
         "-framerate",
         fps,
         "-i",
+        frames.path + "/0578.png",
+        "-framerate",
+        fps,
+        "-start_number",
+        str(opening_frames + 1),
+        "-i",
         frames.path + "/%04d.png",
+        "-filter_complex",
+        "[0:v]tpad=stop_mode=clone:stop=%d[wide];[wide][1:v]concat=n=2:v=1:a=0[cut]" % (opening_frames - 1),
         "-map",
-        "0:v:0",
+        "[cut]",
         "-c:v",
         "libvpx-vp9",
         "-pix_fmt",

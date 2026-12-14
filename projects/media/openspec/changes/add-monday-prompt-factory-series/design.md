@@ -21,4 +21,7 @@ Score both hands and the upper body across the recording, including the
 slower triplet passage, pauses and final release. Keep the photograph
 anchored to the set while the camera travels around the instrument.
 Use contrasting angles on the downbeats and hold on the rests.
-Render the complete timeline at 26 fps and copy the original Opus packets.
+Render the complete timeline at 26 fps. Hold the wide view from frame 578
+for the first 33 frames, then resume at frame 34 so the music stays in sync.
+Copy the original Opus packets into the WebM and derive the 720p H.264
+and AAC upload copy from that cut.
