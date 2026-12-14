@@ -10,3 +10,9 @@
 
 - [x] 2.1 Replace the preparation script with two FFmpeg frame sheets and a HyperFrames render in the week 45 package.
 - [x] 2.2 Verify the original sheets, playback timing and soundtrack, and check the package without local inputs.
+
+## 3. Start week 51
+
+- [x] 3.1 Index the December 14 skeleton and connect the soundtrack to a blank HyperFrames composition.
+- [x] 3.2 Verify the timeline with the recording.
+- [x] 3.3 Include the original recording in Git LFS and verify playback from tracked files alone.

@@ -1,0 +1,19 @@
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+hyperframes_render(
+    name = "render",
+    src = "index.html",
+    out = "week51.webm",
+    assets = ["assets/soundtrack.opus"],
+    fps = "24",
+    tags = ["manual"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//projects/media:__pkg__"],
+)
