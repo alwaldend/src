@@ -24,5 +24,16 @@ this component as the sole owner of the global site delegation.
 The initial mock plan created two zones. After removing the old site
 zone, the empty-state mock plan creates only `static-site-origin`.
 The test checks the public alias and both nameservers without an address
-lookup. The DNS linter checks the distinct record owners. This revision
-has not been applied. The original delegation remains live.
+lookup. The DNS linter checks the distinct record owners.
+
+## CNAME cutover on 2026-12-15
+
+Both Yandex authorities returned the new origin SOA before the two
+Cloudflare NS records moved in place. Hosting published the reserved
+address at the origin apex before Cloudflare added the unproxied CNAME.
+At 17:29 UTC both Cloudflare authorities confirmed the alias and origin
+delegation. Both Yandex servers returned the reserved address. Google
+Public DNS resolved the complete chain with a 300-second TTL.
+
+The original zone held only NS and SOA records. Its removal was the
+only deletion. Both full DNS plans subsequently showed no changes.
