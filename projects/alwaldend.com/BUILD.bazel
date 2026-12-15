@@ -1,6 +1,5 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("@rules_go//go:def.bzl", "go_library")
 load("@rules_pkg//pkg:mappings.bzl", "REMOVE_BASE_DIRECTORY", "pkg_filegroup", "pkg_files")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
@@ -10,8 +9,6 @@ load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_pl
 load("//projects/alwaldend.com/internal/content:prepare.bzl", "prepare_content")
 load("//projects/alwaldend.com/internal/search:defs.bzl", "indexed_hugo_site")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
-# gazelle:exclude site.go
-
 load("//projects/bazel_deps_analyzer:defs.bzl", "bazel_deps_mermaid", "bazel_deps_mermaid_from_json")
 load("//tools/http_server/rules:al_http_server_binary.bzl", "al_http_server_binary")
 load("//tools/pkg/rules:al_pkg_rename_files.bzl", "al_pkg_rename_files")
@@ -102,11 +99,6 @@ al_config(
     visibility = ["//projects/alwaldend.com/tf_xcp_ng:__pkg__"],
 )
 
-alias(
-    name = "build_xcp_ng_image",
-    actual = "//projects/alwaldend.com/cmd/build_xcp_ng_image",
-)
-
 al_binary_run(
     name = "publish_xcp_ng_image",
     args = [
@@ -119,16 +111,6 @@ al_binary_run(
         "vault_env": "default_default",
         "xoa_login": "website_vm",
     },
-)
-
-go_library(
-    name = "site_lib",
-    srcs = ["site.go"],
-    embedsrcs = [
-        ":site_archive",
-    ],
-    importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com",
-    visibility = ["//:__subpackages__"],
 )
 
 build_test(
@@ -427,24 +409,4 @@ docs_filegroup(
         "//tools:docs",
         "//users:docs",
     ],
-)
-
-# The embedded server reads site.dest independently of the Hugo target name.
-pkg_files(
-    name = "staging_guest_content",
-    srcs = [":site_staging"],
-    renames = {":site_staging": "site.dest"},
-)
-
-pkg_tar(
-    name = "site_guest_archive",
-    srcs = [":staging_guest_content"],
-)
-
-go_library(
-    name = "staging_site_lib",
-    srcs = ["site.go"],
-    embedsrcs = [":site_guest_archive"],
-    importpath = "git.alwaldend.com/alwaldend/src/projects/alwaldend.com",
-    visibility = ["//projects/alwaldend.com/cmd/server:__pkg__"],
 )

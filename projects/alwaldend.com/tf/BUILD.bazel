@@ -13,32 +13,6 @@ docs_filegroup(
     ),
 )
 
-genrule(
-    name = "update_pve_disk",
-    srcs = ["//projects/alwaldend.com/cmd/server:ops"],
-    outs = ["update_pve_disk.sh"],
-    cmd = """
-target=/var/lib/vz/template/iso/alwaldend.com-server.iso
-src=$(execpath //projects/alwaldend.com/cmd/server:ops)
-pve=host1.pve1.dc1.alwaldend.com
-cat - >$(@) <<EOF
-#!/usr/bin/env sh
-set -eu
-scp "$${src}" "$${pve}:$${target}"
-ssh "$${pve}" chmod 600 "$${target}"
-for vmid in 900; do
-    ssh "$${pve}" -- "
-        sudo qm stop '\\$${vmid}'
-        sudo qm set '\\$${vmid}' --scsi0 'local-lvm:0,import-from=$${target}'
-        sudo qm start '\\$${vmid}'
-    "
-done
-EOF
-chmod u+x $(@)
-""",
-    executable = True,
-)
-
 _PROVIDERS = [
     "@terraform_provider_telmate_proxmox//:provider",
 ]

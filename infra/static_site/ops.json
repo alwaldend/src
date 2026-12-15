@@ -1,0 +1,13 @@
+{
+    "Env": {
+        "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt"
+    },
+    "Klibs": ["ntp"],
+    "ManifestPassthrough": {
+        "ntp_servers": ["time.cloudflare.com"],
+        "ntp_reset_threshold": "1"
+    },
+    "RunConfig": {
+        "ShowErrors": true
+    }
+}

@@ -1,0 +1,5 @@
+{
+    "config": "com-alwaldend-static-site-config",
+    "content": "com-alwaldend-static-site-content",
+    "state": "com-alwaldend-static-site-state"
+}

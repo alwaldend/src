@@ -16,12 +16,10 @@ Image import and virtio support require a live boot check. Verify the origin bef
 
 ## Verification and recovery
 
-A staging archive originally used a different root from the embedded server.
-The guest package now supplies the expected root. A second boot with an empty
-OPS workspace failed the marker check because OPS treated the label as a host
-share. The builder creates a local seed before packaging and verifies the
-mount with an isolated QEMU boot. A separate boot with the original seed also
-passed. Each cloud replacement retained the same state disk.
+The original image required a labeled seed to mount the persistent
+volume. An isolated boot with the original seed passed. Each cloud
+replacement retained the same state disk. The website now consumes
+prebuilt staging images.
 
 The cloud's static address quota was full. The site owns the guest and the
 origin record in its own folder. The initial transfer bucket under Download

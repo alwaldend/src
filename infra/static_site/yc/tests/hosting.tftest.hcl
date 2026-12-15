@@ -7,7 +7,7 @@ mock_provider "yandex" {
 
   mock_data "yandex_compute_image" {
     defaults = {
-      id        = "fixture-caddy-image"
+      id        = "fixture-site-image"
       family    = "static-site"
       folder_id = "fixture-folder"
       status    = "ready"
@@ -25,7 +25,7 @@ mock_provider "yandex" {
 
 variables {
   folder_id = "fixture-folder"
-  image_id  = "fixture-caddy-image"
+  image_id  = "fixture-site-image"
 }
 
 run "missing_boot_image" {

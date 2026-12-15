@@ -17,3 +17,15 @@ alias(
     actual = "@com_nanovms_ops//:ops",
     visibility = ["//:__subpackages__"],
 )
+
+alias(
+    name = "nanos",
+    actual = "@com_nanovms_nanos//file",
+    visibility = ["//tools/ops:__pkg__"],
+)
+
+alias(
+    name = "common",
+    actual = "@com_nanovms_ops_common//file",
+    visibility = ["//tools/ops:__pkg__"],
+)

@@ -22,17 +22,14 @@ keeps its ACME cache on that disk.
 
 ## Publish and select a boot image
 
-Give the Go image builder a path for a new artifact. It calls OPS with the
-checked-in DC1 network settings and Vault trust root. OPS fetches the configured
-Nanos release if needed. The builder then calls `xo_config convert-vhd`, which
-uses host `qemu-img` to convert and verify the image and prints its SHA-256.
+Supply an existing VHD built for the DC1 network, Vault PKI and
+persistent ACME volume. Verify the SHA-256 digest before publication.
 
 ```sh
-bazel run --config=release //projects/alwaldend.com:build_xcp_ng_image -- out/website.vhd
 bazel run //projects/alwaldend.com:publish_xcp_ng_image -- out/website.vhd SHA256
 ```
 
-Pass the digest reported by the build. Publication authenticates as the
+Publication authenticates as the
 website AppRole, verifies the file, and imports it into the site's Xen
 Orchestra storage repository under its digest. Publishing the same image
 again reuses the existing VDI.

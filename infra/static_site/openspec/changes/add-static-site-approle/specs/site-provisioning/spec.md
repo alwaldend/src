@@ -16,29 +16,17 @@ Cloud folder policy. The shared Vault root SHALL include its entity in
 - **WHEN** the standalone identity exists and the shared group is reconciled
 - **THEN** the existing Yandex Cloud folder configuration selects `src-infra-static-site` through group membership
 
-### Requirement: Management access boundary
-
-The project documentation SHALL require mutual TLS for every Caddy admin
-API route and prohibit unauthenticated admin listeners.
-
-#### Scenario: Check the hosting design before implementation
-
-- **WHEN** an operator reviews the administration requirements
-- **THEN** the design rejects requests with missing or untrusted client certificates on every admin route
-- **AND** an authorized management client with a valid certificate can access the API
-- **AND** public site visitors need no client certificate
-
 ### Requirement: Runtime S3 credentials
 
 The design SHALL use the attached VM service account and Yandex Cloud
 IMDSv2 for temporary S3 credentials. It SHALL require neither static keys
 nor a second disk.
 
-#### Scenario: Initialize and refresh both storage clients
+#### Scenario: Initialize and refresh the storage client
 
-- **WHEN** Caddy initializes its storage clients
-- **THEN** the website and ACME clients obtain temporary credentials through IMDSv2
-- **AND** both clients refresh credentials without restarting Caddy
+- **WHEN** the guest initializes its storage client
+- **THEN** the client obtains temporary credentials through IMDSv2
+- **AND** the client refreshes credentials without restarting the guest
 - **AND** the VM disables IMDSv1 so it cannot supply fallback credentials
 
 #### Scenario: Separate bucket permissions

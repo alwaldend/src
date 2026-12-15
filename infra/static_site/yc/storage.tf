@@ -1,10 +1,14 @@
+locals {
+  buckets = jsondecode(file("${path.module}/../cmd/server/buckets.json"))
+}
+
 resource "yandex_iam_service_account" "guest" {
   name = "${local.name}-guest"
 }
 
 # Content holds only public site files, so it needs no KMS key.
 resource "yandex_storage_bucket" "content" {
-  bucket        = "com-alwaldend-${local.name}-content"
+  bucket        = local.buckets.content
   force_destroy = false
 
   anonymous_access_flags {
@@ -42,7 +46,7 @@ resource "yandex_kms_symmetric_key_iam_member" "guest" {
 }
 
 resource "yandex_storage_bucket" "state" {
-  bucket        = "com-alwaldend-${local.name}-state"
+  bucket        = local.buckets.state
   force_destroy = false
 
   depends_on = [yandex_kms_symmetric_key_iam_member.guest]
@@ -91,7 +95,7 @@ resource "yandex_kms_symmetric_key_iam_member" "config_reader" {
 }
 
 resource "yandex_storage_bucket" "config" {
-  bucket        = "com-alwaldend-${local.name}-config"
+  bucket        = local.buckets.config
   force_destroy = false
 
   depends_on = [yandex_kms_symmetric_key_iam_member.config_reader]

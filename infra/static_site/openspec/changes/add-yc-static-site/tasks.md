@@ -14,7 +14,7 @@
 - [x] 2.2 Deploy the reservation, origin record and private storage without changing the existing instance group.
 - [x] 2.3 After the four state moves succeed, remove the migration declarations and verify the scoped plan is clean.
 
-## 3. Caddy storage
+## 3. Guest storage
 
 - [x] 3.1 Separate writable ACME state from read-only, versioned configuration and verify the bucket and key grants.
 - [x] 3.2 Check the original ACME bucket is empty, remove it and its grant, and verify the remaining resources.

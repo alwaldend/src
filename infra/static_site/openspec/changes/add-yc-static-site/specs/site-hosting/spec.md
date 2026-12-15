@@ -25,12 +25,12 @@ explicit boot image, IMDSv2 and a dedicated runtime identity.
 
 The project SHALL expose private `content`, `state` and `config` buckets.
 The state bucket SHALL hold ACME data. The config bucket SHALL retain
-versions of Caddy configuration. Each SHALL use its own KMS key.
+versions of server configuration. Each SHALL use its own KMS key.
 Website files SHALL remain readable without KMS access.
 
 #### Scenario: Access buckets from the guest
 
-- **WHEN** Caddy uses its runtime identity
+- **WHEN** the guest uses its runtime identity
 - **THEN** it can read and list site files and cannot change them
 - **AND** it can list, read, write and delete objects in the state bucket
 - **AND** it can list, read and decrypt configuration but cannot write or delete it

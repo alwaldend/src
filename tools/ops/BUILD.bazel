@@ -1,6 +1,13 @@
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+sh_binary(
+    name = "builder",
+    srcs = ["build_image.sh"],
+    visibility = ["//visibility:private"],
+)
 
 docs_filegroup(
     name = "docs",
