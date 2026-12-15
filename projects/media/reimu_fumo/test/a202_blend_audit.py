@@ -425,8 +425,8 @@ def main():
     if "--" not in sys.argv:
         raise RuntimeError("expected model argument after --")
     arguments = sys.argv[sys.argv.index("--") + 1 :]
-    if len(arguments) != 2:
-        raise RuntimeError("expected model and review-contract arguments")
+    if len(arguments) != 3:
+        raise RuntimeError("expected model, review contract and Blender lock")
     expected_model = os.path.realpath(arguments[0])
     review_contract_path = os.path.realpath(arguments[1])
     loaded_model = os.path.realpath(bpy.data.filepath)
@@ -440,8 +440,16 @@ def main():
 
     if not bpy.app.background:
         fail("Blender is not running in background mode")
-    if bpy.app.version[:2] != (5, 2):
-        fail(f"Blender version is {bpy.app.version_string}, want 5.2.x")
+    with open(arguments[2], encoding="utf-8") as source:
+        expected_version: str = next(
+            tool["version"]
+            for tool in json.load(source)["toolchains"]
+            if tool["name"] == "blender"
+        )
+    if ".".join(map(str, bpy.app.version)) != expected_version:
+        fail(
+            f"Blender version is {bpy.app.version_string}, want {expected_version}"
+        )
     if not bpy.data.is_saved:
         fail("Blender did not open a saved blend")
     if bpy.data.is_dirty:

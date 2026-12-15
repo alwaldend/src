@@ -67,11 +67,13 @@ blender_test(
         "--",
         "$(location assets/donors/a202/model.blend)",
         "$(location assets/review_contract.json)",
+        "$(location //third_party/org_blender_blender:binary_toolchain.json)",
     ],
     data = [
         "assets/donors/a202/model.blend",
         "assets/review_contract.json",
         "test/a202_blend_audit.py",
+        "//third_party/org_blender_blender:binary_toolchain.json",
     ],
 )
 

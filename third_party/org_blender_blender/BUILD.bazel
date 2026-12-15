@@ -2,6 +2,11 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//third_party:transitive_consumers")
 
+exports_files(
+    ["binary_toolchain.json"],
+    visibility = ["//projects/media/reimu_fumo:__pkg__"],
+)
+
 alias(
     name = "blender",
     actual = "@org_blender_blender//:blender_binary",
