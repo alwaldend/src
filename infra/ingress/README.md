@@ -15,6 +15,13 @@ The [Mermaid source](docs/architecture.mmd) is authoritative; Bazel renders its 
 
 [![Ingress architecture](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
+## Public ingress probe
+
+After deployment, Traefik obtains a Let’s Encrypt certificate for
+`ingress.alwaldend.com`. Every HTTPS path on that hostname requires a trusted
+client certificate and returns an empty HTTP 418 from `noop@internal` after
+authentication. Configure monitors to expect 418. This checks only the gateway.
+
 ## Run ansible
 
 ```sh
