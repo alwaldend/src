@@ -18,7 +18,7 @@ variable "folder_id" {
 variable "image_id" {
   type        = string
   default     = null
-  description = "Immutable Caddy image ID, required when planning the instance group."
+  description = "Immutable static site image ID, required when planning the instance group."
 }
 
 locals {

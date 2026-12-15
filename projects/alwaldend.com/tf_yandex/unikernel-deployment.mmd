@@ -2,7 +2,7 @@
 flowchart TB
     subgraph release["Boot image · one per environment"]
         direction LR
-        build["Bazel + OPS<br/>Go + Hugo site"] -->|QCOW2| bucket[("Private bucket")]
+        build["Prebuilt<br/>website disk"] -->|QCOW2| bucket[("Private bucket")]
         bucket -->|Import| image["Compute image<br/>Terraform boot disk"]
     end
 

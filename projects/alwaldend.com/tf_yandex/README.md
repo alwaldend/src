@@ -23,14 +23,10 @@ to refresh the address.
 
 ## Production image
 
-Build from the repository root with the release configuration. The builder
-checks the boot image with a disposable copy of the labeled state volume.
-
-```sh
-bazel run --config=release //projects/alwaldend.com/cmd/server:build_production_images
-```
-
-Set `work` to the verified output directory. Both environments use the
+Set `work` to the directory containing a verified, prebuilt website
+image. It must support the configured private address, public names and
+persistent ACME volume. The single-disk static site image uses a different
+storage layout. Both environments use the
 website's private image transfer bucket with separate object prefixes.
 
 ```sh
@@ -58,22 +54,12 @@ there. Terraform retains the disk across guest replacement.
 The website DNS root delegates `yc.website-staging.alwaldend.com` and manages
 the staging CNAME. This root updates the A record from the VM's dynamic
 address. Reconcile this root after a stop/start outside Terraform. An address
-change can take one record TTL to reach clients. The OPS profile supplies
-the private IP to both the guest and Terraform.
+change can take one record TTL to reach clients. Terraform pins the private
+address expected by the existing guest.
 
 ### Update staging
 
-Run the image builder with host QEMU and qemu-img installed. It creates a
-fresh OPS workspace, a labeled seed disk and a boot image. OPS needs the
-local volume during every build to preserve the TFS mount. The builder
-boots disposable snapshots with external networking disabled and checks
-that the server opened its persistent volume. OPS supplies the CA bundle.
-
-```sh
-bazel run --config=release //projects/alwaldend.com/cmd/server:build_staging_images
-```
-
-Set `work` to the verified output directory printed by the builder.
+Set `work` to the directory containing the verified staging image.
 
 ```sh
 bazel run //projects/alwaldend.com/tf_yandex:publish_image -- \

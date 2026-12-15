@@ -1,5 +1,5 @@
 locals {
-  nic = jsondecode(file("${path.module}/../cmd/server/staging.json")).RunConfig.Nics[0]
+  staging_ip = "10.39.0.19"
 }
 
 resource "yandex_vpc_network" "staging" { name = "website-staging" }
@@ -7,7 +7,7 @@ resource "yandex_vpc_subnet" "staging" {
   name           = "website-staging"
   network_id     = yandex_vpc_network.staging.id
   zone           = local.zone
-  v4_cidr_blocks = [cidrsubnet("${local.nic.IPAddress}/24", 0, 0)]
+  v4_cidr_blocks = [cidrsubnet("${local.staging_ip}/24", 0, 0)]
 }
 
 resource "yandex_vpc_security_group" "staging" {
@@ -57,7 +57,7 @@ resource "yandex_compute_instance" "staging" {
   }
   network_interface {
     subnet_id          = yandex_vpc_subnet.staging.id
-    ip_address         = local.nic.IPAddress
+    ip_address         = local.staging_ip
     nat                = true
     security_group_ids = [yandex_vpc_security_group.staging.id]
   }

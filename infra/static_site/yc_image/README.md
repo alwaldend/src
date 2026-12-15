@@ -26,11 +26,11 @@ Never include keys, ACME data or site content in the boot image.
 
 ## Publish a disk
 
-For a separately authorized publication, supply an absolute path to a
-verified disk. Use its digest to keep different uploads separate.
+For a separately authorized publication, use the absolute path to the
+[verified disk](../README.md#build-the-guest). Use its digest to keep different uploads separate.
 
 ```sh
-disk=/absolute/path/static-site.qcow2
+disk=$(realpath bazel-bin/infra/static_site/static-site.qcow2)
 digest=$(sha256sum -- "$disk") &&
   bazel run //infra/static_site/yc_image:publish -- \
     --disk="$disk" --prefix="images/${digest%% *}"

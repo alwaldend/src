@@ -21,7 +21,7 @@ The project SHALL provision a Nanos guest and a persistent TFS state disk on its
 
 #### Scenario: Release the image independently
 
-- **WHEN** the operator builds or publishes a website VHD through Bazel
+- **WHEN** the operator publishes a prebuilt website VHD through Bazel
 - **THEN** the artifact workflow SHALL operate independently of Terraform and leave the running VM and its attachments unchanged
 
 #### Scenario: Serve the permanent local website

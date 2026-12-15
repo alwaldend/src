@@ -278,10 +278,10 @@ The tag index wraps its items, and `/404.html` offers links back to the site.
 on Yandex Cloud. Use the production image procedure there to update the apex.
 The Pages target publishes only the fallback copy.
 
-Build and deploy boot images for the local website with the Bazel targets in
-the [XCP-ng deployment guide](tf_xcp_ng/README.md). Terraform provisions the
-VM and its persistent ACME disk. The release procedure below maintains the
-Download fallback copy. Publishing a bundle does not update the live guest.
+The [XCP-ng deployment guide](tf_xcp_ng/README.md) covers the local
+website VM and its persistent ACME disk. All three guests use prebuilt
+images. The release procedure below maintains the Download fallback copy.
+Publishing a bundle does not update the live guest.
 
 Prepare a clean nightly or release version using the
 [release workflow](../../projects/al/README.md), then build a portable website
@@ -345,13 +345,6 @@ cycle. The Pages commands below remain available during the staged migration.
   ```
   The deploy script clones the `pages` branch, replaces its contents with the
   built site, writes `.nojekyll`, and pushes only when the output changed.
-
-## Update PVE VMs
-
-```sh
-bazel run //projects/alwaldend.com/tf # Apply tf
-bazel run //projects/alwaldend.com/tf:update_pve_disk # Update the disk
-```
 
 ## Taxonomy
 

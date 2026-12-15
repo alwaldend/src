@@ -29,7 +29,7 @@ al_config(
 _CONFIG = glob(
     ["*.tf"],
     exclude = ["backend.tf"],
-)
+) + ["//infra/static_site/cmd/server:buckets.json"]
 
 al_terraform_package(
     name = "tf",

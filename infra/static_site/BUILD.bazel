@@ -1,5 +1,7 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_vault_auth")
+load("//tools/ops:defs.bzl", "ops_image")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault:defs.bzl", "vault_binary")
 
@@ -40,5 +42,27 @@ docs_filegroup(
         "//infra/static_site/approle:docs",
         "//infra/static_site/dns:docs",
         "//infra/static_site/yc_image:docs",
+    ],
+)
+
+ops_image(
+    name = "build_image",
+    out = "static-site.qcow2",
+    binary = "//infra/static_site/cmd/server",
+    config = "ops.json",
+)
+
+sh_test(
+    name = "boot_test",
+    size = "medium",
+    srcs = ["boot_test.sh"],
+    args = ["$(rootpath :static-site.qcow2)"],
+    data = [
+        ":static-site.qcow2",
+        ":static-site.qcow2.sha256",
+    ],
+    tags = [
+        "block-network",
+        "no-remote",
     ],
 )

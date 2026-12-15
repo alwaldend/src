@@ -66,14 +66,17 @@ al_binary_run(
     plugin_labels = {"publish": "website"},
 )
 
-_DATA = glob([
-    "*.tf",
-    "tests/*.tftest.hcl",
-]) + [
+_CONFIG = glob(
+    [
+        "*.tf",
+        "tests/*.tftest.hcl",
+    ],
+    exclude = ["backend.tf"],
+) + [
     "//projects/alwaldend.com/dns:dnsconfig",
-    "//projects/alwaldend.com/cmd/server:production.json",
-    "//projects/alwaldend.com/cmd/server:staging.json",
 ]
+
+_DATA = _CONFIG + ["backend.tf"]
 
 _PROVIDERS = ["@terraform_provider_yandex_cloud_yandex//:provider"]
 
@@ -83,6 +86,22 @@ al_terraform_package(
     data = _DATA,
     plugin_labels = {"tf": "yandex"},
     providers = _PROVIDERS,
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG,
+    },
 )
 
 # Offline init/validate entry point: no AL plugins, backend, or credentials.

@@ -1,12 +1,12 @@
 ## Why
 
-The planned Caddy unikernel needs a dedicated provisioning identity before
+The planned Go unikernel needs a dedicated provisioning identity before
 the project can manage Yandex Cloud resources.
 
 ## What Changes
 
 Add the static site project, its standalone Vault AppRole and shared group registration.
-Document IMDSv2 for temporary S3 credentials and require mTLS for the Caddy admin API.
+Document IMDSv2 for temporary S3 credentials.
 
 ## Capabilities
 

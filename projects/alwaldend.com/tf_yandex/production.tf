@@ -1,6 +1,5 @@
 locals {
-  production_profile = jsondecode(file("${path.module}/../cmd/server/production.json"))
-  production_nic     = local.production_profile.RunConfig.Nics[0]
+  production_ip = "10.40.0.19"
 }
 
 resource "yandex_vpc_network" "production" { name = "website-production" }
@@ -8,7 +7,7 @@ resource "yandex_vpc_subnet" "production" {
   name           = "website-production"
   network_id     = yandex_vpc_network.production.id
   zone           = local.zone
-  v4_cidr_blocks = [cidrsubnet("${local.production_nic.IPAddress}/24", 0, 0)]
+  v4_cidr_blocks = [cidrsubnet("${local.production_ip}/24", 0, 0)]
 }
 
 resource "yandex_vpc_security_group" "production" {
@@ -63,7 +62,7 @@ resource "yandex_compute_instance" "production" {
   }
   network_interface {
     subnet_id          = yandex_vpc_subnet.production.id
-    ip_address         = local.production_nic.IPAddress
+    ip_address         = local.production_ip
     nat                = true
     security_group_ids = [yandex_vpc_security_group.production.id]
   }
@@ -77,7 +76,7 @@ resource "yandex_dns_zone" "production" {
 
 resource "yandex_dns_recordset" "production" {
   zone_id = yandex_dns_zone.production.id
-  name    = "${local.production_profile.Env.SITE_TLS_ORIGIN_DOMAIN}."
+  name    = "host1.${yandex_dns_zone.production.zone}"
   type    = "A"
   ttl     = 60
   data    = [yandex_compute_instance.production.network_interface[0].nat_ip_address]
