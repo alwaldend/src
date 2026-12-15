@@ -1,0 +1,18 @@
+{
+    "records": {
+        "yc_ns1": {
+            "NS": {
+                "name": "static-site.alwaldend.com.",
+                "address": "ns1.yandexcloud.net."
+            },
+            "dsp": ["global"]
+        },
+        "yc_ns2": {
+            "NS": {
+                "name": "static-site.alwaldend.com.",
+                "address": "ns2.yandexcloud.net."
+            },
+            "dsp": ["global"]
+        }
+    }
+}

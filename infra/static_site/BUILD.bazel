@@ -1,3 +1,4 @@
+load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_vault_auth")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault:defs.bzl", "vault_binary")
@@ -19,6 +20,13 @@ al_config(
     visibility = ["//infra/static_site:__subpackages__"],
 )
 
+infra_terraform_dns_config(
+    name = "dns_al",
+    auth = ":auth",
+    backend_path = "alwaldend.com/vault1/approles/src_infra_static_site/tf_backend/dns",
+    visibility = ["//infra/static_site/dns:__pkg__"],
+)
+
 vault_binary(
     name = "vault",
     configs = [":al"],
@@ -28,5 +36,8 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra:__pkg__"],
-    deps = ["//infra/static_site/approle:docs"],
+    deps = [
+        "//infra/static_site/approle:docs",
+        "//infra/static_site/dns:docs",
+    ],
 )

@@ -22,6 +22,7 @@ al_config(
 
 _CONFIG = [
     "main.tf",
+    "//infra/vault/tf:dns_access",
     "//projects/tf_modules/vault_approle",
 ]
 
