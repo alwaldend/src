@@ -18,9 +18,21 @@ data "vault_identity_group" "operators" {
   group_name = "global_admins"
 }
 
+locals {
+  name = "src_infra_static_site"
+}
+
+module "dns" {
+  source  = "../../vault/tf/dns_access"
+  name    = local.name
+  secrets = "secrets"
+  views   = ["global"]
+}
+
 module "approle" {
   source           = "../../../projects/tf_modules/vault_approle"
-  name             = "src_infra_static_site"
+  name             = local.name
+  policies         = [module.dns.policy_name]
   member_group_ids = [data.vault_identity_group.operators.group_id]
   secrets          = "secrets"
   backend          = data.vault_auth_backend.approle.path

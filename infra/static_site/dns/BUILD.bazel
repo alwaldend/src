@@ -1,0 +1,22 @@
+load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/static_site:__pkg__"],
+)
+
+infra_terraform_dns(
+    name = "tf",
+    configs = ["//infra/static_site:dns_al"],
+    validate = True,
+)
+
+filegroup(
+    name = "dnsconfig",
+    srcs = ["dnsconfig.json"],
+    visibility = ["//infra/static_site/dns/zone:__pkg__"],
+)
