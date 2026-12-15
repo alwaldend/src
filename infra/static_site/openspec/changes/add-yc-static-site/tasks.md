@@ -1,0 +1,20 @@
+## 1. Hosting infrastructure
+
+- [x] 1.1 Exercise the dormant group, storage grants and public routing with mock Terraform tests.
+- [x] 1.2 Implement the Yandex root and verify its offline plan, format and provider schema.
+- [x] 1.3 Verify direct instance addressing, DNS registration and site-only ingress.
+- [x] 1.4 Verify folder creation and inventory the partial hosting apply without further deployment.
+- [x] 1.5 Document the rollout and check the rendered page and repository quality gates.
+- [x] 1.6 Verify ACME encryption and keep the private content bucket independent of KMS.
+- [x] 1.7 Declare individual buckets and guest grants, preserve their state and verify read-only content access.
+
+## 2. Hosting rollout
+
+- [x] 2.1 Replace the distribution image example with a pinned, ready image from the site's publishing family. Test invalid selections.
+- [x] 2.2 Deploy the reservation, origin record and private storage without changing the existing instance group.
+- [x] 2.3 After the four state moves succeed, remove the migration declarations and verify the scoped plan is clean.
+
+## 3. Caddy storage
+
+- [x] 3.1 Separate writable ACME state from read-only, versioned configuration and verify the bucket and key grants.
+- [x] 3.2 Check the original ACME bucket is empty, remove it and its grant, and verify the remaining resources.

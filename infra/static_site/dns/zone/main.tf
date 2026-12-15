@@ -19,7 +19,7 @@ locals {
   records = jsondecode(file("${path.module}/../dnsconfig.json")).records
 }
 
-# Instance Groups registers public VM addresses at the origin apex.
+# Hosting publishes the reserved address at this apex.
 resource "yandex_dns_zone" "origin" {
   name   = "static-site-origin"
   zone   = local.records.site.CNAME.target

@@ -9,3 +9,4 @@
 - [x] 2.1 Test the alias, both NS records and independent origin zone.
 - [x] 2.2 Remove static address management and document the staged migration.
 - [x] 2.3 Drop the empty site zone and verify that the mock plan creates only the origin.
+- [x] 2.4 Move the delegation, publish the CNAME to the static origin, retire the empty old zone and verify both DNS plans.
