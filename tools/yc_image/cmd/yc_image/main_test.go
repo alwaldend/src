@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
@@ -57,8 +58,18 @@ func TestPublication(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, outcome := range []string{"ready", "upload denied", "import denied", "not ready", "timeout"} {
+	for _, outcome := range []string{"ready", "verified", "upload denied", "import denied", "not ready", "timeout"} {
 		t.Run(outcome, func(t *testing.T) {
+			object := "/private-bucket/releases/appliance.raw"
+			args := []string{"--disk", disk, "--family", "appliance", "--bucket", "private-bucket", "--prefix", "releases", "--aws", aws}
+			if outcome == "verified" {
+				digest := fmt.Sprintf("%x", sha256.Sum256([]byte("upstream disk")))
+				if err := os.WriteFile(disk+".sha256", []byte(digest+"  appliance.raw\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				args = append(args, "--sha256-file", disk+".sha256")
+				object = "/private-bucket/releases/" + digest + "/appliance.raw"
+			}
 			cloud := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.Method + " " + r.URL.Path {
 				case "POST /token":
@@ -77,7 +88,7 @@ func TestPublication(t *testing.T) {
 						t.Error("invalid IAM assertion")
 					}
 					fmt.Fprint(w, `{"iamToken":"local-token"}`)
-				case "PUT /private-bucket/releases/appliance.raw":
+				case "PUT " + object:
 					uploaded, err := io.ReadAll(r.Body)
 					if err != nil || string(uploaded) != "upstream disk" || !strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 ") {
 						t.Error("unexpected object or missing S3 signature")
@@ -92,7 +103,7 @@ func TestPublication(t *testing.T) {
 						return
 					}
 					uri, err := url.Parse(body["uri"])
-					if err != nil || uri.Path != "/private-bucket/releases/appliance.raw" || uri.Query().Get("X-Amz-Signature") == "" || uri.Query().Get("X-Amz-Expires") != "1800" {
+					if err != nil || uri.Path != object || uri.Query().Get("X-Amz-Signature") == "" || uri.Query().Get("X-Amz-Expires") != "1800" {
 						t.Error("missing or incorrect download signature")
 					}
 					if outcome == "upload denied" || r.Header.Get("Authorization") != "Bearer local-token" || body["folderId"] != "folder" || body["family"] != "appliance" || !regexp.MustCompile(`^appliance-[0-9]{14}$`).MatchString(body["name"]) {
@@ -126,12 +137,12 @@ func TestPublication(t *testing.T) {
 				api.wait = 50 * time.Millisecond
 			}
 			cmd := newCommand(api)
-			cmd.SetArgs([]string{"--disk", disk, "--family", "appliance", "--bucket", "private-bucket", "--prefix", "releases", "--aws", aws})
+			cmd.SetArgs(args)
 			var output bytes.Buffer
 			cmd.SetOut(&output)
 			cmd.SetErr(&output)
 			err := cmd.ExecuteContext(context.Background())
-			success := outcome == "ready"
+			success := outcome == "ready" || outcome == "verified"
 			if (err == nil) != success || strings.Contains(output.String(), "image-id") != success {
 				t.Fatalf("unexpected result: %v, %s", err, output.String())
 			}
@@ -145,5 +156,29 @@ func TestPublication(t *testing.T) {
 				t.Error("disclosed a sensitive service value")
 			}
 		})
+	}
+}
+
+// TestRejectMismatchedDisk checks that invalid artifacts fail before authentication.
+func TestRejectMismatchedDisk(t *testing.T) {
+	t.Setenv("YC_SERVICE_ACCOUNT_KEY_FILE", "")
+	disk := filepath.Join(t.TempDir(), "guest.qcow2")
+	if err := os.WriteFile(disk, []byte("guest"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, checksum := range []string{
+		fmt.Sprintf("%x  guest.qcow2\n", sha256.Sum256([]byte("old guest"))),
+		fmt.Sprintf("%x  other.qcow2\n", sha256.Sum256([]byte("guest"))),
+		"",
+	} {
+		if err := os.WriteFile(disk+".sha256", []byte(checksum), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := newCommand(endpoints{})
+		cmd.SetArgs([]string{"--disk", disk, "--sha256-file", disk + ".sha256", "--family", "guest", "--bucket", "private-bucket", "--folder-id", "folder"})
+		cmd.SetErr(io.Discard)
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
+			t.Fatalf("expected checksum mismatch before authentication, got %v", err)
+		}
 	}
 }

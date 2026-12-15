@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -76,6 +78,28 @@ func (api endpoints) authenticate(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("IAM returned no token")
 	}
 	return response.Token, nil
+}
+
+// verifiedDigest checks the single sha256sum entry produced alongside the disk.
+func verifiedDigest(disk, checksum string) (string, error) {
+	expected, err := os.ReadFile(checksum)
+	if err != nil {
+		return "", fmt.Errorf("read checksum: %w", err)
+	}
+	file, err := os.Open(disk)
+	if err != nil {
+		return "", fmt.Errorf("open disk: %w", err)
+	}
+	hash := sha256.New()
+	_, readErr := io.Copy(hash, file)
+	if err := errors.Join(readErr, file.Close()); err != nil {
+		return "", fmt.Errorf("hash disk: %w", err)
+	}
+	digest := fmt.Sprintf("%x", hash.Sum(nil))
+	if string(expected) != digest+"  "+filepath.Base(disk)+"\n" {
+		return "", fmt.Errorf("checksum mismatch for %q", filepath.Base(disk))
+	}
+	return digest, nil
 }
 
 // upload retains the disk and returns a short-lived private GET URL.

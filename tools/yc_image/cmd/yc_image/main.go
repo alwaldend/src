@@ -32,7 +32,7 @@ func main() {
 
 // newCommand exposes caller-defined image settings without accepting secrets as flags.
 func newCommand(api endpoints) *cobra.Command {
-	var aws, disk, bucket, prefix, folder, family, name string
+	var aws, disk, checksum, bucket, prefix, folder, family, name string
 	cmd := &cobra.Command{
 		Use: "yc_image", Short: "Publish a prepared disk as a private Yandex Compute image",
 		Args: cobra.NoArgs, SilenceUsage: true,
@@ -54,13 +54,20 @@ func newCommand(api endpoints) *cobra.Command {
 			if !info.Mode().IsRegular() || info.Size() == 0 {
 				return fmt.Errorf("expected a nonempty disk file")
 			}
+			digest := ""
+			if checksum != "" {
+				digest, err = verifiedDigest(localDisk, checksum)
+				if err != nil {
+					return fmt.Errorf("verify disk: %w", err)
+				}
+			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), time.Hour)
 			defer cancel()
 			token, err := api.authenticate(ctx)
 			if err != nil {
 				return fmt.Errorf("authenticate service account: %w", err)
 			}
-			object := path.Join(prefix, filepath.Base(disk))
+			object := path.Join(prefix, digest, filepath.Base(disk))
 			uri, err := api.upload(ctx, aws, bucket, object, localDisk)
 			if err != nil {
 				return fmt.Errorf("publish object %q: %w", object, err)
@@ -83,6 +90,7 @@ func newCommand(api endpoints) *cobra.Command {
 	}
 	flags := cmd.Flags()
 	flags.StringVar(&disk, "disk", "", "Prepared disk file")
+	flags.StringVar(&checksum, "sha256-file", "", "Verify the disk against a sha256sum file and include its digest in the object key")
 	flags.StringVar(&bucket, "bucket", "", "Private Object Storage bucket")
 	flags.StringVar(&prefix, "prefix", "", "Object key prefix before the disk filename")
 	flags.StringVar(&folder, "folder-id", os.Getenv("YC_FOLDER_ID"), "Destination Compute folder")

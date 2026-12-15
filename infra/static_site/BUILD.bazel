@@ -50,6 +50,7 @@ ops_image(
     out = "static-site.qcow2",
     binary = "//infra/static_site/cmd/server",
     config = "ops.json",
+    visibility = ["//infra/static_site/yc_image:__pkg__"],
 )
 
 sh_test(
