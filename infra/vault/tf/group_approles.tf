@@ -28,6 +28,7 @@ resource "vault_identity_group" "approles" {
     data.vault_identity_entity.standalone_approles["src_infra_llama"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_mlflow"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_opencanary"].entity_id,
+    data.vault_identity_entity.standalone_approles["src_infra_static_site"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_victoria_metrics"].entity_id,
     data.vault_identity_entity.standalone_approles["src_infra_vllm"].entity_id,
     module.src_infra_xcp_ng_approle.entity_id,
