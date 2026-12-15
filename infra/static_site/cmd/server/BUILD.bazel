@@ -4,7 +4,10 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 exports_files(
     ["buckets.json"],
-    visibility = ["//infra/static_site/yc:__pkg__"],
+    visibility = [
+        "//infra/static_site:__pkg__",
+        "//infra/static_site/yc:__pkg__",
+    ],
 )
 
 go_library(
@@ -43,6 +46,11 @@ go_test(
         "release_test.go",
         "server_test.go",
     ],
+    data = ["//infra/static_site:config.json"],
     embed = [":server_lib"],
-    deps = ["@org_golang_x_crypto//acme/autocert"],
+    env = {"SITE_CONFIG": "$(rlocationpath //infra/static_site:config.json)"},
+    deps = [
+        "@org_golang_x_crypto//acme/autocert",
+        "@rules_go//go/runfiles",
+    ],
 )

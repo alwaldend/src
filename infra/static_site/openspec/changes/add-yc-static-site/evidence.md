@@ -104,3 +104,35 @@ The storage plan proposed six additions and no changes or deletions.
 These are the state and config buckets, their grants, the config key
 and its decryption grant. They were not applied. The full plan still
 requires an image and includes the deferred network and controller changes.
+
+## Hosting and startup configuration on 2026-12-15
+
+The configuration prerequisite apply created the versioned bucket,
+its KMS key and the guest read and decrypt grants. The authorized
+remaining apply created ACME storage, changed the controller roles
+and removed the old empty instance group. Yandex rejected deletion
+of the attached route table. A scoped Terraform recovery detached
+the subnet first. The full apply then removed the route table and
+gateway and recreated the group with the published image, reserved
+address and zero capacity. A full plan showed no changes.
+
+The guest loader rejected an empty site list and accepted the publisher's
+checked-in configuration. A release Hugo build contained 7,492 files
+within the 1 MiB per-file limit, totaling about 195 MiB. The shared cache
+allows 256 MiB and 8,192 entries. The actual hit rate depends on traffic.
+
+The config bucket had versioning and KMS encryption enabled and no
+previous versions. The rclone target published one JSON version.
+A metadata read confirmed KMS encryption and the decrypted bytes
+matched the initial file for `static-site.alwaldend.com`.
+
+After adding `alwaldend.com`, the publisher wrote a second KMS-encrypted
+version. Its decrypted bytes matched the two-host configuration. A fresh
+Terraform plan confirmed zero capacity. No VM required a restart.
+Content and production DNS remain unchanged. Live guest reads and ACME
+issuance still require a later boot.
+
+The guest configuration test previously rejected a valid alternate site
+list because its assertions named both production hosts. The same test
+now accepts the published file and the alternate list. Separate tests
+cover hostname authorization and independent releases with fixture data.

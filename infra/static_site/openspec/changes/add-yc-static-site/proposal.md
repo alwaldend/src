@@ -8,6 +8,8 @@ server image is ready. VM replacement should preserve the DNS answer.
 - Define a fixed instance group with zero VMs, network, firewall, service
   accounts and private content, state and config buckets. Encrypt
   ACME state and versioned server configuration with separate keys.
+- Publish the checked-in startup configuration with rclone independently of the VM rollout.
+- Provide a separate target to publish one rendered site at a time.
 - Publish one reserved IPv4 address in the separate origin zone and
   use it directly in the group template.
 - Accept only a ready image published in the site folder's deployment family.

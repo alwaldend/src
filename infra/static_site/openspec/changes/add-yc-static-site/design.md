@@ -18,6 +18,9 @@ managing the public CNAME remain outside this root.
 - Declare the buckets and guest grants separately. The guest can only
   read site content and versioned server configuration. Give the guest
   decryption access to the config key and keep config publishing separate.
+- Use a separate Bazel target to copy `config.json` with rclone. The
+  publisher uses the folder account through Vault. The guest reads
+  the configuration at boot. Its image contains no site configuration.
 - Allow the guest to update ACME data in the state bucket. Reuse the
   existing ACME key. Bucket names are immutable, so remove the unused
   ACME bucket and its grant after verifying the bucket is empty.

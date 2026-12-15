@@ -1,11 +1,17 @@
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//infra:al_config.bzl", "infra_rclone_config", "infra_yc_bucket_auth")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
-load("//projects/al:defs.bzl", "al_config", "al_vault_auth")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_vault_auth")
 load("//tools/ops:defs.bzl", "ops_image")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault:defs.bzl", "vault_binary")
 
 package(transitive_visibility = "//infra:transitive_consumers")
+
+exports_files(
+    ["config.json"],
+    visibility = ["//infra/static_site/cmd/server:__pkg__"],
+)
 
 al_vault_auth(
     name = "auth",
@@ -21,6 +27,47 @@ al_config(
     ],
     visibility = ["//infra/static_site:__subpackages__"],
 )
+
+infra_yc_bucket_auth(
+    name = "bucket_auth",
+    labels = {"storage": "publish"},
+    path = "yandex.cloud/org1/folders/src-infra-static-site/account_static_key",
+    visibility = ["//infra/static_site/yc_image:__pkg__"],
+)
+
+infra_rclone_config(
+    name = "rclone",
+    labels = {"storage": "publish"},
+)
+
+[
+    al_binary_run(
+        name = "publish_" + kind,
+        args = [
+            "$(rootpath //tools/static_site_publisher)",
+            "--rclone=$(rootpath //third_party/org_rclone_rclone:rclone)",
+            "--buckets=$(rootpath //infra/static_site/cmd/server:buckets.json)",
+            "--config=$(rootpath :config.json)",
+            kind,
+        ],
+        configs = [
+            ":al",
+            ":bucket_auth",
+            ":rclone",
+        ],
+        data = [
+            ":config.json",
+            "//infra/static_site/cmd/server:buckets.json",
+            "//third_party/org_rclone_rclone:rclone",
+            "//tools/static_site_publisher",
+        ],
+        plugin_labels = {"storage": "publish"},
+    )
+    for kind in [
+        "config",
+        "site",
+    ]
+]
 
 infra_terraform_dns_config(
     name = "dns_al",

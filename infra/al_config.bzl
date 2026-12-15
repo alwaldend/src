@@ -132,7 +132,10 @@ def infra_yc_bucket_auth(name, config_name = None, path = "", labels = {}, resou
     )
 
 def infra_rclone_config(name, config_name = None, path = "", labels = {}, resource_name = "rclone_config", **kwargs):
-    """Declare rclone config configuration."""
+    """Configure the Yandex rclone remote and optionally read a bucket name from Vault."""
+    env = {"RCLONE_CONFIG": {"value": "{{ index .Last.Files 0 }}", "deps": [resource_name]}}
+    if path:
+        env["RCLONE_S3_BUCKET"] = {"value": "{{ .Last.Data.bucket }}", "deps": ["rclone_bucket"]}
     al_inject(
         name = name,
         config_name = config_name,
@@ -148,11 +151,8 @@ def infra_rclone_config(name, config_name = None, path = "", labels = {}, resour
                 """,
             },
         },
-        res_kv = {"rclone_bucket": {"mount": "secrets", "path": path}},
-        res_env = {
-            "RCLONE_CONFIG": {"value": "{{ index .Last.Files 0 }}", "deps": [resource_name]},
-            "RCLONE_S3_BUCKET": {"value": "{{ .Last.Data.bucket }}", "deps": ["rclone_bucket"]},
-        },
+        res_kv = {"rclone_bucket": {"mount": "secrets", "path": path}} if path else {},
+        res_env = env,
         **kwargs
     )
 
