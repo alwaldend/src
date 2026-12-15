@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the rclone publisher for static site configuration
+  and independent content releases. Callers own credentials and buckets.

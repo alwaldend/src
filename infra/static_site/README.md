@@ -71,28 +71,26 @@ Publication leaves the instance group unchanged.
 
 ## Configure hostnames
 
-Publish `config.json` at the root of the private config bucket. List
-the public hostnames in lowercase. Each hostname serves its own files.
+Edit [`config.json`](config.json) to set the hostname allowlist and cache
+limits. Use lowercase names you control and point them at the guest.
+Keep credentials out of this public file. Verify it with the guest loader,
+then publish it to the private config bucket for an authorized rollout.
 
-```json
-{
-  "sites": ["static-site.alwaldend.com", "docs.example.org"],
-  "cache": {
-    "max_bytes": 67108864,
-    "max_file_bytes": 1048576,
-    "max_entries": 4096
-  }
-}
+```sh
+bazel test //infra/static_site/cmd/server:server_test
+bazel run //infra/static_site:publish_config
 ```
 
-Use names you control and point each one at the guest. The example's
-second hostname illustrates another site. Only `static-site.alwaldend.com`
-is provisioned here.
+The [publisher](../../tools/static_site_publisher/README.md) runs rclone
+with the folder's storage credentials from Vault. Each config upload writes
+a new version of `config.json`. Preview it with `-- --dry-run`.
 
 At boot the server obtains temporary credentials through IMDSv2 and
 reads `config.json`. It retries without opening listeners if the list
-is unavailable or invalid. Restart to pick up changes to hostnames or cache limits. The
-image and Terraform share the bucket names in `cmd/server/buckets.json`.
+is unavailable or invalid. Publish the new configuration and restart
+running guests to change hostnames or cache limits. A new VM reads the
+latest version at boot. Neither change requires rebuilding the image.
+The image, Terraform and publisher share the bucket names in `cmd/server/buckets.json`.
 
 The server accepts the Let's Encrypt terms and uses Go's `autocert`
 to obtain and renew certificates for configured names. The state bucket
@@ -109,29 +107,22 @@ that site's prefix. The VM only reads content. The sites share the same
 guest identity and bucket, so use this setup for sites under common
 administration.
 
-For example, to publish a rendered directory from the repository root,
-set `CONTENT_BUCKET` to the `content` bucket from Terraform and `SITE_DIR`
-to the absolute path of the rendered files. Use the [AWS CLI](../../tools/aws/README.md)
-with the publisher's credentials. Choose a fresh release ID every time.
-IDs start with a letter or digit and can contain up to 128 ASCII letters,
-digits, dots, underscores and hyphens.
+Set `SITE_DIR` to the rendered site directory. It must contain a regular
+`index.html` and no symlinks. Build it for the intended host and exclude
+drafts. The main Hugo production build targets `https://alwaldend.com`.
+The checked-in configuration allows this hostname. Serving it here
+also requires publishing the configuration and content, then switching
+[the production DNS record](../../projects/alwaldend.com/dns/README.md).
 
 ```sh
-host=static-site.alwaldend.com
-release=v42
-root="s3://$CONTENT_BUCKET/sites/$host"
-site_s3() {
-    bazel run //tools/aws -- --region ru-central1 \
-        --endpoint-url https://storage.yandexcloud.net s3 "$@"
-}
-test -f "$SITE_DIR/index.html" &&
-    site_s3 cp "$SITE_DIR/" "$root/releases/$release/" \
-        --recursive --no-follow-symlinks --cache-control no-cache &&
-    printf '{"release":"%s"}\n' "$release" |
-        site_s3 cp - "$root/current.json" --content-type application/json
+bazel run //infra/static_site:publish_site -- \
+    --host=static-site.alwaldend.com --dir="$SITE_DIR"
 ```
 
-Publish `current.json` last. The guest checks each pointer independently
+The target accepts a hostname from `config.json` and prints its new release
+ID. Add `--dry-run` to preview the upload. It copies into a fresh
+`sites/<host>/releases/<id>/` prefix, then writes `sites/<host>/current.json`.
+The guest checks each pointer independently
 every 15 seconds and verifies the new release's `index.html` before
 switching. Requests already in progress finish against their original
 release. On a failed check the site keeps its last verified release in
@@ -150,7 +141,7 @@ all sites. Omit it to disable file caching. All three values must be
 positive integers and `max_file_bytes` cannot exceed `max_bytes`.
 Invalid settings prevent startup.
 
-The example above allows 64 MiB of file bodies and 4,096 entries.
+The checked-in configuration allows 256 MiB of file bodies and 8,192 entries.
 The guest evicts the least recently used files first. A complete `GET`
 for a file up to 1 MiB can satisfy later `GET` and `HEAD` requests.
 Larger files, unknown lengths, errors and responses marked `private` or
@@ -173,9 +164,8 @@ from an earlier release. A restart clears the in-memory cache.
    The group needs a boot image even at zero capacity.
    Review the plan with
    `bazel run //infra/static_site/yc:tf.plan -- -var="image_id=$IMAGE_ID"`.
-   Check removal of the earlier target group, gateway, route table
-   and load balancer permission. Use the same image ID for an authorized
-   interactive apply at zero capacity.
+   Use the same image ID for an authorized interactive apply at zero
+   capacity. Publish configuration and one release for each hostname.
 3. Increase capacity to one VM in a separate change. Verify that its
    public address matches the origin A record and that HTTPS works.
    Test website and config reads and ACME writes after the first credentials expire

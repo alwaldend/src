@@ -6,11 +6,13 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/bazelbuild/rules_go/go/runfiles"
 	"golang.org/x/crypto/acme/autocert"
 )
 
@@ -51,6 +53,29 @@ func fixture(t *testing.T, handler http.HandlerFunc) *storage {
 	}))
 	t.Cleanup(objects.Close)
 	return newStorage(metadata.URL, objects.URL)
+}
+
+// TestPublishedConfig exercises the actual publisher input with the guest startup loader.
+func TestPublishedConfig(t *testing.T) {
+	path, err := runfiles.Rlocation(os.Getenv("SITE_CONFIG"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	config, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/com-alwaldend-static-site-config/config.json" {
+			t.Errorf("unexpected config request %s", r.URL.Path)
+		}
+		if _, err := w.Write(config); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := store.loadSites(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // TestServer exercises boot, credential refresh, public files and failures without real storage.

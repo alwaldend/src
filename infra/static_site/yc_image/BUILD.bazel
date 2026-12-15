@@ -1,4 +1,4 @@
-load("//infra:al_config.bzl", "infra_yc_auth", "infra_yc_bucket_auth")
+load("//infra:al_config.bzl", "infra_yc_auth")
 load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -27,12 +27,6 @@ infra_yc_auth(
     path = "yandex.cloud/org1/folders/src-infra-static-site/account_iam_key",
 )
 
-infra_yc_bucket_auth(
-    name = "bucket_auth",
-    labels = {"publish": "yc_image"},
-    path = "yandex.cloud/org1/folders/src-infra-static-site/account_static_key",
-)
-
 al_inject(
     name = "bucket",
     labels = {"tf": "yc_image"},
@@ -44,9 +38,9 @@ al_config(
     configs = [
         ":backend",
         ":bucket",
-        ":bucket_auth",
         ":yc_auth",
         "//infra/static_site:al",
+        "//infra/static_site:bucket_auth",
     ],
 )
 
@@ -68,7 +62,10 @@ al_binary_run(
         "//tools/aws",
         "//tools/yc_image",
     ],
-    plugin_labels = {"publish": "yc_image"},
+    plugin_labels = {
+        "publish": "yc_image",
+        "storage": "publish",
+    },
 )
 
 _CONFIG = glob(

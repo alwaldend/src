@@ -18,3 +18,13 @@
 
 - [x] 3.1 Separate writable ACME state from read-only, versioned configuration and verify the bucket and key grants.
 - [x] 3.2 Check the original ACME bucket is empty, remove it and its grant, and verify the remaining resources.
+
+## 4. Publish startup configuration
+
+- [x] 4.1 Verify the checked-in hostnames and cache limits using the guest configuration loader.
+- [x] 4.2 Expose an rclone target for the config object using the site's Vault-backed publisher.
+- [x] 4.3 Apply the config storage prerequisites, publish the file and verify the stored version.
+- [x] 4.4 Reconcile the remaining storage, controller roles, network and published image at zero capacity.
+- [x] 4.5 Bind the per-site content target to the configured hosts and verify it locally.
+- [x] 4.6 Allow the Hugo production hostname alongside the existing static site and verify both with the guest loader.
+- [x] 4.7 Publish and verify the two-host configuration and check that changing the site list requires no Go edits.

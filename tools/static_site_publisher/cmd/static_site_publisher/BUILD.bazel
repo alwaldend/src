@@ -1,0 +1,34 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+go_library(
+    name = "static_site_publisher_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/static_site_publisher/cmd/static_site_publisher",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//projects/al/pkg/al",
+        "@com_github_spf13_cobra//:cobra",
+    ],
+)
+
+go_binary(
+    name = "static_site_publisher",
+    args = ["--rclone=$(rootpath //third_party/org_rclone_rclone:rclone)"],
+    data = ["//third_party/org_rclone_rclone:rclone"],
+    embed = [":static_site_publisher_lib"],
+    visibility = ["//tools/static_site_publisher:__pkg__"],
+)
+
+go_test(
+    name = "static_site_publisher_test",
+    srcs = ["main_test.go"],
+    data = ["//third_party/org_rclone_rclone:rclone"],
+    embed = [":static_site_publisher_lib"],
+    env = {"RCLONE": "$(rlocationpath //third_party/org_rclone_rclone:rclone)"},
+    deps = ["@rules_go//go/runfiles"],
+)

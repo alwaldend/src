@@ -43,6 +43,23 @@ Website files SHALL remain readable without KMS access.
 - **THEN** the content bucket, its read-only grant and the ACME key retain their identities
 - **AND** the instance group can remain unchanged
 
+### Requirement: Configuration publication
+
+A dedicated target SHALL publish the checked-in startup configuration to
+the private config bucket without changing the image, content or ACME state.
+
+#### Scenario: Publish the startup document
+
+- **WHEN** an operator runs the configuration publisher
+- **THEN** rclone copies the checked-in file to `config.json` at the config bucket root
+- **AND** the guest can load the published hostnames and cache limits on startup
+
+#### Scenario: Publish rendered files
+
+- **WHEN** an operator selects a configured hostname and rendered directory
+- **THEN** the site target publishes a release to the content bucket for that host alone
+- **AND** the guest picks up a valid release independently of the startup document
+
 ### Requirement: Direct public routing
 
 Hosting SHALL publish a single reserved IPv4 address in the public origin
