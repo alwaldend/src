@@ -2,25 +2,43 @@
 title: Static site DNS
 ---
 
-Cloudflare delegates `static-site.alwaldend.com` to Yandex Cloud DNS.
-The parent records in `dnsconfig.json` and the public zone in `zone/`
-use separate Terraform states. The zone can serve NS and SOA records
-without an address or any running guests.
+The DNS configuration aliases `static-site.alwaldend.com` to
+`yc.static-site.alwaldend.com`. Cloudflare owns the CNAME and delegates
+only its target to Yandex Cloud DNS. The instance group registers the
+public IPv4 addresses of its VMs at that zone apex. With zero VMs there
+is no site address. Neither DNS root manages an IP or a load balancer.
 
-## Deployment order
+## Switching the existing delegation
 
-1. Apply the [AppRole](../approle/README.md) policy for the global DNS
-   credential. Use an existing site folder with its provisioning identity.
-2. Review and apply `//infra/static_site/dns/zone:tf.apply` to create the
-   public child zone. Check its nameservers before changing the parent.
-3. Review and apply `//infra/static_site/dns:tf.apply` to publish the two
-   global NS records. Confirm that public resolvers return both Yandex
-   nameservers and a Yandex SOA record for the site.
+The original site name is itself delegated. A [CNAME cannot coexist
+with its NS records](https://yandex.cloud/en/docs/dns/concepts/resource-record#cname).
+Use the site [AppRole](../approle/README.md) and review each authorized
+Terraform operation separately.
 
-Keep `publish_address` disabled while the site has no reserved address.
-To publish the apex later, enable it in the checked-in zone configuration
-and review the A record against the existing `static-site` address in the
-project folder. Neither DNS root creates a load balancer or reserves an IP.
+1. Review the full zone plan. Create the origin first so the parent never
+   delegates to a deleted zone. Check both Yandex nameservers directly
+   for the new SOA.
+
+   ```sh
+   bazel run //infra/static_site/dns/zone:tf.apply -- -target=yandex_dns_zone.origin
+   ```
+
+2. Review the full parent plan. Move both NS records before creating the
+   CNAME. These targeted applies are only needed for the initial cutover.
+
+   ```sh
+   bazel run //infra/static_site/dns:tf.apply -- \
+     '-target=module.dns.cloudflare_dns_record.records["yc_ns1/NS/global"]' \
+     '-target=module.dns.cloudflare_dns_record.records["yc_ns2/NS/global"]'
+   ```
+
+3. Verify the parent delegates only the origin. Review and apply the full
+   `//infra/static_site/dns:tf.apply` to publish the CNAME.
+4. Confirm the old zone has no application records. Review and apply the
+   full `//infra/static_site/dns/zone:tf.apply` to delete the empty
+   `static-site` zone. Verify both full plans show no changes. Check the
+   public CNAME and origin NS records. An A record appears only when a VM
+   registers an address.
 
 Run `bazel test //infra/static_site/dns/... //infra/dns:config_test`
 and `bazel run //infra/dns:lint` to check the configuration offline.

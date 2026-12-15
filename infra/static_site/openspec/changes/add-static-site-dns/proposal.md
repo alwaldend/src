@@ -1,19 +1,20 @@
 ## Why
 
-Delegate `static-site.alwaldend.com` without starting a website. The DNS
-configuration must work before hosting has an address.
+Give the site a stable hostname while Compute manages the changing
+addresses of the group's VMs. The original site delegation occupies the
+name needed for a CNAME.
 
 ## What Changes
 
-- Give the site AppRole read access to the global DNS credential.
-- Manage a public Yandex zone and separate parent NS records in Cloudflare.
-- Defer the apex A record until the public address exists.
+- Replace the empty site zone with the origin zone in the same cutover.
+- Delegate `yc.static-site.alwaldend.com` and alias the public site to it.
+- Let Compute own address records. Remove the optional static IP lookup.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `site-dns` covers delegation and the optional apex address.
+- `site-dns` covers the origin zone, delegation and public alias.
 
 ### Modified Capabilities
 
@@ -21,5 +22,5 @@ None.
 
 ## Impact
 
-Only the site DNS roots and the provisioning role change. Hosting and
-other names in the parent zone stay independent.
+Only DNS configuration changes. The hosting project registers VM
+addresses separately. The live delegation remains unchanged until cutover.

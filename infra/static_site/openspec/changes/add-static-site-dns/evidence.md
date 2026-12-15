@@ -13,8 +13,16 @@ address for A queries. This delegation does not publish a website.
 The follow-up plans for all three roots showed no changes. The Yandex
 provider version check was unreachable, but zone operations succeeded.
 
-## Offline verification
+## Original verification
 
-The mocked tests cover delegation without an address lookup and an
+The original mocked tests covered delegation without an address lookup and an
 opt-in A record pointing at a fixture address. The DNS linter identified
 this component as the sole owner of the global site delegation.
+
+## CNAME change
+
+The initial mock plan created two zones. After removing the old site
+zone, the empty-state mock plan creates only `static-site-origin`.
+The test checks the public alias and both nameservers without an address
+lookup. The DNS linter checks the distinct record owners. This revision
+has not been applied. The original delegation remains live.
