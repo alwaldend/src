@@ -1,15 +1,23 @@
 {
     "records": {
+        "site": {
+            "CNAME": {
+                "name": "static-site.alwaldend.com.",
+                "target": "yc.static-site.alwaldend.com.",
+                "ttl": 300
+            },
+            "dsp": ["global"]
+        },
         "yc_ns1": {
             "NS": {
-                "name": "static-site.alwaldend.com.",
+                "name": "yc.static-site.alwaldend.com.",
                 "address": "ns1.yandexcloud.net."
             },
             "dsp": ["global"]
         },
         "yc_ns2": {
             "NS": {
-                "name": "static-site.alwaldend.com.",
+                "name": "yc.static-site.alwaldend.com.",
                 "address": "ns2.yandexcloud.net."
             },
             "dsp": ["global"]

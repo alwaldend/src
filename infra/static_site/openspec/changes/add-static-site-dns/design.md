@@ -1,22 +1,23 @@
 ## Context
 
-The site has a Yandex folder and an AppRole. DNS deployment precedes a
-serving endpoint.
+The public site name currently has NS records. A CNAME cannot coexist
+with them. The instance group has zero members.
 
 ## Goals / Non-Goals
 
-Publish authority for one hostname. Keep address allocation, compute and
-website activation outside both DNS roots.
+Provide a DNS alias without managing compute, addresses or traffic
+distribution in the DNS roots.
 
 ## Decisions
 
-Use the global DNS module for the parent NS pair and a separate Yandex
-root for the child zone. Both read the same owner declaration and have
-distinct Vault backends. Resolve the named public address only when
-publishing the apex. No hosting state access is required.
+Use the global DNS module for the CNAME and two NS records. A dedicated
+public Yandex zone named `static-site-origin` serves the CNAME target.
+The instance group registers VM addresses at its apex. The DNS roots
+require neither a running VM nor access to hosting state.
 
 ## Risks / Trade-offs
 
-Create and verify the child zone before publishing the parent records.
-Cached negative answers can delay discovery. Publishing an A record needs
-a subsequent reviewed change when the address exists.
+The existing zone has no site address or serving VMs. Create the origin
+before moving the parent NS records and publishing the alias. Remove the
+empty site zone once the parent no longer delegates to it. Cached referrals
+may briefly fail, but there is no running site to interrupt.
