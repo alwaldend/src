@@ -2,6 +2,12 @@
 caFiles = ["{{ traefik_mtls_ca_path }}"]
 clientAuthType = "RequireAndVerifyClientCert"
 
+[http.routers.probe]
+entryPoints = ["websecure"]
+rule = "Host(`{{ ingress_domain }}`)"
+tls = { certResolver = "default" }
+service = "noop@internal"
+
 {% for service_name, service in traefik_services.items() %}
 [http.serversTransports.{{ service_name }}]
 serverName = "{{ service.hostname }}"
