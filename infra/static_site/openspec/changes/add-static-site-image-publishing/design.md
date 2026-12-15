@@ -6,8 +6,8 @@ and waits for Compute to copy it.
 
 ## Goals / Non-Goals
 
-Prepare storage and a publication command independently of building the
-guest, configuring DNS or selecting the image for a running site.
+Keep storage provisioning independent of the guest build. Build and
+publish the disk in one command. Keep deployment and DNS separate.
 
 ## Decisions
 
@@ -19,6 +19,10 @@ Configure default encryption on the transfer bucket with a dedicated
 Yandex KMS key in the same folder. The existing folder account can
 encrypt uploads and sign downloads that require decryption. Keep the
 bucket local to this root so staging disks expire without backup versions.
+
+Pass the OPS disk and checksum as runfiles to the publisher. Verify the
+SHA-256 before contacting Yandex and include the digest in the object key.
+Callers that supply a disk without a checksum keep the existing key format.
 
 ## Risks / Trade-offs
 

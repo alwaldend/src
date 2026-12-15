@@ -24,17 +24,19 @@ Only the publisher also receives its S3 key from Vault. That account
 needs permission to encrypt the upload and decrypt the signed download.
 Never include keys, ACME data or site content in the boot image.
 
-## Publish a disk
+## Publish the guest
 
-For a separately authorized publication, use the absolute path to the
-[verified disk](../README.md#build-the-guest). Use its digest to keep different uploads separate.
+Run the following command for an authorized publication on a
+[Linux amd64 build host](../README.md#build-the-guest).
 
 ```sh
-disk=$(realpath bazel-bin/infra/static_site/static-site.qcow2)
-digest=$(sha256sum -- "$disk") &&
-  bazel run //infra/static_site/yc_image:publish -- \
-    --disk="$disk" --prefix="images/${digest%% *}"
+bazel run --config=release //infra/static_site/yc_image:publish
 ```
+
+Bazel builds the QCOW2 disk and checksum. The publisher verifies the
+disk before upload and stores it at `images/<sha256>/static-site.qcow2`.
+Running the command again requests another image, even for the same disk.
+Building the target alone makes no cloud requests.
 
 Save the image ID the [publisher](../../../tools/yc_image/README.md) prints alongside `READY`
 for a separate hosting rollout. Publishing leaves the instance group

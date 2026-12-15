@@ -20,6 +20,10 @@ and `AWS_SECRET_ACCESS_KEY` for the private bucket. Never pass key values
 on the command line.
 
 The object key is the optional prefix followed by the disk filename.
+Pass `--sha256-file` with the disk's single-line `sha256sum` file to
+verify the digest and basename before upload. This adds the digest
+between the prefix and the filename, e.g. `releases/<sha256>/appliance.qcow2`.
+
 By default the image name is the family and UTC timestamp joined with a
 hyphen. Use `--name` to select an explicit name.
 

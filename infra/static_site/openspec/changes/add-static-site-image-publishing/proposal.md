@@ -6,7 +6,7 @@ operator selects its image ID for hosting.
 ## What Changes
 
 - Add a separate `yc_image` Terraform root for private, KMS-encrypted transfer storage.
-- Connect the existing Yandex Cloud image publisher to the site folder.
+- Connect the existing Yandex Cloud image publisher to the site disk and its checksum.
 
 ## Capabilities
 
@@ -20,5 +20,5 @@ None.
 
 ## Impact
 
-The image root owns its bucket and encryption key. No disk build, upload
-or deployment is part of this change.
+The image root owns its bucket and encryption key. Running the publisher builds
+and uploads the guest. Hosting and DNS remain separate.

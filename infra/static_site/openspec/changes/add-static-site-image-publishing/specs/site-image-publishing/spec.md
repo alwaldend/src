@@ -22,6 +22,12 @@ The site SHALL offer a separate command to register a prepared disk as a private
 
 #### Scenario: Publish a verified disk
 
-- **WHEN** an operator supplies a disk to the publication command
-- **THEN** it uses the site folder credentials from Vault and the same bucket as Terraform
+- **WHEN** an operator runs the release publication target without a disk argument
+- **THEN** Bazel builds the site disk and checksum and the publisher verifies them
+- **AND** it uploads under `images/<sha256>/` using the site folder credentials from Vault and the same bucket as Terraform
 - **AND** a successful import returns the ready image ID without updating any instance group
+
+#### Scenario: Reject a mismatched disk
+
+- **WHEN** the supplied SHA-256 file does not describe the selected disk
+- **THEN** the publisher fails before uploading or requesting an import

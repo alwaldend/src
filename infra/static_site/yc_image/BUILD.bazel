@@ -8,6 +8,10 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _BUCKET = "com-alwaldend-static-site-images"
 
+_DISK = "//infra/static_site:static-site.qcow2"
+
+_CHECKSUM = _DISK + ".sha256"
+
 vault_tf_backend(
     name = "backend",
     labels = {"tf": "yc_image"},
@@ -53,9 +57,14 @@ al_binary_run(
         "--aws=$(rootpath //tools/aws)",
         "--bucket=" + _BUCKET,
         "--family=static-site",
+        "--disk=$(rootpath " + _DISK + ")",
+        "--sha256-file=$(rootpath " + _CHECKSUM + ")",
+        "--prefix=images",
     ],
     configs = [":al"],
     data = [
+        _DISK,
+        _CHECKSUM,
         "//tools/aws",
         "//tools/yc_image",
     ],

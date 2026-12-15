@@ -65,7 +65,9 @@ access blocked. Bazel writes
 The separate test checks the digest and boots a disposable snapshot
 without guest egress. It verifies that the server waits for configuration
 when metadata is unavailable. The test saves `boot.log` in the Bazel test
-outputs. Publication and deployment are separate operations.
+outputs. To [publish the image](yc_image/README.md#publish-the-guest), run
+`bazel run --config=release //infra/static_site/yc_image:publish`.
+Publication leaves the instance group unchanged.
 
 ## Configure hostnames
 
