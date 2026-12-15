@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the static site infrastructure for Yandex Cloud.
+  Requirements describe checked-in configuration and do not authorize deployment.
