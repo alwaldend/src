@@ -1,0 +1,98 @@
+load("//infra:al_config.bzl", "infra_yc_auth", "infra_yc_bucket_auth")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_BUCKET = "com-alwaldend-static-site-images"
+
+vault_tf_backend(
+    name = "backend",
+    labels = {"tf": "yc_image"},
+    path = "alwaldend.com/vault1/approles/src_infra_static_site/tf_backend/yc_image",
+)
+
+infra_yc_auth(
+    name = "yc_auth",
+    labels = {
+        "publish": "yc_image",
+        "tf": "yc_image",
+    },
+    path = "yandex.cloud/org1/folders/src-infra-static-site/account_iam_key",
+)
+
+infra_yc_bucket_auth(
+    name = "bucket_auth",
+    labels = {"publish": "yc_image"},
+    path = "yandex.cloud/org1/folders/src-infra-static-site/account_static_key",
+)
+
+al_inject(
+    name = "bucket",
+    labels = {"tf": "yc_image"},
+    res_env = {"TF_VAR_bucket_name": {"value": _BUCKET}},
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":backend",
+        ":bucket",
+        ":bucket_auth",
+        ":yc_auth",
+        "//infra/static_site:al",
+    ],
+)
+
+al_binary_run(
+    name = "publish",
+    args = [
+        "$(rootpath //tools/yc_image)",
+        "--aws=$(rootpath //tools/aws)",
+        "--bucket=" + _BUCKET,
+        "--family=static-site",
+    ],
+    configs = [":al"],
+    data = [
+        "//tools/aws",
+        "//tools/yc_image",
+    ],
+    plugin_labels = {"publish": "yc_image"},
+)
+
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+)
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {"tf": "yc_image"},
+    providers = ["@terraform_provider_yandex_cloud_yandex//:provider"],
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/static_site:__pkg__"],
+)
