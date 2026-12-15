@@ -42,6 +42,13 @@ missing date for an existing project from its first tracked README revision,
 following renames. Write a concise description of what the project does.
 Verify the project's position and description in the rendered Infra index.
 
+## Encrypt buckets by default
+
+Enable encryption at rest by default for every object storage bucket,
+including private and temporary buckets. Verify that writers can encrypt
+and readers can decrypt objects. If a bucket must remain unencrypted,
+document the specific reason alongside its infrastructure definition.
+
 ## Keep the shared flow intact
 
 Terraform packages declare `.tf` files and module inputs in `data`, select

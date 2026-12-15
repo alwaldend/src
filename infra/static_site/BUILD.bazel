@@ -39,5 +39,6 @@ docs_filegroup(
     deps = [
         "//infra/static_site/approle:docs",
         "//infra/static_site/dns:docs",
+        "//infra/static_site/yc_image:docs",
     ],
 )

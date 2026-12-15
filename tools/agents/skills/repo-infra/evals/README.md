@@ -16,6 +16,9 @@ behavior across chained Traefik proxies, DNS operational prerequisites, and
 runtime discovery with single-file ownership of canonical domain names across
 record types and views.
 
+The temporary image bucket case checks the encryption default and when
+a project may document an exception.
+
 Terraform cases cover text-mode inspection without saved plans or JSON,
 preferring native provider environment variables over redundant credential
 inputs, retaining explicit inputs for distinct aliased identities,
