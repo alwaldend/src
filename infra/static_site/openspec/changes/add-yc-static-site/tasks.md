@@ -28,3 +28,12 @@
 - [x] 4.5 Bind the per-site content target to the configured hosts and verify it locally.
 - [x] 4.6 Allow the Hugo production hostname alongside the existing static site and verify both with the guest loader.
 - [x] 4.7 Publish and verify the two-host configuration and check that changing the site list requires no Go edits.
+
+## 5. Serve the production website
+
+- [x] 5.1 Configure an HTTPS alias for www that preserves paths and queries and uses the apex release.
+- [x] 5.2 Publish the verified guest and its startup document and set the fixed group to one VM.
+- [x] 5.3 Verify the origin and live site after the DNS switch.
+- [x] 5.4 Render and inspect the hosting diagram and verify both themes in the Hugo output.
+- [x] 5.5 Exercise a stalled guest and add a group health check for the HTTPS listener.
+- [x] 5.6 Show how Vault supplies the publisher's S3 credentials and VM metadata supplies the guest's IAM token.

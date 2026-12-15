@@ -1,23 +1,19 @@
 ## Why
 
-Run a dedicated Nanos website VM on XCP-ng with TLS termination in the guest and preserved ACME state.
+The shared public origin replaces the dedicated DC1 website guest.
 
 ## What Changes
 
-- Provision a separate website VM under the website AppRole.
-- Attach a boot image and an independently retained labeled TFS disk.
-- Use in-process ACME for the XCP-ng profile.
-- Serve the local apex and its HTTPS `www` redirect from the permanent VM.
-- Retire the temporary preview VM after the permanent site is verified.
-- Build and publish boot VHDs through Bazel independently of VM provisioning.
-- Have Terraform select the published boot VHD, attach both disks, and start the VM.
+Remove the scoped XCP-ng deployment and its publisher after retiring the
+guest. Keep the two detached disks and the shared Xen Orchestra tooling.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `website-nanos-vm`: XCP-ng website VM provisioning with persistent ACME state.
+- `website-nanos-vm` describes retirement of the local deployment.
 
 ## Impact
 
-Terraform manages the local VM and its disk attachments and power-on. Bazel publishes its boot VHD. The public website uses its Yandex deployment.
+DC1 uses public website DNS. No staging, Download or shared storage
+resources are removed.

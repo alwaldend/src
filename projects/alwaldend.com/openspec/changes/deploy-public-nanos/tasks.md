@@ -17,3 +17,16 @@ certificates validated at 17:19. The homepage, projects, docs and stylesheet
 matched the release hashes. HTTP and HTTPS alias redirects retained the
 path and query. Staging, DC1 and Download remained reachable. Both website
 Terraform roots reported no changes.
+
+## Roll out the shared guest
+
+- [x] Publish the merged Hugo release under the apex and verify the release pointer and files.
+- [x] Switch only the public apex after checking the new origin. Retain the www CNAME and verify both hostnames.
+
+On 2026-12-15 both authoritative nameservers returned the reserved
+address for the apex and the apex CNAME for `www`. Both certificates
+validated after a guest restart. The live homepage, blog, documentation
+and CSS matched the merged Hugo release byte for byte. HTTP on either
+name and HTTPS on `www` redirected to the HTTPS apex with the original
+escaped path and query. A missing page returned 404. The previous
+Yandex VM and staging deployment were left untouched.

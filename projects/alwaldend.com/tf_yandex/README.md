@@ -1,16 +1,18 @@
 ---
 title: Public website on Yandex Cloud
-description: Production and staging Nanos guests with persistent public ACME storage
+description: Staging and retained production guests with separate ACME storage
 ---
 
-The website AppRole manages separate production and staging VMs. Production
-serves `alwaldend.com` and redirects HTTP and the HTTPS `www` alias to the
-canonical HTTPS site. `host1.yc.website.alwaldend.com` reaches the same
-guest for preflight checks. Each VM keeps its Let's Encrypt account and
+The website AppRole manages the staging VM and the previous production
+origin at `host1.yc.website.alwaldend.com`. The [current production deployment](../README.md#deployment)
+uses the separate static site group. This root retains the old guest for
+rollback. Each VM keeps its Let's Encrypt account and
 certificates on a separate disk that survives boot image replacement.
 Neither guest needs an external account binding.
 
 ## Deployment
+
+The diagram shows the original, disk-backed deployment.
 
 [![Nanos boot image delivery, public website traffic and persistent ACME disks](assets/unikernel-deployment.svg)](assets/unikernel-deployment.svg)
 
@@ -21,7 +23,7 @@ to refresh the address.
 
 [Mermaid source](unikernel-deployment.mmd)
 
-## Production image
+## Previous production image
 
 Set `work` to the directory containing a verified, prebuilt website
 image. It must support the configured private address, public names and
@@ -38,9 +40,9 @@ bazel run //projects/alwaldend.com/tf_yandex:publish_image -- \
 Select the READY boot image in `production.tf`. Review the plan and the
 interactive apply in this package. Verify the origin and apex against the
 release render, and check redirects with a query string. To roll back,
-select the previous boot image while retaining the ACME disk. During the
-initial migration the public apex alias can be restored to
-`download.alwaldend.com.` in the [DNS root](../dns/). The origin record
+select the previous boot image while retaining the ACME disk. To return
+public traffic to this guest, restore the apex alias to
+`host1.yc.website.alwaldend.com.` in the [DNS root](../dns/). The origin record
 stays available independently of that alias.
 
 ## Staging

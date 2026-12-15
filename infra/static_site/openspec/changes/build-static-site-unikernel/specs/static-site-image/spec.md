@@ -75,3 +75,18 @@ and isolate cached objects by hostname, release and path.
 - **WHEN** a publisher configures a cache in `config.json`
 - **THEN** the guest applies the total bytes, per-file bytes and entry limits across sites
 - **AND** invalid limits prevent startup and omitting the cache disables file caching
+
+### Requirement: Canonical website aliases
+
+The guest SHALL allow TLS for configured aliases and redirect them to
+a configured content host without loading an independent release.
+
+#### Scenario: An alias is requested
+
+- **WHEN** a client visits a configured alias over HTTP or HTTPS
+- **THEN** the response permanently redirects to the HTTPS site with the same escaped path and query
+
+#### Scenario: Reject invalid redirect configuration
+
+- **WHEN** a redirect has an invalid or duplicate hostname or targets anything other than a configured content host
+- **THEN** the guest rejects the startup document

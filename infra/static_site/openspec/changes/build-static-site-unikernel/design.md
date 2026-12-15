@@ -1,8 +1,8 @@
 ## Context
 
 The existing publisher accepts a local disk. The hosting root attaches
-one service account to the guest and enables the AWS-compatible IMDSv2
-endpoint. Config and content are read-only for that account.
+one service account to the guest and enables GCE-compatible metadata
+for IAM tokens. Config and content are read-only for that account.
 
 ## Goals / Non-Goals
 
@@ -11,8 +11,9 @@ certificate issuance and cloud rollout separate.
 
 ## Decisions
 
-- Use the repository's OPS and Nanos release with DHCP, serial output
-  and virtio devices. Keep the build independent of the operator's home.
+- Use the repository's OPS and Nanos release with a fixed private IPv4
+  address, serial output and virtio devices. The instance group reads the
+  address from the same OPS profile. Keep the build independent of the operator's home.
 - Use `ops_image` from `tools/ops` to package the guest executable and
   profile. It runs OPS and conversion offline in the sandbox and declares
   the QCOW2 disk and SHA-256 file. Keep the disposable QEMU boot test

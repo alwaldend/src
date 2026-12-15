@@ -8,15 +8,15 @@ This root manages the records in [dnsconfig.json](dnsconfig.json) using
 [shared transfer procedure](../../../infra/dns/README.md#transfer-from-service-state)
 before operating this root.
 
-This root owns the public apex alias, DC1 apex addresses, both views of
-`www` and `www-staging`, and both public delegations.
+This root owns the public apex and `www` aliases, both views of `www-staging` and both public delegations. DC1 clients follow the public website records.
 [Shared DNS](../../../infra/dns/dns/) retains mail and verification records.
 The [Yandex root](../tf_yandex/) tracks both VM addresses.
 
-DC1 uses the website's [API writer login](../../../infra/mikrotik/accounts/README.md).
+The local staging record uses the website's [API writer login](../../../infra/mikrotik/accounts/README.md).
 Its RouterOS write permissions extend beyond website DNS.
 
-The flattened apex alias uses the dedicated production origin under
-`yc.website.alwaldend.com`. The two public delegations let the Yandex root
+The flattened apex alias targets `yc.static-site.alwaldend.com`.
+The previous `host1.yc.website.alwaldend.com` origin is retained.
+Verify it serves valid HTTPS and the intended content before any rollback. The two website delegations let the Yandex root
 publish each VM address independently. Keep the existing `download_global`
 Terraform key when updating the production alias to preserve the record ID.

@@ -11,9 +11,8 @@ tags:
 ---
 
 Alwaldend.com is the repository's main website and documentation site. It
-uses Hugo with Docsy. The [local Nanos VM](tf_xcp_ng/README.md) serves the DC1
-website, and a [separate Nanos VM](tf_yandex/README.md) serves public
-production in Yandex Cloud.
+uses Hugo with Docsy. The [static site guest](../../infra/static_site/README.md)
+serves published files from Yandex Object Storage.
 
 ## Historical www architecture
 
@@ -274,14 +273,20 @@ The tag index wraps its items, and `/404.html` offers links back to the site.
 
 ## Deployment
 
-[Public production and staging](tf_yandex/README.md) run separate Nanos guests
-on Yandex Cloud. Use the production image procedure there to update the apex.
-The Pages target publishes only the fallback copy.
+Build the production site without drafts, then publish the rendered
+directory to the [static site guest](../../infra/static_site/README.md#publish-or-roll-back-one-site).
 
-The [XCP-ng deployment guide](tf_xcp_ng/README.md) covers the local
-website VM and its persistent ACME disk. All three guests use prebuilt
-images. The release procedure below maintains the Download fallback copy.
-Publishing a bundle does not update the live guest.
+```sh
+bazel build --config=release //projects/alwaldend.com:site
+bazel run //infra/static_site:publish_site -- \
+    --host=alwaldend.com --dir="$PWD/bazel-bin/projects/alwaldend.com/site.dest"
+```
+
+The guest reads the new release after verifying its index. The `www` alias
+redirects to the HTTPS apex. DC1 clients follow the public DNS records.
+The [staging VM and previous production origin](tf_yandex/README.md)
+remain independent. The Pages target and the Download release procedure
+below maintain separate fallback copies.
 
 Prepare a clean nightly or release version using the
 [release workflow](../../projects/al/README.md), then build a portable website

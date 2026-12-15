@@ -1,0 +1,19 @@
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 36, "wrappingWidth": 230}}}%%
+flowchart LR
+    metadata["Yandex Cloud<br/>VM metadata service"] -.->|IAM token| server
+    visitor([Browser]) -.->|Resolve| dns["Public DNS<br/>Reserved IPv4"]
+    visitor -->|HTTPS| server
+    subgraph group["Instance group · one VM"]
+        server["Go server on Nanos<br/>Shared file cache"]
+    end
+    subgraph storage["Private Object Storage"]
+        state[("ACME state<br/>KMS encrypted")]
+        content[("Site releases<br/>current.json per host")]
+        config[("Versioned config.json<br/>KMS encrypted")]
+    end
+    server <-->|Read and write| state
+    server -->|Read files| content
+    server -.->|Read at boot| config
+    content ---|Release uploads| publisher([Publisher])
+    config -.-|Config uploads| publisher
+    vault["Vault<br/>AppRole"] -.->|S3 credentials| publisher

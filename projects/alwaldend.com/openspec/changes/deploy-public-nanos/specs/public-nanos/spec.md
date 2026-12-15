@@ -13,4 +13,4 @@ independent persistent ACME storage and preserve canonical redirects.
 #### Scenario: Replace the production boot image
 
 - **WHEN** a new production image is activated
-- **THEN** the ACME disk is retained and DNS follows the replacement VM address
+- **THEN** encrypted ACME state persists in Object Storage and DNS continues to use the reserved address

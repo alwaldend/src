@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
-### Requirement: Route the local site to the permanent Nanos VM
+### Requirement: Follow public website routing
 
-DC1 DNS SHALL resolve `alwaldend.com` and its `www` alias to the permanent website VM. Public DNS SHALL continue routing both names to Yandex.
+DC1 DNS SHALL leave the website apex and its www alias to public resolution.
 
-#### Scenario: The Nanos guest enrolls
+#### Scenario: A local client opens the website
 
-- **WHEN** the local website requests enrollment for either hostname
-- **THEN** Vault SHALL resolve it to the permanent VM
+- **WHEN** a DC1 client resolves the apex or www after cache expiry
+- **THEN** the resolver returns the public website destination without a local website override

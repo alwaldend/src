@@ -19,15 +19,15 @@ Cloud folder policy. The shared Vault root SHALL include its entity in
 ### Requirement: Runtime S3 credentials
 
 The design SHALL use the attached VM service account and Yandex Cloud
-IMDSv2 for temporary S3 credentials. It SHALL require neither static keys
+metadata for temporary IAM tokens. It SHALL require neither static keys
 nor a second disk.
 
 #### Scenario: Initialize and refresh the storage client
 
 - **WHEN** the guest initializes its storage client
-- **THEN** the client obtains temporary credentials through IMDSv2
+- **THEN** the client obtains a short-lived IAM token from the GCE-compatible metadata endpoint
 - **AND** the client refreshes credentials without restarting the guest
-- **AND** the VM disables IMDSv1 so it cannot supply fallback credentials
+- **AND** the VM disables both AWS metadata endpoints
 
 #### Scenario: Separate bucket permissions
 

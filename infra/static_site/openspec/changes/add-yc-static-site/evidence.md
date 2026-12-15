@@ -41,7 +41,7 @@ existing resources were left in place during the initial DNS rollout.
 
 ## Offline verification
 
-Mocked plans check zero capacity, IMDSv2, rejection of a private origin
+Mocked plans check one guest, IAM metadata, rejection of a private origin
 and a pinned image in the site folder. The foreign-image test failed
 before the image check was added. The mock now rejects a missing image,
 an image from another folder or family and an unfinished import.
@@ -129,10 +129,23 @@ matched the initial file for `static-site.alwaldend.com`.
 After adding `alwaldend.com`, the publisher wrote a second KMS-encrypted
 version. Its decrypted bytes matched the two-host configuration. A fresh
 Terraform plan confirmed zero capacity. No VM required a restart.
-Content and production DNS remain unchanged. Live guest reads and ACME
-issuance still require a later boot.
+Content and production DNS were unchanged at this step.
 
 The guest configuration test previously rejected a valid alternate site
 list because its assertions named both production hosts. The same test
 now accepts the published file and the alternate list. Separate tests
 cover hostname authorization and independent releases with fixture data.
+
+## Production rollout on 2026-12-15
+
+The published release contained 7,517 files. Object names, sizes and
+checksums matched the production build. The versioned configuration
+also matched its source and redirected `www` to the apex. A separate
+site without a release continued to return 503 without affecting the apex.
+
+The single guest read the configuration and release with its service
+account. Object Storage retained certificates for the apex and both
+configured subdomains. The group detected a nonresponsive HTTPS port
+and restarted the stalled DHCP guest. After the fixed-address rollout,
+the site and DNS plans showed no further changes. The Hugo build linked
+both light and dark architecture SVGs and the Mermaid source.

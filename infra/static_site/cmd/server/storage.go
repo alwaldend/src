@@ -12,13 +12,13 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/credentials/ec2rolecreds"
-	"github.com/aws/aws-sdk-go-v2/feature/ec2/imds"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
+	"github.com/aws/smithy-go/auth/bearer"
 	"golang.org/x/crypto/acme/autocert"
 )
 
@@ -29,10 +29,8 @@ var bucketNames []byte
 
 // storage uses the VM identity for every bucket.
 type storage struct {
-	// client signs all Object Storage requests.
+	// client authorizes Object Storage requests with the guest IAM token.
 	client *s3.Client
-	// credentials refresh before the session expires.
-	credentials *aws.CredentialsCache
 	// buckets separates the public files from private configuration and keys.
 	buckets struct {
 		// Config contains the startup document.
@@ -44,23 +42,80 @@ type storage struct {
 	}
 }
 
-// newStorage uses only the instance role, with no fallback to IMDSv1 or static keys.
+// iamClient supplies the VM service account token to Object Storage.
+type iamClient struct {
+	// client refuses redirects, including those from metadata.
+	client *http.Client
+	// tokens serializes refreshes across concurrent requests.
+	tokens *bearer.TokenCache
+}
+
+// Do authorizes the request without exposing the token to callers.
+func (c iamClient) Do(req *http.Request) (*http.Response, error) {
+	token, err := c.tokens.RetrieveBearerToken(req.Context())
+	if err != nil {
+		return nil, fmt.Errorf("read VM identity: %w", err)
+	}
+	signed := req.Clone(req.Context())
+	signed.Header.Set("Authorization", "Bearer "+token.Value)
+	return c.client.Do(signed)
+}
+
+// metadataStatus reports only a status code, never the metadata response.
+type metadataStatus int
+
+// Error describes a failed metadata request.
+func (e metadataStatus) Error() string { return fmt.Sprintf("metadata HTTP %d", int(e)) }
+
+// HTTPStatusCode exposes the status to the diagnostic formatter.
+func (e metadataStatus) HTTPStatusCode() int { return int(e) }
+
+// serviceToken fetches an IAM token using Yandex's GCE-compatible metadata endpoint.
+func serviceToken(ctx context.Context, client *http.Client, base string) (bearer.Token, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/computeMetadata/v1/instance/service-accounts/default/token", nil)
+	if err != nil {
+		return bearer.Token{}, fmt.Errorf("prepare metadata request: %w", err)
+	}
+	req.Header.Set("Metadata-Flavor", "Google")
+	resp, err := client.Do(req)
+	if err != nil {
+		return bearer.Token{}, fmt.Errorf("contact metadata service: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return bearer.Token{}, metadataStatus(resp.StatusCode)
+	}
+	var response struct {
+		Token string `json:"access_token"`
+		Type  string `json:"token_type"`
+		TTL   int64  `json:"expires_in"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&response) != nil || response.Token == "" || !strings.EqualFold(response.Type, "Bearer") || response.TTL <= 0 || response.TTL > 86400 {
+		return bearer.Token{}, errors.New("invalid VM service account response")
+	}
+	return bearer.Token{Value: response.Token, CanExpire: true, Expires: time.Now().Add(time.Duration(response.TTL) * time.Second)}, nil
+}
+
+// newStorage uses only the attached service account, with no static key fallback.
 func newStorage(metadataURL, endpoint string) *storage {
 	httpClient := &http.Client{
 		Timeout:       2 * time.Minute,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
-	metadata := imds.New(imds.Options{Endpoint: metadataURL, EnableFallback: aws.FalseTernary, HTTPClient: httpClient})
-	role := ec2rolecreds.New(func(o *ec2rolecreds.Options) { o.Client = metadata })
-	credentials := aws.NewCredentialsCache(role, func(o *aws.CredentialsCacheOptions) { o.ExpiryWindow = time.Minute })
+	tokens := bearer.NewTokenCache(bearer.TokenProviderFunc(func(ctx context.Context) (bearer.Token, error) {
+		return serviceToken(ctx, httpClient, metadataURL)
+	}), func(o *bearer.TokenCacheOptions) {
+		o.RefreshBeforeExpires = time.Minute
+		o.DisableAsyncRefresh = true
+		o.RetrieveBearerTokenTimeout = 5 * time.Second
+	})
 	store := &storage{
-		credentials: credentials,
 		client: s3.New(s3.Options{
 			BaseEndpoint:               aws.String(endpoint),
 			Region:                     "ru-central1",
 			UsePathStyle:               true,
-			HTTPClient:                 httpClient,
-			Credentials:                credentials,
+			HTTPClient:                 iamClient{client: httpClient, tokens: tokens},
+			Credentials:                aws.AnonymousCredentials{},
 			RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
 		}),
 	}
@@ -76,8 +131,9 @@ var label = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 // loadSites validates the entire hostname allowlist before enabling any listener.
 func (s *storage) loadSites(ctx context.Context) (sites, error) {
 	var config struct {
-		Sites []string
-		Cache *cacheConfig
+		Sites     []string
+		Redirects map[string]string
+		Cache     *cacheConfig
 	}
 	if err := s.readJSON(ctx, s.buckets.Config, "config.json", 16<<10, &config); err != nil {
 		return nil, err
@@ -89,19 +145,57 @@ func (s *storage) loadSites(ctx context.Context) (sites, error) {
 	if err != nil {
 		return nil, err
 	}
-	handler := make(sites, len(config.Sites))
-	for _, host := range config.Sites {
+	handler := make(sites, len(config.Sites)+len(config.Redirects))
+	add := func(host string, entry *site) error {
 		if len(host) > 253 || !strings.Contains(host, ".") || net.ParseIP(host) != nil || handler[host] != nil {
-			return nil, errors.New("expected a unique DNS name")
+			return errors.New("expected a unique DNS name")
 		}
 		for part := range strings.SplitSeq(host, ".") {
 			if !label.MatchString(part) {
-				return nil, errors.New("invalid DNS label")
+				return errors.New("invalid DNS label")
 			}
 		}
-		handler[host] = &site{store: s, files: files, root: "sites/" + host + "/"}
+		handler[host] = entry
+		return nil
+	}
+	for _, host := range config.Sites {
+		if err := add(host, &site{store: s, files: files, root: "sites/" + host + "/"}); err != nil {
+			return nil, err
+		}
+	}
+	for alias, target := range config.Redirects {
+		if handler[target] == nil || handler[target].redirect != "" {
+			return nil, errors.New("redirect target must be a site")
+		}
+		if err := add(alias, &site{redirect: target}); err != nil {
+			return nil, err
+		}
 	}
 	return handler, nil
+}
+
+// storageDiagnostic reports SDK operations and failure types without URLs, bodies or credentials.
+func storageDiagnostic(err error) string {
+	var parts []string
+	for cause := err; cause != nil; cause = errors.Unwrap(cause) {
+		switch e := cause.(type) {
+		case *smithy.OperationError:
+			parts = append(parts, e.ServiceID+"."+e.OperationName)
+		case interface{ HTTPStatusCode() int }:
+			parts = append(parts, fmt.Sprintf("HTTP %d", e.HTTPStatusCode()))
+		case smithy.APIError:
+			switch e.ErrorCode() {
+			case "NoSuchKey", "NoSuchBucket", "AccessDenied", "ExpiredToken", "InvalidAccessKeyId", "SignatureDoesNotMatch", "RequestTimeTooSkewed", "InvalidToken", "InvalidRequest", "KMSAccessDeniedException":
+				parts = append(parts, e.ErrorCode())
+			}
+		case syscall.Errno:
+			parts = append(parts, fmt.Sprintf("errno %d", int(e)))
+		}
+		if errors.Unwrap(cause) == nil {
+			parts = append(parts, fmt.Sprintf("%T", cause))
+		}
+	}
+	return strings.Join(parts, " ")
 }
 
 // missingKey excludes bucket, authorization and transport failures.

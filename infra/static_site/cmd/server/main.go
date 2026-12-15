@@ -18,10 +18,11 @@ func main() {
 	for {
 		handler, err := store.loadSites(context.Background())
 		if err == nil {
+			log.Print("static-site: configuration loaded")
 			serve(store, handler)
 			return
 		}
-		log.Print("static-site: configuration unavailable; retrying")
+		log.Printf("static-site: configuration unavailable (%s), retrying", storageDiagnostic(err))
 		time.Sleep(10 * time.Second)
 	}
 }
@@ -29,7 +30,9 @@ func main() {
 // serve enables ACME challenges, canonical HTTPS redirects and static files only.
 func serve(store *storage, handler sites) {
 	for _, site := range handler {
-		go site.watch(context.Background(), 15*time.Second)
+		if site.redirect == "" {
+			go site.watch(context.Background(), 15*time.Second)
+		}
 	}
 	plain, secure := newServers(store, handler)
 	go func() {
