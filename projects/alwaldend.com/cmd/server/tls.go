@@ -44,9 +44,12 @@ func serveTLS(domain string, site http.Handler) error {
 	}
 	directory := os.Getenv("SITE_ACME_DIRECTORY")
 	if directory == "" {
-		return errors.New("SITE_ACME_DIRECTORY must name the Vault ACME directory")
+		return errors.New("SITE_ACME_DIRECTORY must name the ACME directory")
 	}
 	domains := []string{domain}
+	if origin := os.Getenv("SITE_TLS_ORIGIN_DOMAIN"); origin != "" {
+		domains = append(domains, origin)
+	}
 	if alias := os.Getenv("SITE_TLS_REDIRECT_DOMAIN"); alias != "" {
 		domains = append(domains, alias)
 		site = redirectSiteAlias(domain, alias, site)
@@ -76,6 +79,19 @@ func serveTLS(domain string, site http.Handler) error {
 		TLSConfig:         tlsConfig,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	if os.Getenv("SITE_HTTP_REDIRECT") == "true" {
+		listener, err := net.Listen("tcp", ":80")
+		if err != nil {
+			return fmt.Errorf("listen for HTTP redirects: %w", err)
+		}
+		redirects := http.Server{Handler: redirectHTTPS(domain), ReadHeaderTimeout: 10 * time.Second}
+		defer redirects.Close()
+		go func() {
+			if err := redirects.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("HTTP redirect server stopped: %v", err)
+			}
+		}()
+	}
 	log.Printf("Listening on HTTPS port 443 for %s with persistent ACME storage", domain)
 	if err := server.ListenAndServeTLS("", ""); err != nil {
 		return fmt.Errorf("serve HTTPS for %q: %w", domain, err)
@@ -85,6 +101,7 @@ func serveTLS(domain string, site http.Handler) error {
 
 // redirectSiteAlias preserves the request path and query on the canonical HTTPS site.
 func redirectSiteAlias(domain, alias string, site http.Handler) http.Handler {
+	redirect := redirectHTTPS(domain)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if name, _, err := net.SplitHostPort(host); err == nil {
@@ -94,6 +111,12 @@ func redirectSiteAlias(domain, alias string, site http.Handler) http.Handler {
 			site.ServeHTTP(w, r)
 			return
 		}
+		redirect.ServeHTTP(w, r)
+	})
+}
+
+func redirectHTTPS(domain string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		target := url.URL{
 			Scheme: "https", Host: domain, Path: r.URL.Path, RawPath: r.URL.RawPath,
 			RawQuery: r.URL.RawQuery, ForceQuery: r.URL.ForceQuery,

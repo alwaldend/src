@@ -1,0 +1,21 @@
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 32, "wrappingWidth": 300}}}%%
+flowchart TB
+    subgraph release["Boot image · one per environment"]
+        direction LR
+        build["Bazel + OPS<br/>Go + Hugo site"] -->|QCOW2| bucket[("Private bucket")]
+        bucket -->|Import| image["Compute image<br/>Terraform boot disk"]
+    end
+
+    subgraph yc["Yandex Cloud · ru-central1-a"]
+        direction LR
+        stage(["www-staging.alwaldend.com"]) -->|"HTTPS 443"| test
+        prod(["alwaldend.com<br/>www.alwaldend.com"]) -->|"HTTP 80<br/>HTTPS 443"| live
+        subgraph staging["Staging VPC"]
+            test["Nanos VM<br/>Staging site"] <-->|/data| testData[("Persistent<br/>ACME disk")]
+        end
+        subgraph production["Production VPC"]
+            live["Nanos VM<br/>Release site"] <-->|/data| liveData[("Persistent<br/>ACME disk")]
+        end
+    end
+
+    release ~~~ yc

@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load(":analysis_test.bzl", "ops_action_test")
@@ -52,7 +52,10 @@ mv ./home/.ops/images/alwaldend-com-server $(@)
 )
 
 exports_files(
-    ["staging.json"],
+    [
+        "production.json",
+        "staging.json",
+    ],
     visibility = ["//projects/alwaldend.com/tf_yandex:__pkg__"],
 )
 
@@ -108,15 +111,48 @@ go_binary(
 
 sh_binary(
     name = "build_staging_images",
-    srcs = ["build_staging_images.sh"],
+    srcs = ["build_yandex_images.sh"],
     args = [
         "$(rootpath //tools/ops)",
         "$(rootpath :staging_server)",
         "$(rootpath :staging.json)",
+        "staging",
     ],
     data = [
         "staging.json",
         ":staging_server",
         "//tools/ops",
     ],
+)
+
+go_test(
+    name = "redirect_test",
+    srcs = [
+        "tls.go",
+        "tls_test.go",
+    ],
+    deps = [
+        "@org_golang_x_crypto//acme",
+        "@org_golang_x_crypto//acme/autocert",
+    ],
+)
+
+sh_binary(
+    name = "build_production_images",
+    srcs = ["build_yandex_images.sh"],
+    args = [
+        "$(rootpath //tools/ops)",
+        "$(rootpath :server)",
+        "$(rootpath :production.json)",
+        "production",
+    ],
+    data = [
+        "production.json",
+        ":server",
+        "//tools/ops",
+    ],
+    target_compatible_with = select({
+        "//tools/bazel_configs:release": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
 )

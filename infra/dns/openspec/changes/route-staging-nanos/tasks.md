@@ -20,3 +20,5 @@ The separately retired Pages A and AAAA returned NXDOMAIN on both
 authoritative servers. The apex and staging returned 200 and www returned 301.
 
 - [x] Allow DNS consumers to select their own API writer login.
+
+- [x] Document the production website routing and separate DC1 guest.

@@ -12,8 +12,8 @@ tags:
 
 Alwaldend.com is the repository's main website and documentation site. It
 uses Hugo with Docsy. The [local Nanos VM](tf_xcp_ng/README.md) serves the DC1
-website, and the [public Download server](../../infra/download/README.md) serves
-the published website in Yandex.
+website, and a [separate Nanos VM](tf_yandex/README.md) serves public
+production in Yandex Cloud.
 
 ## Historical www architecture
 
@@ -274,13 +274,14 @@ The tag index wraps its items, and `/404.html` offers links back to the site.
 
 ## Deployment
 
-[Public staging](tf_yandex/README.md) runs its own Nanos guest on Yandex Cloud.
+[Public production and staging](tf_yandex/README.md) run separate Nanos guests
+on Yandex Cloud. Use the production image procedure there to update the apex.
 The Pages target publishes only the fallback copy.
 
 Build and deploy boot images for the local website with the Bazel targets in
 the [XCP-ng deployment guide](tf_xcp_ng/README.md). Terraform provisions the
-VM and its persistent ACME disk. The release procedure below publishes the
-bundle for the public website.
+VM and its persistent ACME disk. The release procedure below maintains the
+Download fallback copy. Publishing a bundle does not update the live guest.
 
 Prepare a clean nightly or release version using the
 [release workflow](../../projects/al/README.md), then build a portable website
