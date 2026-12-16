@@ -1,0 +1,15 @@
+## Context
+
+The pinned GrapheneOS m command delegates to soong_ui.bash. Interactive setup also reads the clock and prior outputs.
+
+## Goals / Non-Goals
+
+Provide a sandboxed invocation with explicit build inputs. Device porting and full platform validation are separate work.
+
+## Decisions
+
+Execute the checkout's entry point directly. Pass product and build identity explicitly, isolate the output and home directories and limit PATH to declared tools. Export only requested files.
+
+## Risks / Trade-offs
+
+The upstream script still uses the execution platform's Bash and probes the host. A fixture verifies the invocation contract without claiming full reproducibility.

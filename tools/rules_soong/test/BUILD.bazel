@@ -1,0 +1,29 @@
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("//tools/rules_soong:defs.bzl", "soong_build")
+
+package(
+    default_testonly = True,
+    transitive_visibility = "//tools:transitive_consumers",
+)
+
+soong_build(
+    name = "fixture",
+    srcs = glob(["android/**"]),
+    artifacts = ["result.txt"],
+    build_datetime = "1796860800",
+    build_number = "2026121000",
+    goals = [
+        "systemimage",
+        "vendorimage",
+    ],
+    product = "sdk_phone64_x86_64",
+    release = "cur",
+    tools = ["probe.sh"],
+    variant = "userdebug",
+)
+
+diff_test(
+    name = "build_test",
+    file1 = "expected.txt",
+    file2 = ":fixture",
+)
