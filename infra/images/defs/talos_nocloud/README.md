@@ -10,7 +10,7 @@ Factory with the `siderolabs/xen-guest-agent` extension. See the
 
 Run `bazel build //infra/images/defs/talos_nocloud:local` to assemble
 `bazel-bin/infra/images/defs/talos_nocloud/local.raw.xz` with the Xen guest
-agent. [Rules Talos](../../../../tools/rules_talos/README.md) supplies the
+agent. [Talos](../../../../tools/talos/README.md) supplies the
 default imager. This definition pins the guest agent in `include.MODULE.bazel`.
 
 The XCP-ng import continues to use `:image`. Building `:local` does not

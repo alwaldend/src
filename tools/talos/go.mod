@@ -1,4 +1,4 @@
-module git.alwaldend.com/alwaldend/src/tools/rules_talos
+module git.alwaldend.com/alwaldend/src/tools/talos
 
 go 1.26.5
 
