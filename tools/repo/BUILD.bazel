@@ -22,7 +22,7 @@ bzl_library(
     name = "extensions",
     srcs = ["extensions.bzl"],
     visibility = ["//visibility:public"],
-    deps = ["//tools/rules_repo/pkg/bzl:repo_repository"],
+    deps = ["//tools/repo/pkg/bzl:repo_repository"],
 )
 
 bzl_library(

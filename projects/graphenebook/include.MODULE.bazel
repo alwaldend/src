@@ -1,4 +1,4 @@
-repo = use_extension("//tools/rules_repo:extensions.bzl", "repo")
+repo = use_extension("//tools/repo:extensions.bzl", "repo")
 repo.from_file(
     name = "grapheneos",
     lock = "//projects/graphenebook:repo.lock.xml",

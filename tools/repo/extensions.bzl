@@ -1,6 +1,6 @@
 """Bzlmod integration for a remote Repo submanifest and its source lock."""
 
-load("//tools/rules_repo/pkg/bzl:repo_repository.bzl", "repo_lock_repository", "repo_repository")
+load("//tools/repo/pkg/bzl:repo_repository.bzl", "repo_lock_repository", "repo_repository")
 
 def _impl(ctx):
     for mod in ctx.modules:

@@ -1,5 +1,5 @@
 ---
-title: rules_repo
+title: repo
 description: Fetch multi-project Git trees from Android Repo manifests
 statuses:
   - active
@@ -21,7 +21,7 @@ reference a different repository.
 [GrapheneBook](../../projects/graphenebook/README.md) uses this declaration:
 
 ```starlark
-repo = use_extension("//tools/rules_repo:extensions.bzl", "repo")
+repo = use_extension("//tools/repo:extensions.bzl", "repo")
 
 repo.from_file(
     name = "grapheneos",
@@ -40,7 +40,7 @@ and the child path prefix. It preserves project paths, links and copies.
 Declare a lock target in the consuming BUILD file.
 
 ```starlark
-load("//tools/rules_repo:defs.bzl", "repo_lock")
+load("//tools/repo:defs.bzl", "repo_lock")
 
 repo_lock(
     name = "repo_lock",
@@ -62,6 +62,6 @@ command. Override them with `jobs` and `timeout`.
 
 ## Verify
 
-Run `bazel run //tools/rules_repo/test:checkout` to test native submanifest
+Run `bazel run //tools/repo/test:checkout` to test native submanifest
 updates, stale lock rejection and recovery, independent fetches across a
 branch advance, links, copies and unavailable projects using local Git repositories.

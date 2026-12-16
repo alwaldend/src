@@ -32,6 +32,6 @@ lock records their exact commits, paths and file mappings.
 
 `bazel fetch --repo=@grapheneos` requests the full locked checkout, which
 requires substantial disk space and network access. The
-[Repo rule](../../tools/rules_repo/README.md) checks freshness before
+[Repo rule](../../tools/repo/README.md) checks freshness before
 synchronizing and removes Git metadata afterwards. The native child
 directory `android/` becomes the root of Bazel's `checkout/` tree.
