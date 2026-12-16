@@ -1,5 +1,5 @@
 ---
-title: rules_soong
+title: soong
 description: Run the Android platform build driver from Bazel
 statuses:
   - active
@@ -17,7 +17,7 @@ and a set of standalone Linux host tools. Replace the build identity and
 output path with values for your release and product.
 
 ```starlark
-load("//tools/rules_soong:defs.bzl", "soong_build")
+load("//tools/soong:defs.bzl", "soong_build")
 
 soong_build(
     name = "system",
@@ -52,7 +52,7 @@ starts with fresh output, home and temporary directories. Ninja intermediate
 state is discarded. Changes to undeclared host facilities can require cache
 invalidation.
 
-Run `bazel test //tools/rules_soong/...` to exercise the launcher with a
+Run `bazel test //tools/soong/...` to exercise the launcher with a
 small stand-in driver. The fixture checks the invocation and output contract.
 A full Android source checkout and host tool set are still needed to build
 a [GrapheneBook](../../projects/graphenebook/README.md) image.

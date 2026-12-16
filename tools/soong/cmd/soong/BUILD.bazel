@@ -8,7 +8,7 @@ go_library(
         "doc.go",
         "main.go",
     ],
-    importpath = "git.alwaldend.com/alwaldend/src/tools/rules_soong/cmd/soong",
+    importpath = "git.alwaldend.com/alwaldend/src/tools/soong/cmd/soong",
     visibility = ["//visibility:private"],
     deps = ["@com_github_spf13_cobra//:cobra"],
 )
@@ -16,7 +16,7 @@ go_library(
 go_binary(
     name = "soong",
     embed = [":soong_lib"],
-    visibility = ["//tools/rules_soong:__pkg__"],
+    visibility = ["//tools/soong:__pkg__"],
 )
 
 go_test(

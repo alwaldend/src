@@ -1,5 +1,5 @@
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("//tools/rules_soong:defs.bzl", "soong_build")
+load("//tools/soong:defs.bzl", "soong_build")
 
 package(
     default_testonly = True,

@@ -14,4 +14,4 @@ Add a reusable Bazel rule for executing Soong against declared sources and publi
 
 ## Impact
 
-The rule lives under tools/rules_soong. It introduces no Android download or new dependency.
+The rule lives under tools/soong. It introduces no Android download or new dependency.
