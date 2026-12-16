@@ -121,7 +121,7 @@ function run(workspace, spawn = spawnSync) {
     const launcher = join(directory, "ci");
     try {
         const buildStatus = withLogGroup("Build repository CI command", () => {
-            const result = withLogGroup("Bazel launcher diagnostics", () =>
+            const build = () =>
                 spawn(
                     "bazel",
                     [
@@ -131,8 +131,17 @@ function run(workspace, spawn = spawnSync) {
                         "//tools/ci",
                     ],
                     options,
-                ),
-            );
+                );
+            const result = withLogGroup("Bazel launcher diagnostics", () => {
+                const first = build();
+                // Bazel reports local environmental failures, including a
+                // server disappearing during startup, with exit code 36.
+                if (first.status !== 36) return first;
+                console.log(
+                    "Bazel exited with status 36. Retrying launcher build once.",
+                );
+                return build();
+            });
             if (result.error) {
                 console.error("Repository CI could not start Bazel");
                 return 1;

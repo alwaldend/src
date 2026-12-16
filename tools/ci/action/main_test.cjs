@@ -3,7 +3,7 @@ const { run } = require("./main.cjs");
 
 // Treat the workspace as an opaque path, including shell metacharacters.
 const workspace = "/checkout/repository with spaces; $(ignored)";
-for (const status of [0, 7]) {
+for (const status of [0, 7, 36]) {
     let launcher;
     const exitCode = run(workspace, (command, args, options) => {
         assert.deepEqual(options, {
@@ -67,4 +67,19 @@ for (const status of [0, 7]) {
         "##[endgroup]",
         ...(status ? [] : ["CI output"]),
     ]);
+}
+
+// Bazel can lose its new server before connecting. Retry only the build,
+// never a launched CI process, and propagate a second failure.
+for (const secondStatus of [0, 36]) {
+    const commands = [];
+    const result = run(workspace, (command) => {
+        commands.push(command === "bazel" ? "build" : "launch");
+        return { status: commands.length === 1 ? 36 : secondStatus };
+    });
+    assert.equal(result, secondStatus);
+    assert.deepEqual(
+        commands,
+        secondStatus ? ["build", "build"] : ["build", "build", "launch"],
+    );
 }

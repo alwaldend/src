@@ -28,7 +28,7 @@ common --experimental_isolated_extension_usages
 # Disable output limit
 common --experimental_ui_max_stdouterr_bytes=-1
 # Android platforms
-common --android_platforms=//tools/bzl/platforms:android_arm64
+common --android_platforms=@@//tools/bzl/platforms:android_arm64
 # Go platforms
 # https://github.com/bazel-contrib/rules_go/blob/master/docs/go/core/cross_compilation.md
 common:amd64 --platforms=@rules_go//go/toolchain:linux_amd64_cgo

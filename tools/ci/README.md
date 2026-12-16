@@ -25,7 +25,9 @@ the local action:
 
 The [action](action/action.yml) uses `bazel run --script_path` to build
 `//tools/ci` with the CI profile and produce a launcher. Node.js runs that
-launcher in a separate stage, streams output, and propagates failure. By default
+launcher in a separate stage, streams output, and propagates failure. If Bazel
+returns local environment error 36 during the launcher build, the action retries
+that build once. It never retries the launched command. By default
 it builds in `GITHUB_WORKSPACE`. With `stable-checkout: "true"`, it verifies the
 job checkout is at the event commit, fetches it locally into
 `~/.cache/repository-ci/<owner>/<repository>`, checks out that commit using the

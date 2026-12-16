@@ -1,5 +1,12 @@
 filegroup(
     name = "org_graphviz_graphviz",
-    srcs = glob(["**"]),
+    # Configure and make regenerate these headers in the build directory.
+    srcs = glob(
+        ["**"],
+        exclude = [
+            "builddate.h",
+            "graphviz_version.h",
+        ],
+    ),
     visibility = ["//visibility:public"],
 )

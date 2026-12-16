@@ -1,0 +1,32 @@
+--- a/bazel/grpc_build_system.bzl
++++ b/bazel/grpc_build_system.bzl
+@@ -34,2 +34,5 @@
+ load("@com_google_protobuf//bazel:upb_proto_library.bzl", "upb_proto_library", "upb_proto_reflection_library")
++load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
++load("@rules_cc//cc:cc_library.bzl", "cc_library")
++load("@rules_cc//cc:cc_test.bzl", "cc_test")
+ load("@rules_proto//proto:defs.bzl", "proto_library")
+@@ -153,3 +156,3 @@
+         tags = tags + ["grpc-fuzztest"]
+-    native.cc_library(
++    cc_library(
+         name = name,
+@@ -188,3 +191,3 @@
+ def grpc_proto_plugin(name, srcs = [], deps = []):
+-    native.cc_binary(
++    cc_binary(
+         name = name + "_native",
+@@ -585,2 +588,2 @@
+-    native.cc_library(
++    cc_library(
+         name = "%s_TEST_LIBRARY" % name,
+@@ -598,3 +601,3 @@
+             fail("deps changed: %r --> %r" % (deps, poller_config["deps"]))
+-        native.cc_test(
++        cc_test(
+             name = poller_config["name"],
+@@ -628,3 +631,3 @@
+     copts = []
+-    native.cc_binary(
++    cc_binary(
+         name = name,

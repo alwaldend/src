@@ -3,7 +3,9 @@ title: Yandex Practicum MLOps freetrack
 description: Pinned upstream course source and data
 ---
 
-Source: [Yandex-Practicum/mlops-freetrack](https://github.com/Yandex-Practicum/mlops-freetrack).
+The original Yandex-Practicum/mlops-freetrack archive is unavailable.
+The [preserved fork](https://github.com/vladradishevsky/mlops-freetrack)
+serves the same commit with the original archive checksum.
 The immutable revision and source archive integrity are owned by
 `include.MODULE.bazel`. The CSVs and training Python files stay upstream-owned;
 this package only provides Bazel integration. The inspected revision includes

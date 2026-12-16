@@ -8,5 +8,5 @@ http_archive(
     patches = ["//third_party/com_github_yandex_practicum_mlops_freetrack:load_model_path.patch"],
     strip_prefix = "mlops-freetrack-a08aadd41a411d2c8b5e897dc9d423ce97d1fa42",
     type = "tar.gz",
-    urls = ["https://codeload.github.com/Yandex-Practicum/mlops-freetrack/tar.gz/a08aadd41a411d2c8b5e897dc9d423ce97d1fa42"],
+    urls = ["https://codeload.github.com/vladradishevsky/mlops-freetrack/tar.gz/a08aadd41a411d2c8b5e897dc9d423ce97d1fa42"],
 )

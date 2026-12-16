@@ -158,8 +158,8 @@
         {
             "detector": "Circle",
             "path": "projects/comfyui_tools/workflows/models.json",
-            "file_sha256": "e2f9f9f5b08458488e451e928b3c836fa8572830b7b63b26fa1eed0dbf6de466",
-            "line": 486,
+            "file_sha256": "fc2d49c344fb5bef607e2a31baf614444f6e864177c748414d746a570210d5bf",
+            "line": 502,
             "reason": "Pinned model revision in the download URL."
         }
     ]
