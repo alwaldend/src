@@ -1,5 +1,5 @@
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
-load("//tools/rules_systemd/systemd:defs.bzl", "systemd_run")
+load("//tools/systemd:defs.bzl", "systemd_run")
 
 package(
     default_testonly = True,
@@ -28,7 +28,7 @@ systemd_run(
         "MemoryMax": "128M",
         "MemorySwapMax": "0",
     },
-    visibility = ["//tools/rules_systemd:__pkg__"],
+    visibility = ["//tools/systemd:__pkg__"],
 )
 
 py_library(

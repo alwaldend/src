@@ -1,15 +1,14 @@
 ---
-title: Rules systemd
+title: systemd
 description: Executable Bazel targets with user systemd resource limits
 languages:
   - bzl
   - go
 ---
 
-`rules_systemd` is a standalone Linux Bazel module. Add a `bazel_dep` on
-`rules_systemd` and load its public `systemd/defs.bzl` API. The module uses
-its own dependency manifest and lockfile; the parent checkout supplies a local
-module override for development.
+`tools/systemd` is a regular Linux Bazel package. Load its public
+`//tools/systemd:defs.bzl` API from the repository root. The package uses the
+repository dependency manifest and lockfile.
 
 The `systemd_run` rule exposes a normal executable Bazel target with its
 resource policy declared in BUILD.bazel. It runs the application through the
@@ -18,7 +17,7 @@ working directory, standard streams, signals, and exit status. It does not
 install services or change persistent host configuration.
 
 ```bzl
-load("@rules_systemd//systemd:defs.bzl", "systemd_run")
+load("//tools/systemd:defs.bzl", "systemd_run")
 
 systemd_run(
     name = "server",
@@ -58,22 +57,21 @@ Bazel's persistent server stays outside the new scope.
 The CLI remains available for direct commands:
 
 ```sh
-bazel run @rules_systemd//:systemd_run -- \
+bazel run //tools/systemd:systemd_run -- \
   --property=MemoryMax=128M --property=MemorySwapMax=0 -- /usr/bin/true
 ```
 
 [ComfyUI](https://github.com/alwaldend/src/tree/master/tools/comfyui) declares its existing
-model limits through this rule. The small `//tools/rules_systemd/test:probe`
+model limits through this rule. The small `//tools/systemd/test:probe`
 fixture writes JSON evidence of real kernel limits, argument forwarding,
 environment, and runfiles when supplied `-- --report <absolute-output-path>`.
 
 ## Development
 
-Run `bazel test //tools/rules_systemd/...` from the monorepo root. The
+Run `bazel test //tools/systemd/...` from the monorepo root. The
 `build_test` target checks the public rule against the runfiles fixture. Runtime verification requires a Linux user systemd manager
-and delegated memory controllers; invoke `//tools/rules_systemd/test:probe` with an absolute
+and delegated memory controllers; invoke `//tools/systemd/test:probe` with an absolute
 `--report` path to record actual kernel limits.
 
-Build `//tools/rules_systemd:release_archive` for the standalone module. Use
-`release.MODULE.bazel` as the basis for the published registry entry. Registry
-consumers load `@rules_systemd//systemd:defs.bzl`.
+Consumers load `//tools/systemd:defs.bzl`. The package has no standalone
+release module or release archive.

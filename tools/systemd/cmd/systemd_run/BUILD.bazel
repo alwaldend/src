@@ -5,14 +5,8 @@ package(transitive_visibility = "//tools:transitive_consumers")
 go_binary(
     name = "systemd_run",
     embed = [":systemd_run_lib"],
-    importpath = "git.alwaldend.com/alwaldend/src/tools/rules_systemd/cmd/systemd_run",
+    importpath = "git.alwaldend.com/alwaldend/src/tools/systemd/cmd/systemd_run",
     target_compatible_with = ["@platforms//os:linux"],
-    visibility = ["//visibility:public"],
-)
-
-filegroup(
-    name = "release_sources",
-    srcs = glob(["*.go"]),
     visibility = ["//visibility:public"],
 )
 
@@ -22,7 +16,7 @@ go_library(
         "doc.go",
         "main.go",
     ],
-    importpath = "git.alwaldend.com/alwaldend/src/tools/rules_systemd/cmd/systemd_run",
+    importpath = "git.alwaldend.com/alwaldend/src/tools/systemd/cmd/systemd_run",
     target_compatible_with = ["@platforms//os:linux"],
     visibility = ["//visibility:private"],
     deps = [
@@ -33,5 +27,5 @@ go_library(
 
 exports_files(
     ["BUILD.bazel"],
-    visibility = ["//tools/rules_systemd:__pkg__"],
+    visibility = ["//tools/systemd:__pkg__"],
 )
