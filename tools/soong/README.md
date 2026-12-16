@@ -15,10 +15,22 @@ shell setup, vendor setup hooks and `lunch`.
 `soong_bootstrap` takes Android sources, host tools and a `commands` map
 from executable names to Go import paths. It sources the checkout's
 `build/soong/scripts/microfactory.bash` and calls `soong_build_go` for
-each command. No product configuration is needed. The worker and clean
-override below apply to both rules. See the
+each command. No product configuration is needed. See the
 [GrapheneBook bootstrap](../../projects/graphenebook/README.md#build-the-soong-host-commands)
 for a complete target.
+
+## Build the Blueprint primary builder
+
+`soong_blueprint` compiles `soong_build` on Linux x86-64. The adapter runs
+in the checkout's Go workspace with module downloads disabled. It uses
+Soong's source finder and Blueprint configuration to generate
+`bootstrap.ninja`. The checkout's Ninja then builds the host binary with
+the plugins registered in the supplied build definitions. The graph and
+intermediates stay in the private output directory.
+
+This target runs independently of `soong_bootstrap`. The normal
+`soong_ui` command would continue into product graph generation.
+The existing worker and clean override apply to all three rules.
 
 ## Declare a build
 

@@ -56,3 +56,21 @@ This stage stops before Blueprint and the Android image build.
 When updating the release, check the command map against
 `build/soong/soong_ui.bash` and the source paths against
 `build/soong/scripts/microfactory.bash`.
+
+## Build the Soong graph generator
+
+```sh
+bazel build //projects/graphenebook:soong_build
+bazel test //projects/graphenebook:soong_build_test
+```
+
+These manual targets use the same locked checkout on Linux x86-64.
+Blueprint reads the declared Android build definitions and generates
+the bootstrap graph. Ninja builds
+`bazel-bin/projects/graphenebook/soong_build/host/linux-x86/bin/soong_build`.
+The test starts the executable and checks for core, AIDL, HIDL and XSDC
+plugin symbols. This stage does not generate a product graph or image.
+
+The checkout overlay selects Go and Blueprint files across projects.
+Nested Bazel packages can hide files from its globs. Check the plugin
+inputs and the release's Go workspace when updating the source lock.

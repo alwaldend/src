@@ -16,3 +16,12 @@ Select bootstrap inputs in the checkout's BUILD overlay.
 
 The full checkout is large. Mark the build and smoke test manual and verify
 the source paths and command list when updating the lock.
+
+## Blueprint
+
+The release driver asks Ninja to run the primary builder after building it.
+Use the same Blueprint bootstrap API with no primary builder invocations
+and request the executable directly from Ninja. This keeps product setup
+out of the host build. Use the Android Go workspace to compile the small
+adapter against the same source revision. Changes to Blueprint or the Go
+workspace may require updating it when the lock changes.

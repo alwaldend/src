@@ -20,3 +20,28 @@ filegroup(
     ]),
     visibility = ["@//projects/graphenebook:__pkg__"],
 )
+
+filegroup(
+    name = "blueprint_sources",
+    srcs = [":bootstrap_sources"] + glob([
+        "checkout/**/*.bp",
+        "checkout/**/*.go",
+        "checkout/build/blueprint/go.mod",
+        "checkout/build/make/tools/dependency_mapper/proto/go.mod",
+        "checkout/build/soong/cc/cmake*.txt",
+        "checkout/build/soong/go.mod",
+        "checkout/build/soong/go.work",
+        "checkout/external/go-cmp/go.mod",
+        "checkout/external/golang-protobuf/go.mod",
+        "checkout/external/pogreb/go.mod",
+        "checkout/external/starlark-go/go.mod",
+        "checkout/prebuilts/build-tools/linux-x86/bin/ninja",
+        "checkout/prebuilts/build-tools/linux-x86/bin/toybox",
+        "checkout/prebuilts/build-tools/linux-x86/lib64/libc++.so",
+        "checkout/prebuilts/build-tools/linux-x86/lib64/libjemalloc5.so",
+    ]) + glob([
+        "checkout/**/.find-ignore",
+        "checkout/**/.out-dir",
+    ], allow_empty = True),
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)

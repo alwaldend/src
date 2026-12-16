@@ -46,3 +46,12 @@ builds. Git remained unavailable on PATH. The full Android tree was not built.
 The fixture verified command selection without a product or platform
 driver. GrapheneBook also exercised the upstream library in worker and
 clean modes with the pinned bootstrap sources.
+
+## 6. Blueprint
+
+- [x] 6.1 Generate the bootstrap graph and request only the primary builder.
+- [x] 6.2 Check worker and clean builds against the release inputs.
+
+The GrapheneBook smoke test exercised the release's Blueprint library
+and Ninja with pinned inputs. A worker rebuild picked up three additional
+plugins and produced the same executable as a clean sandbox build.

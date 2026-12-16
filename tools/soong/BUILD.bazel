@@ -23,6 +23,19 @@ bool_flag(
 )
 
 exports_files(
-    ["bootstrap.bash"],
+    [
+        "bootstrap.bash",
+        "cmd/blueprint/bootstrap.bash",
+    ],
     visibility = ["//tools/soong:__pkg__"],
+)
+
+# The pinned Android Go workspace builds the adapter with the release's APIs.
+# gazelle:exclude cmd/blueprint
+filegroup(
+    name = "blueprint_driver",
+    srcs = [
+        "cmd/blueprint/doc.go",
+        "cmd/blueprint/main.go",
+    ],
 )
