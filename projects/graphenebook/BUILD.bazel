@@ -1,5 +1,7 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/soong:defs.bzl", "soong_bootstrap")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -15,6 +17,32 @@ repo_lock(
 )
 
 exports_files([
+    "grapheneos.BUILD.bazel",
     "repo.xml",
     "repo.lock.xml",
 ])
+
+soong_bootstrap(
+    name = "bootstrap",
+    srcs = ["@grapheneos//:bootstrap_sources"],
+    commands = {
+        "soong_ui": "android/soong/cmd/soong_ui",
+        "mk2rbc": "android/soong/mk2rbc/mk2rbc",
+        "rbcrun": "rbcrun/rbcrun",
+        "release-config": "android/soong/cmd/release_config/release_config",
+    },
+    tags = ["manual"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    tools = ["@soong_host_tools//:bootstrap"],
+)
+
+sh_test(
+    name = "bootstrap_test",
+    srcs = ["test/bootstrap_test.sh"],
+    args = ["$(rootpaths :bootstrap)"],
+    data = [":bootstrap"],
+    tags = ["manual"],
+)

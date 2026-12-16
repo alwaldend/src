@@ -37,3 +37,12 @@ output byte for byte. This comparison covers the fixture only.
 The fixture failed on missing chrt before the tool set was declared. All
 eight commands ran alongside the custom probe in both worker and sandbox
 builds. Git remained unavailable on PATH. The full Android tree was not built.
+
+## 5. Microfactory
+
+- [x] 5.1 Build selected commands through the upstream Microfactory functions.
+- [x] 5.2 Verify bootstrap execution separately from the normal driver.
+
+The fixture verified command selection without a product or platform
+driver. GrapheneBook also exercised the upstream library in worker and
+clean modes with the pinned bootstrap sources.

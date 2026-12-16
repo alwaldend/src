@@ -10,6 +10,16 @@ Android root. It passes the same build mode as Android's `m` command.
 Soong handles graph generation and execution. The action skips interactive
 shell setup, vendor setup hooks and `lunch`.
 
+## Bootstrap host commands
+
+`soong_bootstrap` takes Android sources, host tools and a `commands` map
+from executable names to Go import paths. It sources the checkout's
+`build/soong/scripts/microfactory.bash` and calls `soong_build_go` for
+each command. No product configuration is needed. The worker and clean
+override below apply to both rules. See the
+[GrapheneBook bootstrap](../../projects/graphenebook/README.md#build-the-soong-host-commands)
+for a complete target.
+
 ## Declare a build
 
 The following example assumes the caller supplies a complete Android tree

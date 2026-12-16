@@ -41,3 +41,12 @@ The bootstrap target SHALL provide the Linux commands used by the GrapheneOS she
 
 - **WHEN** a caller supplies the bootstrap target with a custom tool
 - **THEN** the driver can run both sets of commands without inheriting the host PATH
+
+### Requirement: Bootstrap host commands
+
+The bootstrap action SHALL build the requested Go packages with the checkout's Microfactory library and publish their executables.
+
+#### Scenario: Bootstrap without a product
+
+- **WHEN** a caller supplies a map of command names to Go packages
+- **THEN** the launcher builds each command without invoking the platform driver

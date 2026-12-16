@@ -1,0 +1,22 @@
+filegroup(
+    name = "bootstrap_sources",
+    srcs = glob([
+        "checkout/build/blueprint/**/*.go",
+        "checkout/build/blueprint/microfactory/microfactory.bash",
+        "checkout/build/make/tools/rbcrun/**/*.go",
+        "checkout/build/soong/**/*.go",
+        "checkout/build/soong/scripts/microfactory.bash",
+        "checkout/external/golang-protobuf/**/*.go",
+        "checkout/external/pogreb/**/*.go",
+        "checkout/external/starlark-go/**/*.go",
+        "checkout/prebuilts/bazel/common/proto/**/*.go",
+        "checkout/prebuilts/go/linux-x86/VERSION",
+        "checkout/prebuilts/go/linux-x86/bin/go",
+        "checkout/prebuilts/go/linux-x86/go.env",
+        "checkout/prebuilts/go/linux-x86/pkg/include/**",
+        "checkout/prebuilts/go/linux-x86/pkg/linux_amd64/**",
+        "checkout/prebuilts/go/linux-x86/pkg/tool/linux_amd64/**",
+        "checkout/prebuilts/go/linux-x86/src/**",
+    ]),
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)

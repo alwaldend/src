@@ -35,3 +35,24 @@ requires substantial disk space and network access. The
 [Repo rule](../../tools/repo/README.md) checks freshness before
 synchronizing and removes Git metadata afterwards. The native child
 directory `android/` becomes the root of Bazel's `checkout/` tree.
+
+## Build the Soong host commands
+
+On Linux x86-64, run the following targets explicitly. Both use the full
+locked checkout above. Wildcard builds and tests skip them.
+
+```sh
+bazel build //projects/graphenebook:bootstrap
+bazel test //projects/graphenebook:bootstrap_test
+```
+
+The [Soong worker](../../tools/soong/README.md) calls the release's
+Microfactory library with its bundled Go compiler. It writes `soong_ui`,
+`mk2rbc`, `rbcrun` and `release-config` under
+`bazel-bin/projects/graphenebook/bootstrap/`. The smoke test checks the
+command interfaces and evaluates a Starlark expression with `rbcrun`.
+This stage stops before Blueprint and the Android image build.
+
+When updating the release, check the command map against
+`build/soong/soong_ui.bash` and the source paths against
+`build/soong/scripts/microfactory.bash`.
