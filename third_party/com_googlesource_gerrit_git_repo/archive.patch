@@ -1,0 +1,15 @@
+--- a/subcmds/sync.py
++++ b/subcmds/sync.py
+@@ -2876,4 +2876,5 @@
+         rp = manifest.repoProject
+-        rp.PreSync()
+-        cb = rp.CurrentBranch
++        if rp.Exists:
++            rp.PreSync()
++        cb = rp.CurrentBranch if rp.Exists else None
+         if cb:
+@@ -2914,2 +2915,3 @@
+         # Update the repo project and check for new versions of repo.
+-        self._UpdateRepoProject(opt, manifest, errors)
++        if rp.Exists:
++            self._UpdateRepoProject(opt, manifest, errors)

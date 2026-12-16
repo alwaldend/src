@@ -1,0 +1,7 @@
+repo = use_extension("//tools/rules_repo:extensions.bzl", "repo")
+repo.from_file(
+    name = "grapheneos",
+    lock = "//projects/graphenebook:repo.lock.xml",
+    manifest = "//projects/graphenebook:repo.xml",
+)
+use_repo(repo, "grapheneos", "grapheneos_lock")

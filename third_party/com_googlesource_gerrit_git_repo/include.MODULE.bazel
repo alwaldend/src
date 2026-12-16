@@ -1,0 +1,12 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "com_googlesource_gerrit_git_repo",
+    build_file_content = 'exports_files(["repo"])',
+    integrity = "sha256-BrelpkZu78DrmDq6vFU9g5wcDnyhXEGqr7FbPBW9GDo=",
+    patch_args = ["-p1"],
+    patches = ["//third_party/com_googlesource_gerrit_git_repo:archive.patch"],
+    strip_prefix = "git-repo-2.74.1",
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/GerritCodeReview/git-repo/tar.gz/refs/tags/v2.74.1"],
+)

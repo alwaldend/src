@@ -120,6 +120,7 @@ tools/*/openspec/changes/**/provenance/** whitespace=-blank-at-eof
 **/go.sum rules-lint-ignored=true
 **/go.work.sum rules-lint-ignored=true
 **/*_lock.json rules-lint-ignored=true
+projects/graphenebook/repo.lock.xml rules-lint-ignored=true
 **/lazy-lock.json rules-lint-ignored=true
 **/binary_toolchain.json rules-lint-ignored=true
 maven_install.json rules-lint-ignored=true
