@@ -66,6 +66,6 @@ soong_build = rule(
         "srcs": attr.label_list(allow_files = True, mandatory = True, allow_empty = False, doc = "Complete Android tree artifact or source files."),
         "tools": attr.label_list(allow_files = True, cfg = "exec", doc = "Standalone host executables placed on PATH by basename."),
         "variant": attr.string(mandatory = True, values = ["eng", "user", "userdebug"], doc = "Android build variant."),
-        "_launcher": attr.label(default = "//tools/rules_soong/cmd/soong", executable = True, cfg = "exec"),
+        "_launcher": attr.label(default = "//tools/soong/cmd/soong", executable = True, cfg = "exec"),
     },
 )
