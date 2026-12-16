@@ -14,3 +14,7 @@ rust_host_tools = use_extension(
     "rust_host_tools",
 )
 use_repo(rust_host_tools, "rust_host_tools")
+
+soong_host_tools = use_repo_rule("//tools/soong:defs.bzl", "soong_host_tools")
+
+soong_host_tools(name = "soong_host_tools")

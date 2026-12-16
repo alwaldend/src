@@ -13,7 +13,7 @@ shell setup, vendor setup hooks and `lunch`.
 ## Declare a build
 
 The following example assumes the caller supplies a complete Android tree
-and a set of standalone Linux host tools. Replace the build identity and
+and any additional host tools needed for the image build. Replace the build identity and
 output path with values for your release and product.
 
 ```starlark
@@ -28,7 +28,10 @@ soong_build(
     goals = ["systemimage"],
     product = "sdk_phone64_x86_64",
     release = "cur",
-    tools = [":host_tools"],
+    tools = [
+        ":image_tools",
+        "@soong_host_tools//:bootstrap",
+    ],
     variant = "userdebug",
 )
 ```
@@ -36,10 +39,13 @@ soong_build(
 - Supply one Bazel tree artifact or files preserving their paths under a
   single Android root. Include prebuilts and generated source inputs.
   A recursive glob stops at nested Bazel packages and can omit required files.
-- Each tool appears on a private `PATH` under its basename. Include bootstrap
-  utilities such as `dirname`, `uname` and `date` required by the checkout.
-  The Linux execution platform still supplies `/bin/bash`, system libraries
-  and kernel facilities. Host probes can affect a build.
+- Add `@soong_host_tools//:bootstrap` to `tools` for the GrapheneOS Linux
+  shell and Microfactory bootstrap. It supplies `cat`, `chrt`, `date`,
+  `dirname`, `mkdir`, `rm`, `sed` and `uname` from `/usr/bin` as Bazel inputs.
+  The launcher puts each tool on a private `PATH` by basename. The checkout
+  supplies Go. Later build stages can require additional tools.
+- Tool versions depend on the host. The scripts also use `/bin/bash`,
+  `/bin/pwd`, system libraries and kernel facilities directly.
 - Omit `goals` for the default build. Each artifact must be a regular file
   relative to `OUT_DIR`. The output under `bazel-bin` keeps that path below
   the target name. A missing output or a failed command fails the action.
@@ -88,5 +94,5 @@ invalidation.
 Run `bazel test //tools/soong/...` to exercise the launcher with a
 small stand-in driver. The tests check the invocation and compare
 warm and clean fixture outputs after a source edit.
-A full Android source checkout and host tool set are still needed to build
+A complete source checkout and additional image tools are still needed to build
 a [GrapheneBook](../../projects/graphenebook/README.md) image.

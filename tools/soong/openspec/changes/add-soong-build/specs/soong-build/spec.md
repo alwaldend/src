@@ -32,3 +32,12 @@ The default worker SHALL preserve compatible Soong intermediates between request
 
 - **WHEN** the worker restarts, its configuration changes or a request fails
 - **THEN** the next build starts without the previous intermediates
+
+### Requirement: Linux bootstrap tools
+
+The bootstrap target SHALL provide the Linux commands used by the GrapheneOS shell and Microfactory bootstrap as explicit tool inputs.
+
+#### Scenario: Private command search path
+
+- **WHEN** a caller supplies the bootstrap target with a custom tool
+- **THEN** the driver can run both sets of commands without inheriting the host PATH

@@ -18,7 +18,10 @@ soong_build(
     ],
     product = "sdk_phone64_x86_64",
     release = "cur",
-    tools = ["probe.sh"],
+    tools = [
+        "probe.sh",
+        "@soong_host_tools//:bootstrap",
+    ],
     variant = "userdebug",
 )
 

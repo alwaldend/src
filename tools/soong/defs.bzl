@@ -82,3 +82,24 @@ soong_build = rule(
         "_launcher": attr.label(default = "//tools/soong/cmd/soong", executable = True, cfg = "exec"),
     },
 )
+
+def _soong_host_tools_impl(rctx):
+    tools = ["cat", "chrt", "date", "dirname", "mkdir", "rm", "sed", "uname"]
+    for tool in tools:
+        path = rctx.path("/usr/bin/" + tool)
+        if not path.exists:
+            fail("Soong bootstrap requires " + str(path))
+        rctx.symlink(path, tool)
+    rctx.file("BUILD.bazel", """
+filegroup(
+    name = "bootstrap",
+    srcs = %s,
+    visibility = ["//visibility:public"],
+)
+""" % repr(tools))
+
+soong_host_tools = repository_rule(
+    implementation = _soong_host_tools_impl,
+    local = True,
+    doc = "Expose the Linux utilities used by the GrapheneOS shell and Microfactory bootstrap.",
+)

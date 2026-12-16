@@ -4,6 +4,13 @@ set -eu
 [[ -d "$HOME" && -d "$TMPDIR" && -d "$OUT_DIR" && "$OUT_DIR" != "$PWD/out" ]]
 [[ -z "${USER+x}" && -z "${ANDROID_BUILD_TOP+x}" ]]
 if command -v git >/dev/null; then exit 1; fi
+chrt -bp 0 "$$"
+[[ $(uname -s) == Linux && $(dirname build/soong) == build ]]
+[[ $(date +%s%N) =~ ^[0-9]+$ ]]
+mkdir -p "$TMPDIR/src"
+sed 's/source/edited/' <<<'source content' >"$TMPDIR/src/input.txt"
+[[ $(cat "$TMPDIR/src/input.txt") == "edited content" ]]
+rm -f "$TMPDIR/src/input.txt"
 if [[ -f "$OUT_DIR/intermediate" ]]; then
     echo "Soong fixture reused intermediate" >&2
 else

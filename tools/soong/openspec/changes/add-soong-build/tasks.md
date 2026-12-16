@@ -28,3 +28,12 @@ fresh directory. Forcing the sandboxed strategy also produced a clean result.
 Both the default and CI configurations executed the fixture through a
 worker. After a source edit the warm output matched the clean sandboxed
 output byte for byte. This comparison covers the fixture only.
+
+## 4. Linux bootstrap tools
+
+- [x] 4.1 Declare the utilities used by the Linux shell and Microfactory bootstrap.
+- [x] 4.2 Exercise the commands on the private PATH in worker and clean builds.
+
+The fixture failed on missing chrt before the tool set was declared. All
+eight commands ran alongside the custom probe in both worker and sandbox
+builds. Git remained unavailable on PATH. The full Android tree was not built.
