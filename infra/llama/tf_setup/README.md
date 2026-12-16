@@ -4,7 +4,7 @@ title: Llama.cpp rental
 
 The [shared Vast.ai module](../../../projects/tf_modules/vastai_instance/README.md)
 selects one verified datacenter GPU with at least 47 GiB of VRAM and 100 GB of
-disk. Its default hourly ceiling is USD 1 including requested disk. The
+disk by default. Its default hourly ceiling is USD 1 including requested disk. The
 selected Vast image starts one llama.cpp session at 262144 tokens and downloads
 the selected GGUF on first boot. `TF_VAR_model` and `TF_VAR_context_size` apply
 to that bootstrap. The [Ansible playbook](../ansible/README.md) manages the running
@@ -17,6 +17,18 @@ default from `model_profiles`. Each profile defines a Hugging Face `repository`
 and can specify `quantization`. Omitting `quantization` lets llama.cpp select
 its default. Set `TF_VAR_model` to a profile name or a public Hugging Face
 repository identifier with an optional quantization suffix.
+
+Set `TF_VAR_model=deepseek` to select AtomicChat's
+[DeepSeek V4.1 Flash 1214 Uncensored](https://huggingface.co/AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF)
+`IQ2_XXS` build (about 249 GB across seven shards). This repository gets
+350 GB of disk and a USD 1.05 hourly ceiling, including when selected directly
+with any quantization. Transfer charges are separate.
+
+Set `TF_VAR_context_size=65536` for DeepSeek's initial boot and keep that
+Terraform value for the rental lifecycle. The initial server uses CPU
+experts. Run the [Ansible playbook](../ansible/README.md) to configure
+one 262144-token slot, enable the GPU expert cache and disable the RAM
+prompt cache without replacing the rental.
 
 To use Kujira Qwen4 35B A3B CHiPS Abliterated, select `kujira-qwen4`. Its
 `UD-Q4_K_M` quantization downloads as two GGUF shards totaling about 35.2 GB.

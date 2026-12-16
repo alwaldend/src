@@ -15,6 +15,7 @@ al_ansible_package(
         "inventory.yaml",
         "playbook.yaml",
     ]},
+    extra_vars_files = ["//infra/llama:deployment.json"],
     packaged_srcs = [
         ":srcs_files",
         ":ui_archive",

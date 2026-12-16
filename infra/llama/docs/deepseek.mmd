@@ -1,0 +1,27 @@
+flowchart LR
+    subgraph rental["Vast.ai · RTX PRO 5000 · DeepSeek V4.1 Flash"]
+        subgraph disk["350 GB disk · 7 IQ2_XXS shards · 249 GB"]
+            engram[("Engram table<br/>110.6 GB")]
+            backbone[("Backbone<br/>138.4 GB")]
+        end
+
+        subgraph host["128 GiB RAM"]
+            pages["Engram<br/>pages"]
+            experts["Routed<br/>experts"]
+        end
+
+        subgraph gpu["48 GB VRAM"]
+            compute["GPU inference<br/>1 slot · 256K tokens<br/>KV cache and<br/>compute buffers"]
+            cache["MoE cache<br/>28 GiB"]
+            layers["Attention<br/>weights and<br/>shared experts"]
+        end
+
+        engram -->|"On demand"| pages
+        pages -->|"Selected<br/>rows"| compute
+        backbone -->|"Memory map"| experts
+        experts -->|"On a cache miss"| cache
+        experts -->|"Large batches"| compute
+        backbone -->|"At startup"| layers
+        cache -->|"Decoding"| compute
+        layers --> compute
+    end

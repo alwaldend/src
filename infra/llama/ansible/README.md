@@ -12,8 +12,9 @@ Vast.ai instance record. Follow the [Vast rental SSH verification
 procedure](../../image_gen/ansible/README.md#verify-the-rental-ssh-host-key).
 Use the registered SSH identity and a verified `known_hosts` file.
 
-Run the playbook when the service can restart. It configures two slots sharing
-one model and verifies the 262144-token context per slot and the UI.
+Run the playbook when the service can restart. It verifies the slot count,
+context per slot and UI. Each slot has 262144 tokens. DeepSeek uses one
+slot. Other models use two slots sharing one model.
 For the default AtomicChat Qwen4 model it installs the checksum-pinned F16
 vision projector and the [v6 repair LoRA](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF#run-v6-with-the-repair-lora).
 It verifies vision and the adapter at scale 1. It restores the previous
@@ -27,6 +28,29 @@ bazel run //infra/llama/ansible:ansible
 ```
 
 Pass `-- --tags context` to apply the model configuration without installing the UI.
+
+The DeepSeek [model profile](../deployment.json) uses 12 CPU threads, a
+28 GiB GPU expert cache and a physical batch size of 2048. DeepSeek
+answers directly by default. For tasks that benefit from more deliberation,
+send `"chat_template_kwargs": {"enable_thinking": true}` in the chat request.
+Thinking tokens count toward the output limit and can delay visible text.
+
+These settings were tested with
+`IQ2_XXS` on a 48 GB RTX PRO 5000 with a 15.36 CPU quota and 128 GiB
+of container RAM. The GPU cache still needs host memory for the experts.
+The tested configuration used about 124 GiB of anonymous memory. Check
+the container limit on a new rental.
+
+Keep `cache_ram_mib` at zero on this rental. This prevents llama.cpp from
+copying a long prompt's state into host RAM when Codex switches prompts for
+compaction. The active slot can still reuse a shared prefix. Set
+`moe_cache_mib` to zero only to disable the separate GPU expert cache,
+which slows down generation.
+
+Verify throughput after a restart. The server can report a healthy slot
+even when GPU expert caching did not activate. If memory use and generation
+speed confirm that problem, rerun the context play on an idle rental with
+`-- --tags context -e llama_vast_restart_moe=true` to reload DeepSeek.
 
 Open the rental's `https_url` with its Vault web login after verifying the
 [Vast certificate](../../../projects/tf_modules/vastai_instance/README.md#certificates).

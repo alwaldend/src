@@ -1,6 +1,15 @@
 {
     "model_profile": "atomicchat-qwen4",
     "model_profiles": {
+        "deepseek": {
+            "repository": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",
+            "quantization": "IQ2_XXS",
+            "threads": 12,
+            "moe_cache_mib": 28672,
+            "cache_ram_mib": 0,
+            "ubatch_size": 2048,
+            "reasoning": "off"
+        },
         "atomicchat-qwen4": {
             "repository": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
             "quantization": "AD-Q5_K_M"
