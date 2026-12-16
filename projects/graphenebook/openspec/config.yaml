@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  This workspace owns GrapheneBook, a planned GrapheneOS desktop image.

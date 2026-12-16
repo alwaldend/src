@@ -17,6 +17,7 @@ PROJECTS = [
     "ci_platform",
     "comfyui_tools",
     "dotfiles",
+    "graphenebook",
     "icon_generator",
     "infinitime",
     "kustomization",

@@ -1,0 +1,10 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["_index.md"],
+    prefix = "content/projects/graphenebook",
+    visibility = ["//projects/alwaldend.com/content/projects:__pkg__"],
+)
