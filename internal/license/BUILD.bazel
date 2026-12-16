@@ -19,7 +19,7 @@ filegroup(
     visibility = [
         "//tools/rules_dnscontrol:__pkg__",
         "//tools/rules_iso:__pkg__",
-        "//tools/rules_systemd:__pkg__",
+        "//tools/systemd:__pkg__",
     ],
 )
 

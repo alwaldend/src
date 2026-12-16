@@ -130,7 +130,7 @@ a transient user systemd scope; they do not install or modify host services.
 The scope can terminate a run that exceeds its limit. A Linux host with a
 working user systemd manager and memory controller is required. The public
 targets declare MemoryHigh=40G, MemoryMax=44G, and MemorySwapMax=0 through the
-generic [systemd rule](../rules_systemd/README.md), keeping Bazel's persistent
+generic [systemd rule](../systemd/README.md), keeping Bazel's persistent
 server outside the scope. The server stores state in
 `out/comfyui/z-image-session`; pass `-- --directory <path>` to override it.
 The benchmark starts its private server inside the same scope. The command remains in

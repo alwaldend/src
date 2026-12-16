@@ -1,4 +1,4 @@
-module git.alwaldend.com/alwaldend/src/tools/rules_systemd
+module git.alwaldend.com/alwaldend/src/tools/systemd
 
 go 1.26.5
 

@@ -25,9 +25,9 @@ docs_filegroup(
         ],
         allow_empty = True,
     ),
-    prefix = "content/docs/tools/rules_systemd/openspec",
+    prefix = "content/docs/tools/systemd/openspec",
     preserve_paths = True,
-    visibility = ["//tools/rules_systemd:__pkg__"],
+    visibility = ["//tools/systemd:__pkg__"],
 )
 
 openspec_validate_test(
