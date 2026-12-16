@@ -1,5 +1,6 @@
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("//tools/soong:defs.bzl", "soong_bootstrap", "soong_build")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools/soong:defs.bzl", "soong_bootstrap", "soong_build", "soong_graph")
 
 package(
     default_testonly = True,
@@ -41,4 +42,21 @@ diff_test(
     name = "bootstrap_test",
     file1 = "expected_bootstrap.txt",
     file2 = ":bootstrap_fixture",
+)
+
+sh_test(
+    name = "graph_test",
+    srcs = ["graph_test.sh"],
+    data = [":graph_fixture"],
+)
+
+soong_graph(
+    name = "graph_fixture",
+    srcs = glob(["graph/**"]),
+    build_datetime = "1796860800",
+    build_number = "2026121000",
+    product = "probe",
+    release = "trunk_staging",
+    tools = ["@soong_host_tools//:bootstrap"],
+    variant = "eng",
 )

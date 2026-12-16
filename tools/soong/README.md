@@ -30,7 +30,25 @@ intermediates stay in the private output directory.
 
 This target runs independently of `soong_bootstrap`. The normal
 `soong_ui` command would continue into product graph generation.
-The existing worker and clean override apply to all three rules.
+The existing worker and clean override apply to all four rules.
+
+## Export a product graph
+
+`soong_graph` accepts the same product and build identity as `soong_build`.
+It runs the Android driver with `--no-soong-only` to include Kati,
+`--skip-soong-tests` to skip the upstream test suite and `--skip-ninja`
+to stop before final execution. Ninja still builds the host tools.
+
+Supply the complete tree. For a locked Repo repository, pass its
+`checkout` directory and sibling `manifest.xml` together. This keeps
+nested Bazel packages visible and includes the lock in the action key.
+Use `@soong_host_tools//:platform` for the additional host commands.
+
+The output directory contains an `out/` snapshot for inspection. Run
+Ninja queries from its parent so the combined file can include both Kati
+files, the Soong file and its ten shards. Check these names and the shard
+count against the release when updating Android. The worker keeps the
+original paths in its private files for subsequent builds.
 
 ## Declare a build
 
