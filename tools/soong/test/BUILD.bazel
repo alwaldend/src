@@ -1,5 +1,5 @@
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("//tools/soong:defs.bzl", "soong_build")
+load("//tools/soong:defs.bzl", "soong_bootstrap", "soong_build")
 
 package(
     default_testonly = True,
@@ -29,4 +29,16 @@ diff_test(
     name = "build_test",
     file1 = "expected.txt",
     file2 = ":fixture",
+)
+
+soong_bootstrap(
+    name = "bootstrap_fixture",
+    srcs = ["android/build/soong/scripts/microfactory.bash"],
+    commands = {"probe": "android/soong/cmd/probe"},
+)
+
+diff_test(
+    name = "bootstrap_test",
+    file1 = "expected_bootstrap.txt",
+    file2 = ":bootstrap_fixture",
 )

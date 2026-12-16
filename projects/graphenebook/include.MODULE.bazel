@@ -1,6 +1,7 @@
 repo = use_extension("//tools/repo:extensions.bzl", "repo")
 repo.from_file(
     name = "grapheneos",
+    build_file = "//projects/graphenebook:grapheneos.BUILD.bazel",
     lock = "//projects/graphenebook:repo.lock.xml",
     manifest = "//projects/graphenebook:repo.xml",
 )

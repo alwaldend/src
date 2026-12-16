@@ -60,6 +60,7 @@ package_group(
         "//projects/dotfiles/bin",
         "//projects/dotfiles/home",
         "//projects/dotfiles/nvim",
+        "//projects/graphenebook",
         "//projects/mlops_2026",
         "//projects/mlops_2026/module_0",
         "//projects/x_article_uploader/test/...",

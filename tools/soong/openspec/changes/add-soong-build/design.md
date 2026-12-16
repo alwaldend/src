@@ -20,3 +20,9 @@ By default, use a serial Bazel worker to keep a single private OUT_DIR for the a
 configuration. Bazel owns worker lifetime and restarts workers on tool
 changes. Preserve intermediate files between compatible requests while
 refreshing HOME, PATH and TMPDIR. Keep a one-shot override for clean verification and production builds.
+
+## Host command bootstrap
+
+Reuse output collection and worker state for Microfactory commands.
+A separate entry point sources the checkout's library directly, so the
+caller can build selected tools without a lunch product or a platform build.

@@ -16,13 +16,15 @@ import (
 
 // configuration carries action inputs from the Starlark rule.
 type configuration struct {
-	// Root contains build/soong/soong_ui.bash.
+	// Root is the Android source root.
 	Root string
+	// Bootstrap selects the Microfactory script instead of the platform driver.
+	Bootstrap string
 	// Output is the common directory of declared Bazel outputs.
 	Output string
 	// Artifacts lists paths relative to Android's OUT_DIR.
 	Artifacts []string
-	// Goals selects build targets in command-line order.
+	// Goals holds build goals or alternating bootstrap command and package names.
 	Goals []string
 	// Environment specifies the product and fixed build identity.
 	Environment []string
@@ -114,12 +116,20 @@ func build(ctx context.Context, cfg configuration, retained string, log io.Write
 		out = filepath.Join(work, "out")
 	}
 	args := append([]string{"--build-mode", "--all-modules", "--dir=" + top}, cfg.Goals...)
-	cmd := exec.CommandContext(ctx, filepath.Join(top, "build/soong/soong_ui.bash"), args...)
+	driver := filepath.Join(top, "build/soong/soong_ui.bash")
+	if cfg.Bootstrap != "" {
+		driver, err = filepath.Abs(cfg.Bootstrap)
+		if err != nil {
+			return fmt.Errorf("locate bootstrap script: %w", err)
+		}
+		args = cfg.Goals
+	}
+	cmd := exec.CommandContext(ctx, driver, args...)
 	cmd.Dir = top
 	cmd.Env = append(cfg.Environment, "PATH="+work+"/bin", "HOME="+work+"/home", "TMPDIR="+work+"/tmp", "OUT_DIR="+out)
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("run soong_ui.bash: %w", err)
+		return fmt.Errorf("run %s: %w", filepath.Base(driver), err)
 	}
 	if err := exportFiles(dest, filepath.Base(work), retained, cfg.Artifacts); err != nil {
 		return fmt.Errorf("collect Soong outputs: %w", err)

@@ -21,3 +21,8 @@ bool_flag(
     name = "incremental",
     build_setting_default = True,
 )
+
+exports_files(
+    ["bootstrap.bash"],
+    visibility = ["//tools/soong:__pkg__"],
+)
