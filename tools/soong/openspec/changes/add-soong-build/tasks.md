@@ -8,3 +8,23 @@ The fixture ran in the Linux sandbox after a source edit. An unchanged build
 skipped execution and restoring the original input produced a disk cache hit.
 The Go tests cover a missing artifact, a symlink and a failed driver. No
 full Android build was run.
+
+## 2. Incremental worker
+
+- [x] 2.1 Test reuse across edits, configuration changes, failure and restart.
+- [x] 2.2 Retain private Soong output only in serial worker mode.
+- [x] 2.3 Verify real Bazel worker requests and clean builds.
+
+Bazel's execution log recorded worker execution for a source edit. The driver
+found its intermediate, the artifact reflected the edit, and an unchanged
+request skipped execution. Changing the declared probe tool produced a
+fresh directory. Forcing the sandboxed strategy also produced a clean result.
+
+## 3. Default worker
+
+- [x] 3.1 Make incremental execution the default and verify the clean override.
+- [x] 3.2 Compare the warm and clean fixture artifacts for an edited source.
+
+Both the default and CI configurations executed the fixture through a
+worker. After a source edit the warm output matched the clean sandboxed
+output byte for byte. This comparison covers the fixture only.

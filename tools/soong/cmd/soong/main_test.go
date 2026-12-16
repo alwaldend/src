@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,7 +29,7 @@ func TestFailedBuild(t *testing.T) {
 				t.Fatal(err)
 			}
 			dest := filepath.Join(root, "result")
-			err := build(t.Context(), configuration{Root: root, Output: dest, Artifacts: []string{"image"}})
+			err := build(t.Context(), configuration{Root: root, Output: dest, Artifacts: []string{"image"}}, "", io.Discard)
 			if err == nil {
 				t.Fatal("accepted invalid build")
 			}
