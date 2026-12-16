@@ -59,3 +59,12 @@ The Blueprint action SHALL run the checkout's Go compiler and Ninja with a priva
 
 - **WHEN** the action receives the Android build definitions and their sources
 - **THEN** it generates bootstrap.ninja and compiles the primary builder without executing a product build
+
+### Requirement: Product graph export
+
+The graph action SHALL stop before executing product build edges and publish the generated Ninja files for inspection.
+
+#### Scenario: Worker-independent inspection
+
+- **WHEN** a graph is exported from a private output directory
+- **THEN** its included Ninja files resolve from the published graph directory

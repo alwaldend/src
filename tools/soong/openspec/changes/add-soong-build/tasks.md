@@ -55,3 +55,12 @@ clean modes with the pinned bootstrap sources.
 The GrapheneBook smoke test exercised the release's Blueprint library
 and Ninja with pinned inputs. A worker rebuild picked up three additional
 plugins and produced the same executable as a clean sandbox build.
+
+## 7. Product graph
+
+- [x] 7.1 Accept a complete immutable Repo checkout with its lock.
+- [x] 7.2 Verify a graph-only request and its published Ninja includes.
+
+The pinned Ninja queried systemimage in a fixture graph. A reduced
+checkout reached real product configuration and stopped at the missing
+Virtualization product makefile. Full checkout validation remains pending.

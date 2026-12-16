@@ -74,3 +74,21 @@ plugin symbols. This stage does not generate a product graph or image.
 The checkout overlay selects Go and Blueprint files across projects.
 Nested Bazel packages can hide files from its globs. Check the plugin
 inputs and the release's Go workspace when updating the source lock.
+
+## Generate the Android product graph
+
+```sh
+bazel build //projects/graphenebook:graph
+bazel test //projects/graphenebook:graph_test
+```
+
+These manual Linux x86-64 targets use the full locked checkout and the
+[Soong platform tools](../../tools/soong/README.md#export-a-product-graph).
+The generic `aosp_x86_64-trunk_staging-eng` product lets us inspect the
+build before choosing desktop hardware. Soong and Kati generate the graph
+without compiling the image.
+
+Start in `bazel-bin/projects/graphenebook/graph/` and inspect
+`out/combined-aosp_x86_64.ninja`. The test uses the release's Ninja to
+load the exported graph and query the `systemimage` target. Building that
+target still requires the source checkout and private build intermediates.

@@ -1,7 +1,7 @@
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
-load("//tools/soong:defs.bzl", "soong_blueprint", "soong_bootstrap")
+load("//tools/soong:defs.bzl", "soong_blueprint", "soong_bootstrap", "soong_graph")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -63,5 +63,35 @@ sh_test(
     srcs = ["test/soong_build_test.sh"],
     args = ["$(rootpath :soong_build)"],
     data = [":soong_build"],
+    tags = ["manual"],
+)
+
+soong_graph(
+    name = "graph",
+    srcs = ["@grapheneos//:platform"],
+    build_datetime = "1796860800",
+    build_number = "2026121000",
+    product = "aosp_x86_64",
+    release = "trunk_staging",
+    tags = ["manual"],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    tools = ["@soong_host_tools//:platform"],
+    variant = "eng",
+)
+
+sh_test(
+    name = "graph_test",
+    srcs = ["test/graph_test.sh"],
+    args = [
+        "$(rootpaths :graph)",
+        "$(rootpaths @grapheneos//:ninja)",
+    ],
+    data = [
+        ":graph",
+        "@grapheneos//:ninja",
+    ],
     tags = ["manual"],
 )

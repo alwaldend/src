@@ -5,18 +5,25 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 def _source_root(srcs, entry):
     if len(srcs) == 1 and srcs[0].is_directory:
         return srcs[0].path
+
+    # A verified Repo checkout is immutable for a given manifest. Keep its
+    # lock in the action key even when Android sources span Bazel packages.
+    if len(srcs) == 2:
+        for directory, lock in [srcs, srcs[::-1]]:
+            if directory.basename == "checkout" and lock.path == directory.dirname + "/manifest.xml":
+                return directory.path
     roots = [f.path.removesuffix(entry).rstrip("/") or "." for f in srcs if f.path == entry or f.path.endswith("/" + entry)]
     if len(roots) != 1:
         fail("srcs must provide one Android source tree containing " + entry)
     return roots[0]
 
-def _soong_build_impl(ctx):
+def _product_environment(ctx):
     if not ctx.attr.build_datetime.isdigit():
         fail("build_datetime must be Unix seconds")
     for key in ["product", "release", "build_number"]:
         if not getattr(ctx.attr, key):
             fail(key + " must be nonempty")
-    return _run_soong(ctx, "build/soong/soong_ui.bash", ctx.attr.artifacts, ctx.attr.goals, [
+    return [
         "TARGET_PRODUCT=" + ctx.attr.product,
         "TARGET_RELEASE=" + ctx.attr.release,
         "TARGET_BUILD_VARIANT=" + ctx.attr.variant,
@@ -28,7 +35,20 @@ def _soong_build_impl(ctx):
         "BUILD_HOSTNAME=r-0123456789abcdef-0123",
         "LANG=C.UTF-8",
         "TZ=UTC",
-    ])
+    ]
+
+def _soong_build_impl(ctx):
+    return _run_soong(ctx, "build/soong/soong_ui.bash", ctx.attr.artifacts, ctx.attr.goals, _product_environment(ctx))
+
+def _soong_graph_impl(ctx):
+    product = ctx.attr.product
+    artifacts = [
+        "combined-" + product + ".ninja",
+        "build-" + product + ".ninja",
+        "build-" + product + "-package.ninja",
+        "soong/build." + product + ".ninja",
+    ] + ["soong/build.{}.{}.ninja".format(product, i) for i in range(10)]
+    return _run_soong(ctx, "build/soong/soong_ui.bash", ["out/" + path for path in artifacts], artifacts, _product_environment(ctx), ctx.file._graph)
 
 def _soong_bootstrap_impl(ctx):
     args = []
@@ -113,34 +133,52 @@ soong_blueprint = rule(
     },
 )
 
+_PRODUCT_ATTRS = _COMMON_ATTRS | {
+    "build_datetime": attr.string(mandatory = True, doc = "Fixed Unix timestamp in seconds."),
+    "build_number": attr.string(mandatory = True, doc = "Android build identifier."),
+    "product": attr.string(mandatory = True, doc = "Android lunch product."),
+    "release": attr.string(mandatory = True, doc = "Android release configuration."),
+    "variant": attr.string(mandatory = True, values = ["eng", "user", "userdebug"], doc = "Android build variant."),
+}
+
+soong_graph = rule(
+    implementation = _soong_graph_impl,
+    doc = "Publish an inspectable combined Soong and Kati graph without building a product.",
+    attrs = _PRODUCT_ATTRS | {
+        "_graph": attr.label(default = "//tools/soong:graph.bash", allow_single_file = True),
+    },
+)
+
 soong_build = rule(
     implementation = _soong_build_impl,
     doc = "Run Android's Soong driver and publish selected OUT_DIR files.",
-    attrs = _COMMON_ATTRS | {
+    attrs = _PRODUCT_ATTRS | {
         "artifacts": attr.string_list(mandatory = True, allow_empty = False, doc = "Regular files relative to OUT_DIR."),
-        "build_datetime": attr.string(mandatory = True, doc = "Fixed Unix timestamp in seconds."),
-        "build_number": attr.string(mandatory = True, doc = "Android build identifier."),
         "goals": attr.string_list(doc = "Build goals passed to Soong, empty for the default build."),
-        "product": attr.string(mandatory = True, doc = "Android lunch product."),
-        "release": attr.string(mandatory = True, doc = "Android release configuration."),
-        "variant": attr.string(mandatory = True, values = ["eng", "user", "userdebug"], doc = "Android build variant."),
     },
 )
 
 def _soong_host_tools_impl(rctx):
     tools = ["cat", "chrt", "date", "dirname", "mkdir", "rm", "sed", "uname"]
-    for tool in tools:
+    platform = ["bash", "diff", "expr", "git", "hexdump", "hostname", "openssl", "rsync", "sh", "tr", "unzip", "zip"]
+    for tool in tools + platform:
         path = rctx.path("/usr/bin/" + tool)
-        if not path.exists:
+        if tool in tools and not path.exists:
             fail("Soong bootstrap requires " + str(path))
-        rctx.symlink(path, tool)
+        if path.exists:
+            rctx.symlink(path, tool)
     rctx.file("BUILD.bazel", """
 filegroup(
     name = "bootstrap",
     srcs = %s,
     visibility = ["//visibility:public"],
 )
-""" % repr(tools))
+filegroup(
+    name = "platform",
+    srcs = [":bootstrap"] + %s,
+    visibility = ["//visibility:public"],
+)
+""" % (repr(tools), repr(platform)))
 
 soong_host_tools = repository_rule(
     implementation = _soong_host_tools_impl,

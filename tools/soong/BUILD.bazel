@@ -25,6 +25,7 @@ bool_flag(
 exports_files(
     [
         "bootstrap.bash",
+        "graph.bash",
         "cmd/blueprint/bootstrap.bash",
     ],
     visibility = ["//tools/soong:__pkg__"],

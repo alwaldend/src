@@ -45,3 +45,20 @@ filegroup(
     ], allow_empty = True),
     visibility = ["@//projects/graphenebook:__pkg__"],
 )
+
+# Use the entire verified source directory, including nested Bazel packages.
+filegroup(
+    name = "platform",
+    srcs = ["checkout", "manifest.xml"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+filegroup(
+    name = "ninja",
+    srcs = [
+        "checkout/prebuilts/build-tools/linux-x86/bin/ninja",
+        "checkout/prebuilts/build-tools/linux-x86/lib64/libc++.so",
+        "checkout/prebuilts/build-tools/linux-x86/lib64/libjemalloc5.so",
+    ],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
