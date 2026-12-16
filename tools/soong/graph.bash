@@ -4,8 +4,6 @@ set -euo pipefail
 # Keep the original Ninja files intact for Soong's incremental rebuilds.
 snapshot=$OUT_DIR
 export OUT_DIR="$snapshot/android"
-export SOONG_NINJA=ninja
-export GOWORK=off GO111MODULE=off GOTOOLCHAIN=local
 build/soong/soong_ui.bash --build-mode --all-modules "--dir=$PWD" \
     --skip-ninja --no-soong-only --skip-soong-tests
 

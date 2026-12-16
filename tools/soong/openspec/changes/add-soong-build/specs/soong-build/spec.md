@@ -68,3 +68,12 @@ The graph action SHALL stop before executing product build edges and publish the
 
 - **WHEN** a graph is exported from a private output directory
 - **THEN** its included Ninja files resolve from the published graph directory
+
+### Requirement: Product tool selection
+
+Product and graph actions SHALL use the checkout's Ninja and local Go toolchain.
+
+#### Scenario: Explicit product build
+
+- **WHEN** a caller requests image goals
+- **THEN** the driver selects Ninja and ignores enclosing Go workspaces and toolchain downloads
