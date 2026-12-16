@@ -6,5 +6,5 @@ http_archive(
     integrity = "sha256-3NRZHMbox0tcPDoWiMJL1d6QSeGTtx0g8ARyJliKgas=",
     strip_prefix = "mlops-course-74dc45062f43f9b4abfbca738ffa6b56db4d5daa",
     type = "tar.gz",
-    urls = ["https://codeload.github.com/Yandex-Practicum/mlops-course/tar.gz/74dc45062f43f9b4abfbca738ffa6b56db4d5daa"],
+    urls = ["https://codeload.github.com/yandex-praktikum/mlops-course/tar.gz/74dc45062f43f9b4abfbca738ffa6b56db4d5daa"],
 )
