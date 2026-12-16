@@ -16,7 +16,7 @@ def _soong_build_impl(ctx):
     for key in ["product", "release", "build_number"]:
         if not getattr(ctx.attr, key):
             fail(key + " must be nonempty")
-    return _run_soong(ctx, ctx.attr.artifacts, ctx.attr.goals, [
+    return _run_soong(ctx, "build/soong/soong_ui.bash", ctx.attr.artifacts, ctx.attr.goals, [
         "TARGET_PRODUCT=" + ctx.attr.product,
         "TARGET_RELEASE=" + ctx.attr.release,
         "TARGET_BUILD_VARIANT=" + ctx.attr.variant,
@@ -36,10 +36,20 @@ def _soong_bootstrap_impl(ctx):
         if "/" in name or not package:
             fail("expected a command basename and Go package")
         args.extend([name, package])
-    return _run_soong(ctx, ctx.attr.commands.keys(), args, [], ctx.file._bootstrap)
+    return _run_soong(ctx, "build/soong/scripts/microfactory.bash", ctx.attr.commands.keys(), args, [], ctx.file._bootstrap)
 
-def _run_soong(ctx, artifacts, args, environment, bootstrap = None):
-    entry = "build/soong/scripts/microfactory.bash" if bootstrap else "build/soong/soong_ui.bash"
+def _soong_blueprint_impl(ctx):
+    return _run_soong(
+        ctx,
+        "build/soong/go.work",
+        ["host/linux-x86/bin/soong_build"],
+        [],
+        [],
+        ctx.file._bootstrap,
+        ctx.files._driver,
+    )
+
+def _run_soong(ctx, entry, artifacts, args, environment, bootstrap = None, driver = []):
     outputs = []
     for path in artifacts:
         if any([part in ["", ".", ".."] for part in path.split("/")]):
@@ -69,7 +79,7 @@ def _run_soong(ctx, artifacts, args, environment, bootstrap = None):
     ctx.actions.run(
         executable = ctx.executable._launcher,
         inputs = ctx.files.srcs,
-        tools = ctx.files.tools + ([bootstrap] if bootstrap else []),
+        tools = ctx.files.tools + driver + ([bootstrap] if bootstrap else []),
         outputs = outputs,
         arguments = arguments,
         mnemonic = "SoongIncremental" if incremental else "SoongBuild",
@@ -91,6 +101,15 @@ soong_bootstrap = rule(
     attrs = _COMMON_ATTRS | {
         "commands": attr.string_dict(mandatory = True, allow_empty = False, doc = "Output basenames mapped to Go package paths."),
         "_bootstrap": attr.label(default = "//tools/soong:bootstrap.bash", allow_single_file = True),
+    },
+)
+
+soong_blueprint = rule(
+    implementation = _soong_blueprint_impl,
+    doc = "Compile soong_build with the Android checkout's Blueprint and Ninja.",
+    attrs = _COMMON_ATTRS | {
+        "_bootstrap": attr.label(default = "//tools/soong:cmd/blueprint/bootstrap.bash", allow_single_file = True),
+        "_driver": attr.label(default = "//tools/soong:blueprint_driver"),
     },
 )
 

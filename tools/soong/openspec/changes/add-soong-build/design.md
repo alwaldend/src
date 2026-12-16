@@ -26,3 +26,10 @@ refreshing HOME, PATH and TMPDIR. Keep a one-shot override for clean verificatio
 Reuse output collection and worker state for Microfactory commands.
 A separate entry point sources the checkout's library directly, so the
 caller can build selected tools without a lunch product or a platform build.
+
+## Blueprint graph
+
+Build the adapter in the checkout's Go workspace to keep plugin discovery
+and graph generation on the pinned Android APIs. Use the existing action
+for worker state, tools and output collection. Keep bootstrap.ninja private
+because it refers to intermediate files inside that action's output directory.

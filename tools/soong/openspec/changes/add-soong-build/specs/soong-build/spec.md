@@ -50,3 +50,12 @@ The bootstrap action SHALL build the requested Go packages with the checkout's M
 
 - **WHEN** a caller supplies a map of command names to Go packages
 - **THEN** the launcher builds each command without invoking the platform driver
+
+### Requirement: Build the Blueprint primary builder
+
+The Blueprint action SHALL run the checkout's Go compiler and Ninja with a private output directory and export soong_build.
+
+#### Scenario: Standalone bootstrap
+
+- **WHEN** the action receives the Android build definitions and their sources
+- **THEN** it generates bootstrap.ninja and compiles the primary builder without executing a product build

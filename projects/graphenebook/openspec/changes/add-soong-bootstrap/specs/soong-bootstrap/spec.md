@@ -17,3 +17,12 @@ The bootstrap target SHALL produce soong_ui, mk2rbc, rbcrun and release-config f
 
 - **WHEN** a developer runs wildcard tests for GrapheneBook
 - **THEN** the bootstrap smoke test does not trigger an Android checkout
+
+### Requirement: Build the release graph generator
+
+GrapheneBook SHALL provide an explicit Linux x86-64 target for the release's soong_build with plugins registered by the declared Android.bp files.
+
+#### Scenario: Compile the primary builder
+
+- **WHEN** a developer requests soong_build
+- **THEN** Ninja builds the executable without generating an Android product graph or image
