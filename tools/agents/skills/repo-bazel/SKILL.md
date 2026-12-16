@@ -126,8 +126,11 @@ validation step.
 
 ## Package a standalone ruleset
 
-Keep the release module name and dependencies in the owning project's
-`release.MODULE.bazel`. Build and test the project by its root package path.
+The `rules_*` naming pattern is deprecated; prefer a regular project package
+with `defs.bzl` and no release module. Use this release procedure only for
+legacy or explicitly requested standalone rulesets. Keep the release module
+name and dependencies in the owning project's `release.MODULE.bazel`. Build
+and test the project by its root package path.
 Use [the archive builder](../../../bzl/README.md) to package the committed
 source and translate local labels to the standalone package layout. For
 projects with an explicit `release_archive` target, build that target.
