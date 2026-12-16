@@ -1,5 +1,5 @@
 ---
-title: Rules Talos
+title: Talos
 description: Assemble Talos boot disks locally with Bazel
 ---
 
@@ -14,7 +14,7 @@ module. A consumer can build a disk without declaring an OCI pull or
 registering a builder.
 
 ```starlark
-load("@rules_talos//talos:defs.bzl", "talos_image")
+load("//tools/talos:defs.bzl", "talos_image")
 
 talos_image(
     name = "disk",
@@ -35,7 +35,7 @@ add a tag to the root `MODULE.bazel`. Replace the example image and digest
 with the reference and SHA-256 digest of your imager.
 
 ```starlark
-talos_imager = use_extension("@rules_talos//:extensions.bzl", "talos_imager")
+talos_imager = use_extension("//tools/talos:extensions.bzl", "talos_imager")
 talos_imager.toolchain(
     image = "registry.example.org/talos/imager",
     digest = "sha256:<64 lowercase hex digits>",
@@ -46,7 +46,7 @@ talos_imager.toolchain(
 The root module's tags replace the entire default set. Supply one tag per
 execution platform, either `linux/amd64` or `linux/arm64`. The ruleset
 registers the toolchains automatically. In the monorepo, use the existing
-`talos_imager` extension in `tools/rules_talos/include.MODULE.bazel`.
+`talos_imager` extension in `tools/talos/include.MODULE.bazel`.
 
 The runner expects the Sidero Labs single-layer imager with a Talos
 version label. It uses that release version and the image creation time.

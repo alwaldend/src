@@ -23,13 +23,13 @@ toolchain(
 """
 
 def _toolchains_impl(ctx):
-    build = ['load("{}", "talos_imager_toolchain")'.format(Label("//tools/rules_talos/talos:defs.bzl"))]
+    build = ['load("{}", "talos_imager_toolchain")'.format(Label("//tools/talos:defs.bzl"))]
     for platform, repo in ctx.attr.imagers.items():
         build.append(_TOOLCHAIN.format(
             name = platform.replace("/", "_"),
             repo = repo,
             cpu = _CPUS[platform],
-            toolchain_type = Label("//tools/rules_talos/talos:toolchain_type"),
+            toolchain_type = Label("//tools/talos:toolchain_type"),
         ))
     ctx.file("BUILD.bazel", "\n".join(build))
     return ctx.repo_metadata(reproducible = True)
@@ -46,7 +46,7 @@ def _talos_imager_impl(module_ctx):
             fail("only the root module can select Talos imagers")
         pins.extend(mod.tags.toolchain)
     if not pins:
-        lock = json.decode(module_ctx.read(Label("//tools/rules_talos:toolchains.json")))
+        lock = json.decode(module_ctx.read(Label("//tools/talos:toolchains.json")))
         pins = [struct(**entry) for entry in lock["toolchains"]]
 
     imagers = {}

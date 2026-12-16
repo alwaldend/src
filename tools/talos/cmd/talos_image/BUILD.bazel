@@ -17,7 +17,7 @@ go_library(
         "main.go",
         "namespace_linux.go",
     ],
-    importpath = "git.alwaldend.com/alwaldend/src/tools/rules_talos/cmd/talos_image",
+    importpath = "git.alwaldend.com/alwaldend/src/tools/talos/cmd/talos_image",
     target_compatible_with = ["@platforms//os:linux"],
     visibility = ["//visibility:private"],
     deps = ["@com_github_spf13_cobra//:cobra"],

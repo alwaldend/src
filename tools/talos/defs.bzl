@@ -2,7 +2,7 @@
 
 _COREUTILS = "@aspect_bazel_lib//lib:coreutils_toolchain_type"
 _TAR = "@aspect_bazel_lib//lib:tar_toolchain_type"
-_TALOS = Label("//tools/rules_talos/talos:toolchain_type")
+_TALOS = Label("//tools/talos:toolchain_type")
 
 def _talos_imager_toolchain_impl(ctx):
     imager = ctx.file.imager
@@ -75,7 +75,7 @@ talos_image = rule(
             doc = "Talos base image profile.",
         ),
         "_runner": attr.label(
-            default = Label("//tools/rules_talos/cmd/talos_image"),
+            default = Label("//tools/talos/cmd/talos_image"),
             executable = True,
             cfg = config.exec(exec_group = "imager"),
         ),

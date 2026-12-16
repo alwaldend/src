@@ -1,5 +1,5 @@
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
-load("//tools/rules_talos/talos:defs.bzl", "talos_image")
+load("//tools/talos:defs.bzl", "talos_image")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
