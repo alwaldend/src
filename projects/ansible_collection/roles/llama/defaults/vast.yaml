@@ -7,3 +7,5 @@ llama_vast_restart_command: [supervisorctl, restart, llama]
 llama_vast_ui_archive: "{{ undefined() }}"
 llama_vast_projector: {}
 llama_vast_lora: {}
+llama_vast_moe: {}
+llama_vast_restart_moe: false

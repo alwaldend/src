@@ -27,6 +27,16 @@ Supervisor-managed service in the Vast llama.cpp image. The caller supplies
 `llama_vast_slots` to select the number of concurrent requests (default 1).
 `llama_vast_context_size` sets the context per slot (default 262144 tokens).
 The role multiplies these values to set the server's total context.
+For a launcher that already uses `--cpu-moe`, supply `llama_vast_moe`
+with `repository`, `threads`, `moe_cache_mib`, `cache_ram_mib`, `ubatch_size`
+and `reasoning`. The thread count limits CPU workers. The two cache sizes
+in MiB control the GPU expert cache and host prompt cache respectively.
+Zero disables the corresponding cache. The physical batch size controls how many prompt tokens llama.cpp
+can process at once. Set the reasoning default to `"on"`, `"off"` or `"auto"`.
+These settings apply only when the running repository matches. Set
+`llama_vast_restart_moe` for one run to reload a matching service if the
+GPU expert cache did not activate despite unchanged arguments.
+
 Supply `llama_vast_projector` with `repository`, `url`, `sha256`, and `path`
 to enable vision for a matching model repository. Supply `llama_vast_lora`
 with the same fields to install a checksum-verified adapter and verify its

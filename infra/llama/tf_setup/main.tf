@@ -62,6 +62,10 @@ locals {
   }
   default_model    = local.profile_identifiers[local.configuration.model_profile]
   model_identifier = var.model == null ? local.default_model : lookup(local.profile_identifiers, var.model, var.model)
+  is_deepseek      = split(":", local.model_identifier)[0] == local.configuration.model_profiles.deepseek.repository
+  disk_gb          = local.is_deepseek ? 350 : 100
+  max_hourly_price = local.is_deepseek ? 1.05 : null
+  gpu_arguments    = local.is_deepseek ? "-ngl all --cpu-moe" : "-ngl all"
   web_username     = "llama"
 }
 
@@ -84,22 +88,23 @@ module "llama" {
   # Store the generated login before creating the paid rental.
   depends_on = [vault_kv_secret_v2.web]
 
-  source         = "../../../projects/tf_modules/vastai_instance"
-  image          = var.image
-  access_mode    = "exposed"
-  web_username   = local.web_username
-  web_password   = random_password.web.result
-  min_gpu_ram_gb = 47
-  gpu_name       = var.gpu_name
-  disk_gb        = 100
-  local_port     = 18000
-  label          = "src_infra_llama"
+  source           = "../../../projects/tf_modules/vastai_instance"
+  image            = var.image
+  access_mode      = "exposed"
+  web_username     = local.web_username
+  web_password     = random_password.web.result
+  min_gpu_ram_gb   = 47
+  gpu_name         = var.gpu_name
+  disk_gb          = local.disk_gb
+  max_hourly_price = local.max_hourly_price
+  local_port       = 18000
+  label            = "src_infra_llama"
 
   runtime = {
     service            = "llama"
     port               = 18000
     arguments_variable = "LLAMA_ARGS"
-    arguments          = "--host 127.0.0.1 --port 18000 --no-mmproj --jinja --load-mode mmap --lazy-mode auto -ngl all -c ${var.context_size} -np 1"
+    arguments          = "--host 127.0.0.1 --port 18000 --no-mmproj --jinja --load-mode mmap --lazy-mode auto ${local.gpu_arguments} -c ${var.context_size} -np 1"
     model_root         = "/workspace/models"
     model_directories  = {}
     model_environment  = { LLAMA_MODEL = local.model_identifier }

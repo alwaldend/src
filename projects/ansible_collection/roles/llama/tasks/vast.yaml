@@ -10,9 +10,20 @@
     llama_vast_repository: "{{ llama_vast_previous_models.json.data[0].id.split(':')[0] }}"
     llama_vast_enable_vision: "{{ llama_vast_projector.repository | default('') == llama_vast_repository }}"
     llama_vast_enable_lora: "{{ llama_vast_lora.repository | default('') == llama_vast_repository }}"
+    llama_vast_enable_moe: "{{ llama_vast_moe.repository | default('') == llama_vast_repository }}"
+    llama_vast_moe_pattern: ' --cpu-moe(?: --threads [0-9]+ --moe-cache-mib [0-9]+)?(?: --ubatch-size [0-9]+ --reasoning (?:on|off|auto))?(?: --cache-ram [0-9]+)?(?= )'
+    llama_vast_moe_arguments: >-
+      --cpu-moe --threads {{ llama_vast_moe.threads }}
+      --moe-cache-mib {{ llama_vast_moe.moe_cache_mib }}
+      --ubatch-size {{ llama_vast_moe.ubatch_size }}
+      --reasoning {{ llama_vast_moe.reasoning }}
+      --cache-ram {{ llama_vast_moe.cache_ram_mib }}
+    llama_vast_model_arguments: >-
+      {{ llama_vast_previous_arguments | regex_replace(llama_vast_moe_pattern, ' ' ~ llama_vast_moe_arguments)
+         if llama_vast_enable_moe else llama_vast_previous_arguments }}
     llama_vast_lora_argument: "{{ ' --lora ' ~ llama_vast_lora.path if llama_vast_lora else '' }}"
     llama_vast_context_arguments: >-
-      {{ llama_vast_previous_arguments.split(llama_vast_arguments_marker)[0]
+      {{ llama_vast_model_arguments.split(llama_vast_arguments_marker)[0]
          | replace(llama_vast_lora_argument ~ ' ', ' ')
          | regex_replace(llama_vast_context_argument,
                          (llama_vast_lora_argument if llama_vast_enable_lora else '') ~ ' -c ' ~ llama_vast_total_context)
@@ -44,6 +55,17 @@
           - llama_vast_previous_arguments | regex_findall(llama_vast_slots_argument) | length == 1
           - llama_vast_previous_arguments | regex_findall(llama_vast_context_argument) | length == 1
           - llama_vast_previous_models.json.data[0].meta.n_ctx is integer
+
+    - name: Validate CPU expert settings and the managed argument
+      when: llama_vast_enable_moe
+      ansible.builtin.assert:
+        that:
+          - llama_vast_moe.threads | string is match('^[1-9][0-9]*$')
+          - llama_vast_moe.moe_cache_mib | string is match('^[0-9]+$')
+          - llama_vast_moe.cache_ram_mib | string is match('^[0-9]+$')
+          - llama_vast_moe.ubatch_size | string is match('^[1-9][0-9]*$')
+          - llama_vast_moe.reasoning in ['auto', 'on', 'off']
+          - llama_vast_previous_arguments | regex_findall(llama_vast_moe_pattern) | length == 1
 
     - name: Install the matching LoRA adapter
       when: llama_vast_enable_lora
@@ -97,6 +119,7 @@
             argv: "{{ llama_vast_restart_command }}"
           when: >-
             llama_vast_context_update is changed or
+            (llama_vast_enable_moe and llama_vast_restart_moe | bool) or
             llama_vast_lora_download is changed or
             llama_vast_previous_properties.json.total_slots != llama_vast_slots | int or
             llama_vast_previous_models.json.data[0].meta.n_ctx != llama_vast_context_size | int or

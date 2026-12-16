@@ -10,6 +10,7 @@ base_url = {{ (llama_profile_url + '/v1') | to_json }}
 wire_api = "responses"
 requires_openai_auth = false
 supports_websockets = false
+stream_idle_timeout_ms = 1200000
 env_http_headers = { Authorization = "LLAMA_CODEX_AUTHORIZATION" }
 
 [features]

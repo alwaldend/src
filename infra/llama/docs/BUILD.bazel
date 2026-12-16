@@ -11,15 +11,29 @@ mermaid_diagram(
     webp_scale = 2,
 )
 
+mermaid_diagram(
+    name = "deepseek",
+    src = "deepseek.mmd",
+    out = "rendered/deepseek",
+    webp_aspect_ratio = [],
+    webp_scale = 2,
+)
+
 docs_filegroup(
     name = "docs",
-    srcs = ["architecture.mmd"],
+    srcs = [
+        "architecture.mmd",
+        "deepseek.mmd",
+    ],
     visibility = ["//infra/llama:__pkg__"],
     deps = [":docs_assets"],
 )
 
 docs_filegroup(
     name = "docs_assets",
-    srcs = [":architecture_svg"],
+    srcs = [
+        ":architecture_svg",
+        ":deepseek_svg",
+    ],
     prefix = "content/docs/infra/llama/docs/assets",
 )

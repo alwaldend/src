@@ -106,7 +106,9 @@ CA PEM before installation.
 The play checks that the public `/v1/models` route requires Basic
 authentication, discovers the model, and installs `~/.codex-llama` for the
 managed dev1 user. Codex uses the server's reported active context window and
-starts compacting at 85% of that window. In T3 Code, add a separate manually configured Codex
+starts compacting at 85% of that window. This provider allows 20 minutes
+between stream events while the rental processes long prompts.
+In T3 Code, add a separate manually configured Codex
 provider. Set **CODEX_HOME path** to the profile directory and **Binary path**
 to its `run-codex` executable. Add the configured `model` from `config.toml` as
 a custom model if needed, then start a new thread.

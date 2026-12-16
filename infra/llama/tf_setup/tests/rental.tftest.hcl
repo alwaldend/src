@@ -57,7 +57,7 @@ run "select_configured_default_model" {
   command = plan
 
   assert {
-    condition     = local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
+    condition     = local.disk_gb == 100 && local.max_hourly_price == null && local.gpu_arguments == "-ngl all" && local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
     error_message = "Omitting the model input must select the deployment configuration's default profile."
   }
 }
@@ -77,7 +77,27 @@ run "select_custom_model_identifier" {
   variables { model = "example/Example-GGUF:Q4_K_M" }
 
   assert {
-    condition     = local.model_identifier == var.model
+    condition     = local.model_identifier == var.model && local.disk_gb == 100 && local.max_hourly_price == null && local.gpu_arguments == "-ngl all"
     error_message = "A custom Hugging Face identifier must pass through unchanged."
+  }
+}
+
+run "select_deepseek_profile" {
+  command = plan
+  variables { model = "deepseek" }
+
+  assert {
+    condition     = local.model_identifier == "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF:IQ2_XXS" && local.disk_gb == 350 && local.max_hourly_price == 1.05 && local.gpu_arguments == "-ngl all --cpu-moe"
+    error_message = "DeepSeek must select IQ2_XXS with 350 GB of disk."
+  }
+}
+
+run "select_deepseek_repository" {
+  command = plan
+  variables { model = "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF" }
+
+  assert {
+    condition     = local.disk_gb == 350 && local.max_hourly_price == 1.05 && local.gpu_arguments == "-ngl all --cpu-moe"
+    error_message = "Direct DeepSeek selection must also request 350 GB."
   }
 }
