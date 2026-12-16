@@ -8,8 +8,10 @@ description: >-
 
 # Create a nested Bazel module
 
-First-party rulesets in this checkout are root packages. Use the standalone
-release procedure in `repo-bazel` when consumers need a published module.
+First-party rulesets in this checkout are root packages. The legacy `rules_*`
+naming pattern is deprecated; prefer a regular `tools/<name>` package with
+`defs.bzl` and no release module. Use the standalone release procedure in
+`repo-bazel` only when consumers need a published module.
 Use this procedure only when development also requires an independent Bazel
 workspace.
 

@@ -64,6 +64,11 @@ dependency definitions within the standalone module so it can build without
 depending on the enclosing repository's main module. This includes their
 self-contained examples.
 
+The legacy `tools/rules_*` naming pattern is deprecated. Prefer a regular project
+package under `tools/<name>` with `defs.bzl` directly in the package, no `rules_`
+name prefix, and no `release.MODULE.bazel` or release-only module machinery.
+Existing standalone modules remain for compatibility until migrated.
+
 ## Choose a source type
 
 Before generation or scaffolding, distinguish maintained inputs from generated

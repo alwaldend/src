@@ -13,12 +13,14 @@ Follow `repo-bazel` and `al-bazel` for builds and release verification.
 
 ## Place the plugin
 
-- Put the plugin under `tools/rules_*_gazelle` with its own Bazel packages
-  and README. Use workspace-relative labels when building the plugin and its
-  rules in the monorepo.
+- Put the plugin under `tools/<name>_gazelle` with its own Bazel packages and
+  README. The legacy `tools/rules_*_gazelle` naming pattern is deprecated.
+  Use workspace-relative labels when building the plugin and its rules in the
+  monorepo.
 - Keep production rules separate from their Gazelle plugin. The plugin may
-  depend on the rules it generates. Use a project-owned
-  `release.MODULE.bazel` when the plugin is published independently.
+  depend on the rules it generates. A regular plugin package has no
+  `release.MODULE.bazel`; use one only for an explicitly published standalone
+  ruleset.
 - Keep discovery within `GenerateArgs.Config.RepoRoot`.
 - For any physical directory walk, treat both `BUILD` and `BUILD.bazel`, plus
   configured valid BUILD filenames, as package boundaries. Propagate stat and
