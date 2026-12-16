@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from xml.etree import ElementTree
 
-from tools.rules_repo.pkg.bzl import manifest
+from tools.repo.pkg.bzl import manifest
 
 
 class _ManifestTest(unittest.TestCase):

@@ -1,5 +1,5 @@
+load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
-load("//tools/rules_repo:defs.bzl", "repo_lock")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 

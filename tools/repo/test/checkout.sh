@@ -3,8 +3,8 @@
 set -euo pipefail
 
 root="${BUILD_WORKSPACE_DIRECTORY:?run with bazel run}"
-mkdir -p "$root/out/rules_repo"
-work="$(mktemp -d "$root/out/rules_repo/checkout.XXXXXXXX")"
+mkdir -p "$root/out/repo"
+work="$(mktemp -d "$root/out/repo/checkout.XXXXXXXX")"
 echo "Test workspace: $work"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 mkdir -p "$work/consumer"
@@ -22,17 +22,17 @@ git -C "$work/upstream" init -q -b main
 cd "$work/consumer"
 ln -s "$root/.bazeliskrc" .
 touch BUILD.bazel
-mkdir -p tools/rules_repo/pkg/bzl
-ln -s "$root/tools/rules_repo/extensions.bzl" .
-ln -s "$root/tools/rules_repo/pkg/bzl/repo_repository.bzl" tools/rules_repo/pkg/bzl/
-ln -s "$root/tools/rules_repo/pkg/bzl/manifest.py" tools/rules_repo/pkg/bzl/
-touch tools/rules_repo/pkg/bzl/BUILD.bazel
+mkdir -p tools/repo/pkg/bzl
+ln -s "$root/tools/repo/extensions.bzl" .
+ln -s "$root/tools/repo/pkg/bzl/repo_repository.bzl" tools/repo/pkg/bzl/
+ln -s "$root/tools/repo/pkg/bzl/manifest.py" tools/repo/pkg/bzl/
+touch tools/repo/pkg/bzl/BUILD.bazel
 dep=third_party/com_googlesource_gerrit_git_repo
 mkdir -p "$dep"
 touch "$dep/BUILD.bazel"
 ln -s "$root/$dep/archive.patch" "$dep/"
 cp "$root/$dep/include.MODULE.bazel" MODULE.bazel
-echo 'repo_repository = use_repo_rule("//tools/rules_repo/pkg/bzl:repo_repository.bzl", "repo_repository")' >>MODULE.bazel
+echo 'repo_repository = use_repo_rule("//tools/repo/pkg/bzl:repo_repository.bzl", "repo_repository")' >>MODULE.bazel
 echo 'exports_files(["checkout/linked"])' >checkout.BUILD.bazel
 cat >lock.xml <<XML
 <manifest>
