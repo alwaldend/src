@@ -52,7 +52,7 @@ check verifies that archived task lists are complete. Requirement scenarios
 still need evidence from their owning implementation.
 
 Gazelle generates the source target and validation suite from the workspace's
-`openspec/config.yaml`. See the [OpenSpec Gazelle extension](../rules_openspec_gazelle/README.md).
+`openspec/config.yaml`. See the [OpenSpec Gazelle extension](../openspec_gazelle/README.md).
 
 The launcher disables telemetry and update checks. Tests isolate the CLI's
 XDG config and data paths in Bazel's test temporary directory. Commands that

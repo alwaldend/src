@@ -9,7 +9,7 @@ go_library(
         "doc.go",
         "gazelle.go",
     ],
-    importpath = "git.alwaldend.com/alwaldend/src/tools/rules_openspec_gazelle/gazelle",
+    importpath = "git.alwaldend.com/alwaldend/src/tools/openspec_gazelle/gazelle",
     visibility = ["//visibility:public"],
     deps = [
         "@gazelle//config",
