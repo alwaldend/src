@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Bazel interface to Android's Soong build system.

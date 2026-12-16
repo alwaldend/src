@@ -1,0 +1,14 @@
+#!/bin/bash
+set -eu
+[[ "$#" == 5 && "$1" == --build-mode && "$2" == --all-modules && "$3" == "--dir=$PWD" ]]
+[[ -d "$HOME" && -d "$TMPDIR" && -d "$OUT_DIR" && "$OUT_DIR" != "$PWD/out" ]]
+[[ -z "${USER+x}" && -z "${ANDROID_BUILD_TOP+x}" ]]
+if command -v git >/dev/null; then exit 1; fi
+printf 'scratch\n' >"$OUT_DIR/intermediate"
+{
+    printf '%s-%s-%s %s %s\n' "$TARGET_PRODUCT" "$TARGET_RELEASE" "$TARGET_BUILD_VARIANT" "$4" "$5"
+    printf '%s %s %s %s\n' "$BUILD_NUMBER" "$BUILD_DATETIME" "$BUILD_USERNAME" "$BUILD_HOSTNAME"
+    probe.sh
+    read -r message <input.txt
+    printf '%s\n' "$message"
+} >"$OUT_DIR/result.txt"

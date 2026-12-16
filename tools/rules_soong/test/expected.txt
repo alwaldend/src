@@ -1,0 +1,4 @@
+sdk_phone64_x86_64-cur-userdebug systemimage vendorimage
+2026121000 1796860800 android-user r-0123456789abcdef-0123
+declared tool
+source content
