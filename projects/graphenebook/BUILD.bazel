@@ -1,4 +1,5 @@
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_repo:defs.bzl", "repo_lock")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -7,3 +8,13 @@ docs_filegroup(
     srcs = ["README.md"],
     visibility = ["//projects:__pkg__"],
 )
+
+repo_lock(
+    name = "repo_lock",
+    src = "@grapheneos_lock//:repo.lock.xml",
+)
+
+exports_files([
+    "repo.xml",
+    "repo.lock.xml",
+])

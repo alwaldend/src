@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  This workspace owns Bazel rules for Android Repo manifest checkouts.

@@ -1,0 +1,20 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+exports_files(["manifest.py"])
+
+bzl_library(
+    name = "repo_repository",
+    srcs = ["repo_repository.bzl"],
+    visibility = ["//visibility:public"],
+)
+
+py_test(
+    name = "manifest_test",
+    srcs = [
+        "manifest.py",
+        "manifest_test.py",
+    ],
+)

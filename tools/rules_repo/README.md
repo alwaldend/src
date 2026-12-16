@@ -1,0 +1,67 @@
+---
+title: rules_repo
+description: Fetch multi-project Git trees from Android Repo manifests
+statuses:
+  - active
+---
+
+The `repo` extension uses the pinned [Android Repo](https://gerrit.googlesource.com/git-repo/)
+client, Git and Python 3 on Linux. Use only trusted manifests. Updating a
+lock contacts the manifest remote. Fetching the checkout also contacts the
+project remotes and can require substantial disk space.
+
+## Declare a checkout
+
+Use a native Repo manifest containing a remote and one `submanifest` with
+a full Git commit ID. Give the child a single directory as its path.
+Repo resolves the child in a temporary Git checkout. An `include` can
+reference a file within the same manifest repository. A `submanifest` can
+reference a different repository.
+
+[GrapheneBook](../../projects/graphenebook/README.md) uses this declaration:
+
+```starlark
+repo = use_extension("//tools/rules_repo:extensions.bzl", "repo")
+
+repo.from_file(
+    name = "grapheneos",
+    lock = "//projects/graphenebook:repo.lock.xml",
+    manifest = "//projects/graphenebook:repo.xml",
+)
+
+use_repo(repo, "grapheneos", "grapheneos_lock")
+```
+
+The generated `@grapheneos_lock//:repo.lock.xml` contains the child projects
+relative to the child root. Each project must have an explicit lowercase
+commit ID. Generation removes fallback revisions, the optional superproject
+and the child path prefix. It preserves project paths, links and copies.
+
+Declare a lock target in the consuming BUILD file.
+
+```starlark
+load("//tools/rules_repo:defs.bzl", "repo_lock")
+
+repo_lock(
+    name = "repo_lock",
+    src = "@grapheneos_lock//:repo.lock.xml",
+)
+```
+
+Build `:repo_lock` to resolve the XML without editing the workspace. Run
+`:repo_lock.update` to write the checked-in lock and test `:repo_lock_test`
+to compare it with the resolved XML. If the file has a different name,
+set `out` to its package-relative path and use the same file for `lock`
+in the extension.
+
+The checkout refuses a stale lock before syncing. It verifies all synced
+project revisions, removes Git and Repo metadata, and exposes the input lock
+as `manifest.xml`. Set `build_file` to define targets under `checkout/`.
+The defaults are eight parallel sync jobs and a two-hour timeout per sync
+command. Override them with `jobs` and `timeout`.
+
+## Verify
+
+Run `bazel run //tools/rules_repo/test:checkout` to test native submanifest
+updates, stale lock rejection and recovery, independent fetches across a
+branch advance, links, copies and unavailable projects using local Git repositories.

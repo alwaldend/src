@@ -1,0 +1,11 @@
+<manifest>
+    <remote name="grapheneos" fetch="https://github.com/GrapheneOS/" />
+    <submanifest
+        name="android"
+        remote="grapheneos"
+        project="platform_manifest"
+        revision="b3233f058e20318342676ba286007dd4b2185f25"
+        manifest-name="default.xml"
+        path="android"
+    />
+</manifest>
