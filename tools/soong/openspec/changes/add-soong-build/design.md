@@ -13,3 +13,10 @@ Execute the checkout's entry point directly. Pass product and build identity exp
 ## Risks / Trade-offs
 
 The upstream script still uses the execution platform's Bash and probes the host. A fixture verifies the invocation contract without claiming full reproducibility.
+
+## Incremental development
+
+By default, use a serial Bazel worker to keep a single private OUT_DIR for the active
+configuration. Bazel owns worker lifetime and restarts workers on tool
+changes. Preserve intermediate files between compatible requests while
+refreshing HOME, PATH and TMPDIR. Keep a one-shot override for clean verification and production builds.

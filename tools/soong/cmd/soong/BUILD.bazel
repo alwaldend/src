@@ -7,6 +7,7 @@ go_library(
     srcs = [
         "doc.go",
         "main.go",
+        "worker.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/soong/cmd/soong",
     visibility = ["//visibility:private"],
@@ -21,6 +22,9 @@ go_binary(
 
 go_test(
     name = "soong_test",
-    srcs = ["main_test.go"],
+    srcs = [
+        "main_test.go",
+        "worker_test.go",
+    ],
     embed = [":soong_lib"],
 )

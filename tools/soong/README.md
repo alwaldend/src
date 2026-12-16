@@ -44,15 +44,49 @@ soong_build(
   relative to `OUT_DIR`. The output under `bazel-bin` keeps that path below
   the target name. A missing output or a failed command fails the action.
 
+## Incremental development
+
+Bazel uses the local worker by default, including in CI. It can reuse
+Ninja and Microfactory intermediates across source edits. For a production
+build or a clean comparison, disable incremental execution. The second
+command below gives the driver an empty `OUT_DIR` on a cache miss.
+
+```sh
+bazel build //tools/soong/test:fixture
+bazel build --no//tools/soong:incremental //tools/soong/test:fixture
+```
+
+For Android builds, choose an existing directory on a disk with enough
+space for a full `OUT_DIR`. The worker defaults to the system temporary
+directory, which may be memory-backed. Use the same options on each build
+to keep the worker warm.
+
+```sh
+bazel build \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //tools/soong/test:fixture
+```
+
+Each worker handles requests serially and retains one configuration.
+Changing the target, product, release, variant, goals, build identity or
+declared tools starts fresh. A failed request discards its state. Each
+request refreshes the home directory, temporary directory and tool links.
+The worker clears the requested final files before rebuilding and copies
+the results into Bazel outputs. Intermediate files stay in the worker's
+private directory until reset or shutdown. An abrupt kill can leave an
+unused `soong-worker-*` directory. New workers never reuse it.
+
 ## Caching and verification
 
-The action requests network isolation and disables remote execution and
-remote caching. Bazel can reuse the complete result locally. A cache miss
-starts with fresh output, home and temporary directories. Ninja intermediate
-state is discarded. Changes to undeclared host facilities can require cache
+Bazel can reuse complete results locally in either mode. Actions request
+network isolation and disable remote execution and remote caching.
+Incremental correctness depends on Android's dependency tracking and
+timestamps. Changes to undeclared host facilities may require cache
 invalidation.
 
 Run `bazel test //tools/soong/...` to exercise the launcher with a
-small stand-in driver. The fixture checks the invocation and output contract.
+small stand-in driver. The tests check the invocation and compare
+warm and clean fixture outputs after a source edit.
 A full Android source checkout and host tool set are still needed to build
 a [GrapheneBook](../../projects/graphenebook/README.md) image.

@@ -4,6 +4,11 @@ set -eu
 [[ -d "$HOME" && -d "$TMPDIR" && -d "$OUT_DIR" && "$OUT_DIR" != "$PWD/out" ]]
 [[ -z "${USER+x}" && -z "${ANDROID_BUILD_TOP+x}" ]]
 if command -v git >/dev/null; then exit 1; fi
+if [[ -f "$OUT_DIR/intermediate" ]]; then
+    echo "Soong fixture reused intermediate" >&2
+else
+    echo "Soong fixture fresh output" >&2
+fi
 printf 'scratch\n' >"$OUT_DIR/intermediate"
 {
     printf '%s-%s-%s %s %s\n' "$TARGET_PRODUCT" "$TARGET_RELEASE" "$TARGET_BUILD_VARIANT" "$4" "$5"

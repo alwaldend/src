@@ -1,3 +1,3 @@
-// Package main launches the Android build driver in a private environment
-// and exports requested files from its temporary output directory.
+// Package main runs the Android build driver as a clean Bazel action or
+// a serial worker. Only compatible worker requests share intermediate files.
 package main

@@ -1,5 +1,7 @@
 """Bazel actions for Android platform builds."""
 
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+
 def _source_root(srcs):
     if len(srcs) == 1 and srcs[0].is_directory:
         return srcs[0].path
@@ -41,14 +43,24 @@ def _soong_build_impl(ctx):
             "TZ=UTC",
         ],
     }
+    incremental = ctx.attr._incremental[BuildSettingInfo].value
+    requirements = {"block-network": "1", "no-remote": "1"}
+    arguments = [json.encode(config)]
+    if incremental:
+        requirements.update({"supports-workers": "1", "requires-worker-protocol": "json"})
+        params = ctx.actions.args()
+        params.add(arguments[0])
+        params.use_param_file("@%s", use_always = True)
+        params.set_param_file_format("multiline")
+        arguments = [params]
     ctx.actions.run(
         executable = ctx.executable._launcher,
         inputs = ctx.files.srcs,
         tools = ctx.files.tools,
         outputs = outputs,
-        arguments = [json.encode(config)],
-        mnemonic = "SoongBuild",
-        execution_requirements = {"block-network": "1", "no-remote": "1"},
+        arguments = arguments,
+        mnemonic = "SoongIncremental" if incremental else "SoongBuild",
+        execution_requirements = requirements,
         use_default_shell_env = False,
     )
     return [DefaultInfo(files = depset(outputs))]
@@ -66,6 +78,7 @@ soong_build = rule(
         "srcs": attr.label_list(allow_files = True, mandatory = True, allow_empty = False, doc = "Complete Android tree artifact or source files."),
         "tools": attr.label_list(allow_files = True, cfg = "exec", doc = "Standalone host executables placed on PATH by basename."),
         "variant": attr.string(mandatory = True, values = ["eng", "user", "userdebug"], doc = "Android build variant."),
+        "_incremental": attr.label(default = "//tools/soong:incremental"),
         "_launcher": attr.label(default = "//tools/soong/cmd/soong", executable = True, cfg = "exec"),
     },
 )

@@ -18,3 +18,17 @@ The rule SHALL run Soong from the Android source root with explicit product, rel
 
 - **WHEN** Soong exits unsuccessfully
 - **THEN** the action fails even if the requested artifacts exist
+
+### Requirement: Incremental development builds
+
+The default worker SHALL preserve compatible Soong intermediates between requests and keep each request's declared artifacts independent. The clean override SHALL use a fresh output directory.
+
+#### Scenario: Source edit
+
+- **WHEN** another request uses the same configuration after editing a source
+- **THEN** the driver can reuse intermediates and SHALL export the same result as a clean build for those inputs
+
+#### Scenario: Incompatible state
+
+- **WHEN** the worker restarts, its configuration changes or a request fails
+- **THEN** the next build starts without the previous intermediates
