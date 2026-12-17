@@ -1,3 +1,5 @@
+load("@rules_go//go:def.bzl", "go_test")
+load("//infra/images/defs:publish.bzl", "images_oci_publish")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/talos:defs.bzl", "talos_image")
 
@@ -9,10 +11,24 @@ alias(
     visibility = ["//infra/xcp_ng:__subpackages__"],
 )
 
+_EXTENSIONS = {"@ghcr_io_siderolabs_xen_guest_agent_linux_amd64": "xen-guest-agent"}
+
+_INVENTORY = "images.json"
+
+talos_image(
+    name = "installer",
+    installer_base = "@ghcr_io_siderolabs_installer_base_linux_amd64",
+    inventory = _INVENTORY,
+    named_extensions = _EXTENSIONS,
+    platform = "nocloud",
+    tags = ["manual"],
+    visibility = ["//infra/flux:__pkg__"],
+)
+
 talos_image(
     name = "local",
     arch = "amd64",
-    extensions = ["@ghcr_io_siderolabs_xen_guest_agent_linux_amd64"],
+    named_extensions = _EXTENSIONS,
     platform = "nocloud",
     tags = ["manual"],
 )
@@ -21,4 +37,27 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra/images:__pkg__"],
+)
+
+images_oci_publish(
+    name = "publish",
+    config = "//infra/images/forgejo:al",
+    inventory = _INVENTORY,
+    layout = ":installer",
+    tags = ["manual"],
+)
+
+go_test(
+    name = "installer_test",
+    srcs = ["installer_test.go"],
+    data = [
+        _INVENTORY,
+        ":installer",
+    ],
+    env = {
+        "OCI_LAYOUT": "$(rlocationpath :installer)",
+        "INVENTORY": "$(rlocationpath %s)" % _INVENTORY,
+    },
+    tags = ["manual"],
+    deps = ["@rules_go//go/runfiles"],
 )

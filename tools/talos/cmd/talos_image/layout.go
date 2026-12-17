@@ -21,6 +21,8 @@ type descriptor struct {
 
 // imageConfig supplies release metadata for the Talos build.
 type imageConfig struct {
+	// Architecture identifies the guest supported by an installer base.
+	Architecture string
 	// Created fixes the build epoch at the upstream release.
 	Created time.Time
 	// Config carries upstream runtime metadata.

@@ -5,8 +5,8 @@ Replace the retired Fedora/K3s VM with a Talos control-plane VM for Flux.
 ## What Changes
 
 Grant the existing Flux Xen Orchestra identity access to the pinned Talos
-template. Use Terraform to generate the machine and client configurations,
-publish the client configuration in Vault, and provision the VM on the
+template. Use Terraform to generate the machine configurations and client credentials,
+publish the client credentials in Vault, and provision the VM on the
 existing host address with its templated machine configuration available at
 first boot. Restrict the Kubernetes API port to cluster traffic and named
 clients. Support explicit replacement of the VM and its cluster identity.

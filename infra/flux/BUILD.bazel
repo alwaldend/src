@@ -2,7 +2,7 @@ load("//infra:al_config.bzl", "infra_xo_login")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
-load("//tools/vault:defs.bzl", "vault_binary")
+load("//tools/talos:upgrade.bzl", "talos_cluster", "talos_upgrade")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -43,16 +43,27 @@ al_inject(
     },
 )
 
-vault_binary(
-    name = "talos_config_get",
-    args = [
-        "kv",
-        "get",
-        "-mount=secrets",
-        "-field=talosconfig",
-        _TALOS_CONFIG_PATH,
-    ],
-    configs = [":al"],
+al_inject(
+    name = "talos_login",
+    labels = {"talos": "client"},
+    res_env = {
+        "TALOS_CA": {
+            "value": "{{ .Last.Data.talos_ca }}",
+            "deps": ["client"],
+        },
+        "TALOS_CRT": {
+            "value": "{{ .Last.Data.talos_crt }}",
+            "deps": ["client"],
+        },
+        "TALOS_KEY": {
+            "value": "{{ .Last.Data.talos_key }}",
+            "deps": ["client"],
+        },
+    },
+    res_kv = {"client": {
+        "mount": "secrets",
+        "path": _TALOS_CONFIG_PATH,
+    }},
 )
 
 al_inject(
@@ -65,10 +76,6 @@ al_inject(
         },
         "TF_VAR_kubernetes_ca": {
             "value": "{{ .Last.Data.kubernetes_ca }}",
-            "deps": ["talos"],
-        },
-        "TF_VAR_kubernetes_endpoint": {
-            "value": "{{ .Last.Data.kubernetes_endpoint }}",
             "deps": ["talos"],
         },
         "TF_VAR_operator_oidc_client_id": {
@@ -120,6 +127,7 @@ al_config(
         ":auth",
         ":kubernetes_login",
         ":setup_backend",
+        ":talos_login",
         ":talos_setup",
         ":workload_backend",
         ":xo_login",
@@ -144,4 +152,25 @@ docs_filegroup(
         include = ["*"],
         allow_empty = True,
     ),
+)
+
+talos_cluster(
+    name = "cluster",
+    cluster_name = "flux",
+    control_planes = ["controlplane1"],
+    endpoints = ["controlplane1.flux.alwaldend.com"],
+    kubernetes_endpoint = "https://flux.alwaldend.com:6443",
+    registry_ca = "//data/ssl/alwaldend.com:ica_servers",
+    visibility = [
+        "//infra/flux/tf:__pkg__",
+        "//infra/flux/tf_setup:__pkg__",
+    ],
+    workers = ["worker1"],
+)
+
+talos_upgrade(
+    name = "talos_upgrade",
+    cluster = ":cluster",
+    configs = [":al"],
+    installer = "//infra/images/defs/talos_nocloud:installer",
 )

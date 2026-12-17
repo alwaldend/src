@@ -42,6 +42,8 @@ Before the first push, apply the reviewed [Images AppRole](approle/README.md),
 in that order. Publish the [Helm charts](../../third_party/README.md#mirror-release-artifacts)
 separately.
 
+For the locally built Talos installer, see [NoCloud publication](defs/talos_nocloud/README.md#publish-an-installer).
+
 ## Base images
 
 Each base image directory under `defs/` owns its upstream pin and Bazel targets.

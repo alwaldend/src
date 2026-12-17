@@ -5,7 +5,7 @@
 
 ## 2. Generate Talos configuration through Terraform
 
-- [x] Pin the Talos provider and use it to manage machine secrets, generate the machine and client configurations, and publish the client configuration in Vault.
+- [x] Pin the Talos provider and use it to manage machine secrets, generate the machine configurations and client credentials, and publish the client credentials in Vault.
 - [x] Recreate the Flux VM, verify its new VM ID and authenticated Talos version, and confirm the next Terraform plan reports no changes.
 
 ## 3. Restrict the Kubernetes API and support a fresh identity

@@ -11,3 +11,21 @@ Run `bazel build //infra/images/defs/talos_nocloud:local` to produce
 `bazel-bin/infra/images/defs/talos_nocloud/local.raw.xz` without uploading it.
 See the [execution requirements](../../../../tools/talos/README.md#execution-requirements)
 for the Linux builder.
+
+## Publish an installer
+
+The installer and boot disk share the imager and Xen guest agent. Pin the
+linux/amd64 installer-base manifest for the same Talos release in
+`include.MODULE.bazel`. Build the installer and review its version, boot
+assets and digest before updating `images.json`. The digest is the single
+manifest in `bazel-bin/infra/images/defs/talos_nocloud/installer.oci/index.json`.
+
+```sh
+bazel build //infra/images/defs/talos_nocloud:installer
+bazel test //infra/images/defs/talos_nocloud:installer_test
+bazel run //infra/images/defs/talos_nocloud:publish
+```
+
+Publication uses the [Images AppRole](../../approle/README.md) to copy the
+local layout to Forgejo and verify its digest. The [Flux upgrade](../../../flux/tf_setup/README.md#upgrade-talos-in-place)
+uses the same inventory. Publishing leaves running nodes unchanged.

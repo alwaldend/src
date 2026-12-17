@@ -60,6 +60,12 @@ service permissions to AppRole credential issuers. The existing singleton
 collaborator still requires exactly one discovered writer. Access-group
 members outside the login population also fail validation.
 
+Package writers must have an existing Forgejo account. Sign in through
+Vault first or provision the account before granting membership. The team
+lookup checks the live authentication source and Vault entity ID. This
+allows a targeted grant without provisioning unrelated accounts. Import
+existing OIDC accounts before a full reconciliation as described above.
+
 Repository adoption preserves remote IDs. The existing singleton repository
 address has an explicit move to its catalog key, while account and service
 access addresses remain stable. Import an existing untracked destination

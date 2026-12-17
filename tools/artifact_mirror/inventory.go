@@ -74,6 +74,8 @@ func (c chart) filename() string {
 
 // image identifies an OCI manifest or multi-platform index.
 type image struct {
+	// layout selects a caller-supplied local OCI layout for publication.
+	layout string
 	// Repository is the upstream registry and repository name.
 	Repository string `json:"repository"`
 	// Tag is the upstream release tag to use in the local layout and in Forgejo.

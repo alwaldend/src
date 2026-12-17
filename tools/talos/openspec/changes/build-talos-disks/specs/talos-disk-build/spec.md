@@ -53,3 +53,40 @@ return one XZ-compressed raw disk for the selected platform and architecture.
 
 - **WHEN** an input is invalid or namespace creation is denied
 - **THEN** the build fails without fetching a substitute disk or invoking a privileged runtime
+
+### Requirement: Offline installer assembly
+
+The Talos image rule SHALL accept a local installer base and produce an OCI layout using the selected guest platform and extensions.
+
+#### Scenario: Assemble an installer
+
+- **WHEN** a caller supplies a single-platform installer base
+- **THEN** imager runs offline with the declared base and extensions and exports an OCI image
+
+### Requirement: Reusable patch upgrades
+
+The Talos package SHALL derive node order and the optional CA from the provisioning cluster. The upgrade target SHALL use the installer inventory for the registry, the named layouts for extension checks and the shared client tools.
+
+#### Scenario: Another cluster uses a different registry
+
+- **WHEN** a caller supplies a matching installer and no private CA or required extensions
+- **THEN** the check verifies the pending digest without modifying any nodes
+- **AND** explicit apply upgrades control planes before workers without patching registry trust
+
+#### Scenario: Implicit registry
+
+- **WHEN** an installer omits the registry
+- **THEN** the command stops before contacting any node
+
+#### Scenario: Discover the upgrade targets
+
+- **WHEN** a caller checks or applies a patch
+- **THEN** the tool SHALL use authenticated Talos membership for addresses and preserve the declared order
+- **AND** missing, extra or duplicate members, role mismatches and ambiguous addresses SHALL stop the operation before mutation
+- **AND** the tool SHALL recheck membership after each reboot and stop on address changes
+
+#### Scenario: Select the client at runtime
+
+- **WHEN** the command starts with injected Talos credentials
+- **THEN** it SHALL assemble only the selected context in memory and provide it to talosctl on stdin
+- **AND** missing credentials SHALL stop the command without consulting the host configuration

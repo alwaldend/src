@@ -12,3 +12,12 @@ use_repo(
     "ghcr_io_siderolabs_xen_guest_agent",
     "ghcr_io_siderolabs_xen_guest_agent_linux_amd64",
 )
+
+# Sidero Labs installer-base v1.14.8
+oci.pull(
+    name = "ghcr_io_siderolabs_installer_base",
+    digest = "sha256:b153abe240d7fe58b274b45837a1ab0b688db3cbb98b6cace4820b8e84ccfbe0",
+    image = "ghcr.io/siderolabs/installer-base",
+    platforms = ["linux/amd64"],
+)
+use_repo(oci, "ghcr_io_siderolabs_installer_base", "ghcr_io_siderolabs_installer_base_linux_amd64")

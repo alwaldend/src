@@ -1,0 +1,9 @@
+{
+    "images": [
+        {
+            "repository": "forgejo.alwaldend.com/alwaldend/talos-nocloud-installer",
+            "tag": "v1.14.8",
+            "digest": "sha256:14f0d893a0fd627ad7436b865a0069e1105ea4449c1253c512c7f94ef5b2f3a3"
+        }
+    ]
+}
