@@ -1,3 +1,4 @@
+%%{init: {"flowchart": {"diagramPadding": 256}}}%%
 flowchart TD
     imager["Local imager<br/>Talos + Xen guest agent"] -->|Publish installer| registry[("Forgejo<br/>OCI registry")]
     cluster["Flux cluster declaration"] -.->|Endpoint and roles| client["Talos upgrade command"]
