@@ -3,15 +3,16 @@ provider "vault" {
 }
 
 variable "talos_config_path" {
-  description = "Vault KV path for the Flux Talos management client configuration."
+  description = "Vault KV path for the Flux Talos client credentials and Kubernetes CA."
   type        = string
 }
 
 locals {
   access_config = jsonencode({
-    talosconfig         = data.talos_client_configuration.flux.talos_config
-    kubernetes_endpoint = local.kubernetes_endpoint
-    kubernetes_ca       = base64decode(talos_machine_secrets.flux.machine_secrets.certs.k8s.cert)
+    talos_ca      = talos_machine_secrets.flux.client_configuration.ca_certificate
+    talos_crt     = talos_machine_secrets.flux.client_configuration.client_certificate
+    talos_key     = talos_machine_secrets.flux.client_configuration.client_key
+    kubernetes_ca = base64decode(talos_machine_secrets.flux.machine_secrets.certs.k8s.cert)
   })
 }
 

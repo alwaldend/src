@@ -29,7 +29,7 @@ func main() {
 	workspace := os.Getenv("BUILD_WORKSPACE_DIRECTORY")
 	directory := filepath.Join(workspace, "out", "artifact-mirror")
 	var helm, oras, owner string
-	var inventoryFile string
+	var inventoryFile, layout string
 	var pullFirst bool
 	root := &cobra.Command{Use: "artifact_mirror", SilenceUsage: true}
 	root.PersistentFlags().StringVar(&inventoryFile, "inventory", "", "Artifact pin file")
@@ -44,6 +44,15 @@ func main() {
 			if err != nil {
 				return fmt.Errorf("load upstream pins: %w", err)
 			}
+			if layout != "" {
+				if pullFirst || len(artifacts.Images) != 1 || len(artifacts.Charts) != 0 {
+					return fmt.Errorf("--layout requires one image, no charts and no --pull")
+				}
+				if err := os.MkdirAll(directory, 0o755); err != nil {
+					return fmt.Errorf("create publication directory: %w", err)
+				}
+				artifacts.Images[0].layout = layout
+			}
 			if pullFirst {
 				if err := pull(cmd.Context(), directory, helm, oras, artifacts); err != nil {
 					return fmt.Errorf("stage artifacts: %w", err)
@@ -55,6 +64,7 @@ func main() {
 			return nil
 		},
 	}
+	publish.Flags().StringVar(&layout, "layout", "", "Local OCI layout tagged local for a single pinned image")
 	publish.Flags().BoolVar(&pullFirst, "pull", false, "Stage pinned artifacts before publishing")
 	publish.Flags().StringVar(&owner, "owner", "", "Forgejo package owner")
 	if err := root.MarkPersistentFlagRequired("inventory"); err != nil {
@@ -131,6 +141,9 @@ func verifyChart(filename, digest string) (result error) {
 
 // layoutReference names an image tag in its local OCI layout.
 func layoutReference(directory string, artifact image) string {
+	if artifact.layout != "" {
+		return artifact.layout + ":local"
+	}
 	return filepath.Join(directory, "images", path.Base(artifact.Repository)) + ":" + artifact.Tag
 }
 

@@ -5,6 +5,7 @@ package(transitive_visibility = "//tools:build_api_consumers")
 exports_files([
     "defs.bzl",
     "extensions.bzl",
+    "upgrade.bzl",
     "toolchains.json",
 ])
 

@@ -3,11 +3,10 @@
 Specify the NoCloud template label directly in the VM lookup and the Flux
 resource-set inventory. Use the existing network and the address owned by
 Flux DNS. The Talos provider manages the cluster secrets independently of
-the VM's lifecycle. Terraform derives the control-plane and client
-configurations from these secrets, supplies the machine YAML as sensitive
-NoCloud user-data, and publishes the
-client configuration, Kubernetes endpoint, and Kubernetes CA at the existing
-Flux Vault KV path. Workload deployments use the private endpoint with Vault
+the VM's lifecycle. Terraform derives the control-plane settings and client
+credentials from these secrets, supplies the machine YAML as sensitive
+NoCloud user-data, and publishes the Talos credentials and Kubernetes CA
+at the existing Flux Vault KV path. Workload deployments use the private endpoint with Vault
 OIDC. The protected Vault backend stores the machine secrets and VM provider state.
 
 Render the site-specific machine settings from YAML templates. Limit TCP

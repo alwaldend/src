@@ -56,3 +56,14 @@ if FORGEJO_API_TOKEN=offline FORGEJO_HOST=https://127.0.0.1:1 \
 fi
 [[ "$(cat "$stage/image-source")" == "example.org/agent@$digest" ]]
 grep -q 'check staged image: digest mismatch' "$fixture/result"
+
+# A local layout is checked without fetching its destination as an upstream.
+: >"$stage/image-source"
+if FORGEJO_API_TOKEN=offline FORGEJO_HOST=https://127.0.0.1:1 \
+    "$mirror" push --layout "$stage/local" --owner example --inventory "$fixture/pins.json" \
+    --oras "$fixture/oras" --directory "$stage" >"$fixture/result" 2>&1; then
+    echo "Unexpected publication of a corrupt local image" >&2
+    exit 1
+fi
+[[ ! -s "$stage/image-source" ]]
+grep -q 'check staged image: digest mismatch' "$fixture/result"

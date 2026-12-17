@@ -1,9 +1,9 @@
 ---
 title: Talos
-description: Assemble Talos boot disks locally with Bazel
+description: Build Talos images locally and roll out patch upgrades with Bazel
 ---
 
-`talos_image` runs the Sidero Labs imager and produces a single
+`talos_image` runs the Sidero Labs imager and by default produces a single
 `<name>.raw.xz` disk. The rule supports the `metal` and `nocloud` base
 profiles. Select `amd64` (default) or `arm64` for the guest. Bazel selects
 the imager for the execution platform independently of the guest architecture.
@@ -26,6 +26,16 @@ Use `extensions` to add guest-specific system extensions. Each entry must
 supply a single-platform OCI layout matching the guest architecture. See
 the [NoCloud definition](../../infra/images/defs/talos_nocloud/README.md)
 for a disk with the Xen guest agent.
+
+## Build an installer
+
+Set `installer_base` to a single-platform OCI layout of the Sidero Labs
+installer-base matching the imager version and guest architecture. The
+rule uses the installer profile with the specified platform and extensions.
+The packaged regctl imports the resulting archive into `<name>.oci` with
+the local tag `local`. Both build actions run offline. See the
+[NoCloud installer](../../infra/images/defs/talos_nocloud/README.md#publish-an-installer)
+for publication.
 
 ## Override the default imager
 
@@ -65,3 +75,55 @@ container daemon, host root access, loop devices or a running Image Factory.
 
 Build the repository example with
 `bazel build //infra/images/defs/talos_nocloud:local`.
+
+## Roll out patch releases
+
+Declare the cluster once. The generated `<name>.json` supplies the cluster
+name, Kubernetes API URL and member roles to Terraform. List members in
+upgrade order within each role.
+
+```starlark
+load("//tools/talos:upgrade.bzl", "talos_cluster", "talos_upgrade")
+
+talos_cluster(
+    name = "cluster",
+    cluster_name = "example",
+    control_planes = ["cp1", "cp2", "cp3"],
+    endpoints = ["cp1.example.org", "cp2.example.org", "cp3.example.org"],
+    kubernetes_endpoint = "https://api.example.org:6443",
+    workers = ["worker1", "worker2"],
+)
+
+talos_upgrade(
+    name = "upgrade",
+    cluster = ":cluster",
+    configs = [":al"],
+    installer = "//images/os:installer",
+)
+```
+
+On the installer target, set `inventory` to the publication JSON and map
+each extension layout to its Talos runtime name with `named_extensions`.
+The inventory must have one entry in `images` with a fully qualified
+`repository`, a `tag` matching the pinned talosctl and a SHA-256 `digest`.
+The command uses the inventory and extension names without rebuilding
+the image. Set `registry_ca` on the cluster to install a private CA for
+the registry named by that inventory. See the [Flux target](../../infra/flux/BUILD.bazel)
+and [NoCloud installer](../../infra/images/defs/talos_nocloud/BUILD.bazel).
+
+Supply the cluster's AL configuration. The `talos=client` injector supplies
+base64-encoded `TALOS_CA`, `TALOS_CRT` and `TALOS_KEY`. The command removes
+them from the child environment and assembles one in-memory context with
+the declared endpoints. The first endpoint is the discovery node.
+Only talosctl receives that context, through `--talosconfig /dev/stdin`.
+
+The command runs `talosctl health`
+with native discovery and reads `talosctl get members -o json`. The member
+IDs and roles must match the declaration exactly. Each member must have
+one distinct private IPv4 address. The command stops if the mapping changes
+between reboots. The default check also verifies patch compatibility and
+any pending installer digest. The check resolves the release tag. The
+upgrade passes `repository@sha256:…` to match the system containerd store.
+With `--apply`, the target upgrades control planes in order, then workers.
+It skips current nodes and checks health, version and extensions after
+each reboot. Failures stop the rollout.

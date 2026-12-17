@@ -10,8 +10,8 @@ _CONFIG = [
     "network.yaml.tftpl",
     "vault.tf",
     "worker.yaml.tftpl",
-    "//data/ssl/alwaldend.com:ica_servers",
     "//infra/dev/dns:dnsconfig",
+    "//infra/flux:cluster",
     "//infra/flux/dns:dnsconfig",
     "//infra/vault/dns:dnsconfig",
     "//infra/victoria_metrics/dns:dnsconfig",
@@ -32,8 +32,20 @@ al_terraform_package(
         "@terraform_provider_vatesfr_xenorchestra//:provider",
     ],
     test_kwargs = {
-        "data": _CONFIG,
-        "validate": True,
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
     },
 )
 

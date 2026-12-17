@@ -14,7 +14,7 @@ def _runtime(publisher, client):
         "_publisher": attr.label(default = publisher, executable = True, cfg = "target"),
     }
 
-def _publish(ctx, source, selector, arguments):
+def _publish(ctx, source, selector, arguments, extra_files = []):
     config = ctx.attr.config[AlConfigInfo].config
     command = [
         ctx.executable._al.short_path,
@@ -47,7 +47,7 @@ exec {command} "$@"
         ctx.executable._al,
         ctx.executable._client,
         ctx.executable._publisher,
-    ]).merge_all([
+    ] + extra_files).merge_all([
         dep[DefaultInfo].default_runfiles
         for dep in [ctx.attr._al, ctx.attr._client, ctx.attr.config, ctx.attr._publisher]
     ])
@@ -75,22 +75,23 @@ images_yc_publish = rule(
 )
 
 def _oci_publish_impl(ctx):
-    return _publish(ctx, ctx.file.inventory, "forgejo", [
-        "push",
-        "--pull",
+    layout = ctx.file.layout
+    source = ["--layout", layout.short_path] if layout else ["--pull"]
+    return _publish(ctx, ctx.file.inventory, "forgejo", ["push"] + source + [
         "--owner",
         "alwaldend",
         "--inventory",
         ctx.file.inventory.short_path,
         "--oras",
         ctx.executable._client.short_path,
-    ])
+    ], extra_files = [layout] if layout else [])
 
 images_oci_publish = rule(
     implementation = _oci_publish_impl,
     executable = True,
     doc = "Stage the pinned OCI indexes and publish them to Forgejo after digest verification.",
     attrs = _runtime("//tools/artifact_mirror", "//third_party/land_oras_oras:oras") | {
+        "layout": attr.label(allow_single_file = True, doc = "Local OCI layout tagged local, replacing the upstream pull."),
         "inventory": attr.label(mandatory = True, allow_single_file = [".json"], doc = "OCI image inventory."),
     },
 )

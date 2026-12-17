@@ -5,7 +5,7 @@
 Flux SHALL use an invocation-scoped Xen Orchestra session issued for the
 Flux Vault AppRole to clone the pinned Talos NoCloud template. The VM
 provisioning root SHALL manage the cluster secrets, generate the Talos
-machine and client configurations, and publish the client configuration
+machine configurations and client credentials, and publish the client credentials
 in the Flux AppRole's Vault KV.
 
 #### Scenario: Provision the guest
@@ -13,7 +13,7 @@ in the Flux AppRole's Vault KV.
 - **WHEN** the Flux VM provisioning root is applied
 - **THEN** the VM uses the existing Flux host address and the Talos template
 - **AND** the VM receives its generated machine configuration at first boot
-- **AND** the client configuration from Vault authenticates to the Talos management API
+- **AND** the client assembled from Vault credentials and repository endpoints authenticates to the Talos management API
 - **AND** the setup root bootstraps etcd on the control-plane node with the generated Talos client credentials
 
 #### Scenario: Resolve the private Vault issuer
@@ -40,7 +40,7 @@ in the Flux AppRole's Vault KV.
 
 - **WHEN** an operator requests replacement of both Terraform resources
 - **THEN** the replacement VM boots with fresh cluster credentials
-- **AND** the client configuration published to Vault authenticates with the new Talos CA
+- **AND** the updated Vault credentials authenticate with the new Talos CA
 
 #### Scenario: Restrict the Kubernetes API port
 

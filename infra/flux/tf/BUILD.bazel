@@ -11,7 +11,7 @@ _CONFIG = [
     "operator_ingress.tf",
     "operator-ingress/Chart.yaml",
     "operator-ingress/templates/resources.yaml.tpl",
-    "//data/ssl/alwaldend.com:ica_servers",
+    "//infra/flux:cluster",
     "//infra/flux:operator_issuer",
     "//infra/flux:ingress_access",
     "//infra/flux/dns:dnsconfig",

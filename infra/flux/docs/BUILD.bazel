@@ -10,15 +10,28 @@ mermaid_diagram(
     webp_aspect_ratio = [],
 )
 
+mermaid_diagram(
+    name = "talos_upgrade",
+    src = "talos-upgrade.mmd",
+    out = "rendered/talos-upgrade",
+    webp_aspect_ratio = [],
+)
+
 docs_filegroup(
     name = "docs",
-    srcs = ["architecture.mmd"],
+    srcs = [
+        "architecture.mmd",
+        "talos-upgrade.mmd",
+    ],
     visibility = ["//infra/flux:__pkg__"],
     deps = [":docs_assets"],
 )
 
 docs_filegroup(
     name = "docs_assets",
-    srcs = [":architecture_svg"],
+    srcs = [
+        ":architecture_svg",
+        ":talos_upgrade_svg",
+    ],
     prefix = "content/docs/infra/flux/docs/assets",
 )

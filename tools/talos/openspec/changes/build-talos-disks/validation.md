@@ -64,3 +64,23 @@ on the two volumes showed 36 differing bytes in XFS metadata, including
 three SELinux labels. The unified kernel images were identical. The new
 NoCloud disk matched the earlier standalone build on the same filesystem
 byte for byte. The ARM64 metal disk matched its previous checksum as well.
+
+## Installer
+
+The local NoCloud consumer built an installer and a boot disk with the
+same guest extension. The installer manifest, release label, architecture
+and entrypoint passed the Images installer test. The disk matched its
+previous checksum. Both assembly actions ran with networking blocked.
+
+## Patch upgrades
+
+A second registry failed the original Forgejo-only check. The shared
+command tests now exercise a registry with a port, multiple control planes,
+an optional CA, required extensions and failures between node upgrades.
+
+## Containerd installer lookup
+
+Talos downloaded the reviewed manifest but could not find the combined
+tag and digest in the system store. The store listed the repository and
+digest alone. The regression test checks the separate release lookup and
+upgrade reference, including a registry with an explicit port.

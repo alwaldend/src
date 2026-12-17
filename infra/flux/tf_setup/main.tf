@@ -42,16 +42,13 @@ variable "oidc_issuer" {
 }
 
 locals {
-  cluster_name        = "flux"
+  cluster             = jsondecode(file("${path.module}/../cluster.json"))
   talos_version       = "v1.14"
   records             = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
   talos_data_disk_gib = 24
   node_data_disk_gib  = 32
-  machine_types = {
-    controlplane1 = "controlplane"
-    worker1       = "worker"
-  }
-  hostnames = { for host in keys(local.machine_types) : host => "${local.records[host].A.name}.alwaldend.com" }
+  machine_types       = local.cluster.machineTypes
+  hostnames           = { for host in keys(local.machine_types) : host => "${local.records[host].A.name}.alwaldend.com" }
   nodes = {
     for host, machine_type in local.machine_types : host => {
       machine_type = machine_type
@@ -62,8 +59,7 @@ locals {
       ]))
     }
   }
-  kubernetes_endpoint = "https://${local.records.ha1.A.name}.alwaldend.com:6443"
-  server_ca           = trimspace(file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt"))
+  server_ca = trimspace(file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt"))
 }
 
 resource "talos_machine_secrets" "flux" {
@@ -73,8 +69,8 @@ resource "talos_machine_secrets" "flux" {
 data "talos_machine_configuration" "flux" {
   for_each = local.nodes
 
-  cluster_name       = local.cluster_name
-  cluster_endpoint   = local.kubernetes_endpoint
+  cluster_name       = local.cluster.name
+  cluster_endpoint   = local.cluster.kubernetesEndpoint
   machine_type       = each.value.machine_type
   machine_secrets    = talos_machine_secrets.flux.machine_secrets
   talos_version      = local.talos_version
@@ -99,13 +95,6 @@ data "talos_machine_configuration" "flux" {
       server_ca = local.server_ca
     })],
   )
-}
-
-data "talos_client_configuration" "flux" {
-  cluster_name         = local.cluster_name
-  client_configuration = talos_machine_secrets.flux.client_configuration
-  endpoints            = [local.nodes.controlplane1.hostname]
-  nodes                = [local.nodes.controlplane1.hostname]
 }
 
 resource "xenorchestra_vm" "flux" {
@@ -151,6 +140,11 @@ resource "xenorchestra_vm" "flux" {
     sr_id      = data.xenorchestra_sr.guest.id
     name_label = "${each.value.hostname} Kubernetes node data"
     size       = local.node_data_disk_gib * 1024 * 1024 * 1024
+  }
+
+  # The template seeds new disks. Running nodes use the Talos upgrade API.
+  lifecycle {
+    ignore_changes = [template]
   }
 
   timeouts {

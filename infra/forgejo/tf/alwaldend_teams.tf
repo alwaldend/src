@@ -88,8 +88,22 @@ resource "forgejo_team" "alwaldend_package_writers" {
   }
 }
 
+# OIDC can create the service account before Terraform adopts it. Verify the
+# live identity without selecting the entire user provisioning graph.
+data "forgejo_user" "package_writer" {
+  for_each = local.alwaldend_package_writers
+  login    = each.key
+
+  lifecycle {
+    postcondition {
+      condition     = self.source_id == var.vault_oauth_source_id && self.login_name == each.value.entity_id && each.value.metadata.username == each.key
+      error_message = "The package writer must use the expected Vault source and entity."
+    }
+  }
+}
+
 resource "forgejo_team_member" "alwaldend_package_writers" {
   for_each = local.alwaldend_package_writers
   team_id  = forgejo_team.alwaldend_package_writers.id
-  user     = forgejo_user.vault[each.key].login
+  user     = data.forgejo_user.package_writer[each.key].login
 }
