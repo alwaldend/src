@@ -28,3 +28,4 @@
 ## 7. Upgrade diagram
 
 - [x] 7.1 Diagram installer publication, live node discovery and the checks between reboots in the Flux documentation.
+- [x] 7.2 Add space above and below the upgrade diagram and verify both themes.
