@@ -16,7 +16,7 @@ terraform {
 }
 
 data "xenorchestra_template" "guest" {
-  name_label = "talos-v1.14.7-nocloud.templates.xcp-ng.alwaldend.com"
+  name_label = "talos-v1.14.8-nocloud.templates.xcp-ng.alwaldend.com"
 }
 
 data "xenorchestra_sr" "guest" {

@@ -198,10 +198,17 @@ Orchestra supports direct QCOW2 uploads, set `XO_TEMPLATE_FORMAT=qcow2`.
 
 ### Talos template
 
-Run `bazel run //infra/xcp_ng:xo_import_talos_template` for the pinned
-Talos NoCloud disk with the Xen guest agent. Bazel verifies the compressed
-source. Supply the machine YAML through NoCloud when cloning the resulting
-VM template.
+Build `//infra/xcp_ng:xo_import_talos_template` to prepare the
+[local NoCloud disk](../images/defs/talos_nocloud/README.md) with the Xen
+guest agent. Building the target leaves Xen Orchestra unchanged.
+
+To upload it, set `XO_TEMPLATE_NAME` to the template label in the
+[Flux resource set](tf/inventory.tf) and run
+`bazel run //infra/xcp_ng:xo_import_talos_template`. The importer records
+the compressed disk's SHA-256 digest. Reuse the same disk for retries
+because filesystem metadata can vary across builders. Import the template
+before applying the resource set or provisioning Flux. Supply the machine
+YAML through NoCloud when cloning the template.
 
 For an existing prepared image, use `//infra/xcp_ng:xo_import_prepared_template`
 with its absolute `XO_TEMPLATE_IMAGE` path, `XO_TEMPLATE_FORMAT`, and

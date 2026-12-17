@@ -2,16 +2,12 @@
 title: Talos NoCloud
 ---
 
-The `:image` target fetches the Talos v1.14.7 NoCloud boot disk from Image
-Factory with the `siderolabs/xen-guest-agent` extension. See the
-[XCP-ng template workflow](../../../xcp_ng/README.md#talos-template).
+The `:image` target used by the [XCP-ng template workflow](../../../xcp_ng/README.md#talos-template)
+points to `:local`. Bazel assembles the amd64 NoCloud disk from the
+[Talos imager](../../../../tools/talos/README.md) and the Xen guest agent
+pinned in `include.MODULE.bazel`.
 
-## Build locally
-
-Run `bazel build //infra/images/defs/talos_nocloud:local` to assemble
-`bazel-bin/infra/images/defs/talos_nocloud/local.raw.xz` with the Xen guest
-agent. [Talos](../../../../tools/talos/README.md) supplies the
-default imager. This definition pins the guest agent in `include.MODULE.bazel`.
-
-The XCP-ng import continues to use `:image`. Building `:local` does not
-publish a disk or change a template.
+Run `bazel build //infra/images/defs/talos_nocloud:local` to produce
+`bazel-bin/infra/images/defs/talos_nocloud/local.raw.xz` without uploading it.
+See the [execution requirements](../../../../tools/talos/README.md#execution-requirements)
+for the Linux builder.

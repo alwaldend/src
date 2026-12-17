@@ -5,7 +5,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 alias(
     name = "image",
-    actual = "@com_github_siderolabs_talos_nocloud_amd64//file",
+    actual = ":local",
     visibility = ["//infra/xcp_ng:__subpackages__"],
 )
 

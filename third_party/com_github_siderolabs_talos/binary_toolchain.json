@@ -2,14 +2,14 @@
     "toolchains": [
         {
             "name": "talosctl",
-            "version": "1.14.7"
+            "version": "1.14.8"
         }
     ],
     "archives": [
         {
             "archive_name": "linux_x86_64",
             "toolchain_name": "talosctl",
-            "toolchain_version": "1.14.7",
+            "toolchain_version": "1.14.8",
             "binaries": [
                 {
                     "name": "talosctl",
@@ -19,10 +19,10 @@
             "actions": [
                 {
                     "download": {
-                        "url": "https://github.com/siderolabs/talos/releases/download/v1.14.7/talosctl-linux-amd64",
+                        "url": "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-linux-amd64",
                         "output": "out/talosctl",
                         "executable": true,
-                        "integrity": "sha256-gj3rhuINefCNAAsmbmPkv/x3LugDZM5AW61WWbys+xg="
+                        "integrity": "sha256-yxP0hB2cQXY79elaigab+sXV6RS7mdTQ89U847Y6fs4="
                     }
                 }
             ],
@@ -36,7 +36,7 @@
         {
             "archive_name": "linux_aarch64",
             "toolchain_name": "talosctl",
-            "toolchain_version": "1.14.7",
+            "toolchain_version": "1.14.8",
             "binaries": [
                 {
                     "name": "talosctl",
@@ -46,10 +46,10 @@
             "actions": [
                 {
                     "download": {
-                        "url": "https://github.com/siderolabs/talos/releases/download/v1.14.7/talosctl-linux-arm64",
+                        "url": "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-linux-arm64",
                         "output": "out/talosctl",
                         "executable": true,
-                        "integrity": "sha256-tVN8nlmrYMdjvumrR2v5NuzUAHmf9nDh8ejhkYL4Izo="
+                        "integrity": "sha256-jMuzjc6SJi9y8fUgsZxkwfdMrp8h40GfhqrxcMsAg7A="
                     }
                 }
             ],

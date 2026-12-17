@@ -1,8 +1,8 @@
 {
     "toolchains": [
         {
-            "image": "ghcr.io/siderolabs/imager:v1.14.7",
-            "digest": "sha256:38f744e49c945168b923b2fcf9a5a116d7997ac7d1ce6273ee8d6c5d67f91b45",
+            "image": "ghcr.io/siderolabs/imager:v1.14.8",
+            "digest": "sha256:2b65ad79f89dbbfc93a697e6343ce8698f49b909ab59a0fecfdfe232eb179ada",
             "platform": "linux/amd64"
         }
     ]
