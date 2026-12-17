@@ -17,6 +17,8 @@ var releaseID = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$`)
 
 // site tracks the verified release of a single configured hostname.
 type site struct {
+	// redirect is the canonical site for an alias. Aliases have no releases of their own.
+	redirect string
 	// store reads objects with the guest identity.
 	store *storage
 	// files points to the optional cache shared by the configured sites.
@@ -33,7 +35,7 @@ func (s *site) watch(ctx context.Context, interval time.Duration) {
 	defer ticker.Stop()
 	for {
 		if err := s.refresh(ctx); err != nil {
-			log.Print("static-site: release check failed; retrying")
+			log.Printf("static-site: release check failed (%s), retrying", storageDiagnostic(err))
 		}
 		select {
 		case <-ctx.Done():
@@ -64,5 +66,6 @@ func (s *site) refresh(ctx context.Context) error {
 		return fmt.Errorf("check release index: %w", err)
 	}
 	s.active.Store(&prefix)
+	log.Print("static-site: release activated")
 	return nil
 }

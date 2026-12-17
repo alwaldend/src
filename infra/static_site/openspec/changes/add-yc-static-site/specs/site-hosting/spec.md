@@ -1,25 +1,30 @@
 ## Purpose
 
-Prepare the Yandex Cloud hosting stack without starting the site.
+Serve the production website from a private object store in Yandex Cloud.
 
 ## ADDED Requirements
 
-### Requirement: Dormant instance group
+### Requirement: Single-instance group
 
-The project SHALL define a fixed group of zero instances with an
-explicit boot image, IMDSv2 and a dedicated runtime identity.
+The project SHALL define a fixed group of one instance with an
+explicit boot image and a dedicated runtime identity using IAM tokens.
 
-#### Scenario: Prepare infrastructure before activation
+#### Scenario: Activate the site
 
 - **WHEN** the Yandex root is planned with a ready site image ID
-- **THEN** the group requests zero guests and no autoscaling
-- **AND** the template uses one boot disk, a reserved public IPv4 address and no IMDSv1
+- **THEN** the group requests one guest and no autoscaling
+- **AND** the template uses one boot disk, a reserved public IPv4 address and only GCE-compatible metadata
 - **AND** the group controller and guest use separate identities
+
+#### Scenario: Unresponsive guest
+
+- **WHEN** a running instance repeatedly fails TCP checks on port 443
+- **THEN** the group detects the outage independently of the VM's power state
 
 #### Scenario: Reject an unsuitable boot image
 
 - **WHEN** the selected image is unavailable, belongs to another folder or falls outside the `static-site` family
-- **THEN** the group plan fails even at zero capacity
+- **THEN** the group plan fails before deploying the image
 
 ### Requirement: Private storage
 

@@ -14,8 +14,7 @@ DNS-only roots moved from `tf/` to `dns/` keep their existing backends.
 This component's
 [dnsconfig.json](dns/dnsconfig.json) owns mail and verification records. The [website](../../projects/alwaldend.com/dns/) owns apex routing, `www`, and staging.
 
-The website routes the public apex to its [Yandex Nanos guest](../../projects/alwaldend.com/tf_yandex/)
-and the DC1 apex to its [XCP-ng Nanos guest](../../projects/alwaldend.com/tf_xcp_ng/).
+The [website DNS root](../../projects/alwaldend.com/dns/) routes the public apex and www for both public and DC1 clients.
 Download retains a fallback copy.
 
 ## Architecture

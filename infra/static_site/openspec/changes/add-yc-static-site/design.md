@@ -5,8 +5,8 @@ The server image will be published separately.
 
 ## Goals / Non-Goals
 
-Define a fixed group at zero capacity and storage for the server
-configuration. Publishing the configuration, activating the site and
+Define a fixed group with one guest and storage for the server
+configuration. Publishing the configuration and
 managing the public CNAME remain outside this root.
 
 ## Decisions
@@ -14,7 +14,9 @@ managing the public CNAME remain outside this root.
 - Reserve one address in the subnet's zone. Terraform looks up the
   public origin by name in the site folder and publishes its A record
   from the reservation. The group controller needs no DNS permission.
-  Only TCP 80 and 443 reach the server. The guest uses IMDSv2.
+  Assign the private address from `ops.json` to the guest. The group
+  checks TCP 443 because a stalled kernel still appears to be running.
+  Only TCP 80 and 443 reach the server. The guest uses the attached account's IAM token.
 - Declare the buckets and guest grants separately. The guest can only
   read site content and versioned server configuration. Give the guest
   decryption access to the config key and keep config publishing separate.

@@ -1,25 +1,12 @@
 {
     "records": {
-        "website_dc1": {
-            "A": {
-                "name": "@",
-                "ttl": 300,
-                "address": "192.168.10.72"
-            },
-            "AAAA": {
-                "name": "@",
-                "ttl": 300,
-                "address": "::ffff"
-            },
-            "dsp": ["dc1"]
-        },
         "www": {
             "CNAME": {
                 "name": "www",
                 "ttl": 300,
                 "target": "alwaldend.com."
             },
-            "dsp": ["all"]
+            "dsp": ["global"]
         },
         "website_production_ns1": {
             "NS": {
@@ -65,7 +52,7 @@
             "CNAME": {
                 "name": "@",
                 "ttl": 300,
-                "target": "host1.yc.website.alwaldend.com."
+                "target": "yc.static-site.alwaldend.com."
             },
             "dsp": ["global"]
         }

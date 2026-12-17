@@ -10,44 +10,35 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/bazelbuild/rules_go/go/runfiles"
 	"golang.org/x/crypto/acme/autocert"
 )
 
-// fixture requires IMDSv2 and signed storage requests, even with other credentials in the environment.
+// fixture requires the guest service account even with static keys in the environment.
 func fixture(t *testing.T, handler http.HandlerFunc) *storage {
 	t.Helper()
 	t.Setenv("AWS_ACCESS_KEY_ID", "unused")
 	t.Setenv("AWS_SECRET_ACCESS_KEY", "unused")
 	var n atomic.Int32
 	metadata := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "PUT" && r.URL.Path == "/latest/api/token" && r.Header.Get("X-Aws-Ec2-Metadata-Token-Ttl-Seconds") != "" {
-			w.Header().Set("X-Aws-Ec2-Metadata-Token-Ttl-Seconds", "21600")
-			fmt.Fprint(w, "fixture-token")
+		if r.Method != "GET" || r.URL.Path != "/computeMetadata/v1/instance/service-accounts/default/token" || r.Header.Get("Metadata-Flavor") != "Google" || r.Header.Get("Authorization") != "" {
+			t.Errorf("unexpected metadata request %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		if r.Header.Get("X-Aws-Ec2-Metadata-Token") != "fixture-token" {
-			t.Error("missing IMDSv2 token")
-			w.WriteHeader(401)
-			return
+		id := n.Add(1)
+		ttl := 3600
+		if id == 1 {
+			ttl = 30
 		}
-		switch r.URL.Path {
-		case "/latest/meta-data/iam/security-credentials/":
-			fmt.Fprintln(w, "guest")
-		case "/latest/meta-data/iam/security-credentials/guest":
-			fmt.Fprintf(w, `{"Code":"Success","AccessKeyId":"guest%d","SecretAccessKey":"test","Token":"session","Expiration":%q}`, n.Add(1), time.Now().Add(time.Hour).UTC().Format(time.RFC3339))
-		default:
-			t.Errorf("unknown metadata path %q", r.URL.Path)
-			w.WriteHeader(404)
-		}
+		fmt.Fprintf(w, `{"access_token":"guest%d","token_type":"Bearer","expires_in":%d}`, id, ttl)
 	}))
 	t.Cleanup(metadata.Close)
 	objects := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		auth := r.Header.Get("Authorization")
-		if !strings.HasPrefix(auth, fmt.Sprintf("AWS4-HMAC-SHA256 Credential=guest%d/", n.Load())) || !strings.Contains(auth, "/ru-central1/s3/aws4_request") || r.Header.Get("X-Amz-Security-Token") != "session" {
-			t.Error("expected signed request with the current guest session")
+		if auth != fmt.Sprintf("Bearer guest%d", n.Load()) || n.Load() == 0 || r.Header.Get("X-Amz-Security-Token") != "" {
+			t.Error("expected the current service account token")
 		}
 		handler(w, r)
 	}))
@@ -78,6 +69,25 @@ func TestPublishedConfig(t *testing.T) {
 	}
 }
 
+// TestStorageDiagnostic identifies permission failures without logging response data.
+func TestStorageDiagnostic(t *testing.T) {
+	store := fixture(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprint(w, `<Error><Code>AccessDenied</Code><Message>private error</Message></Error>`)
+	})
+	_, err := store.loadSites(t.Context())
+	if err == nil {
+		t.Fatal("expected storage failure")
+	}
+	got := storageDiagnostic(err)
+	if !strings.Contains(got, "403") || !strings.Contains(got, "AccessDenied") || strings.Contains(got, "private") || strings.Contains(got, "http://") {
+		t.Errorf("unexpected diagnostic %q", got)
+	}
+	if got := storageDiagnostic(errors.New("sensitive")); strings.Contains(got, "sensitive") {
+		t.Fatal("reported the raw error")
+	}
+}
+
 // TestServer exercises boot, credential refresh, public files and failures without real storage.
 func TestServer(t *testing.T) {
 	store := fixture(t, func(w http.ResponseWriter, r *http.Request) {
@@ -89,7 +99,7 @@ func TestServer(t *testing.T) {
 		case "HEAD /com-alwaldend-static-site-content/sites/example.org/releases/v1/index.html":
 			w.WriteHeader(http.StatusOK)
 		case "GET /com-alwaldend-static-site-content/sites/example.org/releases/v1/index.html", "GET /com-alwaldend-static-site-content/sites/example.org/releases/v1/docs/index.html":
-			if !strings.Contains(r.Header.Get("Authorization"), "Credential=guest2/") {
+			if r.Header.Get("Authorization") != "Bearer guest2" {
 				t.Error("credentials were not refreshed")
 			}
 			w.Header().Set("Content-Type", "text/html")
@@ -114,7 +124,6 @@ func TestServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store.credentials.Invalidate()
 	if err := handler["example.org"].refresh(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -158,19 +167,44 @@ func TestRedirectHTTPS(t *testing.T) {
 	}
 }
 
-// TestIMDSv2Required rejects a metadata server that offers only tokenless access.
-func TestIMDSv2Required(t *testing.T) {
-	var requests atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requests.Add(1)
-		if r.Method != "PUT" || r.URL.Path != "/latest/api/token" {
-			t.Errorf("unexpected fallback to %s %s", r.Method, r.URL.Path)
+// TestSiteRedirect checks that an alias supports ACME and redirects straight to its site.
+func TestSiteRedirect(t *testing.T) {
+	store := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasSuffix(r.URL.Path, "/config.json") {
+			t.Errorf("unexpected storage request %s", r.URL.Path)
 		}
-		w.WriteHeader(http.StatusForbidden)
-	}))
-	defer server.Close()
-	if _, err := newStorage(server.URL, server.URL).loadSites(t.Context()); err == nil || requests.Load() == 0 {
-		t.Error("configuration must require an IMDSv2 session")
+		fmt.Fprint(w, `{"sites":["example.org"],"redirects":{"www.example.org":"example.org"}}`)
+	})
+	hosts, err := store.loadSites(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := hosts.allowHost(t.Context(), "www.example.org"); err != nil {
+		t.Fatal(err)
+	}
+	const path = "/docs/a%2Fb/?q=two%20words&n=2"
+	for _, scheme := range []string{"http", "https"} {
+		response := httptest.NewRecorder()
+		hosts.ServeHTTP(response, httptest.NewRequest(http.MethodGet, scheme+"://www.example.org"+path, nil))
+		if response.Code != http.StatusMovedPermanently || response.Header().Get("Location") != "https://example.org"+path {
+			t.Errorf("%s redirect = %d %q", scheme, response.Code, response.Header().Get("Location"))
+		}
+	}
+}
+
+// TestTokenRequired rejects unavailable or invalid metadata and never tries storage anonymously.
+func TestTokenRequired(t *testing.T) {
+	for _, data := range []string{`{}`, `{"access_token":"invalid","token_type":"Bearer","expires_in":0}`, `{"access_token":"bad","token_type":"Other","expires_in":3600}`} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/computeMetadata/v1/instance/service-accounts/default/token" {
+				t.Errorf("unexpected fallback %s", r.URL.Path)
+			}
+			fmt.Fprint(w, data)
+		}))
+		if _, err := newStorage(server.URL, server.URL).loadSites(t.Context()); err == nil {
+			t.Error("accepted invalid token")
+		}
+		server.Close()
 	}
 }
 
@@ -186,6 +220,10 @@ func TestConfigRejectsInvalidData(t *testing.T) {
 		`{"sites":["*.test.org"]}`,
 		`{"sites":["example.org","localhost"]}`,
 		`{"sites":["a.org","a.org"]}`,
+		`{"sites":["a.org"],"redirects":{"a.org":"a.org"}}`,
+		`{"sites":["a.org"],"redirects":{"www.a.org":"other.org"}}`,
+		`{"sites":["a.org"],"redirects":{"bad/name":"a.org"}}`,
+		`{"sites":["a.org"],"redirects":{"b.org":"a.org","c.org":"b.org"}}`,
 		`{"sites":["a.org:80"]}`,
 		`{"sites":["a.org"],"bucket":"other"}`,
 		`{"sites":["a.org"]}{}`,

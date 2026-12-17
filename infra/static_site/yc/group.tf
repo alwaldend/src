@@ -46,7 +46,7 @@ resource "yandex_compute_instance_group" "site" {
 
   scale_policy {
     fixed_scale {
-      size = 0
+      size = 1
     }
   }
 
@@ -61,8 +61,17 @@ resource "yandex_compute_instance_group" "site" {
     max_deleting    = 1
   }
 
+  health_check {
+    interval            = 10
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+
+    tcp_options { port = 443 }
+  }
+
   instance_template {
-    platform_id        = "standard-v3"
+    platform_id        = "standard-v2"
     service_account_id = yandex_iam_service_account.guest.id
 
     resources {
@@ -81,6 +90,7 @@ resource "yandex_compute_instance_group" "site" {
     network_interface {
       network_id         = yandex_vpc_network.site.id
       subnet_ids         = [yandex_vpc_subnet.site.id]
+      ip_address         = one(jsondecode(file("${path.module}/../ops.json")).RunConfig.Nics).IPAddress
       security_group_ids = [yandex_vpc_security_group.site.id]
       nat                = true
       nat_ip_address     = one(yandex_vpc_address.site.external_ipv4_address).address
@@ -88,12 +98,12 @@ resource "yandex_compute_instance_group" "site" {
 
     # The provider uses 1 for enabled and 2 for disabled.
     metadata_options {
-      aws_v2_http_endpoint = 1
-      aws_v2_http_token    = 1
+      aws_v2_http_endpoint = 2
+      aws_v2_http_token    = 2
       aws_v1_http_endpoint = 2
       aws_v1_http_token    = 2
-      gce_http_endpoint    = 2
-      gce_http_token       = 2
+      gce_http_endpoint    = 1
+      gce_http_token       = 1
     }
   }
 }

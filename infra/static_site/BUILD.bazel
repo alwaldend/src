@@ -13,6 +13,11 @@ exports_files(
     visibility = ["//infra/static_site/cmd/server:__pkg__"],
 )
 
+exports_files(
+    ["ops.json"],
+    visibility = ["//infra/static_site/yc:__pkg__"],
+)
+
 al_vault_auth(
     name = "auth",
     approle = "src_infra_static_site",
@@ -88,6 +93,7 @@ docs_filegroup(
     deps = [
         "//infra/static_site/approle:docs",
         "//infra/static_site/dns:docs",
+        "//infra/static_site/docs",
         "//infra/static_site/yc_image:docs",
     ],
 )

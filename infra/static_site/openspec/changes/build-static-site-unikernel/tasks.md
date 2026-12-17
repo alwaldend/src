@@ -28,3 +28,9 @@
 
 - [x] 6.1 Move single-disk packaging and checksumming into `tools/ops`.
 - [x] 6.2 Check a second output name and boot the site image without a profile-specific disk name.
+
+## 7. Canonical hostnames
+
+- [x] 7.1 Accept configured aliases for TLS and redirect directly to an existing site, preserving escaped paths and queries.
+- [x] 7.2 Report storage failure categories without printing raw errors or credential material.
+- [x] 7.3 Exercise the VM service account IAM token endpoint and verify authenticated storage reads and certificate storage.

@@ -1,6 +1,6 @@
 ## Context
 
-The public apex is a flattened alias to Download. The website owns both DNS views.
+The website owns the public apex and www alias. DC1 uses public resolution.
 
 ## Goals / Non-Goals
 
@@ -9,9 +9,10 @@ redirects and isolate production storage from staging.
 
 ## Decisions
 
-Use the existing image publisher, a dedicated guest and network, a dynamic
-address and a retained disk from the unused ACME seed. Verify the origin over
-HTTPS before changing the public alias. Leave the old server available.
+Publish a Hugo release separately from the static site guest image. The
+group has one reserved IPv4 address. Configure www as a canonical redirect,
+verify the origin before switching the public alias and keep the previous
+Yandex guest available for rollback.
 
 ## Risks / Trade-offs
 

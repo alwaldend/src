@@ -6,7 +6,7 @@ the project can manage Yandex Cloud resources.
 ## What Changes
 
 Add the static site project, its standalone Vault AppRole and shared group registration.
-Document IMDSv2 for temporary S3 credentials.
+Document the service account's short-lived IAM tokens for S3 requests.
 
 ## Capabilities
 

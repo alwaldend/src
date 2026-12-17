@@ -25,3 +25,17 @@ website plan reported no changes, and both site views returned HTTP 200.
 
 - [x] 4.1 Publish verified boot VDIs through Bazel and select the image by digest in Terraform.
 - [x] 4.2 Have Terraform attach both disks and start the VM. Verify updates preserve the existing VM and state disk.
+
+## 5. Retire DC1 hosting
+
+- [x] 5.1 Remove the DC1 website overrides before retiring the VM.
+- [x] 5.2 Verify the owned guest and disks, remove the VM through Terraform and retain both detached VDIs.
+- [x] 5.3 Reconcile the empty state and remove the obsolete deployment and publisher.
+
+The DNS apply removed the two local apex records and the local www alias.
+The DC1 resolver returned the public origin for both names. A one-time
+Terraform action verified the managed VM and its two disk identities under
+the website lock, deleted the guest with disk deletion disabled and verified
+that both VDIs remained unattached. A second inventory read confirmed that
+the guest was absent. The cleanup apply removed only the completed action.
+The final plan reported no changes.

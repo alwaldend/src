@@ -94,12 +94,12 @@ run "private_origin" {
   expect_failures = [data.yandex_dns_zone.origin]
 }
 
-run "dormant_group" {
+run "production_group" {
   command = plan
 
   assert {
     condition = (
-      yandex_compute_instance_group.site.scale_policy[0].fixed_scale[0].size == 0 &&
+      yandex_compute_instance_group.site.scale_policy[0].fixed_scale[0].size == 1 &&
       length(yandex_compute_instance_group.site.scale_policy[0].auto_scale) == 0 &&
       data.yandex_compute_image.site.image_id == var.image_id &&
       yandex_compute_instance_group.site.instance_template[0].boot_disk[0].initialize_params[0].image_id == var.image_id &&
@@ -107,17 +107,34 @@ run "dormant_group" {
       length(yandex_compute_instance_group.site.load_balancer) == 0 &&
       length(yandex_compute_instance_group.site.application_load_balancer) == 0
     )
-    error_message = "Keep the group at zero with one boot disk and no load balancer."
+    error_message = "Run a single guest with one boot disk and no load balancer."
   }
 
   assert {
     condition = (
-      yandex_compute_instance_group.site.instance_template[0].metadata_options[0].aws_v2_http_endpoint == 1 &&
-      yandex_compute_instance_group.site.instance_template[0].metadata_options[0].aws_v2_http_token == 1 &&
+      yandex_compute_instance_group.site.instance_template[0].network_interface[0].ip_address == cidrhost(one(yandex_vpc_subnet.site.v4_cidr_blocks), 12)
+    )
+    error_message = "Assign the private address configured on the boot disk."
+  }
+
+  assert {
+    condition = anytrue([
+      for check in yandex_compute_instance_group.site.health_check :
+      try(one(check.tcp_options).port == 443, false) && check.unhealthy_threshold > 1
+    ])
+    error_message = "Recover an unresponsive guest even when Compute reports it as running."
+  }
+
+  assert {
+    condition = (
+      yandex_compute_instance_group.site.instance_template[0].metadata_options[0].aws_v2_http_endpoint == 2 &&
+      yandex_compute_instance_group.site.instance_template[0].metadata_options[0].aws_v2_http_token == 2 &&
+      yandex_compute_instance_group.site.instance_template[0].metadata_options[0].gce_http_endpoint == 1 &&
+      yandex_compute_instance_group.site.instance_template[0].metadata_options[0].gce_http_token == 1 &&
       yandex_compute_instance_group.site.instance_template[0].metadata_options[0].aws_v1_http_endpoint == 2 &&
       yandex_compute_instance_group.site.instance_template[0].metadata_options[0].aws_v1_http_token == 2
     )
-    error_message = "Guests must get temporary credentials via IMDSv2 with IMDSv1 disabled."
+    error_message = "Only the GCE service account metadata endpoint should supply temporary IAM tokens."
   }
 }
 

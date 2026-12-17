@@ -4,24 +4,37 @@ date: 2026-12-15
 description: Direct static site hosting on Yandex Cloud Instance Groups
 ---
 
-The Terraform root in `infra/static_site/yc` defines a fixed group of
-**zero VMs** in `ru-central1-a`. Hosting reserves a public IPv4 address
-and publishes it at the apex of the `static-site-origin` zone. The
-[DNS project](dns/README.md) owns that zone and the CNAME from
-`static-site.alwaldend.com`. DNS resolves at zero capacity, but there
-is no VM to serve requests.
+## Architecture
+
+[![The Nanos VM uses an IAM token from Yandex Cloud metadata to read site files and configuration and store ACME state. Vault supplies S3 credentials to the publisher.](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+
+[Mermaid source](docs/architecture.mmd)
+
+The Terraform root in `infra/static_site/yc` runs **one VM** in
+`ru-central1-a`. The [DNS project](dns/README.md) delegates
+`yc.static-site.alwaldend.com` and aliases `static-site.alwaldend.com`
+to it. The [website DNS root](../../projects/alwaldend.com/dns/README.md)
+owns the production alias. Clients connect directly to the reserved IPv4
+address. The guest and Terraform read the same private IPv4 address
+from `ops.json`. A change to this address requires a new boot image.
 
 The [instance template](https://yandex.cloud/en/docs/compute/operations/instance-groups/create-with-fixed-ip)
-assigns the same address directly to one VM. Its security group allows
+assigns the public address directly to one VM. Its security group allows
 inbound TCP only on ports 80 and 443. Keep expansion at zero because
 only one VM can hold the address. Replacements can interrupt service.
 
+The group [checks TCP port 443](https://yandex.cloud/en/docs/compute/concepts/instance-groups/autohealing)
+every ten seconds. Three consecutive failures flag the instance for
+recovery. A TCP connection alone cannot verify the certificate, release
+or response body. Test the public HTTPS response separately.
+
 ## Credentials and storage
 
-- The [Vault AppRole](approle/README.md) authenticates the provisioning
-  tools. The group controller can manage VMs and public addresses and
-  attach the guest service account. Only Terraform updates DNS.
-- The instance template in `yc/group.tf` enables [IMDSv2 and temporary STS credentials](https://yandex.cloud/en/docs/compute/api-ref/Instance/create#yandex.cloud.compute.v1.MetadataOptions).
+- The [Vault AppRole](approle/README.md) authenticates the publisher and
+  provisioning tools. The publisher reads its S3 credentials from Vault.
+- The group controller can manage VMs and public addresses and attach
+  the guest service account. Only Terraform updates DNS.
+- The instance template in `yc/group.tf` enables [VM service account tokens](https://yandex.cloud/en/docs/compute/operations/vm-connect/auth-inside-vm).
   The guest needs no static S3 keys, Vault access or second disk.
 
 The `buckets` output identifies three private buckets. Terraform protects
@@ -57,15 +70,16 @@ bazel test --config=release //infra/static_site:boot_test
 
 The [`ops_image` rule](../../tools/ops/README.md#build-a-guest-disk)
 packages the static Go server, Nanos and public CA certificates using
-`ops.json`. It checks the disk in a local Bazel sandbox with network
-access blocked. Bazel writes
+`ops.json`. The guest uses the VM clock and runs Go with one scheduler
+processor and cooperative preemption. The build checks the disk in a
+local Bazel sandbox with network access blocked. Bazel writes
 `static-site.qcow2` and `static-site.qcow2.sha256` under
 `bazel-bin/infra/static_site/`.
 
 The separate test checks the digest and boots a disposable snapshot
 without guest egress. It verifies that the server waits for configuration
-when metadata is unavailable. The test saves `boot.log` in the Bazel test
-outputs. To [publish the image](yc_image/README.md#publish-the-guest), run
+and keeps retrying during a 90-second boot when metadata is unavailable.
+The test saves `boot.log` in the Bazel test outputs. To [publish the image](yc_image/README.md#publish-the-guest), run
 `bazel run --config=release //infra/static_site/yc_image:publish`.
 Publication leaves the instance group unchanged.
 
@@ -73,6 +87,9 @@ Publication leaves the instance group unchanged.
 
 Edit [`config.json`](config.json) to set the hostname allowlist and cache
 limits. Use lowercase names you control and point them at the guest.
+Use `redirects` to map an alias such as `www.alwaldend.com` to a host in
+`sites`. The guest obtains a certificate for each alias and redirects to
+the HTTPS site with the same path and query. Aliases need no release.
 Keep credentials out of this public file. Verify it with the guest loader,
 then publish it to the private config bucket for an authorized rollout.
 
@@ -85,8 +102,10 @@ The [publisher](../../tools/static_site_publisher/README.md) runs rclone
 with the folder's storage credentials from Vault. Each config upload writes
 a new version of `config.json`. Preview it with `-- --dry-run`.
 
-At boot the server obtains temporary credentials through IMDSv2 and
-reads `config.json`. It retries without opening listeners if the list
+At boot the guest obtains an IAM token from the GCE-compatible metadata
+endpoint. It uses [bearer authentication for S3](https://yandex.cloud/en/docs/storage/api-ref/authentication)
+and refreshes the token before expiry.
+It reads `config.json` at startup. It retries without opening listeners if the list
 is unavailable or invalid. Publish the new configuration and restart
 running guests to change hostnames or cache limits. A new VM reads the
 latest version at boot. Neither change requires rebuilding the image.
@@ -110,13 +129,13 @@ administration.
 Set `SITE_DIR` to the rendered site directory. It must contain a regular
 `index.html` and no symlinks. Build it for the intended host and exclude
 drafts. The main Hugo production build targets `https://alwaldend.com`.
-The checked-in configuration allows this hostname. Serving it here
-also requires publishing the configuration and content, then switching
-[the production DNS record](../../projects/alwaldend.com/dns/README.md).
+The [production DNS record](../../projects/alwaldend.com/dns/README.md)
+points to the group's origin. A new release for the apex also serves
+visitors redirected from `www.alwaldend.com`.
 
 ```sh
 bazel run //infra/static_site:publish_site -- \
-    --host=static-site.alwaldend.com --dir="$SITE_DIR"
+    --host=alwaldend.com --dir="$SITE_DIR"
 ```
 
 The target accepts a hostname from `config.json` and prints its new release
@@ -164,10 +183,11 @@ from an earlier release. A restart clears the in-memory cache.
    The group needs a boot image even at zero capacity.
    Review the plan with
    `bazel run //infra/static_site/yc:tf.plan -- -var="image_id=$IMAGE_ID"`.
-   Use the same image ID for an authorized interactive apply at zero
-   capacity. Publish configuration and one release for each hostname.
-3. Increase capacity to one VM in a separate change. Verify that its
-   public address matches the origin A record and that HTTPS works.
+   Publish the host configuration and a release for each content site.
+   Use the same image ID for an authorized interactive apply.
+3. Verify that the single guest's
+   public address matches the origin A record. Check HTTPS and release
+   polling again after several minutes. A running VM can stop responding.
    Test website and config reads and ACME writes after the first credentials expire
    and certificate reuse after a restart. Check the HTTP redirect, HTTPS
    certificate and a missing object. Confirm the guest serves only the

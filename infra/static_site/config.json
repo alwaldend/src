@@ -1,5 +1,6 @@
 {
     "sites": ["static-site.alwaldend.com", "alwaldend.com"],
+    "redirects": { "www.alwaldend.com": "alwaldend.com" },
     "cache": {
         "max_bytes": 268435456,
         "max_file_bytes": 1048576,

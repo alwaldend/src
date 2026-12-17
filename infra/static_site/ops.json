@@ -1,13 +1,18 @@
 {
     "Env": {
+        "GODEBUG": "asyncpreemptoff=1",
+        "GOMAXPROCS": "1",
         "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt"
     },
-    "Klibs": ["ntp"],
-    "ManifestPassthrough": {
-        "ntp_servers": ["time.cloudflare.com"],
-        "ntp_reset_threshold": "1"
-    },
+    "NameServers": ["10.18.0.2"],
     "RunConfig": {
+        "Nics": [
+            {
+                "IPAddress": "10.18.0.12",
+                "Netmask": "255.255.255.0",
+                "Gateway": "10.18.0.1"
+            }
+        ],
         "ShowErrors": true
     }
 }

@@ -41,7 +41,10 @@ func (hosts sites) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unknown host", http.StatusMisdirectedRequest)
 		return
 	}
-	if r.TLS == nil {
+	if r.TLS == nil || site.redirect != "" {
+		if site.redirect != "" {
+			host = site.redirect
+		}
 		target := url.URL{Scheme: "https", Host: host, Path: r.URL.Path, RawPath: r.URL.RawPath, RawQuery: r.URL.RawQuery, ForceQuery: r.URL.ForceQuery}
 		http.Redirect(w, r, target.String(), http.StatusMovedPermanently)
 		return

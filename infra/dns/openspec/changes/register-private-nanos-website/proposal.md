@@ -1,18 +1,17 @@
 ## Why
 
-Vault and DC1 clients must resolve the permanent website names to the local Nanos guest.
+DC1 clients should follow the public website after retirement of the local VM.
 
 ## What Changes
 
-- Route the DC1 apex to the permanent guest and keep the `www` alias following it.
-- Remove the temporary `nanos` record. Keep the public site routed to Yandex.
+Remove the local apex and www overrides and preserve the staging alias.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `private-nanos-website-dns`: private website provisioning prerequisite.
+- `private-nanos-website-dns` describes resolution after local retirement.
 
 ## Impact
 
-Coordinate the DC1 cutover with the Download component's independent DC1 address record.
+Only the website DNS root owns the affected records.
