@@ -16,6 +16,8 @@ def _impl(ctx):
                 generated_lock = "@{}//:repo.lock.xml".format(generated),
                 build_file = tag.build_file,
                 jobs = tag.jobs,
+                patches = tag.patches,
+                shallow = tag.shallow,
                 timeout = tag.timeout,
             )
     return ctx.extension_metadata(reproducible = True)
@@ -30,6 +32,8 @@ repo = module_extension(
             "lock": attr.label(mandatory = True),
             "manifest": attr.label(mandatory = True),
             "name": attr.string(mandatory = True),
+            "patches": attr.label_list(),
+            "shallow": attr.bool(),
             "timeout": attr.int(default = 7200),
         }),
     },

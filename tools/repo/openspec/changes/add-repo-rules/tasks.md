@@ -32,3 +32,11 @@ lock before sync and returned the new source after regeneration.
 ## 4. Lock target
 
 - [x] 4.1 Expose the resolved manifest, updater and freshness test through repo_lock.
+
+## 5. Patched checkout
+
+- [x] 5.1 Apply patches after revision verification and expose a cache input covering the lock and patches.
+
+The consumer fixture verified a shallow checkout and changed patches
+against an unchanged manifest. A separate local consumer applied both
+GrapheneBook patches to the release files and matched the expected contents.

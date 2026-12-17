@@ -21,6 +21,13 @@ configuration. Bazel owns worker lifetime and restarts workers on tool
 changes. Preserve intermediate files between compatible requests while
 refreshing HOME, PATH and TMPDIR. Keep a one-shot override for clean verification and production builds.
 
+An explicit state directory opts into reuse across worker lifetimes.
+Hash the configuration, launcher and declared tools outside the checkout.
+Track manifest and patch changes as source inputs to the action.
+Use an exclusive directory lock through driver execution and artifact
+export. Leave source freshness to Ninja and discard stale final artifacts
+before each request.
+
 ## Host command bootstrap
 
 Reuse output collection and worker state for Microfactory commands.

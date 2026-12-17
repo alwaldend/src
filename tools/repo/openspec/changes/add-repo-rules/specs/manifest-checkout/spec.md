@@ -39,3 +39,12 @@ files and check the result against the committed lock before syncing.
 
 - **WHEN** the effective manifest differs from the checked-in lock
 - **THEN** the checkout fails before sync and the lock update remains runnable
+
+### Requirement: Patched checkout identity
+
+Repo SHALL apply declared patches after verifying the upstream commits and export a checkout identity covering the manifest and ordered patch contents.
+
+#### Scenario: Local patch changes
+
+- **WHEN** a caller changes a patch while retaining the upstream revisions
+- **THEN** the patched files and checkout identity change while manifest.xml stays unchanged

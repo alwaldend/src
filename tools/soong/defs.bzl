@@ -6,12 +6,6 @@ def _source_root(srcs, entry):
     if len(srcs) == 1 and srcs[0].is_directory:
         return srcs[0].path
 
-    # A verified Repo checkout is immutable for a given manifest. Keep its
-    # lock in the action key even when Android sources span Bazel packages.
-    if len(srcs) == 2:
-        for directory, lock in [srcs, srcs[::-1]]:
-            if directory.basename == "checkout" and lock.path == directory.dirname + "/manifest.xml":
-                return directory.path
     roots = [f.path.removesuffix(entry).rstrip("/") or "." for f in srcs if f.path == entry or f.path.endswith("/" + entry)]
     if len(roots) != 1:
         fail("srcs must provide one Android source tree containing " + entry)
@@ -23,7 +17,7 @@ def _product_environment(ctx):
     for key in ["product", "release", "build_number"]:
         if not getattr(ctx.attr, key):
             fail(key + " must be nonempty")
-    return [
+    environment = [
         "TARGET_PRODUCT=" + ctx.attr.product,
         "TARGET_RELEASE=" + ctx.attr.release,
         "TARGET_BUILD_VARIANT=" + ctx.attr.variant,
@@ -40,9 +34,16 @@ def _product_environment(ctx):
         "GO111MODULE=off",
         "GOTOOLCHAIN=local",
     ]
+    if ctx.attr.go_memory_limit:
+        environment.append("GOMEMLIMIT=" + ctx.attr.go_memory_limit)
+    return environment
 
 def _soong_build_impl(ctx):
-    return _run_soong(ctx, "build/soong/soong_ui.bash", ctx.attr.artifacts, ctx.attr.goals, _product_environment(ctx))
+    jobs = ctx.attr._jobs[BuildSettingInfo].value
+    if jobs < 0:
+        fail("//tools/soong:jobs must be nonnegative")
+    args = ctx.attr.goals + (["-j" + str(jobs)] if jobs else [])
+    return _run_soong(ctx, "build/soong/soong_ui.bash", ctx.attr.artifacts, args, _product_environment(ctx))
 
 def _soong_graph_impl(ctx):
     product = ctx.attr.product
@@ -81,15 +82,28 @@ def _run_soong(ctx, entry, artifacts, args, environment, bootstrap = None, drive
         outputs.append(ctx.actions.declare_file(ctx.label.name + "/" + path))
 
     config = {
-        "Root": _source_root(ctx.files.srcs, entry),
         "Output": outputs[0].path.removesuffix("/" + artifacts[0]),
         "Artifacts": artifacts,
         "Goals": args,
         "Tools": [tool.path for tool in ctx.files.tools],
         "Environment": environment,
     }
+    tools = list(driver)
+    inputs = ctx.files.srcs
+    if ctx.file.checkout_lock:
+        if inputs:
+            fail("provide either checkout_lock or srcs")
+
+        # Invalidate the action on source changes. Soong and Ninja track
+        # toolchains inside the checkout along with other source inputs.
+        config["CheckoutLock"] = ctx.file.checkout_lock.path
+        inputs = [ctx.file.checkout_lock]
+    else:
+        config["Root"] = _source_root(ctx.files.srcs, entry)
     if bootstrap:
+        tools.append(bootstrap)
         config["Bootstrap"] = bootstrap.path
+    config["StateTools"] = [tool.path for tool in tools]
     incremental = ctx.attr._incremental[BuildSettingInfo].value
     requirements = {"block-network": "1", "no-remote": "1"}
     arguments = [json.encode(config)]
@@ -102,8 +116,8 @@ def _run_soong(ctx, entry, artifacts, args, environment, bootstrap = None, drive
         arguments = [params]
     ctx.actions.run(
         executable = ctx.executable._launcher,
-        inputs = ctx.files.srcs,
-        tools = ctx.files.tools + driver + ([bootstrap] if bootstrap else []),
+        inputs = inputs,
+        tools = ctx.files.tools + tools,
         outputs = outputs,
         arguments = arguments,
         mnemonic = "SoongIncremental" if incremental else "SoongBuild",
@@ -113,7 +127,8 @@ def _run_soong(ctx, entry, artifacts, args, environment, bootstrap = None, drive
     return [DefaultInfo(files = depset(outputs))]
 
 _COMMON_ATTRS = {
-    "srcs": attr.label_list(allow_files = True, mandatory = True, allow_empty = False, doc = "Android tree artifact or source files for the requested action."),
+    "checkout_lock": attr.label(allow_single_file = ["checkout.lock"], doc = "Identity file next to the verified Repo checkout."),
+    "srcs": attr.label_list(allow_files = True, doc = "Android tree artifact or source files for the requested action."),
     "tools": attr.label_list(allow_files = True, cfg = "exec", doc = "Standalone host executables placed on PATH by basename."),
     "_incremental": attr.label(default = "//tools/soong:incremental"),
     "_launcher": attr.label(default = "//tools/soong/cmd/soong", executable = True, cfg = "exec"),
@@ -140,6 +155,7 @@ soong_blueprint = rule(
 _PRODUCT_ATTRS = _COMMON_ATTRS | {
     "build_datetime": attr.string(mandatory = True, doc = "Fixed Unix timestamp in seconds."),
     "build_number": attr.string(mandatory = True, doc = "Android build identifier."),
+    "go_memory_limit": attr.string(doc = "Optional Go runtime soft memory limit for Soong analysis."),
     "product": attr.string(mandatory = True, doc = "Android lunch product."),
     "release": attr.string(mandatory = True, doc = "Android release configuration."),
     "variant": attr.string(mandatory = True, values = ["eng", "user", "userdebug"], doc = "Android build variant."),
@@ -159,6 +175,7 @@ soong_build = rule(
     attrs = _PRODUCT_ATTRS | {
         "artifacts": attr.string_list(mandatory = True, allow_empty = False, doc = "Regular files relative to OUT_DIR."),
         "goals": attr.string_list(doc = "Build goals passed to Soong, empty for the default build."),
+        "_jobs": attr.label(default = "//tools/soong:jobs"),
     },
 )
 

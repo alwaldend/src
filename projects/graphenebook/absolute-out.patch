@@ -1,0 +1,38 @@
+--- a/checkout/build/soong/ci_tests/ci_test_package_zip.go
++++ b/checkout/build/soong/ci_tests/ci_test_package_zip.go
+@@ -301,4 +301,4 @@
+ 
+-		f := strings.TrimPrefix(installedFile.String(), productOut+"/")
+-		if strings.HasPrefix(f, "out") {
++		f, inProduct := strings.CutPrefix(installedFile.String(), productOut+"/")
++		if !inProduct {
+ 			continue
+--- a/checkout/build/soong/java/builder.go
++++ b/checkout/build/soong/java/builder.go
+@@ -638,3 +638,3 @@
+ 	if len(srcJarArgs) > srcJarArgsLimit {
+-		srcJarRspFile := android.PathForModuleOut(ctx, "turbine", "srcjars.rsp")
++		srcJarRspFile := android.PathForModuleOut(ctx, dir, "srcjars.rsp")
+ 		android.WriteFileRule(ctx, srcJarRspFile, strings.Join(srcJars.Strings(), "\n"))
+--- a/checkout/tools/strictdeps/java/src/com/android/strictdeps/JavaStrictDepsPlugin.java
++++ b/checkout/tools/strictdeps/java/src/com/android/strictdeps/JavaStrictDepsPlugin.java
+@@ -109,2 +109,3 @@
+         try {
++            Path root = Paths.get("").toAbsolutePath();
+             List<String> lines = Files.readAllLines(rspFile);
+@@ -112,3 +113,3 @@
+                 if (!line.trim().isEmpty()) {
+-                    allowedJars.add(line.trim());
++                    allowedJars.add(root.relativize(Paths.get(line.trim()).toAbsolutePath()).toString());
+                 }
+--- a/checkout/tools/strictdeps/kotlin/src/com/android/strictdeps/KotlinStrictDepsPlugin.kt
++++ b/checkout/tools/strictdeps/kotlin/src/com/android/strictdeps/KotlinStrictDepsPlugin.kt
+@@ -113,4 +113,7 @@
+     //    (including lib/modules) to allow standard library symbols.
+-    val directDepsPaths = File(rspFile).readLines().map { it.trim() }.toSet()
++    val root = java.nio.file.Paths.get("").toAbsolutePath()
++    val directDepsPaths = File(rspFile).readLines().map {
++      root.relativize(java.nio.file.Paths.get(it.trim()).toAbsolutePath()).toString()
++    }.toSet()
+ 
+     // The exemptions file contains a list of paths to bypass checking.

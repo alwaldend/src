@@ -33,7 +33,7 @@ def _repo_repository_impl(ctx):
     # The launcher discovers this packaged client instead of fetching itself.
     ctx.symlink(launcher.dirname, "checkout/.repo/repo")
     uri = _run(ctx, "validate lock", validate)
-    _run(ctx, "repo init", [
+    init = [
         launcher,
         "init",
         "--standalone-manifest",
@@ -41,8 +41,13 @@ def _repo_repository_impl(ctx):
         "--groups=all",
         "--platform=none",
         "--no-use-superproject",
-    ])
-    _run(ctx, "repo sync", [launcher, "sync", "--jobs=" + str(ctx.attr.jobs), "--fail-fast"])
+    ]
+    sync = [launcher, "sync", "--jobs=" + str(ctx.attr.jobs), "--fail-fast"]
+    if ctx.attr.shallow:
+        init.extend(["--depth=1", "--no-clone-bundle"])
+        sync.extend(["--current-branch", "--no-tags", "--no-clone-bundle"])
+    _run(ctx, "repo init", init)
+    _run(ctx, "repo sync", sync)
     actual = ctx.path("actual.xml")
     _run(ctx, "repo manifest", [launcher, "manifest", "-r", "-o", actual])
     paths = json.decode(_run(ctx, "verify checkout", validate + [actual]))
@@ -50,7 +55,15 @@ def _repo_repository_impl(ctx):
         ctx.delete("checkout/" + path + "/.git")
     ctx.delete("checkout/.repo")
     ctx.delete(actual)
-    ctx.file("BUILD.bazel", overlay + '\nexports_files(["manifest.xml"])\n', executable = False)
+
+    # Keep the upstream manifest intact. Consumers tracking the entire verified
+    # checkout also need patch changes to invalidate their action keys.
+    identity = [lock]
+    for patch in ctx.attr.patches:
+        identity.append(ctx.read(patch))
+        ctx.patch(patch, strip = 1)
+    ctx.file("checkout.lock", json.encode(identity), executable = False)
+    ctx.file("BUILD.bazel", overlay + '\nexports_files(["manifest.xml", "checkout.lock"])\n', executable = False)
     return ctx.repo_metadata(reproducible = True)
 
 repo_repository = repository_rule(
@@ -61,6 +74,8 @@ repo_repository = repository_rule(
         "generated_lock": attr.label(allow_single_file = True, doc = "Expected lock generated from a parent manifest."),
         "jobs": attr.int(default = 8, doc = "Parallel sync jobs."),
         "manifest_lock": attr.label(mandatory = True, allow_single_file = True, doc = "Standalone Repo XML with full project commit IDs."),
+        "patches": attr.label_list(allow_files = True, doc = "Ordered -p1 patches relative to the repository root."),
+        "shallow": attr.bool(doc = "Request shallow project history for the pinned revisions."),
         "timeout": attr.int(default = 7200, doc = "Time limit in seconds for each Repo command."),
         "_repo": attr.label(default = "@com_googlesource_gerrit_git_repo//:repo"),
         "_validator": attr.label(default = Label(":manifest.py")),

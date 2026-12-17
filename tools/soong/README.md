@@ -41,10 +41,21 @@ It runs the Android driver with `--no-soong-only` to include Kati,
 `--skip-soong-tests` to skip the upstream test suite and `--skip-ninja`
 to stop before final execution. Ninja still builds the host tools.
 
-Supply the complete tree. For a locked Repo repository, pass its
-`checkout` directory and sibling `manifest.xml` together. This keeps
-nested Bazel packages visible and includes the lock in the action key.
+All four rules accept `checkout_lock = "@grapheneos//:checkout.lock"`
+in place of `srcs` for a verified [Repo checkout](../repo/README.md).
+The launcher resolves the staged lock symlink and reads its sibling
+`checkout/` directly. This requires local filesystem access to the
+immutable repository. Android handles nested packages and directory
+symlinks. In-place edits to a local repository override are invisible
+to Bazel unless its lock changes.
+
+Manifest and patch changes invalidate the action. Soong and Ninja track
+changes inside the checkout, including the Android compiler. A fresh
+checkout can still change timestamps and trigger broad recompilation.
+
 Use `@soong_host_tools//:platform` for the additional host commands.
+Set `go_memory_limit` on graph and image targets to pass a soft
+`GOMEMLIMIT` to the Go runtime during analysis.
 
 The output directory contains an `out/` snapshot for inspection. Run
 Ninja queries from its parent so the combined file can include both Kati
@@ -104,10 +115,14 @@ bazel build //tools/soong/test:fixture
 bazel build --no//tools/soong:incremental //tools/soong/test:fixture
 ```
 
-For Android builds, choose an existing directory on a disk with enough
-space for a full `OUT_DIR`. The worker defaults to the system temporary
-directory, which may be memory-backed. Use the same options on each build
-to keep the worker warm.
+Set `--//tools/soong:jobs=8` to run a `soong_build` target with eight
+parallel jobs. The default of zero leaves scheduling to the Android driver.
+Changing this limit reruns the Bazel action with the same intermediate
+directory. Soong's `-j8` and `-j 8` goal arguments also preserve state.
+
+For restartable builds, set `--state-dir` to an existing, trusted local
+directory dedicated to this workspace. Give it room for a full `OUT_DIR`
+per configuration. Use the same path on future runs.
 
 ```sh
 bazel build \
@@ -116,14 +131,21 @@ bazel build \
   //tools/soong/test:fixture
 ```
 
-Each worker handles requests serially and retains one configuration.
-Changing the target, product, release, variant, goals, build identity or
-declared tools starts fresh. A failed request discards its state. Each
-request refreshes the home directory, temporary directory and tool links.
-The worker clears the requested final files before rebuilding and copies
-the results into Bazel outputs. Intermediate files stay in the worker's
-private directory until reset or shutdown. An abrupt kill can leave an
-unused `soong-worker-*` directory. New workers never reuse it.
+The worker reopens a private `soong-v1-*` directory keyed by the action
+configuration and the contents of the launcher, host tools and driver
+files outside the checkout. A directory lock prevents competing builds from overwriting
+live files. If the lock is busy, wait for the other driver to exit.
+Intermediates survive failures and restarts. Remove unused state directories
+only when the workers and their drivers have stopped. Bazel clean does
+not manage this directory.
+
+Without `--state-dir`, the worker keeps one configuration in temporary
+storage. It reuses intermediates after an ordinary driver failure and
+discards them on shutdown, configuration changes or infrastructure errors.
+
+Both modes refresh the home directory, temporary directory and tool links
+and clear requested final files before rebuilding. Only successful driver
+invocations can export files to Bazel.
 
 ## Caching and verification
 
@@ -136,5 +158,4 @@ invalidation.
 Run `bazel test //tools/soong/...` to exercise the launcher with a
 small stand-in driver. The tests check the invocation and compare
 warm and clean fixture outputs after a source edit.
-A complete source checkout and additional image tools are still needed to build
-a [GrapheneBook](../../projects/graphenebook/README.md) image.
+See [GrapheneBook](../../projects/graphenebook/README.md) for a full image target.
