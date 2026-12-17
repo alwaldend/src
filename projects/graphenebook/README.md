@@ -92,3 +92,26 @@ Start in `bazel-bin/projects/graphenebook/graph/` and inspect
 `out/combined-aosp_x86_64.ninja`. The test uses the release's Ninja to
 load the exported graph and query the `systemimage` target. Building that
 target still requires the source checkout and private build intermediates.
+
+## Build the x86-64 Generic System Image
+
+```sh
+bazel build //projects/graphenebook:image
+bazel test //projects/graphenebook:image_test
+```
+
+The manual image target runs the full Android driver for `systemimage`
+and `vbmetaimage` using the same product and locked sources as the graph.
+It generates its own build graph, so you can run it directly. Give the
+[Soong worker](../../tools/soong/README.md#incremental-development) a
+scratch directory with room for the Android build.
+
+Bazel publishes both files under
+`bazel-bin/projects/graphenebook/image/target/product/generic_x86_64/`.
+The smoke test checks the ext4 signature in `system.img` and the Android
+Verified Boot header in `vbmeta.img`. It does not verify signatures or boot
+the image.
+
+The pinned generic product disables `vendor.img`. These development
+images use Android test keys and require a compatible boot and vendor
+environment. A standalone desktop disk image is still pending.

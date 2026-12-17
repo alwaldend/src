@@ -8,7 +8,9 @@ statuses:
 `soong_build` runs the source tree's `build/soong/soong_ui.bash` from the
 Android root. It passes the same build mode as Android's `m` command.
 Soong handles graph generation and execution. The action skips interactive
-shell setup, vendor setup hooks and `lunch`.
+shell setup, vendor setup hooks and `lunch`. Product builds and graph
+generation both select Ninja and the local Go toolchain with Go workspace
+and module discovery disabled.
 
 ## Bootstrap host commands
 

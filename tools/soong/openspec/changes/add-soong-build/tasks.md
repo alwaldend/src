@@ -64,3 +64,11 @@ plugins and produced the same executable as a clean sandbox build.
 The pinned Ninja queried systemimage in a fixture graph. A reduced
 checkout reached real product configuration and stopped at the missing
 Virtualization product makefile. Full checkout validation remains pending.
+
+## 8. Product execution
+
+- [x] 8.1 Use the same Ninja and local Go settings for graph generation and product execution.
+
+The fixture exercised both image goals and artifact export. The reduced
+checkout reached product configuration and lacked the Virtualization
+makefile. Full image generation remains unverified.

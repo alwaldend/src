@@ -35,6 +35,10 @@ def _product_environment(ctx):
         "BUILD_HOSTNAME=r-0123456789abcdef-0123",
         "LANG=C.UTF-8",
         "TZ=UTC",
+        "SOONG_NINJA=ninja",
+        "GOWORK=off",
+        "GO111MODULE=off",
+        "GOTOOLCHAIN=local",
     ]
 
 def _soong_build_impl(ctx):
