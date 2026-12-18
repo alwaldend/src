@@ -1,0 +1,47 @@
+--- a/checkout/build/make/target/product/gsi/Android.bp
++++ b/checkout/build/make/target/product/gsi/Android.bp
+@@ -108,3 +108,3 @@
+         "Launcher3QuickStep",
+-        "Provision",
++        "SetupWizard2",
+         "Settings",
+@@ -141,8 +141,7 @@
+         ///////////////////////////////////////////
+-        "Browser2",
+-        "Camera2",
++        "TrichromeChrome",
++        "Camera",
+         "Dialer",
+         "LatinIME",
+-        "messaging",
+-        "apns-full-conf.xml",
++        "Messaging",
+         "frameworks-base-overlays",
+@@ -212,2 +211,4 @@
+         // handheld_product
++        "AppStore",
++        "Auditor",
+         "Calendar",
+@@ -215,7 +216,12 @@
+         "DeskClock",
++        "ExactCalculator",
+         "Gallery2",
++        "InfoApp",
+         "Music",
++        "PdfViewerGOS",
+         "preinstalled-packages-platform-handheld-product.xml",
+-        "QuickSearchBox",
+         "SettingsIntelligence",
++        "SpeechServices",
++        "talkback",
++        "ThemesStub",
+         "frameworks-base-overlays",
+--- a/checkout/build/make/target/board/generic_x86_64/BoardConfig.mk
++++ b/checkout/build/make/target/board/generic_x86_64/BoardConfig.mk
+@@ -29,2 +29,6 @@
+ 
+ include build/make/target/board/BoardConfigGsiCommon.mk
++
++# Match the AVB key and algorithm in Soong's system_image_defaults.
++BOARD_AVB_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
++BOARD_AVB_SYSTEM_ALGORITHM := SHA256_RSA4096

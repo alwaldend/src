@@ -3,13 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 )
 
@@ -33,9 +37,9 @@ type responseMessage struct {
 	Output string `json:"output"`
 }
 
-// worker owns at most one incremental output directory for its lifetime.
+// worker retains temporary state or opens a persistent directory per request.
 type worker struct {
-	// base is an optional parent directory on a volume with room for Android.
+	// base selects persistent storage when set.
 	base string
 	// out is uniquely allocated per process, outside request sandboxes.
 	out string
@@ -43,7 +47,7 @@ type worker struct {
 	key string
 }
 
-// reset drops state after failure, a configuration change or shutdown.
+// reset drops state after infrastructure errors, a configuration change or shutdown.
 func (w *worker) reset() error {
 	if w.out != "" {
 		w.key = ""
@@ -61,14 +65,19 @@ func (w *worker) prepare(key string, artifacts []string) (err error) {
 		if err := w.reset(); err != nil {
 			return fmt.Errorf("switch configuration: %w", err)
 		}
-		w.out, err = os.MkdirTemp(w.base, "soong-worker-")
+		w.out, err = os.MkdirTemp("", "soong-worker-")
 		if err != nil {
 			return fmt.Errorf("allocate worker output: %w", err)
 		}
 		w.key = key
 		return nil
 	}
-	root, err := os.OpenRoot(w.out)
+	return clearArtifacts(w.out, artifacts)
+}
+
+// clearArtifacts prevents a failed or interrupted build from supplying stale outputs.
+func clearArtifacts(out string, artifacts []string) (err error) {
+	root, err := os.OpenRoot(out)
 	if err != nil {
 		return fmt.Errorf("open worker output: %w", err)
 	}
@@ -83,6 +92,91 @@ func (w *worker) prepare(key string, artifacts []string) (err error) {
 		}
 	}
 	return nil
+}
+
+// buildKey ignores Soong scheduling options without changing the driver arguments.
+// Bootstrap scripts use positional arguments and do not parse Soong flags.
+func buildKey(cfg configuration) (string, error) {
+	if cfg.Bootstrap == "" {
+		args := cfg.Goals
+		cfg.Goals = nil
+		for i := 0; i < len(args); i++ {
+			arg := args[i]
+			if arg == "-j" {
+				if i+1 < len(args) {
+					if _, err := strconv.ParseUint(args[i+1], 10, 31); err == nil {
+						i++
+					}
+				}
+				continue
+			}
+			if count, ok := strings.CutPrefix(arg, "-j"); ok {
+				if _, err := strconv.ParseUint(count, 10, 31); err == nil {
+					continue
+				}
+			}
+			cfg.Goals = append(cfg.Goals, arg)
+		}
+	}
+	encoded, err := json.Marshal(cfg)
+	if err != nil {
+		return "", fmt.Errorf("encode worker configuration: %w", err)
+	}
+	return string(encoded), nil
+}
+
+// statePath separates products and toolchains while leaving source edits to Ninja.
+func statePath(base, key string, cfg configuration) (string, error) {
+	hash := sha256.New()
+	hash.Write([]byte(key))
+	launcher, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("locate worker executable: %w", err)
+	}
+	for _, paths := range [][]string{{launcher}, cfg.Tools, cfg.StateTools} {
+		for _, path := range paths {
+			file, err := os.Open(path)
+			if err != nil {
+				return "", fmt.Errorf("open state input %q: %w", path, err)
+			}
+			digest := sha256.New()
+			_, err = io.Copy(digest, file)
+			if err = errors.Join(err, file.Close()); err != nil {
+				return "", fmt.Errorf("hash state input %q: %w", path, err)
+			}
+			hash.Write(digest.Sum(nil))
+		}
+	}
+	return filepath.Join(base, fmt.Sprintf("soong-v1-%x", hash.Sum(nil)[:16])), nil
+}
+
+// persistentBuild holds a directory lock from artifact cleanup through export.
+// The driver inherits it so a worker crash cannot immediately admit another writer.
+func persistentBuild(ctx context.Context, base, key string, cfg configuration, log io.Writer) (err error) {
+	out, err := statePath(base, key, cfg)
+	if err != nil {
+		return err
+	}
+	if err := os.Mkdir(out, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("create persistent output %q: %w", out, err)
+	}
+	lock, err := os.OpenFile(out, os.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return fmt.Errorf("open persistent output %q: %w", out, err)
+	}
+	defer func() {
+		if closeErr := lock.Close(); closeErr != nil {
+			err = errors.Join(err, fmt.Errorf("release persistent output: %w", closeErr))
+		}
+	}()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return fmt.Errorf("lock persistent output %q: %w", out, err)
+	}
+	if err := clearArtifacts(out, cfg.Artifacts); err != nil {
+		return err
+	}
+	cfg.lock = lock
+	return build(ctx, cfg, out, log)
 }
 
 // diagnostics retains a bounded tail even when Ninja prints a large build log.
@@ -106,7 +200,8 @@ func (d *diagnostics) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// handle runs one request without retaining partial results after any failure.
+// handle keeps Ninja intermediates on ordinary driver exits. Only successful
+// requests export files, and prepare clears declared artifacts before retrying.
 func (w *worker) handle(ctx context.Context, req requestMessage) responseMessage {
 	var log diagnostics
 	var cfg configuration
@@ -114,18 +209,26 @@ func (w *worker) handle(ctx context.Context, req requestMessage) responseMessage
 	if len(req.Arguments) != 1 {
 		err = fmt.Errorf("expected one Soong configuration")
 	} else {
-		key := req.Arguments[0]
-		if err = json.Unmarshal([]byte(key), &cfg); err == nil {
-			err = w.prepare(key, cfg.Artifacts)
+		var key string
+		if err = json.Unmarshal([]byte(req.Arguments[0]), &cfg); err == nil {
+			key, err = buildKey(cfg)
 		}
 		if err == nil {
-			err = build(ctx, cfg, w.out, &log)
+			if w.base != "" {
+				err = persistentBuild(ctx, w.base, key, cfg, &log)
+			} else if err = w.prepare(key, cfg.Artifacts); err == nil {
+				err = build(ctx, cfg, w.out, &log)
+			}
 		}
 	}
 	resp := responseMessage{RequestID: req.RequestID, Output: log.tail.String()}
 	if err != nil {
 		resp.ExitCode = 1
-		resp.Output += fmt.Sprintf("\nSoong build failed: %v\n", errors.Join(err, w.reset()))
+		var exit *exec.ExitError
+		if ctx.Err() != nil || !errors.As(err, &exit) || !exit.Exited() {
+			err = errors.Join(err, w.reset())
+		}
+		resp.Output += fmt.Sprintf("\nSoong build failed: %v\n", err)
 	}
 	return resp
 }

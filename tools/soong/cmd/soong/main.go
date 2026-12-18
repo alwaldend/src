@@ -18,6 +18,8 @@ import (
 type configuration struct {
 	// Root is the Android source root.
 	Root string
+	// CheckoutLock locates a verified Repo tree when Bazel stages only its identity.
+	CheckoutLock string
 	// Bootstrap selects the Microfactory script instead of the platform driver.
 	Bootstrap string
 	// Output is the common directory of declared Bazel outputs.
@@ -30,6 +32,10 @@ type configuration struct {
 	Environment []string
 	// Tools lists standalone executables for the private PATH.
 	Tools []string
+	// StateTools identifies driver scripts and adapter sources outside the checkout.
+	StateTools []string
+	// lock is held for the lifetime of a persistent driver invocation.
+	lock *os.File
 }
 
 // main selects the one-shot launcher or the serial Bazel worker.
@@ -69,7 +75,7 @@ func main() {
 		},
 	}
 	cmd.Flags().BoolVar(&persistent, "persistent_worker", false, "Serve Bazel requests")
-	cmd.Flags().StringVar(&base, "state-dir", "", "Parent for private worker output")
+	cmd.Flags().StringVar(&base, "state-dir", "", "Existing directory for restartable worker state")
 	if err := cmd.Execute(); err != nil {
 		os.Exit(1)
 	}
@@ -77,7 +83,15 @@ func main() {
 
 // build refreshes temporary directories and tool links for every request.
 func build(ctx context.Context, cfg configuration, retained string, log io.Writer) (err error) {
-	top, err := filepath.Abs(cfg.Root)
+	source := cfg.Root
+	if cfg.CheckoutLock != "" {
+		lock, err := filepath.EvalSymlinks(cfg.CheckoutLock)
+		if err != nil {
+			return fmt.Errorf("resolve checkout lock: %w", err)
+		}
+		source = filepath.Join(filepath.Dir(lock), "checkout")
+	}
+	top, err := filepath.Abs(source)
 	if err != nil {
 		return fmt.Errorf("locate source root: %w", err)
 	}
@@ -126,6 +140,9 @@ func build(ctx context.Context, cfg configuration, retained string, log io.Write
 	}
 	cmd := exec.CommandContext(ctx, driver, args...)
 	cmd.Dir = top
+	if cfg.lock != nil {
+		cmd.ExtraFiles = []*os.File{cfg.lock}
+	}
 	cmd.Env = append(cfg.Environment, "PATH="+work+"/bin", "HOME="+work+"/home", "TMPDIR="+work+"/tmp", "OUT_DIR="+out)
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Run(); err != nil {

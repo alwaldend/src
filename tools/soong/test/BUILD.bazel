@@ -55,6 +55,7 @@ soong_graph(
     srcs = glob(["graph/**"]),
     build_datetime = "1796860800",
     build_number = "2026121000",
+    go_memory_limit = "32GiB",
     product = "probe",
     release = "trunk_staging",
     tools = ["@soong_host_tools//:bootstrap"],

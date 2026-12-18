@@ -13,3 +13,8 @@ GrapheneBook SHALL provide an explicit Bazel build of the system and verified bo
 - **WHEN** a developer requests the image target on Linux x86-64
 - **THEN** Soong executes the product build for the same configuration as the graph
 - **AND** Bazel publishes system.img and vbmeta.img under target/product/generic_x86_64
+
+#### Scenario: Inconsistent verified boot images
+
+- **WHEN** the system image is signed by a different key from the chained descriptor in vbmeta
+- **THEN** the image test fails

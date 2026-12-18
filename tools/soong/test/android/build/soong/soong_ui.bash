@@ -1,7 +1,8 @@
 #!/bin/bash
 set -eu
 [[ "$SOONG_NINJA" == ninja && "$GOTOOLCHAIN" == local && "$GOWORK" == off && "$GO111MODULE" == off ]]
-[[ "$#" == 5 && "$1" == --build-mode && "$2" == --all-modules && "$3" == "--dir=$PWD" ]]
+[[ "$#" == 5 || ("$#" == 6 && "$6" =~ ^-j[1-9][0-9]*$) ]]
+[[ "$1" == --build-mode && "$2" == --all-modules && "$3" == "--dir=$PWD" ]]
 [[ -d "$HOME" && -d "$TMPDIR" && -d "$OUT_DIR" && "$OUT_DIR" != "$PWD/out" ]]
 [[ -z "${USER+x}" && -z "${ANDROID_BUILD_TOP+x}" ]]
 if command -v git >/dev/null; then exit 1; fi

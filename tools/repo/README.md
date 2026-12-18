@@ -18,7 +18,7 @@ Repo resolves the child in a temporary Git checkout. An `include` can
 reference a file within the same manifest repository. A `submanifest` can
 reference a different repository.
 
-[GrapheneBook](../../projects/graphenebook/README.md) uses this declaration:
+[GrapheneBook](../../projects/graphenebook/README.md) uses the following inputs with additional checkout options:
 
 ```starlark
 repo = use_extension("//tools/repo:extensions.bzl", "repo")
@@ -58,7 +58,16 @@ The checkout refuses a stale lock before syncing. It verifies all synced
 project revisions, removes Git and Repo metadata, and exposes the input lock
 as `manifest.xml`. Set `build_file` to define targets under `checkout/`.
 The defaults are eight parallel sync jobs and a two-hour timeout per sync
-command. Override them with `jobs` and `timeout`.
+command. Override them with `jobs` and `timeout`. Set `shallow = True` to
+request shallow history for pinned revisions. This still checks out every
+project in the lock.
+
+Supply `patches` in application order. Repo verifies the original revisions,
+then applies each patch with one leading path component stripped. A patch
+header such as `a/checkout/src/message` targets `src/message` in the tree.
+The exported `manifest.xml` preserves the upstream lock. The generated
+`checkout.lock` records that lock and the ordered patch contents so local
+actions can track the whole immutable checkout.
 
 ## Verify
 

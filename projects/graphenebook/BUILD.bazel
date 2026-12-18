@@ -17,10 +17,13 @@ repo_lock(
 )
 
 exports_files([
-    "grapheneos.BUILD.bazel",
+    "absolute-out.patch",
+    "gsi.patch",
     "repo.xml",
     "repo.lock.xml",
 ])
+
+_CHECKOUT = "@grapheneos//:checkout.lock"
 
 _LINUX_X86_64 = [
     "@platforms//os:linux",
@@ -29,7 +32,7 @@ _LINUX_X86_64 = [
 
 soong_bootstrap(
     name = "bootstrap",
-    srcs = ["@grapheneos//:bootstrap_sources"],
+    checkout_lock = _CHECKOUT,
     commands = {
         "soong_ui": "android/soong/cmd/soong_ui",
         "mk2rbc": "android/soong/mk2rbc/mk2rbc",
@@ -51,7 +54,7 @@ sh_test(
 
 soong_blueprint(
     name = "soong_build",
-    srcs = ["@grapheneos//:blueprint_sources"],
+    checkout_lock = _CHECKOUT,
     tags = ["manual"],
     target_compatible_with = _LINUX_X86_64,
     tools = ["@soong_host_tools//:bootstrap"],
@@ -65,11 +68,11 @@ sh_test(
     tags = ["manual"],
 )
 
-_PLATFORM_SOURCES = ["@grapheneos//:platform"]
-
 _BUILD_DATETIME = "1796860800"
 
 _BUILD_NUMBER = "2026121000"
+
+_GO_MEMORY_LIMIT = "32GiB"
 
 _PRODUCT = "aosp_x86_64"
 
@@ -81,9 +84,10 @@ _VARIANT = "eng"
 
 soong_graph(
     name = "graph",
-    srcs = _PLATFORM_SOURCES,
     build_datetime = _BUILD_DATETIME,
     build_number = _BUILD_NUMBER,
+    checkout_lock = _CHECKOUT,
+    go_memory_limit = _GO_MEMORY_LIMIT,
     product = _PRODUCT,
     release = _RELEASE,
     tags = ["manual"],
@@ -97,24 +101,25 @@ sh_test(
     srcs = ["test/graph_test.sh"],
     args = [
         "$(rootpaths :graph)",
-        "$(rootpaths @grapheneos//:ninja)",
+        "$(rootpath @grapheneos//:checkout.lock)",
     ],
     data = [
         ":graph",
-        "@grapheneos//:ninja",
+        _CHECKOUT,
     ],
     tags = ["manual"],
 )
 
 soong_build(
     name = "image",
-    srcs = _PLATFORM_SOURCES,
     artifacts = [
         "target/product/generic_x86_64/system.img",
         "target/product/generic_x86_64/vbmeta.img",
     ],
     build_datetime = _BUILD_DATETIME,
     build_number = _BUILD_NUMBER,
+    checkout_lock = _CHECKOUT,
+    go_memory_limit = _GO_MEMORY_LIMIT,
     goals = [
         "--no-soong-only",
         "systemimage",
@@ -131,7 +136,13 @@ soong_build(
 sh_test(
     name = "image_test",
     srcs = ["test/image_test.sh"],
-    args = ["$(rootpaths :image)"],
-    data = [":image"],
+    args = [
+        "$(rootpaths :image)",
+        "$(rootpath @grapheneos//:checkout.lock)",
+    ],
+    data = [
+        ":image",
+        _CHECKOUT,
+    ],
     tags = ["manual"],
 )

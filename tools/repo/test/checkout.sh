@@ -93,6 +93,34 @@ external=$(bazel --max_idle_secs=60 info output_base)/external
 fixture_bazel @first_lock//:repo.lock.xml
 cp "$external"/*+first_lock/repo.lock.xml repo.lock.xml
 fetch_checkout first
+cat >local.patch <<'PATCH'
+--- a/checkout/src/message
++++ b/checkout/src/message
+@@ -1 +1 @@
+-synced
++patched
+PATCH
+cat >>MODULE.bazel <<'MODULE'
+repo.from_file(
+    name = "patched",
+    manifest = "//:default.xml",
+    lock = "//:repo.lock.xml",
+    build_file = "//:checkout.BUILD.bazel",
+    patches = ["//:local.patch"],
+    shallow = True,
+)
+use_repo(repo, "patched")
+MODULE
+fetch_checkout patched
+patched=$(realpath "$external"/*+patched)
+grep -Fxq patched "$patched/checkout/linked"
+cp "$patched/checkout.lock" before.lock
+sed -i 's/^+patched$/+edited/' local.patch
+fetch_checkout patched
+grep -Fxq edited "$patched/checkout/linked"
+cmp repo.lock.xml "$patched/manifest.xml"
+if cmp -s before.lock "$patched/checkout.lock"; then exit 1; fi
+
 echo changed >"$work/project/message"
 git -C "$work/project" commit -qam advance
 fetch_checkout second

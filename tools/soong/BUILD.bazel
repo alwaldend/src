@@ -1,5 +1,5 @@
 load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
-load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "int_flag")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
@@ -20,6 +20,11 @@ bzl_library(
 bool_flag(
     name = "incremental",
     build_setting_default = True,
+)
+
+int_flag(
+    name = "jobs",
+    build_setting_default = 0,
 )
 
 exports_files(

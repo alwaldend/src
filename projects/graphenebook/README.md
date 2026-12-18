@@ -36,6 +36,23 @@ requires substantial disk space and network access. The
 synchronizing and removes Git metadata afterwards. The native child
 directory `android/` becomes the root of Bazel's `checkout/` tree.
 
+The sync requests shallow history for all projects. After verifying the
+revisions, Repo applies `gsi.patch` to the generic system image definition.
+It aligns Soong's package list with the release's handheld and AOSP
+product makefiles. This includes GrapheneOS apps such as AppStore and
+Auditor, replaces Provision with SetupWizard2, and omits QuickSearchBox
+and the stock APN configuration. Recheck those lists when updating the
+lock. Android compares the installed files from both definitions before
+packaging the system image. The patch also matches the x86-64 board's
+chained system key to the RSA-4096 test key selected by Soong.
+
+The `absolute-out.patch` change keeps host tools out of device test
+packages when Bazel supplies an absolute output directory. It also gives
+Turbine and its annotation processor separate response files when long
+source lists exceed the command-line threshold. The Java and Kotlin
+strict dependency checks compare declared and observed jars relative
+to the same source root.
+
 ## Build the Soong host commands
 
 On Linux x86-64, run the following targets explicitly. Both use the full
@@ -71,9 +88,9 @@ the bootstrap graph. Ninja builds
 The test starts the executable and checks for core, AIDL, HIDL and XSDC
 plugin symbols. This stage does not generate a product graph or image.
 
-The checkout overlay selects Go and Blueprint files across projects.
-Nested Bazel packages can hide files from its globs. Check the plugin
-inputs and the release's Go workspace when updating the source lock.
+Android discovers plugins in the complete checkout, including sources
+inside nested Bazel packages. Check the plugin inputs and the release's
+Go workspace when updating the source lock.
 
 ## Generate the Android product graph
 
@@ -96,21 +113,31 @@ target still requires the source checkout and private build intermediates.
 ## Build the x86-64 Generic System Image
 
 ```sh
-bazel build //projects/graphenebook:image
-bazel test //projects/graphenebook:image_test
+bazel test \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:image_test
 ```
 
 The manual image target runs the full Android driver for `systemimage`
 and `vbmetaimage` using the same product and locked sources as the graph.
 It generates its own build graph, so you can run it directly. Give the
 [Soong worker](../../tools/soong/README.md#incremental-development) a
-scratch directory with room for the Android build.
+dedicated, existing directory with room for the Android build. Use the same
+absolute path after a restart to resume with the previous Ninja intermediates.
+Use `bazel build` with the same options and `//projects/graphenebook:image`
+to skip image verification. GrapheneBook sets a
+32 GiB soft Go memory limit for product analysis. Native tools, Ninja
+and the rest of the build require additional memory.
 
 Bazel publishes both files under
 `bazel-bin/projects/graphenebook/image/target/product/generic_x86_64/`.
 The smoke test checks the ext4 signature in `system.img` and the Android
-Verified Boot header in `vbmeta.img`. It does not verify signatures or boot
-the image.
+Verified Boot header in `vbmeta.img`. It uses the checkout's AVB tool
+with Python 3 and OpenSSL to verify the embedded signatures, the chained
+system key and the system hash tree. It does not establish a trusted root
+or boot the image.
 
 The pinned generic product disables `vendor.img`. These development
 images use Android test keys and require a compatible boot and vendor

@@ -5,4 +5,12 @@
 
 The pinned Ninja queried systemimage in a fixture graph. A reduced
 checkout reached real product configuration and stopped at the missing
-Virtualization product makefile. Full checkout validation remains pending.
+Virtualization product makefile.
+
+## 2. Complete checkout
+
+- [x] 2.1 Load the product graph and query its system image with the pinned Ninja.
+
+The full checkout generated the combined graph. The pinned Ninja loaded
+its exported files and resolved systemimage to the generic x86-64 system
+image without executing image actions.

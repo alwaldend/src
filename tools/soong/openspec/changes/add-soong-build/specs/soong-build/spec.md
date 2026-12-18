@@ -28,10 +28,31 @@ The default worker SHALL preserve compatible Soong intermediates between request
 - **WHEN** another request uses the same configuration after editing a source
 - **THEN** the driver can reuse intermediates and SHALL export the same result as a clean build for those inputs
 
+#### Scenario: Retry a failed command
+
+- **WHEN** a driver exits unsuccessfully and a compatible request retries after a source patch
+- **THEN** the worker keeps intermediate files, exports nothing from the failed command and clears declared artifacts before retrying
+
+#### Scenario: Manifest edit
+
+- **WHEN** the pinned Android manifest changes
+- **THEN** the action reruns with compatible intermediates available to Soong and Ninja
+
+#### Scenario: Scheduling changes
+
+- **WHEN** a caller changes only the driver job count
+- **THEN** the driver receives the requested parallelism and retains compatible intermediates
+
 #### Scenario: Incompatible state
 
-- **WHEN** the worker restarts, its configuration changes or a request fails
+- **WHEN** the product, launcher or declared host tools change
 - **THEN** the next build starts without the previous intermediates
+
+#### Scenario: Persistent state directory
+
+- **WHEN** another worker uses the same explicit state directory and compatible inputs after a restart
+- **THEN** it reuses private intermediates and clears the requested artifacts before running the driver
+- **AND** concurrent writers cannot share the same output directory
 
 ### Requirement: Linux bootstrap tools
 
@@ -77,3 +98,12 @@ Product and graph actions SHALL use the checkout's Ninja and local Go toolchain.
 
 - **WHEN** a caller requests image goals
 - **THEN** the driver selects Ninja and ignores enclosing Go workspaces and toolchain downloads
+
+### Requirement: Locked source trees
+
+The launcher SHALL support the immutable checkout exported by a verified Repo repository.
+
+#### Scenario: Locked tree with recursive symlinks
+
+- **WHEN** a caller supplies the repository manifest
+- **THEN** the action tracks that lock and opens the adjacent checkout without recursive Bazel source discovery

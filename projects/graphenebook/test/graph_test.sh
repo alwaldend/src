@@ -3,8 +3,10 @@ set -eu
 for file in "$@"; do
     case "$file" in
     */combined-aosp_x86_64.ninja) combined="$PWD/$file" ;;
-    */bin/ninja) ninja="$PWD/$file" ;;
-    */lib64/libc++.so) export LD_LIBRARY_PATH="$PWD/${file%/*}" ;;
+    */checkout.lock)
+        lock=$(readlink -f "$file")
+        ninja="${lock%/*}/checkout/prebuilts/build-tools/linux-x86/bin/ninja"
+        ;;
     esac
 done
 cd "${combined%/out/*}"

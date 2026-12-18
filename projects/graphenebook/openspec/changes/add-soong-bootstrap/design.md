@@ -10,7 +10,7 @@ Compile the host commands without starting Blueprint or selecting a device.
 
 Declare the command names and Go packages in GrapheneBook. Call the checkout's
 Microfactory functions using the existing Soong action and its private PATH.
-Select bootstrap inputs in the checkout's BUILD overlay.
+Track the verified checkout through its lock and let Android find the bootstrap inputs.
 
 ## Risks / Trade-offs
 

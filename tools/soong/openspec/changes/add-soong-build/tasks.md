@@ -69,6 +69,38 @@ Virtualization product makefile. Full checkout validation remains pending.
 
 - [x] 8.1 Use the same Ninja and local Go settings for graph generation and product execution.
 
-The fixture exercised both image goals and artifact export. The reduced
-checkout reached product configuration and lacked the Virtualization
-makefile. Full image generation remains unverified.
+The fixture exercised both image goals and artifact export. The initial
+reduced checkout lacked the Virtualization product makefile.
+
+## 9. Complete Repo checkout
+
+- [x] 9.1 Resolve a verified checkout through its lock and cover sandbox links.
+
+The clean sandbox ran Microfactory on all 1,062 projects. The worker
+built the release's Blueprint primary builder and passed the plugin test.
+
+## 10. Retry after driver failure
+
+- [x] 10.1 Keep compatible intermediates across driver failures and patch edits and verify that failed artifacts cannot be reused.
+
+The Go test rejected partial outputs and compared a warm retry with a
+clean build. A Bazel fixture failed the image driver, changed a patch
+input and reused its intermediate.
+
+- [x] 10.2 Reopen compatible state after a worker restart, exclude concurrent writers and verify reuse across processes.
+
+A process test interrupted the worker while the pinned Ninja packaged a
+C object. A competing writer was rejected until Ninja exited. A new
+worker packaged the object successfully with one total compiler invocation.
+
+- [x] 10.3 Retain compatible state across manifest edits and verify selective recompilation with Ninja.
+
+Two Bazel invocations used separate workers and the pinned Ninja binary.
+Changing the manifest and one of two compiler wrappers rebuilt its object
+while reusing the other. Before the change both objects were rebuilt.
+
+- [x] 10.4 Pass the requested job count to Soong without switching worker state.
+
+The worker tests covered both forms of the Soong jobs option and a
+goal change. Separate Bazel workers passed eight and four jobs to Ninja
+and reused the object whose compiler had not changed.

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -eu
 [[ "$*" == "--build-mode --all-modules --dir=$PWD --skip-ninja --no-soong-only --skip-soong-tests" ]]
+[[ "$GOMEMLIMIT" == 32GiB ]]
 [[ "$TARGET_PRODUCT-$TARGET_RELEASE-$TARGET_BUILD_VARIANT" == "probe-trunk_staging-eng" ]]
 mkdir -p "$OUT_DIR/soong"
 {
