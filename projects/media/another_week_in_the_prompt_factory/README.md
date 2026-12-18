@@ -1,6 +1,6 @@
 # Another Week in the Prompt Factory
 
-Each episode is dated by the Monday its production started in Moscow time.
+Each episode is dated by the Monday of its ISO week in Moscow time.
 Open an episode for its source, credits and rendering commands.
 
 | ISO week                | Monday      | What to supply locally                                                       |
@@ -12,8 +12,9 @@ Open an episode for its source, credits and rendering commands.
 | [`2026_w49`](2026_w49/) | November 30 | Both camera views render silently. Add _Another Eden_ for sound.             |
 | [`2026_w50`](2026_w50/) | December 7  | Both the short and album cuts render silently. Add _Baryogenesis_ for sound. |
 | [`2026_w51`](2026_w51/) | December 14 | The Blender synth performance and _re:con[figurar]_ use the bucket.          |
+| [`2026_w52`](2026_w52/) | December 21 | _Sunrise_ includes the Blender scene, movie, city image and music cut.       |
 
 Bazel fetches uncached binary layers through [rclone](../../../tools/rclone/README.md).
 Run the episode commands from the
 repository root. Weeks 45–50 use [HyperFrames](../../../tools/hyperframes/README.md).
-Week 51 uses Blender and FFmpeg.
+Weeks 51 and 52 use Blender and FFmpeg.

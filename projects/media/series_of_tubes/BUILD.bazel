@@ -1,12 +1,6 @@
 load("//tools/rclone:assets.bzl", "bucket_files")
-load("//tools/rclone:defs.bzl", "repo_bucket")
 
 package(transitive_visibility = "//projects:transitive_consumers")
-
-repo_bucket(
-    name = "upload",
-    approle = "src_repo_writer_tubes",
-)
 
 bucket_files(
     name = "bucket_assets",

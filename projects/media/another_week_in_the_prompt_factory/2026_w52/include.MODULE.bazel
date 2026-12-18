@@ -1,0 +1,6 @@
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.manifest(
+    name = "asset_media_2026_w52",
+    src = "//projects/media/another_week_in_the_prompt_factory/2026_w52:files.json",
+)
+use_repo(rclone, "asset_media_2026_w52")

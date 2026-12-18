@@ -6,6 +6,8 @@ Repeated visual revisions can leave the rejected composition intact. A technical
 
 Test the shared assumption behind rejected variations, assess visual intent and integration, and check the saved Blender view alongside the render. Add behavioral evaluation cases for each decision.
 
+Extend Blender guidance to cover planning a shot, checking moving contacts and sound against references, and comparing previews with the intended final render.
+
 ## Capabilities
 
 ### Modified Capabilities

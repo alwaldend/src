@@ -4,7 +4,10 @@ http_file(
     name = "org_blender_demo_assets_human_base_meshes",
     downloaded_file_path = "human-base-meshes-bundle-v1.4.1.zip",
     integrity = "sha256-gR9DrMuzGogmbZMvj1VjstE1hvyguiaTqtH1/lgrNRU=",
-    urls = ["https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip"],
+    urls = [
+        "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+        "https://ftp.halifax.rwth-aachen.de/blender/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+    ],
 )
 
 http_file(

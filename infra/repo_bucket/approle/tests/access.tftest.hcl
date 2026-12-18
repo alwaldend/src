@@ -75,12 +75,20 @@ run "add_reader" {
 run "isolated_writers" {
   command = plan
   assert {
-    condition = length(vault_identity_entity.writer) == 10 && alltrue([for name, writer in vault_identity_entity.writer :
+    condition = length(vault_identity_entity.writer) == 8 && alltrue([for name, writer in vault_identity_entity.writer :
       writer.name == "src_repo_writer_${name}" &&
       writer.metadata.repo_bucket_prefix == local.writers[name] &&
       toset(vault_approle_auth_backend_role.writer[name].token_policies) == toset([vault_policy.writer[name].name]) &&
       trimspace(vault_policy.writer[name].policy) == "path \"secrets/data/alwaldend.com/vault1/approles/src_infra_repo_bucket/writers/${name}\" { capabilities = [\"read\"] }"
     ])
     error_message = "Each project needs a separate role and a single key read grant."
+  }
+
+  assert {
+    condition = (
+      try(vault_identity_entity.writer["media"].metadata.repo_bucket_prefix, "") == "src/projects/media" &&
+      alltrue([for writer in vault_identity_entity.writer : !startswith(writer.metadata.repo_bucket_prefix, "src/projects/media/")])
+    )
+    error_message = "Media needs one project writer without overlapping production writers."
   }
 }

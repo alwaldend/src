@@ -1,0 +1,65 @@
+# These scripts use Blender's embedded Python and bpy.
+# gazelle:python_extension disabled
+load("@asset_media_2026_w52//:files.bzl", "FILES")
+load("@org_blender_blender//:defs.bzl", "blender_binary", "blender_test")
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "bucket_assets",
+    files = FILES,
+)
+
+_BACKGROUND = [
+    "--background",
+    "--factory-startup",
+    "--disable-autoexec",
+    "--python-exit-code",
+    "2",
+    "--python",
+]
+
+_HUMAN = "//third_party/org_blender_demo_assets:human_base_meshes"
+
+_INPUTS = [
+    "blood.py",
+    "breach.py",
+    "foley.py",
+    "gesture.py",
+    "motion.py",
+    "observer.py",
+    "portrait.py",
+    "tie.py",
+    "window.py",
+    _HUMAN,
+]
+
+blender_binary(
+    name = "window",
+    arguments = _BACKGROUND + [
+        "$(location window.py)",
+        "--",
+        "$(rootpath %s)" % _HUMAN,
+    ],
+    data = _INPUTS,
+)
+
+blender_test(
+    name = "window_test",
+    size = "medium",
+    arguments = _BACKGROUND + [
+        "$(location window_test.py)",
+        "--",
+        "$(location window.py)",
+        "$(rootpath %s)" % _HUMAN,
+    ],
+    data = _INPUTS + ["window_test.py"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/media:__pkg__"],
+)

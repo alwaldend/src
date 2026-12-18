@@ -48,10 +48,18 @@ renders it correctly. A Workbench preview with matching settings can test
 the obstruction. Distinguish that preview from an observed interactive
 viewport and check the stored view settings separately.
 
-After selecting a candidate, clean-reopen that exact file and inspect the
-full, uncropped final renders at the intended resolution for each affected
-delivery camera. Confirm the local fix still works in the full composition.
-Retain the smaller checks as diagnostic evidence.
+After selecting a candidate, clean-reopen that exact file and inspect
+full, uncropped renders at the intended resolution and delivery settings
+for each affected camera. Confirm the local fix in the full composition.
+Retain the smaller checks as diagnostic evidence. Before a long sequence,
+include representative frames with the hardest lighting or movement.
+
+Check the settings the render job actually applies. A script can override
+the saved scene. Keep preview shortcuts separate from delivery. For example,
+changing glass refraction to suppress noise changes the shot. Compare
+sampling or denoising choices on the same frames. For motion, check a short
+sequence for flicker and lost detail. Record consequential overrides in
+the manifest. If only a preview is available, label it and state what remains.
 
 ## Verify the deliverable
 
@@ -72,6 +80,10 @@ properties, not merely the presence of an export operator result. For a
 render, verify dimensions, nonempty meaningful pixels, expected camera, and
 manifest hashes. Keep diagnostics separate from the user-facing presentation
 artifact.
+
+For a movie, play the export and compare representative moments with the
+source renders. Check cuts, motion and any sound cues in context.
+Report which views or intervals were inspected and any remaining uncertainty.
 
 Promotion of a candidate into a tracked or protected path requires the user's
 existing mutation authority and the owning project workflow. This safety
