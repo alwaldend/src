@@ -11,6 +11,13 @@ mermaid_diagram(
 )
 
 mermaid_diagram(
+    name = "project_deployments",
+    src = "project-deployments.mmd",
+    out = "rendered/project-deployments",
+    webp_aspect_ratio = [],
+)
+
+mermaid_diagram(
     name = "talos_upgrade",
     src = "talos-upgrade.mmd",
     out = "rendered/talos-upgrade",
@@ -21,6 +28,7 @@ docs_filegroup(
     name = "docs",
     srcs = [
         "architecture.mmd",
+        "project-deployments.mmd",
         "talos-upgrade.mmd",
     ],
     visibility = ["//infra/flux:__pkg__"],
@@ -31,6 +39,7 @@ docs_filegroup(
     name = "docs_assets",
     srcs = [
         ":architecture_svg",
+        ":project_deployments_svg",
         ":talos_upgrade_svg",
     ],
     prefix = "content/docs/infra/flux/docs/assets",

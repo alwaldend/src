@@ -5,8 +5,10 @@ permission to run workloads on the Flux cluster.
 
 ## What Changes
 
-- Document how a platform-owned remote HelmRelease consumes a project chart.
-- Explain the Git, identity and Kubernetes permissions behind that separation.
+- Show how one Forgejo repository supplies platform configuration and project
+  charts to central Flux.
+- Explain Terraform bootstrap, Vault authentication and how each target
+  cluster verifies its project's deployment identity.
 
 ## Capabilities
 
