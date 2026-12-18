@@ -32,25 +32,39 @@ the named action.
 
 ## Proposed project deployments to existing clusters
 
-Each project owns a Helm chart in its Forgejo repository. After onboarding,
-the team deploys by merging a change to the watched branch. For example,
-changing the image tag in `deploy/values.yaml` upgrades the application on
-the project's cluster. The team needs no kubeconfig or write access to the
-Flux cluster.
+Each team owns its Helm chart in `alwaldend/src`. The platform owns the
+Flux resources, deployment identities and permissions on each target.
+When a change to `projects/project-a/deploy/values.yaml` merges into
+`master`, central Flux deploys the updated chart to the `applications`
+namespace on cluster A. The team needs neither a kubeconfig nor write
+access to the Flux cluster.
 
-Terraform bootstraps central Flux. The current [FluxInstance template][instance]
-has no Git sync configured. To adopt this model, configure
-[FluxInstance sync][sync] once against a protected platform repository.
-Only platform maintainers can change this repository. Keep project charts
-outside this local sync. Adding a project requires no Terraform run or Flux
-installation on the target cluster.
+[![Vault authenticates Forgejo users and Terraform. The Flux Operator sets up a sync of platform manifests from master. Each project's HelmRelease selects its team's chart from the same branch and deploys to its cluster using a separate service account identity.](docs/assets/project-deployments.svg)](docs/assets/project-deployments.svg)
+
+1. **Bootstrap.** The [Terraform workload root](tf/README.md) uses a Vault
+   OIDC token and the cluster CA from Vault to install the Flux Operator and
+   FluxInstance. The current [template][instance] has no Git sync. Configure
+   [FluxInstance sync][sync] once for `alwaldend/src` on `master`, with
+   `infra/flux/sync/` as the path.
+2. **Project registration.** The Operator creates a `GitRepository` and a
+   `Kustomization` that applies only the platform manifests under
+   `infra/flux/sync/` to the central cluster. In each project's namespace,
+   these manifests define a `GitRepository`, a `HelmRelease`, a target
+   ConfigMap and a service account.
+3. **Chart updates.** Teams sign in to Forgejo with Vault OIDC and submit
+   changes under `projects/<project>/deploy/`. Both project sources fetch
+   the same branch. Each `HelmRelease` selects its chart directory.
+4. **Remote deployment.** The central Helm controller requests a short-lived
+   service account token from the Flux cluster for the target API's audience.
+   The target verifies the token against the Flux cluster's OIDC issuer and
+   uses RBAC to authorize the release. Adding a project to a preconfigured
+   cluster requires no Terraform run or downstream Flux installation.
 
 ### Register a project
 
-In the platform repository, declare one `GitRepository` and one `HelmRelease`
-per project. Both live on the Flux cluster. This example assumes a dedicated
-`project-a` namespace with a read-only Git credential in the `git-readonly`
-Secret and a `target` ConfigMap for the project's remote API.
+This example shows the source and release for project A. It assumes the
+platform has prepared a read-only `git-readonly` Secret and a `target`
+ConfigMap in the `project-a` namespace on the Flux cluster.
 
 ```yaml
 apiVersion: source.toolkit.fluxcd.io/v1
@@ -60,9 +74,9 @@ metadata:
   namespace: project-a
 spec:
   interval: 1m
-  url: https://forgejo.alwaldend.com/project-a/app.git
+  url: https://forgejo.alwaldend.com/alwaldend/src.git
   ref:
-    branch: main
+    branch: master
   secretRef:
     name: git-readonly
 ---
@@ -80,33 +94,38 @@ spec:
   storageNamespace: applications
   chart:
     spec:
-      chart: ./deploy
+      chart: ./projects/project-a/deploy
       reconcileStrategy: Revision
       sourceRef:
         kind: GitRepository
         name: app
 ```
 
-The project keeps `Chart.yaml`, `values.yaml` and `templates/` under `deploy/`.
-With [`Revision`][revision], Flux builds the chart on a new Git revision even
-when the chart version stays the same. Helm installs the chart and stores its
+Each chart directory contains `Chart.yaml`, `values.yaml` and `templates/`.
+With [`Revision`][revision], a new commit on the shared branch can trigger a
+chart build even if only another project changed. Helm stores the
 release history in the existing `applications` namespace on the remote cluster.
 Use Helm dependencies for subcharts. A chart that emits another `HelmRelease`
 would send it to the remote API, where it would need its own Flux controller.
 
 ### Keep the destination under platform control
 
-- **Git access.** Accounts sign in to Forgejo through Vault OIDC. Allow only
-  the project's deployers to push or merge to the watched branch. The
-  [shared developer team][team] has write access across the organization.
-  A directory in a shared branch cannot isolate projects.
+- **Git access.** The current [branch rules][branch] require administrator
+  approval for project pull requests and restrict merges into `master` to
+  administrators. They do not enforce ownership by directory. Before merging,
+  check that the team owns every changed path. Require platform review for changes
+  to the central sync, its inputs and the deployment permissions. Never
+  include project charts in the manifests applied to the Flux cluster.
 - **Remote identity.** Configure [remote Helm authentication][remote] with
   `provider: generic`, the target API address, CA and a target-specific
   audience in the platform-owned ConfigMap. Set `data.serviceAccountName`
   to a dedicated service account in `project-a` with no local workload
   permissions. Enable object-level workload identity on helm-controller.
-  The target API must trust the Flux cluster's service account issuer and
-  validate the audience.
+  Each target needs the Flux cluster's [OIDC discovery document][discovery]
+  and public signing keys. The [current API rules](tf_setup/README.md)
+  restrict access to these endpoints. Verify discovery and key rotation
+  before onboarding. Accept only the expected issuer, audience and service
+  account subject for each project.
 - **Flux cluster.** Use admission policy to reject project releases unless
   they reference the assigned `target` ConfigMap. Omitting `spec.kubeConfig`
   selects the local cluster. Give project accounts no rights to modify
@@ -122,7 +141,8 @@ capacity, so a costly chart can delay reconciliation for other projects.
 
 [instance]: https://github.com/alwaldend/src/blob/master/infra/flux/tf/flux-instance/templates/instance.yaml.tpl
 [sync]: https://fluxoperator.dev/docs/instance/sync/
-[team]: https://github.com/alwaldend/src/blob/master/infra/forgejo/tf/alwaldend_teams.tf
+[branch]: https://github.com/alwaldend/src/blob/master/infra/forgejo/tf/alwaldend_repos.tf
+[discovery]: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#service-account-issuer-discovery
 [revision]: https://fluxcd.io/flux/components/source/helmcharts/#reconcile-strategy
 [remote]: https://fluxcd.io/flux/components/helm/helmreleases/#kubeconfig-remote-clusters
 

@@ -1,0 +1,49 @@
+flowchart LR
+    vault["Vault<br/>OIDC"]
+    tf["Terraform"]
+
+    subgraph master["Forgejo · alwaldend/src · master"]
+        direction LR
+        chartA["Team A · Chart A<br/>projects/project-a/<br/>deploy/"]
+        platform["Platform · Manifests<br/>infra/flux/sync/"]
+        chartB["Team B · Chart B<br/>projects/project-b/<br/>deploy/"]
+    end
+
+    subgraph flux["Central Flux cluster · Managed by the platform team"]
+        operator["Flux Operator<br/>FluxInstance sync"]
+        sync["GitRepository<br/>Kustomization<br/>Applies only<br/>infra/flux/sync/"]
+        operator -.-> sync
+
+        subgraph nsB["Namespace · project-b"]
+            releaseB["HelmRelease<br/>Selects Chart B"]
+            sourceB["GitRepository<br/>Branch · master"] --> releaseB
+            targetB["Target ConfigMap<br/>ServiceAccount B"] -.-> releaseB
+        end
+
+        subgraph nsA["Namespace · project-a"]
+            releaseA["HelmRelease<br/>Selects Chart A"]
+            targetA["Target ConfigMap<br/>ServiceAccount A"] -.-> releaseA
+            sourceA["GitRepository<br/>Branch · master"] --> releaseA
+        end
+    end
+
+    subgraph clusterB["Cluster B"]
+        appB["App B<br/>applications<br/>namespace"]
+    end
+
+    subgraph clusterA["Cluster A"]
+        appA["App A<br/>applications<br/>namespace"]
+    end
+
+    vault -.->|ID token| tf
+    vault -.->|User sign-in| master
+    master ----> sourceA
+    master -.-> sync
+    tf -..->|Bootstrap| operator
+    master ----> sourceB
+    sync -..-> nsA
+    sync -..-> nsB
+    releaseB ---->|Deploy chart| appB
+    releaseA ---->|Deploy chart| appA
+    flux -...->|"Service account<br/>OIDC"| clusterB
+    flux -...->|"Service account<br/>OIDC"| clusterA
