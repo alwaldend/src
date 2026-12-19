@@ -178,9 +178,15 @@ generates a new plan, so review it again before answering.
 Review and apply the full plan for each authorized Terraform root. Investigate
 unexpected or broken actions, including drift. Determine whether the checked-in
 configuration, state, or live resource needs reconciliation. Fix authorized
-issues through the owning workflow, record the disposition of anything blocked
-or outside scope, and regenerate the full plan before proceeding. A change
-that needs separate authority stays pending until that decision is resolved.
+issues through the owning workflow and regenerate the full plan.
+
+If the plan includes changes outside the authorized scope, decline it even when all
+additions match checked-in configuration. Tell the user which resources are
+affected, what would change, and the impact on access or cost. Group similar
+actions by project. Ask whether to include or defer each group unless the
+user has already decided. Keep unapproved actions pending and report what
+was applied, deferred, or blocked and why. Review a fresh interactive plan
+before applying the full authorized scope.
 
 A partial apply is allowed when necessary for a prerequisite, staged migration,
 or recovery. Explain why the full apply cannot proceed, review the exact
