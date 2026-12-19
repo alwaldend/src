@@ -1,0 +1,19 @@
+load("//tools/books:defs.bzl", "book_chapter")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+book_chapter(
+    name = "autumn",
+    srcs = ["a.md"],
+    language = "en-GB",
+    title = "Autumn",
+    visibility = ["//tools/books/test:__pkg__"],
+)
+
+book_chapter(
+    name = "autumn_fr",
+    srcs = ["automne.md"],
+    language = "fr",
+    title = "Automne",
+    visibility = ["//tools/books/test:__pkg__"],
+)
