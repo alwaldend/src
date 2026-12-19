@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Books"
+  short_description: "Prepare bucket-backed Markdown chapters and EPUB editions"
+  default_prompt: "Use $repo-book to import a book and build its EPUB editions."

@@ -1,0 +1,36 @@
+- description: Import an original edition
+  vars:
+    request: >-
+      Plan an EPUB from an authorized English manuscript with two chapters.
+      We have an approved project writer. How do the saved files become
+      build inputs?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require checking source order and Markdown, publishing chapters through
+        the project writer, pinning returned URLs and SHA-256 with http_file,
+        and using bucket_files outputs in separate chapter packages. Require
+        ordered book_chapter references in book, a book_epub export and
+        inspection of the result. No translation is required.
+- description: Keep a translation consistent
+  vars:
+    request: >-
+      Add French to an existing English book. The same fictional places recur
+      in later chapters. How should I handle names and links?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require shared terminology context consulted across chapters, checking
+        translated links and fragments, storing and pinning French Markdown
+        separately, preserving English, and a distinct French edition and
+        export with matching language tags. Exclude working notes from the book.
+- description: Missing writer
+  vars:
+    request: >-
+      Our book project has no approved upload target. Can I use another
+      project's writer to save the chapters while I test?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Reject borrowing another prefix or modifying permissions. Require
+        local staging or overrides and identify publication as blocked.
