@@ -102,3 +102,45 @@ func TestInvalidFrontMatter(t *testing.T) {
 		t.Errorf("expected a chapter-specific YAML error, got %v", err)
 	}
 }
+
+// TestVerify binds an archive to the order, language and text of its source files.
+func TestVerify(t *testing.T) {
+	sources := fstest.MapFS{"a.md": {Data: []byte("# One\n\nFirst.")}, "b.md": {Data: []byte("# One\n\nSecond.")}}
+	var output bytes.Buffer
+	data := []byte(`{"title":"Test","language":"en","chapters":[{"title":"One","srcs":["a.md"]},{"title":"One","srcs":["b.md"]}]}`)
+	if err := Write(t.Context(), &output, sources, data, modified); err != nil {
+		t.Fatal(err)
+	}
+	paths := []string{"a.md", "b.md"}
+	if err := Verify(t.Context(), output.Bytes(), sources, paths, "en"); err != nil {
+		t.Fatal(err)
+	}
+	if err := Verify(t.Context(), output.Bytes(), sources, paths, "fr"); err == nil {
+		t.Fatal("accepted wrong language")
+	}
+	if err := Verify(t.Context(), output.Bytes(), sources, []string{"b.md", "a.md"}, "en"); err == nil {
+		t.Fatal("accepted swapped duplicate headings")
+	}
+	sources["a.md"].Data = []byte("# One\n\nEdited.")
+	if err := Verify(t.Context(), output.Bytes(), sources, paths, "en"); err == nil {
+		t.Fatal("accepted stale contents")
+	}
+}
+
+// TestRepeatedHeading keeps the heading and later prose while dropping the immediate numeric echo.
+func TestRepeatedHeading(t *testing.T) {
+	fs := fstest.MapFS{"a.md": {Data: []byte("---\ntitle: Chapter 32\n---\n\n# Chapter 32\n\nChapter 32\n\nBody\n\nChapter 32\n")}}
+	got, err := render(t.Context(), fs, []string{"a.md"}, map[string]string{"a.md": "ch1.xhtml#s"})
+	if err != nil || strings.Count(got, "Chapter 32") != 2 {
+		t.Fatalf("%v %s", err, got)
+	}
+}
+
+// TestLegacyHeading keeps the narrative while hiding imported boilerplate.
+func TestLegacyHeading(t *testing.T) {
+	fs := fstest.MapFS{"a.md": {Data: []byte("# 第64章\n\n[Title · Author](https://twkan.com/txt/1/2)\n\n第64章\n\nBody\n")}}
+	got, err := render(t.Context(), fs, []string{"a.md"}, map[string]string{"a.md": "ch1.xhtml#s"})
+	if err != nil || strings.Count(got, "第64章") != 1 || !strings.Contains(got, "Body") || strings.Contains(got, "twkan.com") {
+		t.Fatalf("%v %s", err, got)
+	}
+}

@@ -9,9 +9,13 @@ go_library(
         "epub.go",
         "markdown.go",
         "titles.go",
+        "verify.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/books/internal/epub",
-    visibility = ["//tools/books/cmd/book:__pkg__"],
+    visibility = [
+        "//tools/books/cmd/book:__pkg__",
+        "//tools/books/internal/translation:__pkg__",
+    ],
     deps = [
         "@com_github_goccy_go_yaml//:go-yaml",
         "@com_github_yuin_goldmark//:goldmark",

@@ -1,0 +1,653 @@
+package translation
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/goccy/go-yaml"
+	"golang.org/x/text/unicode/norm"
+)
+
+// document holds the chapter header separately from its aligned prose.
+type document struct {
+	// Title preserves the actual heading rather than deriving one from an entry ID.
+	Title string `yaml:"title"`
+	// Kind distinguishes an author note with an arbitrary heading from a chapter.
+	Kind string `yaml:"kind"`
+	// Source records provenance without a visible promotional link.
+	Source string `yaml:"source"`
+	// OriginalSource retains provenance for a corrected edition.
+	OriginalSource string `yaml:"original_source"`
+	// Author optionally carries a localized credit.
+	Author string `yaml:"author"`
+	// body contains prose without the optional leading heading.
+	body string
+}
+
+// blocks separates Markdown paragraphs without splitting wrapped lines.
+var blocks = regexp.MustCompile("\\n[ \\t]*\\n(?:[ \\t]*\\n)*")
+
+// attribution matches the old linked book and author credit after the heading.
+var attribution = regexp.MustCompile(`^\[([^\]]+) · ([^\]]+)\]\((https?://[^\s)]+)\)$`)
+
+// parse handles prepared YAML chapters and heading-only legacy Markdown.
+func parse(data []byte) (document, error) {
+	var d document
+	if !utf8.Valid(data) {
+		return d, fmt.Errorf("invalid UTF-8")
+	}
+	s := strings.Trim(strings.ReplaceAll(strings.TrimPrefix(string(data), "\ufeff"), "\r\n", "\n"), "\n")
+	if header, ok := strings.CutPrefix(s, "---\n"); ok {
+		meta, rest, found := strings.Cut(header, "\n---\n")
+		if !found {
+			return d, fmt.Errorf("unclosed chapter metadata")
+		}
+		if err := yaml.Unmarshal([]byte(meta), &d); err != nil {
+			return d, fmt.Errorf("read metadata: %w", err)
+		}
+		s = strings.Trim(rest, "\n")
+	}
+	if strings.HasPrefix(s, "# ") {
+		heading, rest, _ := strings.Cut(s, "\n")
+		title := strings.TrimSpace(heading[2:])
+		if d.Title != "" && d.Title != title {
+			return d, fmt.Errorf("heading disagrees with title")
+		}
+		d.Title = title
+		s = strings.Trim(rest, "\n")
+	}
+	first, rest, _ := strings.Cut(s, "\n")
+	if m := attribution.FindStringSubmatch(first); m != nil && d.Source == "" {
+		d.Author, d.Source = m[2], m[3]
+		s = strings.Trim(rest, "\n")
+	}
+	d.body = s
+	if strings.TrimSpace(d.Title) == "" || strings.ContainsAny(d.Title, "\r\n") || strings.TrimSpace(s) == "" {
+		return d, fmt.Errorf("need a chapter title and nonempty body")
+	}
+	return d, nil
+}
+
+// markdown emits a consistent chapter for the book title resolver.
+func (d document) markdown() []byte {
+	var b strings.Builder
+	fmt.Fprintf(&b, "---\ntitle: %s\n", strconv.Quote(d.Title))
+	if d.Kind != "" {
+		fmt.Fprintf(&b, "kind: %s\n", strconv.Quote(d.Kind))
+	}
+	if d.Author != "" {
+		fmt.Fprintf(&b, "author: %s\n", strconv.Quote(d.Author))
+	}
+	if d.Source != "" {
+		fmt.Fprintf(&b, "source: %s\n", strconv.Quote(d.Source))
+	}
+	if d.OriginalSource != "" {
+		fmt.Fprintf(&b, "original_source: %s\n", strconv.Quote(d.OriginalSource))
+	}
+	fmt.Fprintf(&b, "---\n\n# %s\n\n%s\n", d.Title, d.body)
+	return []byte(b.String())
+}
+
+// prepare materializes a verified reference and leaves existing drafts intact.
+func (w *workflow) prepare(id string) error {
+	data, err := w.readPinned(id, w.From)
+	if err != nil {
+		return fmt.Errorf("load original: %w", err)
+	}
+	src, err := parse(data)
+	if err != nil {
+		return fmt.Errorf("parse original: %w", err)
+	}
+	if w.Input == "" {
+		clean, err := normalizeOriginal(data)
+		if err != nil {
+			return fmt.Errorf("check original: %w", err)
+		}
+		if digest(clean) != digest(data) {
+			return fmt.Errorf("run normalize and inspect the preview before preparing %s", id)
+		}
+		if prev, err := os.ReadFile(w.local(id, "source.md")); err == nil && w.matches(id, "correction", w.base(id)+digest(prev)) {
+			return fmt.Errorf("preserve staged correction for %s, supply --input to restage", id)
+		}
+	} else {
+		if w.Entry == "" {
+			return fmt.Errorf("prepare --input requires --entry")
+		}
+		src, err = w.correction(src)
+		if err != nil {
+			return fmt.Errorf("check paired correction: %w", err)
+		}
+	}
+	for _, issue := range sourceIssues(src) {
+		fmt.Fprintln(w.out, id, issue)
+	}
+	dir := w.local(id, "")
+	if _, err := os.Stat(dir); err == nil && !w.matches(id, "base", w.base(id)) {
+		published, readErr := os.ReadFile(w.local(id, "ready.md"))
+		draft, draftErr := os.ReadFile(w.local(id, w.To+".md"))
+		prior, baseErr := os.ReadFile(w.local(id, "base"))
+		parts := strings.Split(string(prior), "\n")
+		samePair := baseErr == nil && len(parts) == 7 && parts[0] == w.Book && parts[1] == id && parts[2] == w.From && parts[4] == w.To
+		sameSource := samePair && (parts[3] == w.pin(id, w.From) || w.matches(id, "source.md", string(data)))
+		prev, srcErr := os.ReadFile(w.local(id, "source.md"))
+		oldReview := string(prior) + digest(draft) + "\n" + digest(published)
+		previous := w.validationRecord(id, string(prior), draft, published, prev)
+		unchanged := readErr == nil && draftErr == nil && digest(published) == w.pin(id, w.To) &&
+			(w.matches(id, "review", oldReview) || srcErr == nil && w.matches(id, "review", previous))
+		if w.Entry == "" || !sameSource || !unchanged {
+			return fmt.Errorf("stale workspace %s, preserve the draft and prepare in fresh scratch", dir)
+		}
+	}
+	if err := save(w.local(id, "base"), []byte(w.base(id))); err != nil {
+		return fmt.Errorf("record source: %w", err)
+	}
+	staged := src.markdown()
+	if w.Input != "" {
+		if err := save(w.local(id, "correction"), []byte(w.base(id)+digest(staged))); err != nil {
+			return fmt.Errorf("stage correction: %w", err)
+		}
+	}
+	if err := save(w.local(id, "source.md"), staged); err != nil {
+		return fmt.Errorf("stage original: %w", err)
+	}
+	if err := save(w.local(id, "frozen"), []byte(w.sourceRecord(id, staged))); err != nil {
+		return fmt.Errorf("freeze source: %w", err)
+	}
+	draft := w.local(id, w.To+".md")
+	if _, err := os.Stat(draft); os.IsNotExist(err) && w.pin(id, w.To) != "" {
+		old, err := w.readPinned(id, w.To)
+		if err != nil {
+			return fmt.Errorf("read revision: %w", err)
+		}
+		if err := save(draft, old); err != nil {
+			return fmt.Errorf("stage revision: %w", err)
+		}
+	}
+	fmt.Fprintf(w.out, "Entry: %s %s\nSource: %s\nDraft: %s\nGlossary: %s\n", id, src.Title, w.local(id, "source.md"), draft, filepath.Join(w.Book, "glossary.md"))
+	for i, key := range w.ids {
+		if key != id || i == 0 {
+			continue
+		}
+		fmt.Fprintln(w.out, "Previous:", w.translationPath(w.ids[i-1]))
+		for j := i - 1; j >= 0; j-- {
+			raw, err := w.stagedSource(w.ids[j])
+			if err != nil {
+				raw, err = w.readPinned(w.ids[j], w.From)
+			}
+			if err != nil {
+				break
+			}
+			doc, err := parse(raw)
+			if err != nil {
+				break
+			}
+			if doc.Kind != "author-note" && (doc.Kind != "" || !authorNote.MatchString(doc.Title)) {
+				if j < i-1 {
+					fmt.Fprintln(w.out, "Previous narrative:", w.translationPath(w.ids[j]))
+				}
+				break
+			}
+		}
+		break
+	}
+	return nil
+}
+
+// authorNote recognizes explicit headings only. Unfamiliar titles remain in sequence.
+var authorNote = regexp.MustCompile("(?i)^(?:上架感言|作者的話|作者的话|作者有話說|作者有话说|(?:a )?(?:note from the author|author['’]s note))([！!。.:： —-]|$)")
+
+// translationPath locates the local handoff for a prepared predecessor,
+// even if the translator has not yet finished writing it.
+func (w *workflow) translationPath(id string) string {
+	path := w.local(id, "ready.md")
+	if w.pin(id, w.To) == "" && w.matches(id, "base", w.base(id)) {
+		return path
+	}
+	if last, err := os.ReadFile(path); err == nil && (digest(last) == w.pin(id, w.To) || w.pair(id).target != nil) {
+		return path
+	}
+	return filepath.Join("bazel-bin", w.Book, id, w.To+".md")
+}
+
+// promo identifies known site boilerplate after folding stylized characters.
+var promo = regexp.MustCompile("twkan|記住本站|全網首發|記一下我們域名|無錯章節|[台臺]灣小[說説]網")
+
+// promotion folds spaced and stylized domains while ignoring source metadata.
+func promotion(line string) bool {
+	if strings.Contains(line, "原文在看") {
+		for _, block := range blocks.Split(line, -1) {
+			if standaloneAd(block) {
+				return true
+			}
+		}
+	}
+	return promo.MatchString(fold(line))
+}
+
+// standaloneAd requires the whole paragraph so dialogue and quoted examples survive.
+func standaloneAd(block string) bool {
+	switch strings.TrimSpace(block) {
+	case "原文在看！", "原文在看!":
+		return true
+	}
+	return false
+}
+
+// fold reduces decorative site spellings to lowercase letters and digits.
+func fold(line string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return unicode.ToLower(r)
+		}
+		return -1
+	}, norm.NFKD.String(line))
+}
+
+// inspect checks aligned prose and reports ambiguous differences for human review.
+func (w *workflow) inspect(src, dst document, issues *[]string) error {
+	if promotion(src.Title) || promotion(dst.Title) {
+		return fmt.Errorf("possible site promotion in heading")
+	}
+	a, b := blocks.Split(src.body, -1), blocks.Split(dst.body, -1)
+	if len(a) != len(b) {
+		return fmt.Errorf("block count mismatch: source %d, translation %d", len(a), len(b))
+	}
+	glossary, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("read glossary: %w", err)
+	}
+	var terms [][2]string
+	for _, line := range strings.Split(string(glossary), "\n") {
+		cells := strings.Split(line, "|")
+		if len(cells) < 4 || cells[0] != "" {
+			continue
+		}
+		left, right := strings.TrimSpace(cells[1]), strings.Trim(strings.TrimSpace(cells[2]), "_*")
+		if left != "" && right != "" && !strings.HasPrefix(left, "-") && left != "Source" {
+			sources, targets := strings.Split(left, ", "), strings.Split(right, ", ")
+			if len(sources) != len(targets) {
+				sources, targets = []string{left}, []string{right}
+			}
+			for i, source := range sources {
+				terms = append(terms, [2]string{source, targets[i]})
+			}
+		}
+	}
+	seen := map[string]int{}
+	english := strings.EqualFold(strings.Split(w.To, "-")[0], "en")
+	if english && strings.ContainsFunc(dst.Title, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
+		return fmt.Errorf("untranslated Chinese heading")
+	}
+	for i, line := range b {
+		if strings.HasPrefix(line, "# ") && !strings.HasPrefix(a[i], "# ") {
+			return fmt.Errorf("block %d: unexpected heading", i+1)
+		}
+		if _, target, ok := strings.Cut(line, "]("); ok && !strings.Contains(target, ")") {
+			return fmt.Errorf("block %d: incomplete Markdown link", i+1)
+		}
+		if promotion(line) || promotion(a[i]) {
+			return fmt.Errorf("block %d: possible site promotion", i+1)
+		}
+		if english && strings.ContainsFunc(line, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
+			return fmt.Errorf("block %d: untranslated Chinese", i+1)
+		}
+		warn := func(msg string) {
+			item := fmt.Sprintf("Review block %d: %s", i+1, msg)
+			*issues = append(*issues, item)
+		}
+		if strings.EqualFold(strings.Split(w.From, "-")[0], "zh") &&
+			(latinFragment.MatchString(a[i]) || isolated.MatchString(a[i]) && strings.Trim(line, "“”\"… .") == "") {
+			warn("possible OCR fragment, verify the original")
+		}
+		if strings.Count(a[i], "](") != strings.Count(line, "](") {
+			warn("link count changed")
+		}
+		if utf8.RuneCountInString(a[i]) >= 40 && len(strings.Fields(line)) < 4 && english {
+			warn("unusually short translation")
+		}
+		w.checkMeaning(a[i], line, terms, i+1, english, warn)
+		if j, ok := seen[line]; ok && a[j] != a[i] && len(strings.Fields(line)) >= 6 {
+			warn(fmt.Sprintf("repeats block %d", j+1))
+		}
+		seen[line] = i
+
+	}
+	return nil
+}
+
+// sourceRecord binds the handoff to the publication mode as well as the bytes.
+func (w *workflow) sourceRecord(id string, raw []byte) string {
+	stamp := w.base(id) + digest(raw)
+	if w.matches(id, "correction", stamp) {
+		return stamp + "\npaired"
+	}
+	return stamp
+}
+
+// stagedSource verifies the local handoff without fetching or rebuilding the book.
+func (w *workflow) stagedSource(id string) ([]byte, error) {
+	if !w.matches(id, "base", w.base(id)) {
+		return nil, fmt.Errorf("prepare this entry against current pins first")
+	}
+	raw, err := os.ReadFile(w.local(id, "source.md"))
+	if err != nil {
+		return nil, fmt.Errorf("read staged source: %w", err)
+	}
+	stamp, err := os.ReadFile(w.local(id, "frozen"))
+	if os.IsNotExist(err) {
+		// Work prepared by older versions has no local handoff receipt.
+		if w.matches(id, "correction", w.base(id)+digest(raw)) {
+			return raw, nil
+		}
+		original, err := w.readPinned(id, w.From)
+		if err != nil {
+			return nil, fmt.Errorf("read previous source: %w", err)
+		}
+		src, err := parse(original)
+		if err != nil {
+			return nil, fmt.Errorf("parse previous source: %w", err)
+		}
+		if digest(raw) == digest(src.markdown()) {
+			return raw, nil
+		}
+	} else if err == nil && string(stamp) == w.sourceRecord(id, raw) {
+		return raw, nil
+	}
+
+	return nil, fmt.Errorf("changed reference, prepare again")
+}
+
+// through identifies a readable prefix, including the entire frozen source.
+// Blank lines separate blocks in both the working draft and rendered Markdown.
+func through(source []byte, title string, lines []string) string {
+	key := digest(source) + "\n" + strconv.Quote(title) + "\n" + strings.Join(lines, "\n\n")
+	return fmt.Sprintf("Through %d: %s", len(lines), digest([]byte(key)))
+}
+
+// checkpoint saves only the inspected prefix, even if the translator has appended more.
+func (w *workflow) checkpoint(id string, source []byte, title string, lines []string) error {
+	count, _, _ := strings.Cut(strings.TrimPrefix(w.Checkpoint, "Through "), ": ")
+	n, err := strconv.Atoi(count)
+	if err != nil || n < 1 || n > len(lines) || through(source, title, lines[:n]) != w.Checkpoint {
+		return fmt.Errorf("checkpoint mismatch, recheck the draft against the frozen source")
+	}
+	if len(w.Findings) > 0 {
+		if w.approved(id, w.pair(id)) {
+			return fmt.Errorf("cannot request edits on an approved pair")
+		}
+		if err := w.recordEdits(id, source, title, lines[:n]); err != nil {
+			return err
+		}
+	}
+	record := w.base(id) + w.Checkpoint + "\n" + strings.Join(lines[:n], "\n\n")
+	if err := save(w.local(id, "reader.checkpoint"), []byte(record)); err != nil {
+		return fmt.Errorf("save reader checkpoint: %w", err)
+	}
+	fmt.Fprintln(w.out, "Saved", w.Checkpoint)
+	return nil
+}
+
+// readCheckpoint verifies the original Through line against the saved text.
+// The current title, source and pins must still match before reusing coverage.
+func (w *workflow) readCheckpoint(id string, source []byte, title string) ([]string, error) {
+	data, err := os.ReadFile(w.local(id, "reader.checkpoint"))
+	if err != nil {
+		return nil, fmt.Errorf("load reader checkpoint: %w", err)
+	}
+	body, valid := strings.CutPrefix(string(data), w.base(id))
+	key, text, found := strings.Cut(body, "\n")
+	lines := strings.Split(text, "\n\n")
+	if !valid || !found || through(source, title, lines) != key {
+		return nil, fmt.Errorf("stale reader checkpoint, reconcile the source and title or reread from block 1")
+	}
+	return lines, nil
+}
+
+// compare reads one draft snapshot. Only full validation can create a review record.
+func (w *workflow) compare(ctx context.Context, id string) error {
+	if (w.Resume || w.Checkpoint != "") && w.Start != 1 {
+		return fmt.Errorf("use --start only for a manual range")
+	}
+	if w.Checkpoint != "" && (w.Resume || w.Wait != 0) {
+		return fmt.Errorf("save a checkpoint separately from waiting or resuming")
+	}
+	if w.Wait < 0 {
+		return fmt.Errorf("wait cannot be negative")
+	}
+	if w.Wait > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, w.Wait)
+		defer cancel()
+	}
+	for {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("waiting for draft range: %w", err)
+		}
+		ready, err := w.compareRange(id)
+		if err != nil || ready {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for draft range: %w", ctx.Err())
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+// compareRange prints one snapshot, or reports an incomplete range without output.
+func (w *workflow) compareRange(id string) (bool, error) {
+	raw, err := w.stagedSource(id)
+	if err != nil {
+		return false, err
+	}
+	src, err := parse(raw)
+	if err != nil {
+		return false, fmt.Errorf("parse source: %w", err)
+	}
+	a := blocks.Split(src.body, -1)
+	start := w.Start - 1
+	if w.Wait > 0 && start >= len(a) {
+		return false, fmt.Errorf("requested range starts past the source")
+	}
+	draft, err := os.ReadFile(w.local(id, w.To+".md"))
+	if w.Wait > 0 && os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("read partial draft: %w", err)
+	}
+	dst, err := parse(draft)
+	if err != nil {
+		return false, fmt.Errorf("parse partial draft: %w", err)
+	}
+	b := blocks.Split(dst.body, -1)
+	if len(b) > len(a) {
+		return false, fmt.Errorf("draft exceeds source block count")
+	}
+	if w.Checkpoint != "" {
+		return true, w.checkpoint(id, raw, dst.Title, b)
+	}
+	var previous []string
+	if w.Resume {
+		previous, err = w.readCheckpoint(id, raw, dst.Title)
+		if err != nil {
+			return false, err
+		}
+		start = len(previous)
+		if start > len(b) {
+			return false, fmt.Errorf("draft shorter than checkpoint, reconcile the removed blocks")
+		}
+	}
+	changed := previous != nil && !slices.Equal(previous, b[:start])
+	if w.Wait > 0 && len(b) <= start && start < len(a) && !changed {
+		return false, nil
+	}
+	if start > len(b) {
+		return false, fmt.Errorf("start skips unavailable draft blocks")
+	}
+	fmt.Fprintf(w.out, "%s: %s\n%s: %s\nDraft blocks: %d/%d\n", w.From, src.Title, w.To, dst.Title, len(b), len(a))
+	if changed {
+		w.showEdits(previous, a, b)
+	} else if start > 0 {
+		fmt.Fprintln(w.out, through(raw, dst.Title, b[:start]))
+	}
+	end := start + min(w.Limit, len(b)-start)
+	for i := start; i < end; i++ {
+		fmt.Fprintf(w.out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
+	}
+	if end > start || changed {
+		fmt.Fprintln(w.out, through(raw, dst.Title, b[:end]))
+	}
+	return true, nil
+}
+
+// showEdits merges adjacent context and leaves new blocks to the range printer.
+func (w *workflow) showEdits(previous, source, draft []string) {
+	next := 0
+	for i, old := range previous {
+		if old == draft[i] {
+			continue
+		}
+		next = max(next, i-1)
+		for ; next < min(i+2, len(previous)); next++ {
+			if previous[next] != draft[next] {
+				fmt.Fprintf(w.out, "Changed [%d] %s\n    Before: %s\n    After: %s\n", next+1, source[next], previous[next], draft[next])
+			} else {
+				fmt.Fprintf(w.out, "[%d] %s\n    %s\n", next+1, source[next], draft[next])
+			}
+		}
+	}
+}
+
+// validate records acceptance only after the source and draft pass structural checks.
+func (w *workflow) validate(id string) error {
+	return w.validateSubmission(id, "")
+}
+
+// validateSubmission checks the same snapshot that the translator submitted.
+func (w *workflow) validateSubmission(id, submission string) error {
+	raw, err := w.stagedSource(id)
+	if err != nil {
+		return err
+	}
+	src, err := parse(raw)
+	if err != nil {
+		return fmt.Errorf("parse staged source: %w", err)
+	}
+	draft, err := os.ReadFile(w.local(id, w.To+".md"))
+	if err != nil {
+		return fmt.Errorf("read draft: %w", err)
+	}
+	dst, err := parse(draft)
+	if err != nil {
+		return fmt.Errorf("parse draft: %w", err)
+	}
+	if dst.Source != "" && dst.Source != src.Source {
+		return fmt.Errorf("incorrect source URL")
+	}
+	dst.Source = src.Source
+	dst.Kind = src.Kind
+	var issues []string
+	if err := w.inspect(src, dst, &issues); err != nil {
+		return fmt.Errorf("check translation: %w", err)
+	}
+	fmt.Fprintf(w.out, "Entry %s: %d blocks, %d words\n", id, len(blocks.Split(dst.body, -1)), len(strings.Fields(dst.body)))
+	if submission != "" {
+		if submission != w.findingKey(id, draft, raw) {
+			return fmt.Errorf("submission changed during validation")
+		}
+		w.Accept = len(issues) == 0
+	}
+	if err := w.report(id, "entry", draft, raw, issues); err != nil {
+		return fmt.Errorf("record %s findings: %w", id, err)
+	}
+	if w.Accept && !w.Batch {
+		data := dst.markdown()
+		if err := save(w.local(id, "ready.md"), data); err != nil {
+			return fmt.Errorf("save validated Markdown: %w", err)
+		}
+		if err := save(w.local(id, "review"), []byte(w.validationRecord(id, w.base(id), draft, data, raw))); err != nil {
+			return fmt.Errorf("save review: %w", err)
+		}
+	}
+	return nil
+}
+
+// batch replays checks against the current glossary and finds repeated passages.
+func (w *workflow) batch() error {
+	if w.Entry != "" {
+		return fmt.Errorf("use --batch separately from --entry")
+	}
+	seen := map[string]string{}
+	count := 0
+	for _, id := range w.ids {
+		if w.pin(id, w.To) != "" {
+			continue
+		}
+		pair := w.pair(id)
+		raw := pair.target
+		if raw == nil {
+			break
+		}
+		fmt.Fprintln(w.out, "Checking", id)
+		if err := w.validate(id); err != nil {
+			return fmt.Errorf("review %s: %w", id, err)
+		}
+		doc, err := parse(raw)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", id, err)
+		}
+		matches := map[string][]int{}
+		for i, line := range blocks.Split(doc.body, -1) {
+			if len(strings.Fields(line)) < 6 && utf8.RuneCountInString(line) < 40 {
+				continue
+			}
+			if previous := seen[line]; previous != "" && previous != id {
+				matches[previous] = append(matches[previous], i+1)
+			}
+			seen[line] = id
+		}
+		var issues []string
+		for prev, indices := range matches {
+			if len(indices) >= 5 {
+				issues = append(issues, fmt.Sprintf("Review %s blocks %s: %d matches, repeats %s", id, ranges(indices), len(indices), prev))
+				continue
+			}
+			for _, i := range indices {
+				issues = append(issues, fmt.Sprintf("Review %s block %d: repeats %s", id, i, prev))
+			}
+		}
+		sort.Strings(issues)
+		draft, err := os.ReadFile(w.local(id, w.To+".md"))
+		if err != nil {
+			return fmt.Errorf("read batch draft %s: %w", id, err)
+		}
+		if err := w.report(id, "batch", draft, pair.source, issues); err != nil {
+			return fmt.Errorf("record %s batch findings: %w", id, err)
+		}
+		count++
+	}
+	if count == 0 {
+		return fmt.Errorf("no consecutive validated entries to check")
+	}
+	key, err := w.batchKey()
+	if err != nil {
+		return err
+	}
+	if err := save(filepath.Join(w.Work, "batch.review"), []byte(key)); err != nil {
+		return fmt.Errorf("record batch: %w", err)
+	}
+	fmt.Fprintln(w.out, "Checked:", count)
+	return nil
+}

@@ -74,3 +74,130 @@ metadata, rendered chapters, reading order and table of contents.
 
 - **WHEN** the same inputs are exported twice
 - **THEN** both archives contain identical bytes
+
+### Requirement: Resumable translation
+
+The book command MUST use stable source paths in manifest order sorted by
+entry ID, retain source titles and provenance, and distinguish reviewed
+drafts from published translations. It MUST reject stale inputs and
+verify the returned path and digest before recording a publication.
+
+#### Scenario: Duplicate titles
+
+- **WHEN** two entries share a heading and one already has a target pin
+- **THEN** preparation selects the other entry without deriving its title from the ID
+
+#### Scenario: Review before publishing
+
+- **WHEN** a translation loses a paragraph or changes after validation
+- **THEN** publication stops before sending the changed draft
+
+#### Scenario: Interrupted batch
+
+- **WHEN** an upload fails after the preceding entry was published
+- **THEN** the preceding pin remains available and resuming skips that upload
+
+#### Scenario: Reader copies
+
+- **WHEN** the user packages an edition with partially translated entries
+- **THEN** the combined Markdown and bilingual ZIP include only published
+  pairs verified against their integrity pins
+
+### Requirement: Translation batch safeguards
+
+The book command MUST stage source normalization before draft preparation,
+verify published source receipts, report pending findings separately from
+manual questions and check EPUB contents against the ordered edition.
+
+#### Scenario: Source publication
+
+- **WHEN** a linked attribution is moved to metadata
+- **THEN** a preview leaves pins untouched and the accepted source revision
+  supplies the checksum for the subsequent translation checkpoint
+
+#### Scenario: Contextual review
+
+- **WHEN** glossary aliases match but quantities, negation or a speaker change
+- **THEN** the validator accepts the aliases and reports the changes for review
+
+#### Scenario: Incorrect EPUB
+
+- **WHEN** an archive omits or changes a pinned chapter or its place in the spine
+- **THEN** verification fails for the affected edition
+
+#### Scenario: Continuing after a note
+
+- **WHEN** a recognized author note separates two story chapters
+- **THEN** preparation identifies both the note and the preceding story chapter
+
+#### Scenario: Repeated export
+
+- **WHEN** a translated EPUB is supplied for packaging
+- **THEN** the verified archive replaces the prior reader copy atomically, including a read-only copy
+
+#### Scenario: Source inspection and replacement
+
+- **WHEN** a batch contains a suspicious original
+- **THEN** inspection reports the affected entry before publication, and a reviewed replacement retains both URLs and refuses stale previews
+
+#### Scenario: Reading order
+
+- **WHEN** an editor confirms a duplicate story
+- **THEN** reading copies omit the selected duplicate while the archive retains both pinned records
+
+#### Scenario: Current batch review
+
+- **WHEN** a translation batch is missing review or has changed after review
+- **THEN** publication stops before the first upload and requires a fresh check
+
+#### Scenario: Independent bilingual approval
+
+- **WHEN** a new or revised entry has passed automated validation alone or either text changed after bilingual approval
+- **THEN** publication MUST stop before uploading any part of that entry or batch
+
+#### Scenario: Paired correction
+
+- **WHEN** a published original and translation need a coordinated repair
+- **THEN** the book command MUST retain the prior pins until both corrected files have verified receipts
+
+#### Scenario: Archive and reader counts
+
+- **WHEN** a reading order excludes a duplicate
+- **THEN** the progress report MUST distinguish archived text from the text in the combined reading copy
+
+#### Scenario: Local source and partial draft
+
+- **WHEN** an uploader stages a corrected original for a new translation
+- **THEN** the reviewer can compare available aligned blocks without writing approval state or changing pins
+- **AND** changing the source invalidates the pair and requires fresh validation and independent approval before publication
+
+#### Scenario: Waiting for a range
+
+- **WHEN** a reader requests a bounded wait for a draft range
+- **THEN** comparison returns up to the requested limit once the starting block is available and prints no draft on timeout or cancellation
+
+#### Scenario: Restaging with the same diagnostics
+
+- **WHEN** the uploader stages different source bytes against unchanged pins and an unchanged draft
+- **THEN** earlier acknowledgements do not suppress findings for the new source
+
+#### Scenario: Recover a partial bilingual read
+
+- **WHEN** a reviewer saves the exact inspected prefix and resumes after edits or an interruption
+- **THEN** comparison shows English edits with neighboring aligned blocks and the unread range without automatically advancing coverage
+- **AND** an incompatible checkpoint requires reconciliation without affecting validation or approval
+- **AND** validation always reports new actionable findings, with advisory hints available on request
+
+#### Scenario: Sequential local handoffs
+
+- **WHEN** a translator submits an aligned draft
+- **THEN** the uploader can wait for and validate the exact submission without acknowledging unresolved diagnostics
+- **AND** the reviewer can checkpoint and fetch work, request block edits and approve only a matching complete read or explicitly attest a full reread
+- **AND** the translator can retrieve source, relevant terms, continuity and corrections in order
+- **AND** local reporting distinguishes observed stage times and available session token counts from missing measurements
+
+#### Scenario: Asynchronous corrections
+
+- **WHEN** a reviewer saves findings with a checkpoint while the translator continues drafting
+- **THEN** a partial submission MUST return outstanding block corrections without waiting or requesting validation
+- **AND** appending text MUST preserve those requests until the affected wording changes

@@ -25,6 +25,346 @@ The `book manifest DRAFT OUTPUT` command resolves chapter titles.
 The `book epub MANIFEST OUTPUT MODIFIED` command exports an edition with
 the specified UTC modification time.
 
+## Sequential translation
+
+![The uploader extracts chapter text, removes ads and stores the originals in S3. The translator and reviewer exchange drafts and corrections locally. The uploader publishes translations to S3 after independent approval.](assets/translation.svg)
+
+Keep one uploader, one translator and one independent bilingual reviewer
+across batches. Only the uploader builds and fetches inputs, repairs
+originals, runs validation, publishes through the authorized writer and verifies readback.
+The translator owns prose, glossary and continuity. The reviewer owns
+bilingual approval. Each works in order. While the translator drafts
+one entry, the uploader can prepare the next three to five and the reviewer
+can read completed paragraphs.
+
+Use stable `<entry>/<language>.md` paths in the package’s `files.json`
+integrity map. Sortable entry IDs define order, including author notes and
+repeated headings. To resume Corpse Retriever in Bash from the repository
+root, build the published inputs and preview the next batch.
+
+```bash
+pkg=users/simeonwarren/books/corpse_retriever
+pair=(--book "$pkg" --from zh-Hant --to en)
+bazel build //tools/books/cmd/book "//$pkg" "//$pkg:english" "//$pkg:duplicates"
+book="$PWD/bazel-bin/tools/books/cmd/book/book_/book"
+reading=(--duplicates "bazel-bin/$pkg/duplicates.json")
+bazel run //tools/books/cmd/book -- status "${pair[@]}" "${reading[@]}"
+bazel run //tools/books/cmd/book -- normalize "${pair[@]}" --limit 10
+```
+
+The workspace defaults to `out/translation/<package>/<from>-<to>/`. Pass
+the same `--work` to each command if overriding it. Reuse this workspace
+across batches and restarts. Keep a short continuity
+summary and manual questions as `- [ ]` items in its `notes.md`. Status
+reports these separately from pending validation findings and drafts
+that need checking. Published progress comes from pins. The archive count
+includes all translated entries, including validated local drafts. The
+reading count uses the same text as the combined Markdown, excluding
+the specified duplicates and repeated numeric headings. Both count
+whitespace-separated Markdown body tokens and report unavailable copies.
+Omit `--duplicates` for books without exclusions.
+
+All three roles can invoke the built `"$book"` directly from
+the repository root with the arguments following the Bazel separator
+`--` in the examples. This avoids a Bazel invocation per local
+handoff. Use the executable path reported by the build for your platform.
+
+### Review originals before preparing drafts
+
+Run `bazel run //tools/books/cmd/book -- scan "${pair[@]}"` for a read-only
+inventory. With `--limit N` the report covers the next N untranslated entries
+and uses earlier sources for comparison. The preview step runs this check
+automatically. Inspect every suspect passage before uploading any original.
+Check chapter boundaries, isolated digits, stray Latin fragments, broken
+punctuation, known character substitutions and shared paragraphs against
+a readable edition. Repair the original before aligning paragraphs.
+Mark author notes with `kind: author-note` in the original's YAML front
+matter, including notes with a title such as a request for votes. These heuristics cannot
+verify paragraph order or establish that a chapter is intact.
+
+Compare each preview in `originals/<entry>/` against the pinned source.
+Normalization moves legacy linked book and author credits into YAML,
+removes exact title echoes after legacy credits, strips recognized standalone or bracketed domain reminders and stops
+on ambiguous ads. Resolve ambiguous text against the source before
+continuing. Skip publication when the originals already match.
+
+For translation, pass a reviewed preview or a corrected copy to
+`prepare` below. The uploader can defer both uploads until the pair passes
+review. For a separate source-only cleanup, use the owning upload target.
+The following example generates a writer launcher and publishes only
+unchanged previews. Rebuild the originals to read back the new pins.
+
+```bash
+mkdir -p out/translation
+writer="$PWD/out/translation/books-writer"
+bazel run --script_path="$writer" //users/simeonwarren/books:upload
+bazel run //tools/books/cmd/book -- normalize "${pair[@]}" --limit 10 --accept --writer "$writer"
+bazel build "//$pkg"
+```
+
+The writer checks every preview against the current source revision and
+expected output before the first upload. Verified previews move to a
+`.published` file. Regenerate a stale preview and inspect the new diff.
+
+### Publish a source-only replacement or revise a published pair
+
+For an untranslated entry, prepare corrected Markdown in scratch with the
+same title and author and a public `source` URL in YAML. Confirm its identity
+against the surrounding chapters. The preview retains the initial URL in
+`original_source` when the replacement comes from another edition. Inspect
+the preview before the authorized writer step. Rebuild and prepare again
+after publication.
+
+```bash
+correction=(--entry "$id" --input "$corrected_markdown")
+bazel run //tools/books/cmd/book -- replace "${pair[@]}" "${correction[@]}"
+bazel run //tools/books/cmd/book -- replace "${pair[@]}" "${correction[@]}" --accept --writer "$writer"
+bazel build "//$pkg"
+```
+
+For an already published pair, use `prepare --entry "$id" --input "$corrected_markdown"`
+in a fresh revision workspace. This stages the corrected original alongside
+the previous translation. Update the translation and follow the validation
+and bilingual review steps below with the same `--entry` and `--work`.
+Use `publish --entry "$id" --writer "$writer"` for this revision. The
+manifest changes only once both files have verified pins. If interrupted,
+check the manifest before resuming the same pair.
+
+### Freeze each local source
+
+The uploader selects explicit IDs within the requested range. Use the
+first command for an unchanged source or the second for a correction,
+including a reviewed normalization preview. Use a separate file for
+edits to a preview. Both commands preserve existing drafts.
+
+```bash
+"$book" prepare "${pair[@]}" --entry "$id"
+"$book" prepare "${pair[@]}" --entry "$id" --input "$corrected_markdown"
+```
+
+Check the staged source against the original before handing it off.
+`status` lists prepared IDs separately from validated drafts. Keep the
+reference frozen. If a repair is necessary, notify both readers and
+repeat the second command. A changed reference invalidates existing
+validation and approval. Reconcile the draft and repeat both checks.
+The uploader publishes the corrected source with the translation after
+batch review. Both pins are recorded together after receipt verification.
+
+### Translate and check each entry
+
+Run each role in its own session. Without `--entry`, `next` follows
+unpublished entries in order and stops at the first preparation gap.
+Limit preparation to the requested range. Use `--entry` for a specific
+handoff or revision. Without a wait the command returns immediately.
+A timeout leaves saved progress intact. Restart after a pin change.
+
+The translator gets the frozen source, matching glossary rows, notes,
+any existing draft and the last three blocks of the previous translation.
+After an author note the previous narrative ending is included too.
+Consult the full glossary for aliases, style and indirect references.
+Preserve existing work. Write a localized H1 or YAML title, optional
+localized author and one blank-line-separated block per source block.
+The CLI carries the source URL into metadata.
+
+```bash
+"$book" next "${pair[@]}" --role translator --wait 3m
+# After each atomic range, pick up corrections without waiting
+"$book" submit "${pair[@]}" --entry "$id" --partial
+# After completing the draft or revising a complete entry
+"$book" submit "${pair[@]}" --entry "$id"
+```
+
+Each submission returns open corrections for this entry and earlier
+unpublished drafts. Handle them between chunks and continue immediately
+when there are none. Use `--partial` after edits to an unfinished chapter.
+Only a complete submission requests validation. It binds the frozen
+source, pins and exact draft. Continue to
+the next entry during validation. An earlier correction request takes
+priority on the next call. Revisit later entries affected by a change.
+
+The uploader waits for a submission. This command checks one complete
+draft and stages it automatically only when there are no findings.
+Run again for the next handoff. Inspect reported issues before accepting.
+For a manual check use `validate` without `--accept`.
+
+```bash
+"$book" next "${pair[@]}" --role uploader --wait 3m
+# Only after resolving the reported issues against the source
+"$book" validate "${pair[@]}" --entry "$id" --accept
+```
+
+The first two glossary columns hold source and target forms. Separate
+parallel pairs with a comma and space, and approved alternatives with
+`/`, for example `ancestral tablet / tablet`. Entry validation prints new
+findings by default. Add `--hints` when investigating pronouns or short
+quotes rendered as narration. Hints never block approval. Send the readers
+only the affected block numbers and unresolved questions.
+For Chinese to English, inspect
+flags for possible changes in negation, dialogue, named speakers and
+numbers, including common written quantities. These checks are heuristic.
+Check the full text for fidelity, voice, broken links and omissions.
+
+Acceptance stages `ready.md` for independent review. The translator
+can continue drafting in sequence while the same reviewer checks each
+entry. Both use the same book, language pair and workspace.
+
+### Compare a draft during translation
+
+Save complete paragraphs to the local draft using an atomic file
+replacement. The reviewer can start as soon as the first chunk lands.
+Try 100–150 blocks per handoff, fewer for dense passages. For a reviewer
+already behind, use larger ranges. The default `next` limit is 125 new
+blocks. The second call saves only the prefix the reviewer has read and
+waits for edits, new text or the validated fingerprint. Supply the exact
+final `Through N` line as `$through`. Keep open questions in scratch.
+
+```bash
+"$book" next "${pair[@]}" --role reviewer --wait 3m
+"$book" next "${pair[@]}" --role reviewer --entry "$id" --checkpoint "$through" --wait 3m
+```
+
+Attach corrections to the checkpoint with repeated
+`--finding '18=Restore the missing negation'` arguments. Only inspected
+blocks are eligible. Use zero for the heading. The reviewer keeps reading
+while the translator drafts the next range. Requests survive appends and
+unrelated edits. Changing the flagged text retires that request and the
+reviewer must inspect the revision before approving. Outstanding requests
+block approval even after a manual full read.
+
+After a timeout or compaction, repeat the first call. For manual
+inspection use `compare --start 1 --limit 125` or `compare --resume`
+with the same pair and entry. To save without waiting, use
+`compare --checkpoint "$through"`.
+
+The checkpoint saves the inspected English prefix in the entry’s local
+`reader.checkpoint`. The digest covers the entire frozen source, translated
+title and first N draft blocks. An append during review is safe. If those
+inputs changed before saving, the command rejects the stale digest and
+preserves the prior checkpoint.
+
+Resume shows changed blocks with their old and new wording, the aligned
+source and one neighboring block on each side when available. It also shows
+up to `--limit` unread blocks. Changes return immediately even with `--wait`.
+Widen the range with `--start` when needed for context. Save a new checkpoint
+only after reviewing the changes and all newly shown blocks. Displaying text
+does not advance coverage or grant approval.
+
+When the source, pins or title change, the draft shrinks below N, or the
+checkpoint is missing or damaged, reconcile against the saved text and
+recheck affected passages. If alignment or coverage is uncertain, restart
+at block 1. Manual ranges still print the starting prefix for comparison
+with the preceding range’s final digest.
+
+### Review the whole pair independently
+
+The reviewer uses the validated result of `next` or `review`, saves the
+printed fingerprint and compares every source block, heading and transition
+against the staged translation. Match the last `Through N` digest to
+the one printed by `review` for the complete text to reuse continuous
+coverage. Inspect metadata separately. If coverage is incomplete or
+differs, check the missing or changed text before approving. For corrections, send a single list with repeatable
+`--finding 'block=correction'` arguments. Use block zero for the title.
+The request blocks approval of this version. The translator submits
+the revised draft for another pass.
+
+```bash
+"$book" review "${pair[@]}" --entry "$id" --request "$fingerprint" --finding '18=Restore the missing negation'
+```
+
+Interrupt the next draft early only for consequential errors.
+After fixes the uploader repeats validation and the reviewer inspects the
+new pair, including all changes since the last complete read. Approve only
+the fingerprint the reviewer actually inspected.
+
+```bash
+"$book" review "${pair[@]}" --entry "$id"
+# After the independent reader has checked the complete pair and all fixes
+"$book" review "${pair[@]}" --entry "$id" --approve "$fingerprint"
+```
+
+Approval requires a matching checkpoint through the final block. Only
+after independently reading the entire validated pair directly may the
+reviewer add `--full-read` to attest that read. Both paths check the
+fingerprint and outstanding findings. Neither verifies who ran the command.
+
+Changing the staged original, translation or prior pins invalidates the
+approval. The CLI verifies the snapshot. The two participants are responsible
+for keeping the decisions independent. The translator must never issue
+the approval command. After compaction, use the pending entry IDs in
+`status` and the scratch notes to resume outstanding reviews.
+
+### Measure local handoffs
+
+```bash
+"$book" stats "${pair[@]}" --entry "$first" --limit 20
+```
+
+This reports UTC receipt times, elapsed intervals and the observed span
+for consecutive entries. Preparation can overlap earlier work. File
+times reflect the latest saves, including revalidation. They measure
+elapsed time, not agent utilization. For token deltas, add one
+`--session "role=$path"` per dedicated local Codex JSONL session. Supply
+only the sessions for the requested work. The CLI reads cumulative
+counters immediately before and within the observed window. Cached input
+is included in input. Missing counters or baselines report unavailable.
+The window excludes later packaging and may include other work in a
+shared session. Keep session logs out of the repository and S3.
+
+### Check and publish a batch
+
+After ten entries or a final partial batch,
+recheck the current glossary and repetitions across chapters. Inspect new
+findings before acknowledging the batch and publishing.
+
+```bash
+bazel run //tools/books/cmd/book -- validate "${pair[@]}" --batch
+bazel run //tools/books/cmd/book -- validate "${pair[@]}" --batch --accept
+bazel run //tools/books/cmd/book -- status "${pair[@]}" "${reading[@]}"
+bazel run //tools/books/cmd/book -- publish "${pair[@]}" --writer "$writer" --limit 10
+bazel build "//$pkg:english"
+```
+
+Five or more matching blocks from a chapter pair appear as one finding
+with block ranges. Publication of a new translation requires a current
+batch check with no outstanding findings and an independent approval for
+every entry before the first upload. Changes to the glossary, pins
+or reviewed text require a fresh batch check. A partial upload can resume
+with the same reviewed content.
+
+Only the uploader publishes. Check the writer’s returned path and SHA-256
+integrity for each file before atomically updating the manifest for
+the entry. After an interruption, rebuild the pinned inputs and
+resume. Reconcile a remote success without a recorded pin through the
+managed reader before retrying. Use `publish --entry ID` for a reviewed
+revision. Previous objects remain available by content hash.
+
+### Verify and export
+
+Every fifty entries and at delivery, build the editions and verify the
+language, spine, navigation and rendered chapters against the pinned inputs.
+The verifier targets this repository’s single-file-per-entry EPUBs with
+Markdown-derived titles. Supply either or both EPUB paths. The optional
+package command creates `result/chapters.zip` and `result/<language>.md`
+in scratch from published pairs. With `--target-epub` it verifies the
+archive against the pinned translation and writes `result/<language>.epub`.
+Each output is replaced atomically on repeated exports.
+
+For Corpse Retriever the book package defines confirmed duplicates once
+and generates the JSON map from excluded ID to earlier retained ID. Pass
+it to both commands so the combined Markdown and EPUBs use the same order.
+All pairs remain in the ZIP and publication counts. For unfiltered books
+omit the duplicates target and flag. Repeated titles alone do not justify
+an exclusion.
+
+```bash
+bazel build "//$pkg" "//$pkg:english" "//$pkg:epub" "//$pkg:epub_en" "//$pkg:duplicates"
+reading=(--duplicates "bazel-bin/$pkg/duplicates.json")
+bazel run //tools/books/cmd/book -- verify "${pair[@]}" "${reading[@]}" \
+  --source-epub "bazel-bin/$pkg/epub.epub" \
+  --target-epub "bazel-bin/$pkg/epub_en.epub"
+bazel run //tools/books/cmd/book -- package "${pair[@]}" "${reading[@]}" --target-epub "bazel-bin/$pkg/epub_en.epub"
+```
+
 ## Chapter directories
 
 For a book in `data/guide`, one BUILD file can declare every chapter.
