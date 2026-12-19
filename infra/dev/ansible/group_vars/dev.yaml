@@ -1,1 +1,15 @@
 ssh_vault_role: src_infra_dev_ssh
+
+rclone_mount_name: repo-bucket
+rclone_mount_path: /srv/repo-bucket
+rclone_mount_user: "{{ dev_vm_bazel_user }}"
+rclone_remote: "reader:{{ repo_bucket_reader.json.data.data.bucket }}"
+rclone_config: |
+  [reader]
+  type = s3
+  provider = Other
+  endpoint = https://storage.yandexcloud.net
+  region = ru-central1
+  no_check_bucket = true
+  access_key_id = {{ repo_bucket_reader.json.data.data.access_key }}
+  secret_access_key = {{ repo_bucket_reader.json.data.data.secret_key }}

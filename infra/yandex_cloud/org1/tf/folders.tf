@@ -1,13 +1,20 @@
 locals {
   folder_entities = setunion(
     toset([for entity in data.vault_identity_entity.approles_entities : entity.entity_name]),
-    toset([data.vault_identity_entity.images.entity_name]),
+    toset([
+      data.vault_identity_entity.images.entity_name,
+      data.vault_identity_entity.repo_bucket.entity_name,
+    ]),
   )
 }
 
-# Images publishes without the general group's PKI and child token policies.
+# These identities do not need the general group's PKI and child token policies.
 data "vault_identity_entity" "images" {
   entity_name = "src_infra_images"
+}
+
+data "vault_identity_entity" "repo_bucket" {
+  entity_name = "src_infra_repo_bucket"
 }
 
 data "vault_identity_group" "approles" {

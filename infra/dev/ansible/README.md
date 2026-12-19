@@ -63,6 +63,22 @@ packaged playbook's `fj` tasks with a local connection and privilege escalation
 disabled, independently of the Vault/SSH deployment wrapper. `-- --list-tasks`
 and `-- --syntax-check` inspect this selection without installing it.
 
+## Repository bucket
+
+Provision the [repository bucket](../../repo_bucket/README.md) first.
+Both plays use `alwaldend.main.rclone` to enable `repo-bucket.service` at boot.
+On an already configured host, reconcile just the mount with
+`bazel run //infra/dev/ansible -- --tags repo_bucket`.
+The controller reads the reader key from Vault as `src_infra_dev`.
+The role encrypts the configuration separately on each host with systemd-creds.
+Reconcile both hosts after key rotation.
+
+The service mounts the entire bucket read-only at `/srv/repo-bucket`.
+Root and the configured build account can read it. This includes every
+job running as the Forgejo worker on secure1. Jobs receive no S3 key.
+The worker starts after the mount attempt and can run unrelated builds
+while the service retries a failure. Publish through a separate writer.
+
 ## MLflow Codex profile
 
 Install `~/.codex-mlflow` for the managed dev1 user with:

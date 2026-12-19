@@ -55,6 +55,9 @@
             daemon_reload: true
             enabled: true
             state: "{{ 'restarted' if secure1_runner_proxy_units.changed else 'started' }}"
+        - name: Configure the repository bucket mount
+          ansible.builtin.import_tasks: tasks/repo_bucket.yaml
+          tags: [repo_bucket]
         - name: Enable the prepared Forgejo worker
           ansible.builtin.import_role:
             name: alwaldend.main.forgejo_runner

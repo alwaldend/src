@@ -42,6 +42,17 @@ missing date for an existing project from its first tracked README revision,
 following renames. Write a concise description of what the project does.
 Verify the project's position and description in the rendered Infra index.
 
+## Cap resource usage by default
+
+Set explicit caps wherever the resource supports them, including bucket
+size limits and maximum worker counts. Use the requested limit or size it
+for the workload's expected peak and verify the provider's units. Billing
+alerts alone do not limit usage.
+
+During review, flag missing caps unless there is a concrete operational
+reason to leave the resource uncapped. Document that reason alongside
+the resource definition.
+
 ## Encrypt buckets by default
 
 Enable encryption at rest by default for every object storage bucket,

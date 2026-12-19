@@ -1,5 +1,6 @@
 # gazelle:exclude files/git_credential_forgejo.py
 
+load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("//projects/al:defs.bzl", "al_binary_run", "al_binary_run_map")
 load("//tools/ansible/rules:al_ansible_binary.bzl", "al_ansible_binary")
@@ -153,4 +154,15 @@ al_ansible_binary(
         "//projects/ansible_collection:collections",
     ],
     process_name = "ansible_inventory",
+)
+
+native_test(
+    name = "repo_bucket_test",
+    size = "small",
+    src = ":ansible_bin",
+    args = [
+        "--inventory",
+        "inventory.yaml",
+        "playbook_repo_bucket_test.yaml",
+    ],
 )
