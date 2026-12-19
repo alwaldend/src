@@ -73,3 +73,32 @@ func TestSectionLinks(t *testing.T) {
 		}
 	}
 }
+
+// TestInferredTitles exercises Markdown structure and YAML independently of the exporter.
+func TestInferredTitles(t *testing.T) {
+	for input, want := range map[string]string{
+		"---\r\ntitle: '雪: 第一章'\r\n---\r\n# Other":                                    "雪: 第一章",
+		"---\ntitle: '   '\n---\n# Heading":                                           "Heading",
+		"~~~\n# example\n~~~\n\n## Ignore\n\n# **Ice** &amp; [Snow](link)\n\n# Later": "Ice & Snow",
+		"First\n=====\n":            "First",
+		"---\n\n## Only a subtitle": "fallback",
+		"# Use `&amp;` here":        "Use &amp; here",
+		"# A \\*literal\\* star":    "A *literal* star",
+	} {
+		sources := fstest.MapFS{"chapter.md": {Data: []byte(input)}}
+		c := chapter{Srcs: []string{"chapter.md"}, Fallback: "fallback"}
+		got, err := c.resolveTitle(t.Context(), sources)
+		if err != nil || got != want {
+			t.Errorf("resolve %q = %q, %v, want %q", input, got, err, want)
+		}
+	}
+}
+
+// TestInvalidFrontMatter checks that a broken title identifies the source.
+func TestInvalidFrontMatter(t *testing.T) {
+	sources := fstest.MapFS{"chapter.md": {Data: []byte("---\ntitle: [broken\n---\n# Other")}}
+	c := chapter{Srcs: []string{"chapter.md"}}
+	if _, err := c.resolveTitle(t.Context(), sources); err == nil || !strings.Contains(err.Error(), "chapter.md") {
+		t.Errorf("expected a chapter-specific YAML error, got %v", err)
+	}
+}

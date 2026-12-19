@@ -1,7 +1,9 @@
 # gazelle:exclude doc.go
 
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@rules_go//go:def.bzl", "go_test")
 load("//tools/books:defs.bzl", "book", "book_chapter", "book_epub")
+load("//tools/rclone:assets.bzl", "bucket_files")
 load(":analysis_test.bzl", "book_failure_test")
 
 package(transitive_visibility = "//tools:transitive_consumers")
@@ -93,11 +95,102 @@ go_test(
         ":example",
         ":example_fr",
         ":second_copy",
+        ":shared_epub",
+        ":shared_package",
     ],
     env = {
         "EPUB": "$(rlocationpath :example)",
         "FRENCH": "$(rlocationpath :example_fr)",
+        "SHARED": "$(rlocationpath :shared_epub)",
+        "MANIFEST": "$(rlocationpath :shared_package)",
         "SECOND_COPY": "$(rlocationpath :second_copy)",
     },
     deps = ["@rules_go//go/runfiles"],
+)
+
+# Materialize generated sources as a pinned book would, without bucket access.
+bucket_files(
+    name = "local_sections",
+    files = {
+        "first/fr.md": "//tools/books/test/winter:winter_fr",
+        "first/other.md": "//tools/books/test/autumn:autumn_fr",
+        "second/fr.md": "//tools/books/test/autumn:autumn_fr",
+    },
+)
+
+book_chapter(
+    name = "first",
+    srcs = [
+        # do not sort
+        "first/fr.md",
+        "first/note.md",
+    ],
+)
+
+book_chapter(
+    name = "second",
+    srcs = ["second/fr.md"],
+)
+
+book_chapter(
+    name = "fallback",
+    srcs = ["last/note.md"],
+)
+
+book(
+    name = "shared_package",
+    chapters = [
+        # do not sort
+        ":first",
+        ":second",
+        ":fallback",
+    ],
+    language = "fr",
+    title = "Les saisons",
+)
+
+book_epub(
+    name = "shared_epub",
+    book = ":shared_package",
+)
+
+build_test(
+    name = "shared_package_test",
+    targets = [":shared_epub"],
+)
+
+book_chapter(
+    name = "split",
+    srcs = [
+        "first/fr.md",
+        "second/fr.md",
+    ],
+    tags = ["manual"],
+)
+
+book_failure_test(
+    name = "split_directory_test",
+    expected = "sections must share a directory",
+    target_under_test = ":split",
+)
+
+book_chapter(
+    name = "other",
+    srcs = ["first/other.md"],
+)
+
+book(
+    name = "repeated_directory",
+    chapters = [
+        ":first",
+        ":other",
+    ],
+    tags = ["manual"],
+    title = "Repeated directory",
+)
+
+book_failure_test(
+    name = "repeated_directory_test",
+    expected = "each chapter needs its own directory",
+    target_under_test = ":repeated_directory",
 )

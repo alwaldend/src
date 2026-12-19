@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"path"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
@@ -27,12 +26,9 @@ func render(ctx context.Context, sources fs.FS, paths []string, targets map[stri
 		if err := ctx.Err(); err != nil {
 			return "", fmt.Errorf("render %q: %w", src, err)
 		}
-		data, err := fs.ReadFile(sources, src)
+		_, data, err := readSection(sources, src)
 		if err != nil {
-			return "", fmt.Errorf("read section %q: %w", src, err)
-		}
-		if !utf8.Valid(data) {
-			return "", fmt.Errorf("section %q is not UTF-8", src)
+			return "", fmt.Errorf("render section %q: %w", src, err)
 		}
 		doc := md.Parser().Parse(text.NewReader(data))
 		_, prefix, _ := strings.Cut(targets[src], "#")

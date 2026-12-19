@@ -31,3 +31,9 @@ its SHA-256 before making it available to consumers.
 - **WHEN** an asset is declared with a checkout-relative path and SHA-256 SRI
 - **THEN** Bazel verifies the standard integrity value
 - **AND** the bucket key is src/<path>/<sha256-prefixed unpadded Base64URL digest>/<basename>
+
+#### Scenario: Declare multiple assets
+
+- **WHEN** a root module supplies a JSON manifest with an integrity object keyed by relative path
+- **THEN** the extension validates each digest and resolves paths under the manifest package
+- **AND** selecting one file does not download the remaining assets

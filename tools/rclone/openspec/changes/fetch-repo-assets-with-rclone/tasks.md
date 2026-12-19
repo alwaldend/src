@@ -14,3 +14,11 @@
 - [x] 3.1 Pin SHA-256 SRI and use unpadded Base64URL directories with unchanged basenames.
 - [x] 3.2 Test both directions, migrate the documentation and render the storage diagram.
 - [x] 3.3 Verify all 79 new objects before retiring exactly their previous keys and verify the resulting inventory.
+
+## 4. JSON asset manifests
+
+- [x] 4.1 Load package-relative pins and validate paths and SRI values.
+- [x] 4.2 Verify lazy fetching and migrate the book without changing its keys.
+
+A local two-file manifest with an empty download cache built the selected
+file with the other object absent. Only the selected repository materialized.
