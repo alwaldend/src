@@ -11,6 +11,28 @@ Use SHA-256 in the key to identify each revision. New uploads use a dedicated
 KMS key by default. The key rotates annually and has deletion protection.
 Keep the key and its old versions available to read retained objects.
 
+## Who publishes and who reads?
+
+Both development machines, `dev1.dev.alwaldend.com` and
+`secure1.dev.alwaldend.com`, use the same repository bucket setup.
+Each has its own read-only rclone mount at `/srv/repo-bucket`.
+
+![Developers and Forgejo CI jobs use the same Bazel read path. Developers publish through a separate project upload target.](assets/architecture.svg)
+
+**Publishing.** The developer runs the project’s [upload target](#project-uploads).
+AL uses the project AppRole to retrieve its writer key from
+`vault.alwaldend.com`. The developer commits the [URL and SHA-256](#bazel-assets)
+printed after the upload.
+
+**Building.** Local builds and Forgejo CI jobs use the same pin. When
+`http_file` needs the asset, Bazel first checks its local repository cache.
+A hit avoids the mount entirely. On a miss, Bazel reads through the mount,
+verifies the SHA-256 and caches the file for reuse. The separate
+[build action cache](../dev/README.md) stores build outputs.
+
+Ansible configures both mounts with the reader key. The Forgejo runner
+runs on `secure1`.
+
 ## Direct S3 access
 
 Use `https://storage.yandexcloud.net` in `ru-central1`. Anonymous object

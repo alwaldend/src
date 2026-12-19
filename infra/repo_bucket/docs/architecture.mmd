@@ -1,0 +1,11 @@
+flowchart LR
+    subgraph dev["Development machines · dev1.dev.alwaldend.com · secure1.dev.alwaldend.com"]
+        developer([Developer]) -->|"Publish"| upload["Project :upload<br/>AL + rclone"]
+        developer --> build["Bazel build"]
+        job(["Forgejo CI job"]) --> build
+        build -->|"Cache hit"| cache[("Bazel repository<br/>cache")]
+        build -->|"Cache miss"| mount["Read-only rclone mount<br/>/srv/repo-bucket"]
+    end
+    upload -.->|"Get writer key<br/>via AppRole"| vault[("Vault<br/>vault.alwaldend.com")]
+    upload -->|"Create under<br/>project prefix"| bucket[("Repository bucket<br/>storage.yandexcloud.net")]
+    mount -->|"Read"| bucket

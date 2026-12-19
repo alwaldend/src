@@ -27,3 +27,7 @@
 
 - [x] 6.1 Require create-only uploads even when the writer group is empty.
 - [x] 6.2 Suspend native versioning and pin revisions by SHA-256.
+
+## 7. Architecture diagram
+
+- [x] 7.1 Show both development hosts together, with a common build path showing repository cache hits and misses and a separate project upload path. Verify both themes on the rendered infrastructure page.
