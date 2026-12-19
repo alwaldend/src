@@ -4,6 +4,7 @@ binary_toolchain_extension = use_extension(
 )
 binary_toolchain_extension.toolchains(
     archives = {
+        "rclone": ["linux_x86_64"],
     },
     lock = "//third_party/org_rclone_rclone:binary_toolchain.json",
     toolchains_map = {
@@ -18,4 +19,5 @@ register_toolchains(
 use_repo(
     binary_toolchain_extension,
     "org_rclone_rclone",
+    "org_rclone_rclone_linux_x86_64",
 )

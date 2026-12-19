@@ -55,6 +55,7 @@ package_group(
         "//projects/ansible_collection/test/forgejo_upgrade",
         "//projects/ansible_collection/test/comfyui_tools",
         "//projects/ansible_collection/test/forgejo_runner",
+        "//projects/ansible_collection/test/rclone",
         "//projects/bazel_deps_analyzer/test/...",
         "//projects/comfyui_tools/test/browser",
         "//projects/dotfiles/bin",

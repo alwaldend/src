@@ -1,0 +1,28 @@
+- name: Identify an existing mount without traversing it
+  ansible.builtin.command:
+    argv: [findmnt, --noheadings, --raw, --mountpoint, "{{ rclone_mount_path }}", --output, SOURCE]
+  register: rclone_source
+  changed_when: false
+  failed_when: rclone_source.rc not in [0, 1] or (rclone_source.rc == 0 and rclone_source.stdout != rclone_mount_name)
+
+- name: Inspect the unmounted path
+  when: rclone_source.rc == 1
+  block:
+    - name: Check whether the mount point exists
+      ansible.builtin.stat:
+        path: "{{ rclone_mount_path }}"
+        get_checksum: false
+        get_mime: false
+      register: rclone_directory
+
+    - name: Check for a real directory without entries
+      ansible.builtin.command:
+        argv: [find, "{{ rclone_mount_path }}", -maxdepth, "0", -type, d, -empty, -print]
+      when: rclone_directory.stat.exists
+      changed_when: false
+      register: rclone_empty
+
+    - name: Require a dedicated mount point
+      ansible.builtin.assert:
+        that: not rclone_directory.stat.exists or rclone_empty.stdout == rclone_mount_path
+        fail_msg: The mount point must be absent or an empty directory.

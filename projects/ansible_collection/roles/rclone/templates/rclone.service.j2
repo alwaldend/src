@@ -1,0 +1,22 @@
+[Unit]
+Description=Read-only rclone mount at {{ rclone_mount_path }}
+Wants=network-online.target
+After=network-online.target
+{% if rclone_mount_before %}
+Before={{ rclone_mount_before | join(' ') }}
+{% endif %}
+
+[Service]
+Type=notify
+LoadCredentialEncrypted={{ rclone_mount_name }}.conf:/etc/rclone/{{ rclone_mount_name }}.cred
+ExecStart=/usr/local/bin/{{ rclone_mount_name }}-rclone mount \
+    --config=%d/{{ rclone_mount_name }}.conf --read-only --vfs-cache-mode=off \
+    --allow-other --default-permissions --uid={{ rclone_mount_uid }} \
+    --dir-perms=0500 --file-perms=0400 --option=noexec \
+    --devname={{ rclone_mount_name }} {{ rclone_remote }} {{ rclone_mount_path }}
+Restart=on-failure
+RestartSec=15s
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
