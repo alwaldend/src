@@ -6,4 +6,5 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra:__pkg__"],
+    deps = ["//infra/repo_bucket/docs"],
 )
