@@ -1,0 +1,11 @@
+# Service basename and FUSE device name, unique on this host.
+rclone_mount_name: "{{ undefined() }}"
+# Absolute mount point and the existing account allowed to read it.
+rclone_mount_path: "{{ undefined() }}"
+rclone_mount_user: "{{ undefined() }}"
+# Remote and optional subpath, for example archive:releases/current.
+rclone_remote: "{{ undefined() }}"
+# Complete rclone configuration supplied by the caller's secret provider.
+rclone_config: "{{ undefined() }}"
+# Optional systemd services ordered after mount readiness.
+rclone_mount_before: []

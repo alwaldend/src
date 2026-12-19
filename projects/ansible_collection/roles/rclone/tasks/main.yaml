@@ -1,0 +1,50 @@
+- name: Validate the mount inputs
+  ansible.builtin.import_tasks: validate.yaml
+
+- name: Locate the local mount reader
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ rclone_mount_user }}"
+
+- name: Check the mount point before modifying it
+  ansible.builtin.import_tasks: check_mount.yaml
+
+- name: Prepare the unmounted directory
+  ansible.builtin.file:
+    path: "{{ rclone_mount_path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: rclone_source.rc == 1
+
+- name: Install the encrypted configuration
+  ansible.builtin.import_tasks: credential.yaml
+  no_log: true
+
+- name: Install the pinned rclone client
+  ansible.builtin.copy:
+    src: rclone
+    dest: "/usr/local/bin/{{ rclone_mount_name }}-rclone"
+    owner: root
+    group: root
+    mode: "0755"
+  register: rclone_binary
+
+- name: Configure the read-only mount
+  ansible.builtin.template:
+    src: rclone.service.j2
+    dest: "/etc/systemd/system/{{ rclone_mount_name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    rclone_mount_uid: "{{ ansible_facts.getent_passwd[rclone_mount_user][1] }}"
+  register: rclone_unit
+
+- name: Enable the mount and apply changes before starting its consumers
+  ansible.builtin.systemd_service:
+    name: "{{ rclone_mount_name }}.service"
+    enabled: true
+    daemon_reload: "{{ rclone_unit.changed }}"
+    state: "{{ 'restarted' if rclone_unit.changed or rclone_key is changed or rclone_binary.changed else 'started' }}"
