@@ -1,4 +1,4 @@
-- name: Verify read-only mount configuration without contacting either host
+- name: Verify the repository reader configuration without contacting either host
   hosts: dev
   connection: local
   gather_facts: false
@@ -11,25 +11,16 @@
             bucket: example-bucket
             access_key: fixture-access
             secret_key: fixture-secret
-    rclone_mount_uid: "{{ 1201 if 'dev1' in group_names else 1202 }}"
-    repo_bucket_template: "{{ playbook_dir }}/collections/ansible_collections/alwaldend/main/roles/rclone/templates/rclone.service.j2"
-    repo_bucket_unit: "{{ lookup('ansible.builtin.template', repo_bucket_template) }}"
   tasks:
-    - name: Validate the role inputs for both hosts
-      ansible.builtin.import_role:
-        name: alwaldend.main.rclone
-        tasks_from: validate
-
-    - name: Check the bucket, host account and runner ordering
+    - name: Check the reader account and remote on each host
       ansible.builtin.assert:
         that:
-          - rclone_mount_name == 'repo-bucket'
-          - rclone_mount_user == (ansible_user if 'dev1' in group_names else forgejo_runner_user)
-          - "'[reader]' in rclone_config"
-          - "'access_key_id = fixture-access' in rclone_config"
-          - "'secret_access_key = fixture-secret' in rclone_config"
-          - "'reader:example-bucket /srv/repo-bucket' in repo_bucket_unit"
-          - "'--read-only' in repo_bucket_unit"
-          - "('--uid=' ~ rclone_mount_uid) in repo_bucket_unit"
-          - "('Before=forgejo-runner.service' in repo_bucket_unit) == ('secure1' in group_names)"
-          - "'fixture-secret' not in repo_bucket_unit"
+          - dev_vm_bazel_user == (ansible_user if 'dev1' in group_names else forgejo_runner_user)
+          - "'[repo]' in repo_bucket_config"
+          - "'type = alias' in repo_bucket_config"
+          - "'remote = reader:example-bucket' in repo_bucket_config"
+          - "'[reader]' in repo_bucket_config"
+          - "'type = s3' in repo_bucket_config"
+          - "'access_key_id = fixture-access' in repo_bucket_config"
+          - "'secret_access_key = fixture-secret' in repo_bucket_config"
+          - "'endpoint = https://storage.yandexcloud.net' in repo_bucket_config"

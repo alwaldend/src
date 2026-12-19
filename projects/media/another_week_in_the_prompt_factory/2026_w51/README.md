@@ -67,7 +67,7 @@ Compare the overhead at frame 5319 with the low arc at 5351. The camera
 rises over the performer at frame 6631 and returns to the wide view as
 the last notes fade.
 
-Both assets require the read-only repository bucket mount. To check a single frame
+Bazel fetches uncached assets with rclone. To check a single frame
 before rendering the whole song, run the pinned Blender in the background.
 
 ```sh

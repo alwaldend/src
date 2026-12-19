@@ -1,10 +1,14 @@
+load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//projects/al:defs.bzl", "al_inject", "al_vault_auth")
 load("//tools/rclone:defs.bzl", "repo_bucket_upload")
-load(":rclone_test.bzl", "object_test", "repo_path_test", "transfer_test", "upload_test")
+load("//tools/rclone:extensions.bzl", "rclone_object_key")
+load(":rclone_test.bzl", "fetch_test", "object_test", "repo_path_test", "transfer_test", "upload_test")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+fetch_test(name = "fetch_test")
 
 object_test(name = "object_test")
 
@@ -63,6 +67,16 @@ sh_test(
     name = "upload_path_test",
     size = "small",
     srcs = ["upload_path_test.sh"],
+    args = [
+        shell.quote(rclone_object_key(path, "sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="))
+        for path in [
+            "a.b/nested/file.txt",
+            "dir with spaces/projection.rgba.gz",
+            "plain",
+            ".hidden",
+            ".config.json",
+        ]
+    ],
     data = ["//tools/rclone:upload.sh"],
 )
 

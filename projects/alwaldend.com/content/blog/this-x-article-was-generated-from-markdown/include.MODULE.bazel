@@ -1,8 +1,7 @@
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-http_file(
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
     name = "asset_blog_this_x_article_was_generated_from_markdown_pipeline",
-    downloaded_file_path = "pipeline.webp",
-    sha256 = "e7951d154dfe3dc6c5d4ecca8aea13bf7d579b93c8cdd1996a46d39716b6e7d7",
-    urls = ["file:///srv/repo-bucket/src/projects/alwaldend.com/content/blog/this-x-article-was-generated-from-markdown/pipeline.webp/pipeline.e7951d154dfe3dc6c5d4ecca8aea13bf7d579b93c8cdd1996a46d39716b6e7d7.webp"],
+    integrity = "sha256-55UdFU3+PcbF1OzKiuoTv31Xm5PIzdGZakbTlxa259c=",
+    path = "projects/alwaldend.com/content/blog/this-x-article-was-generated-from-markdown/pipeline.webp",
 )
+use_repo(rclone, "asset_blog_this_x_article_was_generated_from_markdown_pipeline")

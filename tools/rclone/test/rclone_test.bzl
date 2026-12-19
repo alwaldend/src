@@ -2,8 +2,52 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
 load("//tools/rclone:defs.bzl", "rclone_copy_args", "rclone_file_error", "repo_bucket_path")
+load("//tools/rclone:extensions.bzl", "rclone_fetch")
 
 _PATH = "releases/one file's $value.bin"
+
+def _fetch_test(ctx):
+    env = unittest.begin(ctx)
+    digest = "sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+    key = "src/demo/a file.txt/sha256-ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0/a file.txt"
+    transfers = []
+    cache = {}
+    outputs = {}
+
+    def download(url, output, integrity, allow_fail = False):
+        if url:
+            asserts.equals(env, "file:///fixture/download", url)
+            asserts.equals(env, digest, integrity)
+            cache[integrity] = "payload"
+        else:
+            asserts.true(env, allow_fail)
+        if integrity in cache:
+            outputs[output] = cache[integrity]
+        return struct(success = integrity in cache)
+
+    def execute(args, timeout):
+        transfers.append(args)
+        return struct(return_code = 0)
+
+    repo = struct(
+        attr = struct(path = "demo/a file.txt", integrity = digest, _rclone = "client"),
+        delete = lambda path: None,
+        download = download,
+        execute = execute,
+        getenv = lambda name, default: "/fixture/config",
+        path = lambda path: "/fixture/" + path,
+        report_progress = lambda text: None,
+    )
+    for _ in range(2):
+        outputs.clear()
+        rclone_fetch(repo)
+        asserts.equals(env, {"file/a file.txt": "payload"}, outputs)
+    asserts.equals(env, 1, len(transfers))
+    asserts.equals(env, ["repo:" + key, "download"], transfers[0][-2:])
+    asserts.true(env, "/fixture/config" in transfers[0])
+    return unittest.end(env)
+
+fetch_test = unittest.make(_fetch_test)
 
 def _object_test(ctx):
     env = unittest.begin(ctx)

@@ -54,27 +54,15 @@ elif (($#)); then
 fi
 
 filename=${path##*/}
-stem=$filename
-suffix=
-if [[ "$filename" == ?*.* ]]; then
-    stem=${filename%.*}
-    suffix=.${filename##*.}
-fi
-checksum=$(sha256sum <"$input")
-checksum=${checksum%% *}
-destination="$path/$stem.$checksum$suffix"
+integrity="sha256-$(openssl dgst -sha256 -binary <"$input" | base64)"
+directory=${integrity%=}
+directory=${directory//+/-}
+directory=${directory//\//_}
+destination="$path/$directory/$filename"
 printf 'Publishing %s\n' "$destination" >&2
 "${client[@]}" -- "$input" "$destination"
 
-# Encode the key byte by byte for a file URL, preserving path separators.
-export LC_ALL=C
-key=${destination#*/}
-url=file:///srv/repo-bucket/
-for ((i = 0; i < ${#key}; i++)); do
-    byte=${key:i:1}
-    case "$byte" in
-    [a-zA-Z0-9._~/-]) url+=$byte ;;
-    *) printf -v url '%s%%%02X' "$url" "'$byte" ;;
-    esac
-done
-printf '    sha256 = "%s",\n    urls = ["%s"],\n' "$checksum" "$url"
+# Print a Starlark string literal, preserving spaces and non-ASCII names.
+logical=${path#*/src/}
+logical=${logical//\"/\\\"}
+printf '    path = "%s",\n    integrity = "%s",\n' "$logical" "$integrity"

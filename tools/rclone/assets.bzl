@@ -8,7 +8,7 @@ def bucket_files(name, files, visibility = None):
     Args:
         name: Filegroup target.
         visibility: Visibility of the filegroup.
-        files: Package-relative output paths mapped to http_file labels.
+        files: Package-relative output paths mapped to rclone file labels.
     """
     for path, src in files.items():
         copy_file(

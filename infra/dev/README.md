@@ -393,8 +393,9 @@ Rsync requires OpenSSH on the invoking host and rsync on both hosts.
 
 ## Deployment
 
-Ansible manages a persistent read-only mount at `/srv/repo-bucket` on
-dev1 and secure1. Provision the repository bucket before deploying either host.
+Ansible provisions a [read-only rclone configuration](ansible/README.md#repository-bucket)
+for the build account on dev1 and secure1. Every Forgejo job on secure1 can
+read the shared S3 key. Provision the repository bucket before deploying either host.
 
 Follow the [playbook guide](ansible/README.md). The wrapper automatically loads
 the provisioned cache metadata from Vault when deploying secure1.

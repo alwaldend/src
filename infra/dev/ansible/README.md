@@ -66,18 +66,22 @@ and `-- --syntax-check` inspect this selection without installing it.
 ## Repository bucket
 
 Provision the [repository bucket](../../repo_bucket/README.md) first.
-Both plays use `alwaldend.main.rclone` to enable `repo-bucket.service` at boot.
-On an already configured host, reconcile just the mount with
-`bazel run //infra/dev/ansible -- --tags repo_bucket`.
-The controller reads the reader key from Vault as `src_infra_dev`.
-The role encrypts the configuration separately on each host with systemd-creds.
-Reconcile both hosts after key rotation.
+Both plays fetch the shared reader from Vault as `src_infra_dev` and install
+`/etc/repo-bucket.conf` with mode `0400` for the managed build account.
+The `repo` alias points to the bucket root. Bazel supplies the pinned rclone
+binary. Reconcile both hosts after rotating the key. On provisioned hosts,
+select this configuration with `bazel run //infra/dev/ansible -- --tags repo_bucket`.
 
-The service mounts the entire bucket read-only at `/srv/repo-bucket`.
-Root and the configured build account can read it. This includes every
-job running as the Forgejo worker on secure1. Jobs receive no S3 key.
-The worker starts after the mount attempt and can run unrelated builds
-while the service retries a failure. Publish through a separate writer.
+**Credential access.** Root and every process running as the workstation
+build user or the Forgejo worker on secure1 can read and copy the static S3
+key. This includes every CI job on that worker. A copied key can list and
+read the entire bucket from another machine until revoked. Only run trusted
+jobs there. Removing the file or revoking Vault access leaves existing keys
+valid. Follow the [rotation procedure](../../repo_bucket/README.md#provisioning-order)
+and keep project writer credentials separate.
+
+Older revisions with uncached `file://` pins
+need local repository overrides for assets moved to SRI directories.
 
 ## MLflow Codex profile
 

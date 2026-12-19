@@ -39,17 +39,17 @@ is what distinguishes a generic owner from a by-type aggregator.
 ## Choose artifact storage
 
 Prefer the repository bucket over Git LFS for durable, repository-owned
-artifacts that consumers can access through the mount. Keep the artifact
-path and full SHA-256 with the consuming project. Publish each revision at
-`src/<directory>/<name>.<ext>/<name>.<sha256>.<ext>`. Preserve nested
-directories and insert the hash before the final extension. Never overwrite
+artifacts that consumers can fetch with rclone. Keep the artifact
+path and SHA-256 SRI value with the consuming project. Each key follows
+`src/<path>/<version>/<basename>`. The version uses the `sha256-` prefix
+and unpadded Base64URL. Keep the original filename. Never overwrite
 a published key. Use the owning project's `:upload` target with a
 local file and optional package-relative `--path`. Declare it with
 [`repo_bucket`](../../../../tools/rclone/README.md#enable-a-project-writer) and the
-project's own AppRole. Copy the printed checksum and URL into the pin.
+project's own AppRole. Copy the printed `integrity` and `path` into the pin.
 Git LFS is disabled by default. Only reintroduce it for a documented
-operational need that mounted storage and pinned downloads cannot meet.
-Limit any exception to the necessary paths. Pin mounted inputs with `http_file` in the
+operational need that pinned bucket downloads cannot meet.
+Limit any exception to the necessary paths. Pin assets with `rclone.file` and `use_repo` in the
 consumer's `include.MODULE.bazel` and use Bazel labels in BUILD targets.
 Keep bucket symlinks out of Git. See [local overrides](../../../../tools/rclone/README.md#try-a-local-revision).
 

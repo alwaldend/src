@@ -39,7 +39,7 @@ bazel run "$writer" -- "$PWD/out/guide/en/winter.md" --path guide/en/winter.md
 ```
 
 The writer's package determines the S3 prefix. Record each chapter ID,
-language, logical path and the returned `urls` and `sha256` together. Reuse
+language and the returned `path` and `integrity` together. Reuse
 verified existing pins for unchanged bytes. Changed bytes get a new hash.
 Keep the Markdown in the bucket and the pins in Git.
 
@@ -66,9 +66,9 @@ translation notes. Keep it out of the edition's chapter list.
 
 ## 4. Add and verify the targets
 
-Declare each chapter file with `http_file` in the consumer's
+Declare each chapter file with `rclone.file` in the consumer's
 `include.MODULE.bazel` using the rclone README example, a unique repository
-name, the returned URL and digest, and a Markdown `downloaded_file_path`.
+name and the returned path and SRI value. Import the name with `use_repo`.
 Run `bazel run //tools/bazel_module:update` when adding an include.
 
 Give each chapter its own package. Materialize the pinned files there with

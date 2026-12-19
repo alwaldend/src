@@ -1,15 +1,16 @@
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-http_file(
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
     name = "asset_media_2026_w50_assets_plush",
-    downloaded_file_path = "plush.png",
-    sha256 = "24bae8006cf96417b48efaa305dcc5eba2a095fcfdc01c6ac892f7d0d89f1a32",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w50/assets/plush.png/plush.24bae8006cf96417b48efaa305dcc5eba2a095fcfdc01c6ac892f7d0d89f1a32.png"],
+    integrity = "sha256-JLroAGz5ZBe0jvqjBdzF66Kglfz9wBxqyJL30NifGjI=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w50/assets/plush.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_media_2026_w50_assets_stone_chamber",
-    downloaded_file_path = "stone-chamber.png",
-    sha256 = "597ba81bc80b94e6285644f2f3c69c1c53beafa3aa3e332ce8a5584e18315358",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w50/assets/stone-chamber.png/stone-chamber.597ba81bc80b94e6285644f2f3c69c1c53beafa3aa3e332ce8a5584e18315358.png"],
+    integrity = "sha256-WXuoG8gLlOYoVkTy88acHFO+r6OqPjMs6KVYThgxU1g=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w50/assets/stone-chamber.png",
+)
+use_repo(
+    rclone,
+    "asset_media_2026_w50_assets_plush",
+    "asset_media_2026_w50_assets_stone_chamber",
 )

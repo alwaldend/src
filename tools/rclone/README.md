@@ -1,38 +1,64 @@
 ---
 title: Rclone
-description: Read pinned files from a mount and publish Bazel outputs to named rclone remotes
+description: Fetch pinned files with rclone and publish Bazel outputs to named rclone remotes
 ---
 
-Repository bucket keys mirror the checkout under `src/`. For example,
-a target in `//projects/example` publishing `v1/example.txt` writes
-`src/projects/example/v1/example.txt/example.<sha256>.txt`. The uploader
-computes the full SHA-256 with `sha256sum` and inserts it before the last
-extension. Keep nested paths and publish changes under new hashes.
-The declaring package determines
-the directory even when the input label belongs to another package.
+Each `rclone.file` pin supplies a checkout-relative path and a SHA-256
+[Subresource Integrity](https://bazel.build/rules/lib/builtins/repository_ctx#download)
+value. Bazel verifies the standard padded Base64 value. The uploader and
+extension derive the same storage key without parsing file extensions.
 
-## Read from a mount
-
-Use Bazel's `http_file` repository rule in the consuming component's
-`include.MODULE.bazel`. The repository bucket uses `/srv/repo-bucket`
-on managed development and CI hosts. Substitute the absolute mount path
-for another backend. Regenerate the [root module](../bazel_module/README.md)
-when adding an include.
-
-```starlark
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-http_file(
-    name = "example_input",
-    urls = ["file:///srv/repo-bucket/src/projects/example/v1/example.txt/example.13550350a8681c84c861aac2e5b440161c2b33a3e4f302ac680ca5b686de48de.txt"],
-    downloaded_file_path = "example.txt",
-    sha256 = "13550350a8681c84c861aac2e5b440161c2b33a3e4f302ac680ca5b686de48de",
-)
+```text
+src/<path>/<version>/<basename>
 ```
 
-Bazel needs the mount only when fetching uncached bytes. The host handles
-read authentication. No storage credentials are needed by Bazel. Prefer
-immutable paths and update the digest when adopting new content. Restrict
-access to caches and outputs because they can retain private files.
+The version keeps the `sha256-` prefix and uses unpadded Base64URL for the
+digest. Replace `+` with `-`, replace `/` with `_` and drop the final `=`.
+This keeps the version in one directory and preserves the original filename.
+For example, publishing `v1/example.txt` from `//projects/example` creates
+`src/projects/example/v1/example.txt/<version>/example.txt`. The declaring
+package determines the path even when another package owns the input.
+
+## Read from the repository bucket
+
+Declare the path and integrity value printed by the upload target in the
+consumer's `include.MODULE.bazel`. Import each repository with `use_repo`.
+Regenerate the [root module](../bazel_module/README.md) when adding an include.
+
+```starlark
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
+    name = "example_input",
+    path = "projects/example/v1/example.txt",
+    integrity = "sha256-E1UDUKhoHITIYarC5bRAFhwrM6Pk8wKsaAyltobeSN4=",
+)
+use_repo(rclone, "example_input")
+```
+
+The extension derives the bucket key from `path` and `integrity`. Keep `path`
+relative to the checkout root, including the project directory. When the
+file changes at the same path, update only `integrity`.
+
+Building `@example_input//file` first looks up the digest in Bazel's download
+cache. On a miss, the repository rule runs the pinned Linux x86-64 rclone
+client to copy just that key from `repo:`. Bazel verifies the temporary file
+against the digest and caches the bytes. The file keeps its original name.
+Unused pins, cache hits and ordinary build actions need no storage access.
+Bazel fetches again if both the repository and cached download are evicted.
+Protect caches and build outputs because they can retain private files.
+
+[Managed hosts](../../infra/dev/ansible/README.md#repository-bucket) provide
+`/etc/repo-bucket.conf`. Every process running as the build account can read
+the S3 reader key. For another host or a local test, pass
+`--repo_env=REPO_BUCKET_CONFIG=/absolute/path/to/rclone.conf`. Set the
+`repo` remote to the bucket root. For example, to use a local directory
+containing `src/`, supply this config outside the source tree.
+
+```ini
+[repo]
+type = alias
+remote = /absolute/path/to/fixture
+```
 
 When consumers need the original relative paths, use `bucket_files` from
 `//tools/rclone:assets.bzl` in the consuming BUILD file. Map each output
@@ -42,7 +68,7 @@ under `bazel-bin/<package>/`. Source globs cannot see generated files.
 
 ## Try a local revision
 
-Use a temporary repository with the same `//file` target as `http_file`.
+Use a temporary repository with the same `//file` target as `rclone.file`.
 For example, run these commands from the repository root with a local
 Blender scene. Edit the copy under `$local_repo/file/` and repeat the
 build with the same flag to try each change.
@@ -71,11 +97,11 @@ bazel run //data/blender:upload -- /tmp/scenes.blend
 bazel run //projects/comfyui_tools:upload -- /tmp/edited.jpg --path evals/plush_petting/reference.jpg
 ```
 
-The command takes a temporary snapshot, hashes it and publishes it under
-the declaring package. On success, copy the printed `sha256` and `urls`
-fields into the consuming `http_file` declaration. Build the consuming
-target to verify the new pin. The read-only mount may need a few minutes
-to refresh. Uploading the same key again fails because the request requires
+The command takes a temporary snapshot, computes its SRI with OpenSSL and
+Base64, and publishes it under the declaring package. On success, copy the
+printed `path` and `integrity` fields into the consuming `rclone.file`
+declaration. Build the consuming target to verify the new pin. Uploading
+the same key again fails because the request requires
 `If-None-Match: *`. Use a [local override](#try-a-local-revision) for experiments.
 
 ## Enable a project writer

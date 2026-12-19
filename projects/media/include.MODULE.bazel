@@ -1,43 +1,40 @@
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-http_file(
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
     name = "asset_media_2026_w47_assets_pencil_poses",
-    downloaded_file_path = "pencil_poses.png",
-    sha256 = "99a5081424ebd9748045230f82bb5d0e0206aaa17bd747728c27f39a680bdca1",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w47/assets/pencil_poses.png/pencil_poses.99a5081424ebd9748045230f82bb5d0e0206aaa17bd747728c27f39a680bdca1.png"],
+    integrity = "sha256-maUIFCTr2XSARSMPgrtdDgIGqqF710dyjCfzmmgL3KE=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w47/assets/pencil_poses.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_media_2026_w48_assets_control_room_plate",
-    downloaded_file_path = "control-room-plate.png",
-    sha256 = "cb238ccaa66753a30ec16ec87b4b4ce42eaf665dafa65337edd7c527fe71fc9f",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w48/assets/control-room-plate.png/control-room-plate.cb238ccaa66753a30ec16ec87b4b4ce42eaf665dafa65337edd7c527fe71fc9f.png"],
+    integrity = "sha256-yyOMyqZnU6MOwW7Ie0tM5C6vZl2vplM37dfFJ/5x/J8=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w48/assets/control-room-plate.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_media_2026_w48_assets_photographic_glass",
-    downloaded_file_path = "photographic-glass.png",
-    sha256 = "a4735ec9a68004f053da6acbd03334764a3b0fe4301a83f87bc4a111d3768825",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w48/assets/photographic-glass.png/photographic-glass.a4735ec9a68004f053da6acbd03334764a3b0fe4301a83f87bc4a111d3768825.png"],
+    integrity = "sha256-pHNeyaaABPBT2mrL0DM0dko7D+QwGoP4e8ShEdN2iCU=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w48/assets/photographic-glass.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_media_2026_w48_assets_pippa_enter_atlas",
-    downloaded_file_path = "pippa-enter-atlas.png",
-    sha256 = "5bc4923dbc35cf29de1e1f4d987bce3038c5e6fd3433ec153f77ab7e68e2c879",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w48/assets/pippa-enter-atlas.png/pippa-enter-atlas.5bc4923dbc35cf29de1e1f4d987bce3038c5e6fd3433ec153f77ab7e68e2c879.png"],
+    integrity = "sha256-W8SSPbw1zyneHh9NmHvOMDjF5v00M+wVP3erfmjiyHk=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w48/assets/pippa-enter-atlas.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_media_2026_w48_registration_projection_rgba",
-    downloaded_file_path = "projection.rgba.gz",
-    sha256 = "0add3a9cb6b839c7cbe335bab30ec7b7cdd00453c52f6f4d8ef286809067df60",
-    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w48/registration/projection.rgba.gz/projection.rgba.0add3a9cb6b839c7cbe335bab30ec7b7cdd00453c52f6f4d8ef286809067df60.gz"],
+    integrity = "sha256-Ct06nLa4OcfL4zW6sw7Ht83QBFPFL29NjvKGgJBn32A=",
+    path = "projects/media/another_week_in_the_prompt_factory/2026_w48/registration/projection.rgba.gz",
 )
-
-http_file(
+rclone.file(
     name = "asset_media_series_of_tubes_series_of_tubes",
-    downloaded_file_path = "series_of_tubes.blend",
-    sha256 = "9d43584a7540c81b59e77bbafe235e1e783416fcd3502717816166f48cfe795c",
-    urls = ["file:///srv/repo-bucket/src/projects/media/series_of_tubes/series_of_tubes.blend/series_of_tubes.9d43584a7540c81b59e77bbafe235e1e783416fcd3502717816166f48cfe795c.blend"],
+    integrity = "sha256-nUNYSnVAyBtZ53u6/iNeHng0FvzTUCcXgWFm9Iz+eVw=",
+    path = "projects/media/series_of_tubes/series_of_tubes.blend",
+)
+use_repo(
+    rclone,
+    "asset_media_2026_w47_assets_pencil_poses",
+    "asset_media_2026_w48_assets_control_room_plate",
+    "asset_media_2026_w48_assets_photographic_glass",
+    "asset_media_2026_w48_assets_pippa_enter_atlas",
+    "asset_media_2026_w48_registration_projection_rgba",
+    "asset_media_series_of_tubes_series_of_tubes",
 )
