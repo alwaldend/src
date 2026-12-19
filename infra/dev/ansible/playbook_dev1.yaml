@@ -131,6 +131,9 @@
       ansible.builtin.import_role:
         name: alwaldend.main.dev_vm
         tasks_from: packages
+    - name: Configure the repository bucket mount
+      ansible.builtin.import_tasks: tasks/repo_bucket.yaml
+      tags: [repo_bucket]
     - name: Configure package maintenance
       ansible.builtin.import_role:
         name: alwaldend.main.update_all_packages

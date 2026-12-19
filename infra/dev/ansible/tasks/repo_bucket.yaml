@@ -1,0 +1,25 @@
+- name: Read the bucket's reader credential on the deployment controller
+  delegate_to: localhost
+  become: false
+  no_log: true
+  ansible.builtin.uri:
+    url: "{{ lookup('ansible.builtin.env', 'VAULT_ADDR') }}/v1/secrets/data/alwaldend.com/vault1/approles/src_infra_repo_bucket/readers"
+    headers:
+      X-Vault-Token: "{{ lookup('ansible.builtin.env', 'VAULT_TOKEN') }}"
+    ca_path: "{{ lookup('ansible.builtin.env', 'VAULT_CACERT') | default(omit, true) }}"
+    follow_redirects: none
+  register: repo_bucket_reader
+
+- name: Require a valid bucket name and single-line reader credentials
+  no_log: true
+  vars:
+    reader: "{{ repo_bucket_reader.json.data.data }}"
+  ansible.builtin.assert:
+    that:
+      - reader.bucket is match('^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]\Z')
+      - reader.access_key is match('^[A-Za-z0-9_+=/-]+\Z')
+      - reader.secret_key is match('^[A-Za-z0-9_+=/-]+\Z')
+
+- name: Mount the repository bucket for the build account
+  ansible.builtin.import_role:
+    name: alwaldend.main.rclone

@@ -4,6 +4,7 @@ secure1_cache_metadata: >-
 forgejo_runner_instance: https://forgejo.alwaldend.com
 forgejo_runner_credentials: >-
   {{ lookup('ansible.builtin.env', 'FORGEJO_RUNNER_CREDENTIALS', default='{}') | from_json }}
+rclone_mount_before: [forgejo-runner.service]
 dev_vm_bazel_user: "{{ forgejo_runner_user }}"
 dev_vm_bazel_group: "{{ forgejo_runner_user }}"
 dev_vm_bazel_home: "{{ forgejo_runner_dir }}/home"

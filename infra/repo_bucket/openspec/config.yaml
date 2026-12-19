@@ -1,0 +1,6 @@
+schema: spec-driven
+
+context: |
+  This workspace owns infra/repo_bucket in the alwaldend/src monorepo.
+  Specifications describe the repository bucket and its access configuration.
+  Validate offline. Changes do not establish live state or authorize deployment.

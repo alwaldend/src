@@ -34,8 +34,20 @@ al_terraform_package(
         "@terraform_provider_yandex_cloud_yandex//:provider",
     ],
     test_kwargs = {
-        "data": _CONFIG,
-        "validate": True,
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
     },
     tests_name = "tf_test",
 )
