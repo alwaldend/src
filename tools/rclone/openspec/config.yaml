@@ -1,0 +1,6 @@
+schema: spec-driven
+
+context: |
+  This workspace owns rclone file downloads and publication through Bazel.
+  Keep credentials out of source and generated repositories. Exercise
+  transfers against local fixtures without access to a live remote.

@@ -50,8 +50,8 @@ require a task-specific reason.
      digest.
    - Language packages use the owning manifest and lockfile workflow.
 3. Prefer checksum-pinned Bazel downloads over Git LFS for upstream artifacts
-   available at an immutable HTTPS URL. Use Git LFS when the repository
-   must store the artifact itself.
+   available at an immutable HTTPS URL. For repository-owned artifacts, follow
+   `project-layout` when choosing between the repository bucket and Git LFS.
 4. Follow `project-layout` for dependency ownership and naming. Simple external
    dependency definitions belong in a reverse-domain, underscore-named package
    under `third_party/`; standalone Bazel modules keep their dependencies local.

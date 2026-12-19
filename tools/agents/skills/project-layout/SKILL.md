@@ -36,6 +36,21 @@ owners. A shared project is justified only when its members have a common
 owner, contract, or consumer, not just a common directory role; that condition
 is what distinguishes a generic owner from a by-type aggregator.
 
+## Choose artifact storage
+
+Prefer the repository bucket over Git LFS for durable, repository-owned
+artifacts that consumers can access through the mount. Keep the artifact
+path and checksum with the consuming project. Use `repo_bucket_upload`
+from `//tools/rclone:defs.bzl` to mirror the declaring package under
+`src/`, such as `src/projects/example/` for `//projects/example`.
+Use Git LFS for binaries that must travel with the checkout.
+
+Keep intermediate results in local scratch. If workers must exchange them
+through the bucket, use a unique run prefix and arrange authorized cleanup
+on success and failure. Remove only the versions created by that run.
+A delete marker leaves previous versions stored. If cleanup is unavailable,
+keep intermediates out of the bucket.
+
 ## Complete new project onboarding
 
 Every new first-party project under `projects/` MUST include a landing page,
