@@ -1,0 +1,28 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+go_library(
+    name = "epub",
+    srcs = [
+        "doc.go",
+        "epub.go",
+        "markdown.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/tools/books/internal/epub",
+    visibility = ["//tools/books/cmd/epub:__pkg__"],
+    deps = [
+        "@com_github_yuin_goldmark//:goldmark",
+        "@com_github_yuin_goldmark//ast",
+        "@com_github_yuin_goldmark//parser",
+        "@com_github_yuin_goldmark//renderer/html",
+        "@com_github_yuin_goldmark//text",
+        "@org_golang_x_text//language",
+    ],
+)
+
+go_test(
+    name = "epub_test",
+    srcs = ["epub_test.go"],
+    embed = [":epub"],
+)

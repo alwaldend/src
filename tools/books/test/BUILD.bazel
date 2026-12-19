@@ -1,0 +1,103 @@
+# gazelle:exclude doc.go
+
+load("@rules_go//go:def.bzl", "go_test")
+load("//tools/books:defs.bzl", "book", "book_chapter", "book_epub")
+load(":analysis_test.bzl", "book_failure_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+book(
+    name = "seasons",
+    author = "A. Writer",
+    chapters = [
+        "//tools/books/test/winter",
+        "//tools/books/test/autumn",
+    ],
+    identifier = "urn:example:seasons",
+    language = "en-GB",
+    title = "Seasons & Weather",
+)
+
+book_epub(
+    name = "example",
+    book = ":seasons",
+)
+
+book_epub(
+    name = "second_copy",
+    book = ":seasons",
+)
+
+book(
+    name = "seasons_fr",
+    chapters = [
+        "//tools/books/test/winter:winter_fr",
+        "//tools/books/test/autumn:autumn_fr",
+    ],
+    language = "fr",
+    title = "Les saisons",
+)
+
+book_epub(
+    name = "example_fr",
+    book = ":seasons_fr",
+)
+
+book(
+    name = "mixed",
+    chapters = ["//tools/books/test/autumn"],
+    language = "fr",
+    tags = ["manual"],
+    title = "Les saisons",
+)
+
+book_failure_test(
+    name = "language_test",
+    expected = "language en-GB does not match book language fr",
+    target_under_test = ":mixed",
+)
+
+book(
+    name = "empty",
+    chapters = [],
+    tags = ["manual"],
+    title = "Empty",
+)
+
+book_failure_test(
+    name = "empty_test",
+    expected = "at least one chapter",
+    target_under_test = ":empty",
+)
+
+book_chapter(
+    name = "misplaced",
+    srcs = ["//tools/books/test/winter"],
+    tags = ["manual"],
+)
+
+book_failure_test(
+    name = "chapter_directory_test",
+    expected = "in the chapter package",
+    target_under_test = ":misplaced",
+)
+
+go_test(
+    name = "epub_test",
+    size = "small",
+    srcs = [
+        "doc.go",
+        "epub_test.go",
+    ],
+    data = [
+        ":example",
+        ":example_fr",
+        ":second_copy",
+    ],
+    env = {
+        "EPUB": "$(rlocationpath :example)",
+        "FRENCH": "$(rlocationpath :example_fr)",
+        "SECOND_COPY": "$(rlocationpath :second_copy)",
+    },
+    deps = ["@rules_go//go/runfiles"],
+)

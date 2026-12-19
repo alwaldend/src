@@ -1,0 +1,23 @@
+load("//tools/books:defs.bzl", "book_chapter")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+book_chapter(
+    name = "winter",
+    srcs = [
+        # do not sort
+        "z.md",
+        "a.md",
+    ],
+    language = "en-GB",
+    title = "Ice & Snow",
+    visibility = ["//tools/books/test:__pkg__"],
+)
+
+book_chapter(
+    name = "winter_fr",
+    srcs = ["hiver.md"],
+    language = "fr",
+    title = "Hiver",
+    visibility = ["//tools/books/test:__pkg__"],
+)
