@@ -12,7 +12,7 @@ checked-out `HEAD` and skips unrelated local refs. Run the manual
 `//tools/trufflehog:repo_all_refs_test` target explicitly when an audit must
 include every local Git ref, such as T3 checkpoint refs from other worktrees.
 The normal `//tools/trufflehog:repo_checkout_test` scans the tracked checkout
-with TruffleHog's filesystem source, including materialized Git LFS payloads.
+with TruffleHog's filesystem source. Bucket downloads are outside the checkout.
 It requires tracked files to match `HEAD`. Git metadata and untracked files
 stay outside the scan. Historical LFS payloads are outside checkout coverage.
 

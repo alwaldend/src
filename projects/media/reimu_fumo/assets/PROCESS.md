@@ -347,7 +347,7 @@ criterion.
 This project's OpenSpec change is the sole state writer. A result narrative
 cannot override recorded verdicts. Final closure requires every current
 criterion to pass against one candidate digest, followed by verification that
-the committed Git LFS object is byte-identical to that reviewed candidate. The
+the pinned repository bucket object is byte-identical to that reviewed candidate. The
 public controlling references remain tracked at the user's explicit direction
 under the fan-work notice in the asset README. Their per-image provenance stays
 informational and conservative: an acquisition locator or content hash does

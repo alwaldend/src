@@ -11,8 +11,8 @@ Open an episode for its source, credits and rendering commands.
 | [`2026_w48`](2026_w48/) | November 23 | _Irreversibilia_ drives the 26 CRT displays                                  |
 | [`2026_w49`](2026_w49/) | November 30 | Both camera views render silently. Add _Another Eden_ for sound.             |
 | [`2026_w50`](2026_w50/) | December 7  | Both the short and album cuts render silently. Add _Baryogenesis_ for sound. |
-| [`2026_w51`](2026_w51/) | December 14 | The Blender synth performance and _re:con[figurar]_ are included in Git LFS. |
+| [`2026_w51`](2026_w51/) | December 14 | The Blender synth performance and _re:con[figurar]_ use the bucket.          |
 
-Fetch the binary layers with Git LFS. Run the episode commands from the
+Use the read-only mount at `/srv/repo-bucket` for binary layers. Run the episode commands from the
 repository root. Weeks 45–50 use [HyperFrames](../../../tools/hyperframes/README.md).
 Week 51 uses Blender and FFmpeg.

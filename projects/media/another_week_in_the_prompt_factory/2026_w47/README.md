@@ -8,7 +8,8 @@ The thread supplied the monochrome painting and _Halcrya_ by SpiralFlip. To rend
 stage="$PWD/out/skull_dance"
 mkdir -p "$stage/assets"
 cp projects/media/another_week_in_the_prompt_factory/2026_w47/index.html "$stage/"
-cp projects/media/another_week_in_the_prompt_factory/2026_w47/assets/pencil_poses.png "$stage/assets/"
+bazel build //projects/media/another_week_in_the_prompt_factory:week47_assets
+cp bazel-bin/projects/media/another_week_in_the_prompt_factory/2026_w47/assets/pencil_poses.png "$stage/assets/"
 cp "$ARTWORK" "$stage/assets/backdrop.jpg"
 bazel run //tools/hyperframes -- render "$stage" --format webm --fps 24 --output "$stage/loop.webm"
 awk 'BEGIN { for (i = 0; i < 79; i++) print "file loop.webm\nduration 4" }' > "$stage/sequence.txt"

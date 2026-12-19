@@ -1,0 +1,43 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_books_diary_of_a_dead_wizard",
+    downloaded_file_path = "diary_of_a_dead_wizard.jpeg",
+    sha256 = "d580462dee86febd811c93e4fabf914322d25422b455e95666189338a62dcb09",
+    urls = ["file:///srv/repo-bucket/src/users/simeonwarren/books/diary_of_a_dead_wizard.jpeg/diary_of_a_dead_wizard.d580462dee86febd811c93e4fabf914322d25422b455e95666189338a62dcb09.jpeg"],
+)
+
+http_file(
+    name = "asset_books_grotesqueries_of_the_old_domain",
+    downloaded_file_path = "grotesqueries_of_the_old_domain.jpg",
+    sha256 = "e371dfe3ce2dc0d67a4e5f1f4f9e473cbf074f432b00f9f104936475b41fb816",
+    urls = ["file:///srv/repo-bucket/src/users/simeonwarren/books/grotesqueries_of_the_old_domain.jpg/grotesqueries_of_the_old_domain.e371dfe3ce2dc0d67a4e5f1f4f9e473cbf074f432b00f9f104936475b41fb816.jpg"],
+)
+
+http_file(
+    name = "asset_books_shadow_slave",
+    downloaded_file_path = "shadow_slave.jpg",
+    sha256 = "87f070f9ad4acdbd7e3e61a92f396a5b70f1d55ab57c62a71638f9d3cf8af2ea",
+    urls = ["file:///srv/repo-bucket/src/users/simeonwarren/books/shadow_slave.jpg/shadow_slave.87f070f9ad4acdbd7e3e61a92f396a5b70f1d55ab57c62a71638f9d3cf8af2ea.jpg"],
+)
+
+http_file(
+    name = "asset_books_shrouded_seascape",
+    downloaded_file_path = "shrouded_seascape.jpg",
+    sha256 = "34834de5a87d5101bbbc08ba95458b1eae4050b4d257c1601dddf1648418dbb7",
+    urls = ["file:///srv/repo-bucket/src/users/simeonwarren/books/shrouded_seascape.jpg/shrouded_seascape.34834de5a87d5101bbbc08ba95458b1eae4050b4d257c1601dddf1648418dbb7.jpg"],
+)
+
+http_file(
+    name = "asset_books_struggling_to_survive_with_regression_power_in_the_primordial_saint_sect",
+    downloaded_file_path = "struggling_to_survive_with_regression_power_in_the_primordial_saint_sect.png",
+    sha256 = "656c0a807d0e7d0a38a33c08675cbf8b12fc5272de32647fa776931a9cde77ca",
+    urls = ["file:///srv/repo-bucket/src/users/simeonwarren/books/struggling_to_survive_with_regression_power_in_the_primordial_saint_sect.png/struggling_to_survive_with_regression_power_in_the_primordial_saint_sect.656c0a807d0e7d0a38a33c08675cbf8b12fc5272de32647fa776931a9cde77ca.png"],
+)
+
+http_file(
+    name = "asset_books_young_masters_pov_woke_up_as_a_villain_in_a_game_one_day",
+    downloaded_file_path = "young_masters_pov_woke_up_as_a_villain_in_a_game_one_day.jpg",
+    sha256 = "b74506240294276c743bd6b252beda5327093d8bd33a01d63a1c12c0702a9e8e",
+    urls = ["file:///srv/repo-bucket/src/users/simeonwarren/books/young_masters_pov_woke_up_as_a_villain_in_a_game_one_day.jpg/young_masters_pov_woke_up_as_a_villain_in_a_game_one_day.b74506240294276c743bd6b252beda5327093d8bd33a01d63a1c12c0702a9e8e.jpg"],
+)

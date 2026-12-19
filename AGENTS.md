@@ -161,7 +161,10 @@ inspect the diff and never include semantic changes under that exception.
 If formatting overlaps unrelated edits, reproduce it on a clean task
 candidate and include only the independently verified formatter changes.
 Exclude disposable build outputs and include required generator-maintained
-files updated through their owning workflow. Use Git LFS for binary artifacts.
+files updated through their owning workflow. Store durable binary artifacts
+in the repository bucket using SHA-256 keys as described in `project-layout`.
+Git LFS is disabled by default. Use it only for a
+documented operational reason that the bucket cannot meet.
 
 ## Testing
 

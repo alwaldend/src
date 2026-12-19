@@ -1,0 +1,15 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_media_2026_w51_assets_soundtrack",
+    downloaded_file_path = "soundtrack.opus",
+    sha256 = "699eb46b7dcacf111afca4a2d41b6bef9e7db1ee828235b042de3bc28b7dea02",
+    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w51/assets/soundtrack.opus/soundtrack.699eb46b7dcacf111afca4a2d41b6bef9e7db1ee828235b042de3bc28b7dea02.opus"],
+)
+
+http_file(
+    name = "asset_media_2026_w51_synth",
+    downloaded_file_path = "synth.blend",
+    sha256 = "ce3c3350befbe21b0c8c377ff996f1ea3403a279cf6d1781356a613eb21ea6ce",
+    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w51/synth.blend/synth.ce3c3350befbe21b0c8c377ff996f1ea3403a279cf6d1781356a613eb21ea6ce.blend"],
+)

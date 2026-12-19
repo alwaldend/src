@@ -1,4 +1,4 @@
-load("//infra:al_config.bzl", "infra_yc_auth")
+load("//infra:al_config.bzl", "infra_yc_account", "infra_yc_auth")
 load("//projects/al:defs.bzl", "al_config", "al_vault_auth")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
@@ -23,9 +23,16 @@ infra_yc_auth(
     path = "yandex.cloud/org1/folders/src-infra-repo-bucket/account_iam_key",
 )
 
+infra_yc_account(
+    name = "account",
+    labels = {"tf": "main"},
+    path = "yandex.cloud/org1/folders/src-infra-repo-bucket/account",
+)
+
 al_config(
     name = "al",
     configs = [
+        ":account",
         ":auth",
         ":tf_backend",
         ":yc_auth",

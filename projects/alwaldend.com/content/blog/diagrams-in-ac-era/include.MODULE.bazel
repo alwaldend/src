@@ -1,0 +1,8 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_blog_diagrams_in_ac_era_drawio_to_mermaid",
+    downloaded_file_path = "drawio-to-mermaid.webp",
+    sha256 = "231deed56bf1368cb58dde0c9043e850de0f4158467ff8a04d1dbd9cc1535c48",
+    urls = ["file:///srv/repo-bucket/src/projects/alwaldend.com/content/blog/diagrams-in-ac-era/drawio-to-mermaid.webp/drawio-to-mermaid.231deed56bf1368cb58dde0c9043e850de0f4158467ff8a04d1dbd9cc1535c48.webp"],
+)

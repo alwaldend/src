@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -15,13 +16,14 @@ import (
 )
 
 // checkoutGit runs Git at the checked worktree with an explicit argument vector.
-func checkoutGit(ctx context.Context, opts options, diagnostics io.Writer, arguments ...string) ([]byte, error) {
+func checkoutGit(ctx context.Context, opts options, diagnostics io.Writer, input io.Reader, arguments ...string) ([]byte, error) {
 	git := opts.git
 	if git == "" {
 		git = "git"
 	}
 	cmd := exec.CommandContext(ctx, git, arguments...)
 	cmd.Dir = opts.repository
+	cmd.Stdin = input
 	cmd.Stderr = diagnostics
 	output, err := cmd.Output()
 	if err != nil {
@@ -33,7 +35,7 @@ func checkoutGit(ctx context.Context, opts options, diagnostics io.Writer, argum
 // prepareCheckout verifies the checkout and writes the scanner exclusion list.
 func prepareCheckout(ctx context.Context, opts options, exclusions string, diagnostics io.Writer) (string, error) {
 	runGit := func(arguments ...string) ([]byte, error) {
-		output, err := checkoutGit(ctx, opts, diagnostics, arguments...)
+		output, err := checkoutGit(ctx, opts, diagnostics, nil, arguments...)
 		if err != nil {
 			return nil, fmt.Errorf("inspect checkout: %w", err)
 		}
@@ -50,26 +52,8 @@ func prepareCheckout(ctx context.Context, opts options, exclusions string, diagn
 	if _, err := runGit("diff", "--no-ext-diff", "--quiet", commit, "--"); err != nil {
 		return "", fmt.Errorf("checkout scan requires tracked files to match %s: %w", commit, err)
 	}
-	lfs, err := runGit("lfs", "ls-files", "--json")
-	if err != nil {
-		return "", fmt.Errorf("list Git LFS files: %w", err)
-	}
-	var manifest struct {
-		// Files is the Git LFS inventory for the checkout.
-		Files []struct {
-			// Name is the tracked path relative to the worktree.
-			Name string `json:"name"`
-			// Checkout reports whether the worktree contains the payload.
-			Checkout bool `json:"checkout"`
-		} `json:"files"`
-	}
-	if err := json.Unmarshal(lfs, &manifest); err != nil {
-		return "", fmt.Errorf("decode Git LFS inventory: %w", err)
-	}
-	for _, file := range manifest.Files {
-		if !file.Checkout {
-			return "", fmt.Errorf("Git LFS payload %q is not materialized", file.Name)
-		}
+	if err := verifyCheckoutLFS(ctx, opts, diagnostics); err != nil {
+		return "", err
 	}
 	untracked, err := runGit("ls-files", "--others", "--directory", "-z")
 	if err != nil {
@@ -142,4 +126,41 @@ func checkoutFileDigest(root *os.Root, path string) (string, error) {
 		return "", fmt.Errorf("hash file: %w", err)
 	}
 	return hex.EncodeToString(digest.Sum(nil)), nil
+}
+
+// verifyCheckoutLFS only requires git-lfs in repositories using its filter.
+func verifyCheckoutLFS(ctx context.Context, opts options, diagnostics io.Writer) error {
+	paths, err := checkoutGit(ctx, opts, diagnostics, nil, "ls-files", "-z")
+	if err != nil {
+		return fmt.Errorf("list tracked paths: %w", err)
+	}
+	attributes, err := checkoutGit(ctx, opts, diagnostics, bytes.NewReader(paths), "check-attr", "--cached", "-z", "--stdin", "filter")
+	if err != nil {
+		return fmt.Errorf("inspect tracked filters: %w", err)
+	}
+	if !bytes.Contains(attributes, []byte("\x00filter\x00lfs\x00")) {
+		return nil
+	}
+	lfs, err := checkoutGit(ctx, opts, diagnostics, nil, "lfs", "ls-files", "--json")
+	if err != nil {
+		return fmt.Errorf("list Git LFS files: %w", err)
+	}
+	var manifest struct {
+		// Files is the Git LFS inventory for the checkout.
+		Files []struct {
+			// Name is the tracked path relative to the worktree.
+			Name string `json:"name"`
+			// Checkout reports whether the worktree contains the payload.
+			Checkout bool `json:"checkout"`
+		} `json:"files"`
+	}
+	if err := json.Unmarshal(lfs, &manifest); err != nil {
+		return fmt.Errorf("decode Git LFS inventory: %w", err)
+	}
+	for _, file := range manifest.Files {
+		if !file.Checkout {
+			return fmt.Errorf("Git LFS payload %q is not materialized", file.Name)
+		}
+	}
+	return nil
 }

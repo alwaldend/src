@@ -2,6 +2,9 @@
 title: Image-generation evaluation cases
 ---
 
+Run `bazel build //projects/comfyui_tools/evals:cases` to get the images
+under `bazel-bin/projects/comfyui_tools/evals/<case>/`.
+
 Each case owns its prompt, supplied reference and review criteria. The operator
 approved publishing both cases and their assets. Both reference files retain their original operator-supplied bytes.
 

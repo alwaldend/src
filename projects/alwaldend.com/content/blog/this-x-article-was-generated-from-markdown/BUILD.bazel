@@ -1,12 +1,17 @@
-load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("//tools/mermaid:defs.bzl", "mermaid_webp")
+load("//tools/rclone:assets.bzl", "bucket_files")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
-# The post is intended for syndication to X, whose media upload endpoints
-# accept no SVG, so the diagram is referenced through its raster render beside
-# index.md. The .mmd stays authoritative and is copied in through `update`.
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "pipeline.webp": "@asset_blog_this_x_article_was_generated_from_markdown_pipeline//file",
+    },
+)
+
+# Render the WebP for publication, then update the bucket pin.
 
 mermaid_webp(
     name = "pipeline_webp",
@@ -21,11 +26,6 @@ mermaid_webp(
     theme = "//internal/assets:mermaid_theme",
 )
 
-write_source_files(
-    name = "update",
-    files = {"pipeline.webp": ":pipeline_webp"},
-)
-
 docs_filegroup(
     name = "docs",
     srcs = glob(
@@ -33,8 +33,9 @@ docs_filegroup(
         exclude = [
             "BUILD",
             "BUILD.bazel",
+            "include.MODULE.bazel",
         ],
-    ),
+    ) + [":bucket_assets"],
     prefix = "content/blog/this-x-article-was-generated-from-markdown",
     visibility = ["//projects/alwaldend.com/content/blog:__pkg__"],
 )

@@ -1,26 +1,27 @@
 ---
 title: Repository bucket
 date: 2026-12-19
-description: Private, versioned repository storage with Yandex Cloud KMS encryption
+description: Private, content-addressed repository storage with Yandex Cloud KMS encryption
 ---
 
 The `com-alwaldend-src-infra-repo-bucket` bucket has a 1 TB limit
-(1,000,000,000,000 bytes). It keeps previous object versions without
-an automatic expiry date. New uploads use a dedicated
+(1,000,000,000,000 bytes). Native versioning is suspended. The bucket policy
+requires conditional writes with `If-None-Match: *` to prevent overwrites.
+Use SHA-256 in the key to identify each revision. New uploads use a dedicated
 KMS key by default. The key rotates annually and has deletion protection.
 Keep the key and its old versions available to read retained objects.
 
 ## Direct S3 access
 
 Use `https://storage.yandexcloud.net` in `ru-central1`. Anonymous object
-reads, listings and configuration reads are disabled. Each Vault group
+reads, listings and configuration reads are disabled. Each of the following groups
 can read one S3 credential under
 `secrets/alwaldend.com/vault1/approles/src_infra_repo_bucket/`.
 
-| Vault group                     | Credential      | Access across the bucket                     |
-| ------------------------------- | --------------- | -------------------------------------------- |
-| `src_infra_repo_bucket_readers` | `readers`       | List and read current and previous versions  |
-| `global_admins`                 | `global_admins` | List, read, upload and overwrite at any path |
+| Vault group                     | Credential      | Access across the bucket                    |
+| ------------------------------- | --------------- | ------------------------------------------- |
+| `src_infra_repo_bucket_readers` | `readers`       | List and read current and previous versions |
+| `global_admins`                 | `global_admins` | List, read and create at any path           |
 
 The only initial reader is `src_infra_dev`, which provisions read-only
 mounts on dev1 and secure1. Add further approved Vault entity names to
@@ -29,7 +30,7 @@ root to grant access. General AppRole membership gives no access.
 
 Each credential contains `bucket`, `access_key` and `secret_key`.
 Use `infra_yc_bucket_auth` with the client's path to inject AWS credentials.
-The two service accounts have separate
+The two bucket-wide service accounts have separate
 [bucket roles](https://yandex.cloud/en/docs/storage/security/index) and
 [KMS permissions](https://yandex.cloud/en/docs/storage/concepts/encryption).
 Neither client credential permits deletion or bucket administration.
@@ -43,12 +44,12 @@ Terraform plan and apply it with separate authorization before moving on.
    `src_infra_repo_bucket` AppRole, reader group and Vault access policies.
 2. `//infra/yandex_cloud/org1/tf:tf` provisions the folder, service account
    and credentials in Vault. Confirm that existing folders are preserved.
-3. `//infra/repo_bucket/tf:tf` creates the key, bucket and two client accounts
+3. `//infra/repo_bucket/tf:tf` creates the key, bucket and client accounts
    and publishes the credentials to Vault.
 4. Reconcile `//infra/dev/ansible` to mount the bucket at `/srv/repo-bucket`
    on both hosts. Repeat this step after rotating the reader key.
 
-Each group shares a key. When removing a member, revoke Vault access and
+Each bucket-wide group shares a key. When removing a member, revoke Vault access and
 replace that group's `yandex_iam_service_account_static_access_key.client`
 in the storage root. Removing membership alone leaves previously retrieved
 S3 credentials usable. The component's protected Terraform state contains
@@ -56,3 +57,34 @@ the generated keys.
 
 Use `bazel run <target>.plan` and `bazel run <target>.apply` for each root.
 For offline checks, run `bazel test //infra/repo_bucket/... //infra/yandex_cloud/org1/tf:all`.
+
+## Project uploads
+
+The AppRole root declares each upload identity's `repo_bucket_prefix` and
+adds the identity to `src_infra_repo_bucket_writers`. The storage root reads
+direct members and their metadata. Each `src_repo_writer_<name>` AppRole
+can read only its key at `writers/<name>` under the bucket's Vault path.
+Operators can bootstrap these roles through AL. Use the project identity
+for uploads. Keep writer credentials out of mount services.
+
+Object Storage requires both IAM and bucket policy access. The policy
+limits each project to `PutObject` under its own directory and KMS allows
+encryption only. Preserve the separate reader, global uploader and Terraform
+permissions when changing the policy. The folder administrator needs full
+bucket management to refresh provider settings including logging.
+
+Run the project's [upload target](../../tools/rclone/README.md#publish-a-file)
+with the local file and optional package-relative `--path`. It uses
+conditional creation and skips destination probes for write-only credentials.
+Verify the new pin after the reader mount refreshes.
+
+## Bazel assets
+
+Pin each asset with [http_file](../../tools/rclone/README.md#read-from-a-mount)
+in the consuming component's `include.MODULE.bazel`. Use the URL
+`file:///srv/repo-bucket/src/<directory>/<name>.<extension>/<name>.<sha256>.<extension>`.
+Preserve nested directories. Insert the full lowercase SHA-256 before
+the final extension, or append it for a filename without an extension.
+Bazel verifies the digest when fetching an uncached input. Publish changes
+under new keys and update both the URL and checksum. Retain prior keys for
+old revisions.

@@ -1,8 +1,17 @@
 load("//tools/ffmpeg:defs.bzl", "ffmpeg_convert")
+load("//tools/rclone:assets.bzl", "bucket_files")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load(":render.bzl", "week51_frames", "week51_performance")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "assets/soundtrack.opus": "@asset_media_2026_w51_assets_soundtrack//file",
+        "synth.blend": "@asset_media_2026_w51_synth//file",
+    },
+)
 
 week51_frames(
     name = "frames",

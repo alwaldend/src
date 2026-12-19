@@ -11,6 +11,7 @@ load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//projects/bazel_deps_analyzer:defs.bzl", "bazel_deps_mermaid", "bazel_deps_mermaid_from_json")
 load("//tools/http_server/rules:al_http_server_binary.bzl", "al_http_server_binary")
 load("//tools/pkg/rules:al_pkg_rename_files.bzl", "al_pkg_rename_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/rules_hugo/pkg/bzl:al_hugo_binary.bzl", "al_hugo_binary")
 load("//tools/toml/rules:al_toml_data.bzl", "al_toml_data")
@@ -18,6 +19,11 @@ load("//tools/vault:defs.bzl", "vault_binary_map")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_website",
+)
 
 vault_binary_map(
     name = "vault",

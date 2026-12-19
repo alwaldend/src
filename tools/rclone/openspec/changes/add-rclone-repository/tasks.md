@@ -21,3 +21,11 @@
 
 - [x] 4.1 Check package-relative keys for projects, nested packages and root files.
 - [x] 4.2 Derive repository upload destinations from the declaring package and align the mounted example.
+- [x] 4.3 Support project writers with no destination read or list permission.
+- [x] 4.4 Compute the upload digest and preserve nested paths under the original filename.
+
+## 5. Project upload commands
+
+- [x] 5.1 Exercise local files, nested destinations, invalid paths and failed uploads offline.
+- [x] 5.2 Provide a project upload macro and wire the ten scoped writers.
+- [x] 5.3 Verify the generated configuration and document the pin update workflow.

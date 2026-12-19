@@ -1,6 +1,20 @@
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//data:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_blender",
+)
+
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "scenes.blend": "@asset_data_blender_scenes//file",
+    },
+)
 
 docs_filegroup(
     name = "docs",

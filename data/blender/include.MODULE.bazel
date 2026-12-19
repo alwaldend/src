@@ -1,0 +1,8 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_data_blender_scenes",
+    downloaded_file_path = "scenes.blend",
+    sha256 = "dee6abe31054cd882fcefa0c54e722080c092779eadcc097bae08ba6d4b867e1",
+    urls = ["file:///srv/repo-bucket/src/data/blender/scenes.blend/scenes.dee6abe31054cd882fcefa0c54e722080c092779eadcc097bae08ba6d4b867e1.blend"],
+)

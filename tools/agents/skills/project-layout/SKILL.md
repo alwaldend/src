@@ -40,16 +40,23 @@ is what distinguishes a generic owner from a by-type aggregator.
 
 Prefer the repository bucket over Git LFS for durable, repository-owned
 artifacts that consumers can access through the mount. Keep the artifact
-path and checksum with the consuming project. Use `repo_bucket_upload`
-from `//tools/rclone:defs.bzl` to mirror the declaring package under
-`src/`, such as `src/projects/example/` for `//projects/example`.
-Use Git LFS for binaries that must travel with the checkout.
+path and full SHA-256 with the consuming project. Publish each revision at
+`src/<directory>/<name>.<ext>/<name>.<sha256>.<ext>`. Preserve nested
+directories and insert the hash before the final extension. Never overwrite
+a published key. Use the owning project's `:upload` target with a
+local file and optional package-relative `--path`. Declare it with
+[`repo_bucket`](../../../../tools/rclone/README.md#enable-a-project-writer) and the
+project's own AppRole. Copy the printed checksum and URL into the pin.
+Git LFS is disabled by default. Only reintroduce it for a documented
+operational need that mounted storage and pinned downloads cannot meet.
+Limit any exception to the necessary paths. Pin mounted inputs with `http_file` in the
+consumer's `include.MODULE.bazel` and use Bazel labels in BUILD targets.
+Keep bucket symlinks out of Git. See [local overrides](../../../../tools/rclone/README.md#try-a-local-revision).
 
 Keep intermediate results in local scratch. If workers must exchange them
 through the bucket, use a unique run prefix and arrange authorized cleanup
-on success and failure. Remove only the versions created by that run.
-A delete marker leaves previous versions stored. If cleanup is unavailable,
-keep intermediates out of the bucket.
+on success and failure. Remove only the objects created by that run. If cleanup
+is unavailable, keep intermediates out of the bucket.
 
 ## Complete new project onboarding
 

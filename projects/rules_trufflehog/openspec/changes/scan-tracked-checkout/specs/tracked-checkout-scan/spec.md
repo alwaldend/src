@@ -19,3 +19,8 @@ exclude Git metadata and untracked paths.
 
 - **WHEN** a tracked LFS file has not been materialized
 - **THEN** the checkout scan fails
+
+#### Scenario: No LFS filters
+
+- **WHEN** no tracked path selects the LFS filter
+- **THEN** the checkout scan runs without invoking Git LFS

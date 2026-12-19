@@ -1,8 +1,8 @@
 # Reimu Fumo reference dossier
 
 These exact bytes were recovered from PR #24 at commit
-`803abe43cb9ec177b4ac94e2f2490b128952e231`. The repository already stores
-the binary formats through Git LFS.
+`803abe43cb9ec177b4ac94e2f2490b128952e231`. Bazel pins the
+corresponding files in the repository bucket by SHA-256.
 
 The model this packet controls is unofficial fan work based on Touhou Project.
 Touhou Project © Team Shanghai Alice. The official

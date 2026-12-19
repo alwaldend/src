@@ -1,6 +1,21 @@
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_ci_platform",
+)
+
+bucket_files(
+    name = "demo_flags",
+    files = {
+        "internal/frontend/assets/demo/flags/flag_placeholder.png": "@asset_ci_platform_flag_placeholder//file",
+        "internal/frontend/assets/demo/flags/flags_responsive.png": "@asset_ci_platform_flags_responsive//file",
+    },
+)
 
 docs_filegroup(
     name = "docs",

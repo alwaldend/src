@@ -1,4 +1,5 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load(
     "@rules_qt//:qt.bzl",
     "qt_cc_binary",
@@ -6,9 +7,15 @@ load(
     "qt_resource_via_qrc",
     "qt_ui_library",
 )
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_qt_gui",
+)
 
 build_test(
     name = "build_test",
@@ -25,10 +32,18 @@ docs_filegroup(
     ],
 )
 
+# Qt resolves image paths relative to the manifest in the output tree.
+copy_file(
+    name = "resource_manifest",
+    src = "resources.qrc",
+    out = "generated.qrc",
+    allow_symlink = False,
+)
+
 qt_resource_via_qrc(
     name = "resources",
     files = ["//projects/useless_qt_gui/assets:images"],
-    qrc_file = "resources.qrc",
+    qrc_file = "generated.qrc",
 )
 
 qt_ui_library(

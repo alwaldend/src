@@ -13,3 +13,40 @@ pip.parse(
     uv_lock = "//projects/mlops_2026/module_3:uv.lock",
 )
 use_repo(pip, "mlops_2026_module_3_pip")
+
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_mlops_2026_module_3_evidence_gitlab_deploy_72343",
+    downloaded_file_path = "gitlab-deploy-72343.png",
+    sha256 = "7b86ab69bb1d2119bd16462b433270cb6c5c13dfdde91441998275d04d45a89d",
+    urls = ["file:///srv/repo-bucket/src/projects/mlops_2026/module_3/evidence/gitlab-deploy-72343.png/gitlab-deploy-72343.7b86ab69bb1d2119bd16462b433270cb6c5c13dfdde91441998275d04d45a89d.png"],
+)
+
+http_file(
+    name = "asset_mlops_2026_module_3_evidence_gitlab_pipeline_12023",
+    downloaded_file_path = "gitlab-pipeline-12023.png",
+    sha256 = "4cf9efb95ce6339bc8c7af4e8baca76174e27e0c06e8dbf019bacccfcd275f09",
+    urls = ["file:///srv/repo-bucket/src/projects/mlops_2026/module_3/evidence/gitlab-pipeline-12023.png/gitlab-pipeline-12023.4cf9efb95ce6339bc8c7af4e8baca76174e27e0c06e8dbf019bacccfcd275f09.png"],
+)
+
+http_file(
+    name = "asset_mlops_2026_module_3_evidence_gitlab_train_72342",
+    downloaded_file_path = "gitlab-train-72342.png",
+    sha256 = "654e58ed9c8314c41c300304a8e5674f306402ae5d7992c25e3116d71dccf8e0",
+    urls = ["file:///srv/repo-bucket/src/projects/mlops_2026/module_3/evidence/gitlab-train-72342.png/gitlab-train-72342.654e58ed9c8314c41c300304a8e5674f306402ae5d7992c25e3116d71dccf8e0.png"],
+)
+
+http_file(
+    name = "asset_mlops_2026_module_3_evidence_vm_prediction",
+    downloaded_file_path = "vm-prediction.png",
+    sha256 = "8db6b325c3ca360f180119a91e772f0b6f6d1c15e4f2e3d5a01d770312bdf168",
+    urls = ["file:///srv/repo-bucket/src/projects/mlops_2026/module_3/evidence/vm-prediction.png/vm-prediction.8db6b325c3ca360f180119a91e772f0b6f6d1c15e4f2e3d5a01d770312bdf168.png"],
+)
+
+http_file(
+    name = "asset_mlops_2026_module_3_evidence_vm_systemd",
+    downloaded_file_path = "vm-systemd.png",
+    sha256 = "7a276e7b754c763248db68b7ac1783ba0e09270021d2c200cf040b8513ef10a0",
+    urls = ["file:///srv/repo-bucket/src/projects/mlops_2026/module_3/evidence/vm-systemd.png/vm-systemd.7a276e7b754c763248db68b7ac1783ba0e09270021d2c200cf040b8513ef10a0.png"],
+)

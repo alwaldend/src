@@ -1,15 +1,70 @@
 load("@org_blender_blender//:defs.bzl", "blender_test")
 load("@rules_go//go:def.bzl", "go_test")
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_reimu_fumo",
+)
+
+bucket_files(
+    name = "donors_assets",
+    files = {
+        "assets/donors/a202/model.blend": "@asset_reimu_donors_a202_model//file",
+        "assets/donors/a202/renders/front.png": "@asset_reimu_donors_a202_renders_front//file",
+        "assets/donors/a202/renders/rear.png": "@asset_reimu_donors_a202_renders_rear//file",
+        "assets/donors/a202/renders/side.png": "@asset_reimu_donors_a202_renders_side//file",
+        "assets/donors/a202/renders/three_quarter.png": "@asset_reimu_donors_a202_renders_three_quarter//file",
+        "assets/donors/a202/renders/three_quarter_mirror.png": "@asset_reimu_donors_a202_renders_three_quarter_mirror//file",
+    },
+)
+
+bucket_files(
+    name = "failure_evidence_assets",
+    files = {
+        "assets/failure_evidence/attempts/curved-cap-004/front.png": "@asset_reimu_curved_cap_004_front//file",
+        "assets/failure_evidence/attempts/curved-cap-004/side.png": "@asset_reimu_curved_cap_004_side//file",
+        "assets/failure_evidence/attempts/evaluated-lobes-007/front.png": "@asset_reimu_evaluated_lobes_007_front//file",
+        "assets/failure_evidence/attempts/evaluated-lobes-007/side.png": "@asset_reimu_evaluated_lobes_007_side//file",
+        "assets/failure_evidence/attempts/evaluated-lobes-007/three_quarter.png": "@asset_reimu_evaluated_lobes_007_three_quarter//file",
+        "assets/failure_evidence/attempts/head-hair-rebuild-003/front.png": "@asset_reimu_head_hair_rebuild_003_front//file",
+        "assets/failure_evidence/attempts/head-hair-rebuild-003/side.png": "@asset_reimu_head_hair_rebuild_003_side//file",
+        "assets/failure_evidence/attempts/integrated-hair-005/front.png": "@asset_reimu_integrated_hair_005_front//file",
+        "assets/failure_evidence/attempts/integrated-hair-005/rear.png": "@asset_reimu_integrated_hair_005_rear//file",
+        "assets/failure_evidence/attempts/integrated-hair-005/side.png": "@asset_reimu_integrated_hair_005_side//file",
+        "assets/failure_evidence/attempts/integrated-hair-005/three_quarter.png": "@asset_reimu_integrated_hair_005_three_quarter//file",
+        "assets/failure_evidence/attempts/integrated-hair-005/three_quarter_mirror.png": "@asset_reimu_integrated_hair_005_three_quarter_mirror//file",
+        "assets/failure_evidence/attempts/shingled-hair-006/front.png": "@asset_reimu_shingled_hair_006_front//file",
+        "assets/failure_evidence/attempts/shingled-hair-006/side.png": "@asset_reimu_shingled_hair_006_side//file",
+        "assets/failure_evidence/attempts/shingled-hair-006/three_quarter.png": "@asset_reimu_shingled_hair_006_three_quarter//file",
+    },
+)
+
+bucket_files(
+    name = "references_assets",
+    files = {
+        "assets/references/canonical_front_25cm.png": "@asset_reimu_references_canonical_front_25cm//file",
+        "assets/references/canonical_turn_180.gif": "@asset_reimu_references_canonical_turn_180//file",
+        "assets/references/clean_front.png": "@asset_reimu_references_clean_front//file",
+        "assets/references/physical_front.png": "@asset_reimu_references_physical_front//file",
+        "assets/references/physical_side.png": "@asset_reimu_references_physical_side//file",
+        "assets/references/sofa.gif": "@asset_reimu_references_sofa//file",
+        "assets/references/turn.gif": "@asset_reimu_references_turn//file",
+    },
+)
 
 filegroup(
     name = "reimu_fumo_references",
     srcs = [
         "assets/LANDMARKS.md",
+        "assets/references/README.md",
         "assets/review_contract.json",
-    ] + glob(["assets/references/*"]),
+        ":references_assets",
+    ],
     visibility = ["//:__subpackages__"],
 )
 
@@ -18,7 +73,8 @@ filegroup(
     srcs = [
         "assets/failure_evidence/README.md",
         "assets/failure_evidence/manifest.json",
-    ] + glob(["assets/failure_evidence/attempts/**/*.png"]),
+        ":failure_evidence_assets",
+    ],
     visibility = ["//:__subpackages__"],
 )
 
@@ -27,8 +83,8 @@ filegroup(
     srcs = [
         "assets/donors/a202/MANIFEST.md",
         "assets/donors/a202/manifest.json",
-        "assets/donors/a202/model.blend",
-    ] + glob(["assets/donors/a202/renders/*.png"]),
+        ":donors_assets",
+    ],
     visibility = ["//:__subpackages__"],
 )
 

@@ -6,7 +6,7 @@ docs_filegroup(
     name = "docs",
     srcs = [
         "README.md",
-        "series_of_tubes/series_of_tubes.blend",
+        "//projects/media/series_of_tubes:bucket_assets",
     ],
     preserve_paths = True,
     visibility = [

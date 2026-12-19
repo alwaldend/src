@@ -34,10 +34,6 @@ function prepareStableCheckout(source, destination, revision) {
     ) {
         throw new Error("The job checkout must contain the event commit");
     }
-    const lfsStorage = join(
-        git(source, "rev-parse", "--absolute-git-dir"),
-        "lfs",
-    );
     mkdirSync(join(destination, ".."), { recursive: true, mode: 0o700 });
     const parent = realpathSync(join(destination, ".."));
     if (contains(source, parent) || contains(destination, source)) {
@@ -49,7 +45,6 @@ function prepareStableCheckout(source, destination, revision) {
         const staging = mkdtempSync(destination + ".initializing-");
         try {
             git(staging, "init", "--template=", "--initial-branch=ci");
-            git(staging, "lfs", "install", "--local");
             git(staging, "config", "--local", "ci.stable-checkout", "true");
             renameSync(staging, destination);
         } finally {
@@ -82,15 +77,7 @@ function prepareStableCheckout(source, destination, revision) {
         revision,
         "+refs/*:refs/*",
     );
-    git(
-        destination,
-        "-c",
-        `lfs.storage=${lfsStorage}`,
-        "checkout",
-        "--detach",
-        "--force",
-        revision,
-    );
+    git(destination, "checkout", "--detach", "--force", revision);
     git(destination, "clean", "-qffdx");
     return destination;
 }
