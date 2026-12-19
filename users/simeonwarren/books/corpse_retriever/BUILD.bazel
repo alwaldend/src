@@ -1,0 +1,35 @@
+load("@corpse_retriever//:files.bzl", "FILES")
+load("//tools/books:defs.bzl", "book", "book_chapter", "book_epub")
+load("//tools/rclone:assets.bzl", "bucket_files")
+
+package(transitive_visibility = "//users:transitive_consumers")
+
+# Fixed-width IDs keep author notes and repeated headings in reading order.
+_CHAPTERS = sorted([path for path in FILES if path.endswith("/zh-Hant.md")])
+
+bucket_files(
+    name = "corpse_retriever",
+    files = {path: FILES[path] for path in _CHAPTERS},
+)
+
+[
+    book_chapter(
+        name = path.split("/")[0],
+        srcs = [path],
+        language = "zh-Hant",
+    )
+    for path in _CHAPTERS
+]
+
+book(
+    name = "edition",
+    author = "純潔滴小龍",
+    chapters = [":" + path.split("/")[0] for path in _CHAPTERS],
+    language = "zh-Hant",
+    title = "撈屍人",
+)
+
+book_epub(
+    name = "epub",
+    book = ":edition",
+)

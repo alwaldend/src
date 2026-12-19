@@ -2,7 +2,7 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
 load("//tools/rclone:defs.bzl", "rclone_copy_args", "rclone_file_error", "repo_bucket_path")
-load("//tools/rclone:extensions.bzl", "rclone_fetch")
+load("//tools/rclone:extensions.bzl", "rclone_fetch", "rclone_manifest_files")
 
 _PATH = "releases/one file's $value.bin"
 
@@ -97,3 +97,18 @@ def _upload_test(ctx):
     return analysistest.end(env)
 
 upload_test = analysistest.make(_upload_test)
+
+def _manifest_test(ctx):
+    env = unittest.begin(ctx)
+    digest = "sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+    data = {"integrity": {
+        "one/en.md": digest,
+        "two/en.md": digest,
+    }}
+    files = rclone_manifest_files("books/guide", json.encode(data))
+    asserts.equals(env, ["one/en.md", "two/en.md"], sorted(files.keys()))
+    asserts.equals(env, "books/guide/one/en.md", files["one/en.md"].path)
+    asserts.equals(env, digest, files["two/en.md"].integrity)
+    return unittest.end(env)
+
+manifest_test = unittest.make(_manifest_test)

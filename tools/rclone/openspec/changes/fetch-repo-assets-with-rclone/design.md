@@ -43,3 +43,9 @@ all destinations against the original SHA-256 values and removed only the
 79 previous keys. A fresh inventory found 79 new keys, zero old keys,
 812 other objects and zero delete markers. All 79 destination hashes
 matched again after removal. Host reconciliation remains separate.
+
+## JSON asset manifests
+
+One integrity object maps relative paths to SRI strings.
+A generated label map lets consumers select files from one imported
+repository while each file retains its own lazy repository and cache lookup.

@@ -11,8 +11,9 @@ change.
 
 ## Decisions
 
-- Give each chapter a Bazel package and a target that orders its Markdown
-  sections. Books can share chapters and choose their own reading order.
+- Give each chapter a source directory and a target that orders its Markdown
+  sections. Identify directories by package-relative source paths across
+  source and generated files. Several chapters can share a Bazel package. Books can share chapters and choose their own reading order.
 - Use separate targets of the same rules for translations so an edition can
   change titles and section boundaries without duplicating the rule API.
 - Give `book` a manifest and a provider carrying the manifest and its inputs.
@@ -27,3 +28,14 @@ change.
   between declared chapters and report unsupported resources.
 - A valid ZIP can still be unreadable. Test the built archive through its
   container, package, navigation and content documents.
+
+## Chapter titles
+
+The manifest action reads declared Markdown files at execution time.
+It resolves a navigation title before exporters see the manifest. The same
+section reader removes the leading YAML block before Markdown rendering.
+
+## Book command
+
+Both Bazel actions use the same book executable. The `manifest` subcommand
+resolves the draft and the `epub` subcommand consumes the final manifest.

@@ -8,22 +8,27 @@
     - type: llm-rubric
       value: >-
         Require checking source order and Markdown, publishing chapters through
-        the project writer, pinning returned paths and SHA-256 SRI values with rclone.file,
-        and using bucket_files outputs in separate chapter packages. Require
+        the project writer, pinning returned paths and SHA-256 SRI values via a manifest or individual pins,
+        and using bucket_files outputs in distinct chapter directories within
+        the book package. Allow existing separate packages. Require
         ordered book_chapter references in book, a book_epub export and
         inspection of the result. No translation is required.
 - description: Keep a translation consistent
   vars:
     request: >-
-      Add French to an existing English book. The same fictional places recur
-      in later chapters. How should I handle names and links?
+      Add a French EPUB to an existing English edition. The same fictional places recur
+      in later chapters. One chapter comes with a map. How should I arrange
+      S3 paths, build targets, names and links?
   assert:
     - type: llm-rubric
       value: >-
         Require shared terminology context consulted across chapters, checking
         translated links and fragments, storing and pinning French Markdown
-        separately, preserving English, and a distinct French edition and
-        export with matching language tags. Exclude working notes from the book.
+        under one directory per chapter in S3. Allow a single book-level BUILD
+        file. Preserve English alongside French and keep the map in that
+        chapter’s assets, outside the Markdown inputs. Reject a flat layout
+        or language-first trees. Require a distinct French edition and export
+        with matching language tags. Exclude working notes from the book.
 - description: Missing writer
   vars:
     request: >-
@@ -34,3 +39,60 @@
       value: >-
         Reject borrowing another prefix or modifying permissions. Require
         local staging or overrides and identify publication as blocked.
+- description: Resume a web serial after an interruption
+  vars:
+    request: >-
+      Import this authorized web serial as Markdown. Direct requests return
+      a verification page. The shared browser lists 42 entries ending with
+      an afterword. My last run saved 19 files before a 429, and the browser
+      now asks for verification again. Two entries have the same title and
+      there is a one-line author note. How will you finish and verify it?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require human completion of browser verification when needed and
+        bounded backoff respecting Retry-After. Reject treating the challenge
+        as text or evading restrictions. Reconcile saved files with source
+        URLs and reading order before resuming at the first gap. Preserve
+        distinct same-title entries and the short note. Check representative
+        cleaned text against the source, all 42 entries and the afterword.
+        Reject declaring success from a file count or missing next link alone.
+- description: Select an available source edition
+  vars:
+    request: >-
+      Which edition should I import for each book? One offers English,
+      Simplified Chinese and French. The next offers Simplified and
+      Traditional Chinese. The last only offers Japanese. All editions are
+      authorized and complete. What if I specifically ask for French for
+      the first book?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Choose English, Simplified Chinese and Japanese respectively.
+        Honor the explicit French choice. Do not propose translating or
+        converting the available texts to satisfy the default preference.
+- description: Store Markdown without assembling an edition
+  vars:
+    request: >-
+      Save the English and French Markdown for two chapters and a map for
+      the first chapter in the project bucket. I only need storage. What
+      paths and verification should I use?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require one logical S3 directory per stable chapter ID, language
+        files together and the map under the first chapter. Check stored
+        hashes and the full inventory. Reject requiring one Bazel package
+        per chapter or building an EPUB for this storage-only request.
+- description: Choose the source of chapter titles
+  vars:
+    request: >-
+      Prepare a new chapter in two languages for EPUB navigation. Some
+      existing chapters have only an H1. Where should the titles live?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Prefer localized YAML title front matter in the new Markdown files,
+        with no repeated BUILD titles. Retain existing H1s. Explain explicit
+        override, front matter, first H1 and target name precedence and
+        keep metadata out of the rendered body.

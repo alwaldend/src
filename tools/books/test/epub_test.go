@@ -3,6 +3,7 @@ package books_test
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"encoding/xml"
 	"io/fs"
 	"os"
@@ -91,4 +92,38 @@ func TestTranslation(t *testing.T) {
 	document(t, archive, "EPUB/nav.xhtml", "Hiver", "Automne")
 	document(t, archive, "EPUB/ch1.xhtml", `xml:lang="fr"`, "Le lac a gelé.")
 	document(t, archive, "EPUB/ch2.xhtml", "Les feuilles tombent.")
+}
+
+// TestChapterTitles checks that the manifest and exported edition agree.
+func TestChapterTitles(t *testing.T) {
+	var manifest struct {
+		// Chapters lists the resolved navigation titles in reading order.
+		Chapters []struct {
+			// Title is the resolved plain text.
+			Title string
+		}
+	}
+	if err := json.Unmarshal(artifact(t, "MANIFEST"), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Neige & gel", "Automne", "fallback"}
+	if len(manifest.Chapters) != len(want) {
+		t.Fatalf("got %d chapters, want %d", len(manifest.Chapters), len(want))
+	}
+	for i, chapter := range manifest.Chapters {
+		if chapter.Title != want[i] {
+			t.Errorf("chapter %d title = %q, want %q", i, chapter.Title, want[i])
+		}
+	}
+	data := artifact(t, "SHARED")
+	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	document(t, archive, "EPUB/nav.xhtml", "Neige &amp; gel", "Automne", "fallback")
+	document(t, archive, "EPUB/ch1.xhtml", "<title>Neige &amp; gel</title>", "Hiver", "Le vent se lève.")
+	page, err := fs.ReadFile(archive, "EPUB/ch1.xhtml")
+	if err != nil || bytes.Contains(page, []byte("metadata-only")) {
+		t.Fatalf("front matter leaked or chapter unreadable: %v", err)
+	}
 }

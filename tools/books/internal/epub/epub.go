@@ -18,24 +18,26 @@ import (
 
 // book matches the manifest produced by the book rule.
 type book struct {
-	// Title identifies the edition to readers.
-	Title string `json:"title"`
 	// Author optionally supplies the EPUB creator.
 	Author string `json:"author"`
+	// Chapters preserves the declared reading order.
+	Chapters []chapter `json:"chapters"`
 	// Identifier optionally supplies a publisher-assigned ID.
 	Identifier string `json:"identifier"`
 	// Language applies to all content documents.
 	Language string `json:"language"`
-	// Chapters preserves the declared reading order.
-	Chapters []chapter `json:"chapters"`
+	// Title identifies the edition to readers.
+	Title string `json:"title"`
 }
 
 // chapter collects the Markdown sections for a single spine entry.
 type chapter struct {
-	// Title labels the chapter in navigation and the XHTML head.
-	Title string `json:"title"`
 	// Srcs lists execution-root-relative Markdown inputs in order.
 	Srcs []string `json:"srcs"`
+	// Title labels the chapter in navigation and the XHTML head.
+	Title string `json:"title"`
+	// Fallback holds the target name only while resolving a draft manifest.
+	Fallback string `json:"fallback,omitempty"`
 }
 
 // container points readers to the package document inside the archive.

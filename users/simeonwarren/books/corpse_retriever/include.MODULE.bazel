@@ -1,0 +1,6 @@
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.manifest(
+    name = "corpse_retriever",
+    src = "//users/simeonwarren/books/corpse_retriever:files.json",
+)
+use_repo(rclone, "corpse_retriever")

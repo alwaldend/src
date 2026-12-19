@@ -19,3 +19,6 @@ Move the 79 existing assets to version directories and retire their old keys.
 
 Keep consumer labels, hashes and project writers. The matching change in
 infra/dev owns the host reader configuration.
+
+Support groups of pinned files through one JSON manifest alongside
+individual file declarations.

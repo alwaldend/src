@@ -4,7 +4,8 @@ Book imports need a repeatable way to connect stored Markdown to edition targets
 
 ## What Changes
 
-Add and register a repo-book skill covering source preparation, bucket storage,
+Add and register a repo-book skill covering source preparation, resumable
+web imports, source language preference, chapter directories, bucket storage,
 optional translation and EPUB verification.
 
 ## Capabilities

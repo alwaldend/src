@@ -5,8 +5,10 @@ keeping reading order and metadata reusable across formats.
 
 ## What Changes
 
-- Add a `book_chapter` target in each chapter directory for its ordered
-  Markdown sections and title.
+- Give each `book_chapter` an ordered set of Markdown sections in one
+  directory. Allow multiple chapter directories under one BUILD file.
+- Resolve navigation titles from overrides, front matter, Markdown H1s or
+  target names during manifest generation.
 - Add a `book` rule for an ordered list of chapter targets and book metadata.
 - Add a `book_epub` rule to render it as a navigable EPUB.
 

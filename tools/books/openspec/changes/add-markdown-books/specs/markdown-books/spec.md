@@ -7,8 +7,19 @@ readers.
 
 ### Requirement: Chapter targets
 
-Each chapter MUST have its own directory with a `book_chapter` target that
-orders one or more Markdown sections and can be reused in multiple books.
+Each `book_chapter` MUST order one or more Markdown sections from one
+directory in its package. Chapters in an edition MUST use distinct source
+directories and MAY share a Bazel package or be reused in other books.
+
+#### Scenario: Shared package
+
+- **WHEN** a single BUILD file declares chapters in two subdirectories
+- **THEN** the book accepts both in the specified order
+
+#### Scenario: Conflicting directories
+
+- **WHEN** a chapter mixes directories or two chapters use the same directory
+- **THEN** Bazel rejects the invalid target
 
 #### Scenario: Multi-file chapter
 
@@ -19,6 +30,13 @@ orders one or more Markdown sections and can be reused in multiple books.
 
 - **WHEN** a book references a chapter with an explicit title
 - **THEN** its EPUB table of contents uses that title
+
+#### Scenario: Inferred chapter titles
+
+- **WHEN** a chapter has no explicit title
+- **THEN** the manifest and EPUB use the first nonempty YAML front matter
+  title in section order, then the first nonempty Markdown H1, then the target name
+- **AND** the EPUB omits front matter from the visible body
 
 ### Requirement: Ordered book assembly
 

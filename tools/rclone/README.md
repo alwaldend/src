@@ -66,6 +66,48 @@ path to its `@repository//file` label. Reference the output directly to
 build one file, or use the group name to build all of them. Files appear
 under `bazel-bin/<package>/`. Source globs cannot see generated files.
 
+## Pin a collection
+
+Use one JSON file in the consuming Bazel package. Its `integrity` object
+maps paths relative to that package to the SRI values printed by the uploader.
+For example, `data/guide/files.json` can pin a chapter with
+
+```json
+{
+  "integrity": {
+    "winter/en.md": "sha256-E1UDUKhoHITIYarC5bRAFhwrM6Pk8wKsaAyltobeSN4="
+  }
+}
+```
+
+Register the manifest in `data/guide/include.MODULE.bazel`.
+
+```starlark
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.manifest(
+    name = "guide_files",
+    src = "//data/guide:files.json",
+)
+use_repo(rclone, "guide_files")
+```
+
+The index exports `FILES`, a dictionary from relative paths to lazy file
+labels. Loading it reads metadata only. In `data/guide/BUILD.bazel`, use
+
+```starlark
+load("@guide_files//:files.bzl", "FILES")
+load("//tools/rclone:assets.bzl", "bucket_files")
+
+bucket_files(
+    name = "chapters",
+    files = FILES,
+)
+```
+
+Building `//data/guide:winter/en.md` fetches only the selected object.
+Its logical path is `data/guide/winter/en.md`. Each file uses the same
+versioned storage keys and digest checks as an individual `rclone.file`.
+
 ## Try a local revision
 
 Use a temporary repository with the same `//file` target as `rclone.file`.

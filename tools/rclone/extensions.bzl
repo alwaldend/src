@@ -67,24 +67,76 @@ _file = repository_rule(
     },
 )
 
+def _validate_pin(path, integrity):
+    parts = path.split("/")
+    if any([p in ["", ".", ".."] for p in parts]) or any([c in path for c in ["\\", "\n", "\r"]]):
+        fail("expected a checkout-relative asset path without traversal")
+    if parts[-1] in ["BUILD", "BUILD.bazel", "file"]:
+        fail("reserved Bazel file target name: " + parts[-1])
+    if type(integrity) != "string" or not _valid_integrity(integrity):
+        fail("expected a SHA-256 SRI value for " + path)
+
+def rclone_manifest_files(package, content):
+    """Expand a JSON integrity map relative to its owning Bazel package.
+
+    Args:
+        package: Checkout-relative path of the manifest's Bazel package.
+        content: JSON text containing the integrity map.
+
+    Returns:
+        Relative paths mapped to pins with checkout-relative paths and SRI values.
+    """
+    data = json.decode(content)
+    if type(data) != "dict" or type(data.get("integrity")) != "dict" or not data["integrity"]:
+        fail("expected a nonempty integrity object in the rclone manifest")
+    files = {}
+    for relative, digest in data["integrity"].items():
+        _validate_pin(relative, digest)
+        path = package + "/" + relative if package else relative
+        files[relative] = struct(path = path, integrity = digest)
+    return files
+
+def _index_impl(ctx):
+    ctx.file("BUILD.bazel", "")
+    ctx.file("files.bzl", "FILES = {\n" + "".join([
+        "    %s: Label(%s),\n" % (repr(path), repr("@%s//file" % repo))
+        for path, repo in ctx.attr.repos.items()
+    ]) + "}\n")
+    return ctx.repo_metadata(reproducible = True)
+
+_index = repository_rule(
+    implementation = _index_impl,
+    attrs = {"repos": attr.string_dict(mandatory = True)},
+)
+
 def _rclone(ctx):
     for mod in ctx.modules:
-        if mod.tags.file and not mod.is_root:
+        if (mod.tags.file or mod.tags.manifest) and not mod.is_root:
             fail("only the root module can declare repository bucket assets")
         for pin in mod.tags.file:
-            parts = pin.path.split("/")
-            if any([p in ["", ".", ".."] for p in parts]) or any([c in pin.path for c in ["\\", "\n", "\r"]]):
-                fail("expected a checkout-relative asset path without traversal")
-            if parts[-1] in ["BUILD", "BUILD.bazel", "file"]:
-                fail("reserved Bazel file target name: " + parts[-1])
-            if not _valid_integrity(pin.integrity):
-                fail("expected a SHA-256 SRI value for " + pin.path)
+            _validate_pin(pin.path, pin.integrity)
             _file(name = pin.name, path = pin.path, integrity = pin.integrity)
+        for manifest in mod.tags.manifest:
+            files = rclone_manifest_files(manifest.src.package, ctx.read(manifest.src))
+            repos = {}
+            for i, relative in enumerate(sorted(files.keys())):
+                pin = files[relative]
+                name = "%s_file_%d" % (manifest.name, i)
+                _file(name = name, path = pin.path, integrity = pin.integrity)
+                repos[relative] = name
+            _index(name = manifest.name, repos = repos)
     return ctx.extension_metadata(reproducible = True)
 
 rclone = module_extension(
     implementation = _rclone,
     tag_classes = {
+        "manifest": tag_class(
+            doc = "Expose a package-relative JSON integrity map through files.bzl.",
+            attrs = {
+                "name": attr.string(mandatory = True, doc = "Index repository name."),
+                "src": attr.label(mandatory = True, doc = "JSON file containing the integrity map."),
+            },
+        ),
         "file": tag_class(
             doc = "Expose one repository asset as @name//file.",
             attrs = {
