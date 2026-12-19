@@ -1,6 +1,6 @@
 # Another Week in the Prompt Factory · 2026 W51
 
-The [Blender file](synth.blend) opens on **Blue Terrace**. The maid plays
+The Blender file `synth.blend` opens on **Blue Terrace**. The maid plays
 a 49-key synthesizer in sunlight on the nearest block at the lower left.
 Render the **Terrace** camera in Cycles. Collection 15 projects the packed
 reference photograph onto the terraces, wall and pipework. Keep
@@ -50,7 +50,7 @@ edge**. Each control affects all objects sharing that material.
 Each hand is a continuous mesh. In collection 09, the **Joint** and **Tip**
 controls bend the fingers and place the pads on the keys.
 
-Frames 1–7,333 cover [the original recording](assets/soundtrack.opus)
+Frames 1–7,333 cover the original recording `assets/soundtrack.opus`
 of _re:con[figurar]_ by Na'o & Ascellia 澪 at 26 fps. Timeline markers
 identify the musical phrases. The playing follows the rhythm and dynamics
 of the recording and uses a simplified set of pitches. The main beat spans
@@ -67,14 +67,14 @@ Compare the overhead at frame 5319 with the low arc at 5351. The camera
 rises over the performer at frame 6631 and returns to the wide view as
 the last notes fade.
 
-Fetch both Git LFS files from the repository root. To check a single frame
+Both assets require the read-only repository bucket mount. To check a single frame
 before rendering the whole song, run the pinned Blender in the background.
 
 ```sh
 week=projects/media/another_week_in_the_prompt_factory/2026_w51
-git lfs pull --include="$week/synth.blend,$week/assets/soundtrack.opus"
+bazel build "//$week:bucket_assets"
 bazel run //third_party/org_blender_blender:blender -- \
-  --background --factory-startup --disable-autoexec "$PWD/$week/synth.blend" \
+  --background --factory-startup --disable-autoexec "$PWD/bazel-bin/$week/synth.blend" \
   --render-output "$PWD/out/week51/frame-####" --render-frame 5351
 ```
 

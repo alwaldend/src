@@ -1,0 +1,141 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_useless_qt_gui_assets_0select",
+    downloaded_file_path = "0select.png",
+    sha256 = "fcab9e874f07279a4690786a4c2b8ec4076ed88edc342b0ff7c4e5262127298b",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/0select.png/0select.fcab9e874f07279a4690786a4c2b8ec4076ed88edc342b0ff7c4e5262127298b.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_0select0",
+    downloaded_file_path = "0select0.png",
+    sha256 = "0141cd4b1f881022693c3b84e4ca6ff748f62e0906cf45e4f5580c48b2a1400b",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/0select0.png/0select0.0141cd4b1f881022693c3b84e4ca6ff748f62e0906cf45e4f5580c48b2a1400b.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_add",
+    downloaded_file_path = "add.png",
+    sha256 = "1dc60bfc2c2ac1d9345178ee0f8e726a2bd21af7ed462377b5267562c20d7f05",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/add.png/add.1dc60bfc2c2ac1d9345178ee0f8e726a2bd21af7ed462377b5267562c20d7f05.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_add0",
+    downloaded_file_path = "add0.png",
+    sha256 = "b40707dd0a6892c6a82ecdb44fe3a52f8cab107f4ded773a8e869f6b0a4b78d5",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/add0.png/add0.b40707dd0a6892c6a82ecdb44fe3a52f8cab107f4ded773a8e869f6b0a4b78d5.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_arrow0",
+    downloaded_file_path = "arrow0.png",
+    sha256 = "6fadd5c4c143e60c9e4f1c80ea99afaba6bde273e354292056b0a61170349d81",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/arrow0.png/arrow0.6fadd5c4c143e60c9e4f1c80ea99afaba6bde273e354292056b0a61170349d81.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_close_windiow",
+    downloaded_file_path = "close_windiow.png",
+    sha256 = "996453e78eff629a1c85a5069673995d864556432e849fd7d6ce063ccdbea8ff",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/close_windiow.png/close_windiow.996453e78eff629a1c85a5069673995d864556432e849fd7d6ce063ccdbea8ff.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_close_windiow0",
+    downloaded_file_path = "close_windiow0.png",
+    sha256 = "2847a08a2140a9bd24c1a35cb5645964d65d4bc4401f59ada4afb9eca585f12a",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/close_windiow0.png/close_windiow0.2847a08a2140a9bd24c1a35cb5645964d65d4bc4401f59ada4afb9eca585f12a.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_close_windiowwhite",
+    downloaded_file_path = "close_windiowWhite.png",
+    sha256 = "348f29ba4ec3267920cfd16e3e3ba8c9f932713a41bc9b1cdac40a25dd6c743c",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/close_windiowWhite.png/close_windiowWhite.348f29ba4ec3267920cfd16e3e3ba8c9f932713a41bc9b1cdac40a25dd6c743c.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_gui",
+    downloaded_file_path = "gui.png",
+    sha256 = "192fee8d023c27b17e35c754d0ec0ca0e49317b22ab6b5bb3ac2cc0ca67eefef",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/gui.png/gui.192fee8d023c27b17e35c754d0ec0ca0e49317b22ab6b5bb3ac2cc0ca67eefef.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_home",
+    downloaded_file_path = "home.png",
+    sha256 = "275f28ff853322945919c58b5506ac02efcd052263c9100c5c661933448dc0c6",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/home.png/home.275f28ff853322945919c58b5506ac02efcd052263c9100c5c661933448dc0c6.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_leftarrow",
+    downloaded_file_path = "leftArrow.png",
+    sha256 = "f9662450b20fd0b1d5aaf33f31ab09eaddaa35785d1ad01f712f265a716fa54f",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/leftArrow.png/leftArrow.f9662450b20fd0b1d5aaf33f31ab09eaddaa35785d1ad01f712f265a716fa54f.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_maximize_window",
+    downloaded_file_path = "maximize_window.png",
+    sha256 = "2b8773d3670471265d5b6394fdfbc8dc9d841ffab5b270902c4df0e08b81fc09",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/maximize_window.png/maximize_window.2b8773d3670471265d5b6394fdfbc8dc9d841ffab5b270902c4df0e08b81fc09.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_maximize_window0",
+    downloaded_file_path = "maximize_window0.png",
+    sha256 = "c72e9fcd696a7553206f583d170def599dfe5327f753239bcc82cc82cb25d1c0",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/maximize_window0.png/maximize_window0.c72e9fcd696a7553206f583d170def599dfe5327f753239bcc82cc82cb25d1c0.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_maximize_windowwhite",
+    downloaded_file_path = "maximize_windowWhite.png",
+    sha256 = "3caf34d8e3cea3ea5e27cb1ff3c388476a55373b8d3d89ea02e2b2cb2292a4ad",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/maximize_windowWhite.png/maximize_windowWhite.3caf34d8e3cea3ea5e27cb1ff3c388476a55373b8d3d89ea02e2b2cb2292a4ad.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_minimize_window",
+    downloaded_file_path = "minimize_window.png",
+    sha256 = "ba25b9639892b19821414c97f2cfac8e893f868447eb3f80a82b6caa3c93c33a",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/minimize_window.png/minimize_window.ba25b9639892b19821414c97f2cfac8e893f868447eb3f80a82b6caa3c93c33a.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_minimize_window0",
+    downloaded_file_path = "minimize_window0.png",
+    sha256 = "9892d458af3e70d4ceb2ccc0ada5b1c475f2d72c00ad62170a819e9fe3849527",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/minimize_window0.png/minimize_window0.9892d458af3e70d4ceb2ccc0ada5b1c475f2d72c00ad62170a819e9fe3849527.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_minimize_windowwhite",
+    downloaded_file_path = "minimize_windowWhite.png",
+    sha256 = "264b0cf2444ff9171ea1457af89074997812cefa4f9c13a8207a114e20f4e065",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/minimize_windowWhite.png/minimize_windowWhite.264b0cf2444ff9171ea1457af89074997812cefa4f9c13a8207a114e20f4e065.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_rightarrow",
+    downloaded_file_path = "rightArrow.png",
+    sha256 = "a3f1608f40841b3240d61515cf41837e99dff7efc4c0a3fab06d47505147865c",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/rightArrow.png/rightArrow.a3f1608f40841b3240d61515cf41837e99dff7efc4c0a3fab06d47505147865c.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_select",
+    downloaded_file_path = "select.png",
+    sha256 = "5faf89617c0c331be27bf35563fb6714b898fc385ca16cf464bebb99e54de343",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/select.png/select.5faf89617c0c331be27bf35563fb6714b898fc385ca16cf464bebb99e54de343.png"],
+)
+
+http_file(
+    name = "asset_useless_qt_gui_assets_select0",
+    downloaded_file_path = "select0.png",
+    sha256 = "5fb26d3445b4b95bb67caf60a8e826f33e751265d6c03dd6bf849f2f9f9e01e0",
+    urls = ["file:///srv/repo-bucket/src/projects/useless_qt_gui/assets/select0.png/select0.5fb26d3445b4b95bb67caf60a8e826f33e751265d6c03dd6bf849f2f9f9e01e0.png"],
+)

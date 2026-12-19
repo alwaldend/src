@@ -18,3 +18,12 @@
 ## 4. Bucket capacity
 
 - [x] 4.1 Set the 1 TB limit and verify the planned size with a mock provider.
+
+## 5. Project writers
+
+- [x] 5.1 Test and provision distinct project credentials and prefix grants.
+
+## 6. Immutable uploads
+
+- [x] 6.1 Require create-only uploads even when the writer group is empty.
+- [x] 6.2 Suspend native versioning and pin revisions by SHA-256.

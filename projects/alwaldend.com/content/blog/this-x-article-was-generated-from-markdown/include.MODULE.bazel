@@ -1,0 +1,8 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_blog_this_x_article_was_generated_from_markdown_pipeline",
+    downloaded_file_path = "pipeline.webp",
+    sha256 = "e7951d154dfe3dc6c5d4ecca8aea13bf7d579b93c8cdd1996a46d39716b6e7d7",
+    urls = ["file:///srv/repo-bucket/src/projects/alwaldend.com/content/blog/this-x-article-was-generated-from-markdown/pipeline.webp/pipeline.e7951d154dfe3dc6c5d4ecca8aea13bf7d579b93c8cdd1996a46d39716b6e7d7.webp"],
+)

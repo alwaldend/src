@@ -18,7 +18,9 @@ For a standalone CLI render, stage the inputs under `out/` to keep local history
 ```sh
 stage="$PWD/out/seated_plush/composition"
 mkdir -p "$stage"
-cp -R projects/media/another_week_in_the_prompt_factory/2026_w50/{index.html,assets,dance.css,compositions} "$stage/"
+bazel build //projects/media/another_week_in_the_prompt_factory/2026_w50:bucket_assets
+cp -R bazel-bin/projects/media/another_week_in_the_prompt_factory/2026_w50/assets "$stage/"
+cp -R projects/media/another_week_in_the_prompt_factory/2026_w50/{index.html,dance.css,compositions} "$stage/"
 bazel run //tools/hyperframes -- render "$stage" --fps 24 --format webm --output "$PWD/out/seated_plush/short.webm"
 bazel run //tools/hyperframes -- render "$stage" --composition compositions/album.html --fps 24 --format webm --output "$PWD/out/seated_plush/full.webm"
 ```

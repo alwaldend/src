@@ -1,0 +1,26 @@
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_prompt_week",
+)
+
+bucket_files(
+    name = "week47_assets",
+    files = {
+        "2026_w47/assets/pencil_poses.png": "@asset_media_2026_w47_assets_pencil_poses//file",
+    },
+)
+
+bucket_files(
+    name = "week48_assets",
+    files = {
+        "2026_w48/assets/control-room-plate.png": "@asset_media_2026_w48_assets_control_room_plate//file",
+        "2026_w48/assets/photographic-glass.png": "@asset_media_2026_w48_assets_photographic_glass//file",
+        "2026_w48/assets/pippa-enter-atlas.png": "@asset_media_2026_w48_assets_pippa_enter_atlas//file",
+        "2026_w48/registration/projection.rgba.gz": "@asset_media_2026_w48_registration_projection_rgba//file",
+    },
+)

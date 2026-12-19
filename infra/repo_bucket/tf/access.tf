@@ -21,7 +21,12 @@ resource "yandex_storage_bucket_iam_binding" "client" {
   for_each = local.clients
   bucket   = yandex_storage_bucket.repo.bucket
   role     = each.value.storage
-  members  = ["serviceAccount:${yandex_iam_service_account.client[each.key].id}"]
+  # Object Storage checks IAM first, then restricts each writer by policy.
+  depends_on = [yandex_storage_bucket_policy.writers]
+  members = concat(
+    ["serviceAccount:${yandex_iam_service_account.client[each.key].id}"],
+    each.value.storage == "storage.uploader" ? [for writer in yandex_iam_service_account.writer : "serviceAccount:${writer.id}"] : [],
+  )
 }
 
 resource "yandex_kms_symmetric_key_iam_binding" "client" {

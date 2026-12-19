@@ -13,7 +13,7 @@ jobs:
 ```
 
 It checks out the event revision with complete Git history and tags
-for release metadata and secret scanning, including Git LFS assets, and uses
+for release metadata and secret scanning and uses
 the local action:
 
 ```yaml
@@ -30,9 +30,10 @@ returns local environment error 36 during the launcher build, the action retries
 that build once. It never retries the launched command. By default
 it builds in `GITHUB_WORKSPACE`. With `stable-checkout: "true"`, it verifies the
 job checkout is at the event commit, fetches it locally into
-`~/.cache/repository-ci/<owner>/<repository>`, checks out that commit using the
-job's existing LFS objects, and removes untracked and ignored files there
-before launching Bazel. Use this option only on the dedicated runner with one
+`~/.cache/repository-ci/<owner>/<repository>`, checks out that commit and removes
+untracked and ignored files there. Bazel fetches uncached binary inputs from the
+runner's read-only mount as needed and verifies their SHA-256 digests.
+Use this option only on the dedicated runner with one
 job slot. The stable path keeps Bazel's on-disk outputs and caches reusable
 across jobs.
 

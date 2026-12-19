@@ -1,0 +1,15 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_media_2026_w49_assets_desk",
+    downloaded_file_path = "desk.jpg",
+    sha256 = "7221960e3af6d69a5a46a62807e857e2a47700bce2957a91dd0c8ad57d5cda15",
+    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w49/assets/desk.jpg/desk.7221960e3af6d69a5a46a62807e857e2a47700bce2957a91dd0c8ad57d5cda15.jpg"],
+)
+
+http_file(
+    name = "asset_media_2026_w49_assets_pippa",
+    downloaded_file_path = "pippa.png",
+    sha256 = "c09c019336f73b87b7b4e803aec3f0bd942c1a2835f57ae5ee8c754117241fb1",
+    urls = ["file:///srv/repo-bucket/src/projects/media/another_week_in_the_prompt_factory/2026_w49/assets/pippa.png/pippa.c09c019336f73b87b7b4e803aec3f0bd942c1a2835f57ae5ee8c754117241fb1.png"],
+)

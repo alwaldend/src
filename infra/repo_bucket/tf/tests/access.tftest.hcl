@@ -8,7 +8,8 @@ mock_provider "yandex" {
 }
 
 variables {
-  folder_id = "fixture-folder"
+  folder_id          = "fixture-folder"
+  service_account_id = "deployer"
 }
 
 override_resource {
@@ -59,5 +60,72 @@ run "direct_bucket_access" {
       ])
     )
     error_message = "Both clients must decrypt stored objects, and only the uploader needs encryption."
+  }
+}
+
+override_data {
+  target = data.vault_generic_secret.writers
+  values = { data_json = "{\"member_entity_ids\":[]}" }
+}
+
+run "scoped_uploads" {
+  command = plan
+  override_data {
+    target = data.vault_generic_secret.writers
+    values = { data_json = "{\"member_entity_ids\":[\"one\"]}" }
+  }
+  override_data {
+    target = data.vault_generic_secret.writer["one"]
+    values = { data_json = "{\"name\":\"src_repo_writer_example\",\"metadata\":{\"repo_bucket_prefix\":\"src/projects/example\"}}" }
+  }
+  override_resource {
+    target          = yandex_iam_service_account.writer["example"]
+    override_during = plan
+    values          = { id = "upload" }
+  }
+  assert {
+    condition = (
+      jsondecode(yandex_storage_bucket_policy.writers.policy).Statement[4].Condition.Null["s3:if-none-match"] == "true" &&
+      contains(yandex_storage_bucket_iam_binding.client["global_admins"].members, "serviceAccount:upload") &&
+      !contains(yandex_storage_bucket_iam_binding.client["readers"].members, "serviceAccount:upload") &&
+      jsondecode(yandex_storage_bucket_policy.writers.policy).Statement[2].Action == ["s3:GetObject", "s3:GetObjectVersion", "s3:ListBucket", "s3:ListBucketVersions"] &&
+      [for rule in slice(jsondecode(yandex_storage_bucket_policy.writers.policy).Statement, 0, 3) : rule.Principal.CanonicalUser] == ["deployer", "writer", "reader"] &&
+      yandex_kms_symmetric_key_iam_binding.writers[0].role == "kms.keys.encrypter" &&
+      vault_kv_secret_v2.writer["example"].name == "alwaldend.com/vault1/approles/src_infra_repo_bucket/writers/example" &&
+      jsondecode(yandex_storage_bucket_policy.writers.policy).Statement[3] == {
+        Effect    = "Allow"
+        Principal = { CanonicalUser = "upload" }
+        Action    = ["s3:PutObject"]
+        Resource  = ["arn:aws:s3:::${yandex_storage_bucket.repo.bucket}/src/projects/example/*"]
+      }
+    )
+    error_message = "Grant the writer only encrypted uploads beneath its repository directory."
+  }
+}
+
+run "reject_wildcard" {
+  command = plan
+  override_data {
+    target = data.vault_generic_secret.writers
+    values = { data_json = "{\"member_entity_ids\":[\"one\"]}" }
+  }
+  override_data {
+    target = data.vault_generic_secret.writer["one"]
+    values = { data_json = "{\"name\":\"src_repo_writer_example\",\"metadata\":{\"repo_bucket_prefix\":\"src/projects/*\"}}" }
+  }
+  expect_failures = [yandex_iam_service_account.writer["example"]]
+}
+
+run "protect_existing_keys_without_project_writers" {
+  command = plan
+  assert {
+    condition = try(jsondecode(yandex_storage_bucket_policy.writers.policy).Statement[3] == {
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = ["s3:PutObject"]
+      Resource  = ["arn:aws:s3:::${yandex_storage_bucket.repo.bucket}/*"]
+      Condition = { Null = { "s3:if-none-match" = "true" } }
+    }, false)
+    error_message = "Reject unconditional writes for all clients, even with no project writers."
   }
 }

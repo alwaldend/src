@@ -1,6 +1,7 @@
 load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@rules_python//python:defs.bzl", "py_binary", "py_library")
 load("@rules_python//python/uv:lock.bzl", "lock")
+load("//tools/rclone:assets.bzl", "bucket_files")
 
 # gazelle:ignore
 # The targets below own src/, and GitLab runs ci/ and tests/ with uv.
@@ -8,6 +9,17 @@ load("@rules_python//python/uv:lock.bzl", "lock")
 # gazelle:python_root
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "evidence",
+    files = {
+        "evidence/gitlab-deploy-72343.png": "@asset_mlops_2026_module_3_evidence_gitlab_deploy_72343//file",
+        "evidence/gitlab-pipeline-12023.png": "@asset_mlops_2026_module_3_evidence_gitlab_pipeline_12023//file",
+        "evidence/gitlab-train-72342.png": "@asset_mlops_2026_module_3_evidence_gitlab_train_72342//file",
+        "evidence/vm-prediction.png": "@asset_mlops_2026_module_3_evidence_vm_prediction//file",
+        "evidence/vm-systemd.png": "@asset_mlops_2026_module_3_evidence_vm_systemd//file",
+    },
+)
 
 lock(
     name = "uv_lock",

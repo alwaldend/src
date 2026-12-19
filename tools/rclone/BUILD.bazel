@@ -4,23 +4,52 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
 
+package_group(
+    name = "writer_packages",
+    packages = [
+        "//projects/ci_platform",
+        "//projects/comfyui_tools",
+        "//projects/media/another_week_in_the_prompt_factory",
+        "//projects/media/reimu_fumo",
+        "//projects/media/series_of_tubes",
+        "//projects/mlops_2026",
+        "//projects/useless_qt_gui",
+    ],
+)
+
 bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
     visibility = ["//:__subpackages__"],
     deps = [
+        "//infra:al_config.bzl",
         "//projects/al:defs",
         "@bazel_skylib//lib:shell",
     ],
 )
 
+bzl_library(
+    name = "assets",
+    srcs = ["assets.bzl"],
+    visibility = ["//:__subpackages__"],
+    deps = ["@bazel_skylib//rules:copy_file"],
+)
+
 build_test(
     name = "build_test",
-    targets = [":defs"],
+    targets = [
+        ":assets",
+        ":defs",
+    ],
 )
 
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//tools:__pkg__"],
+)
+
+exports_files(
+    ["upload.sh"],
+    visibility = ["//:__subpackages__"],
 )

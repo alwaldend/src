@@ -1,12 +1,12 @@
 ## Purpose
 
-Keep repository objects private, encrypted and recoverable after an overwrite.
+Keep repository objects private, encrypted and protected from overwrites.
 
 ## ADDED Requirements
 
 ### Requirement: Protect repository objects
 
-The bucket SHALL enable versioning and default server-side encryption with a
+The bucket SHALL suspend native versioning and enable default server-side encryption with a
 dedicated KMS key. Anonymous access SHALL be disabled.
 
 #### Scenario: Limit bucket capacity
@@ -16,9 +16,8 @@ dedicated KMS key. Anonymous access SHALL be disabled.
 
 #### Scenario: Replace an existing object
 
-- **WHEN** an authorized writer uploads a second version of a key
-- **THEN** the new object uses the bucket's KMS key by default
-- **AND** the previous version remains available to authorized readers
+- **WHEN** a writer attempts to replace an existing object
+- **THEN** the write is rejected and the original bytes remain available
 
 #### Scenario: Anonymous request
 
@@ -40,7 +39,7 @@ folder credentials and state.
 
 The reader group SHALL initially contain only `src_infra_dev` for the host mounts. Members SHALL receive read-only access
 to all object paths and versions. Global admins SHALL be able to read and
-upload at all paths. Both credentials SHALL work with the bucket key.
+create fresh objects at all paths. Both credentials SHALL work with the bucket key.
 
 #### Scenario: Opt in a reader
 
@@ -56,4 +55,14 @@ upload at all paths. Both credentials SHALL work with the bucket key.
 #### Scenario: Administrator uploads
 
 - **WHEN** a member of `global_admins` uses the administrator S3 credential
-- **THEN** it can upload and read at the root and under every prefix
+- **THEN** it can create new objects and read at the root and under every prefix
+
+### Requirement: Isolate project uploads
+
+Each project writer SHALL receive its own credential with uploads scoped to its repository prefix.
+
+#### Scenario: Publish a project asset
+
+- **WHEN** a project writer authenticates
+- **THEN** it may upload encrypted objects only below its configured directory
+- **AND** it cannot obtain another project's credential

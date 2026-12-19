@@ -31,6 +31,11 @@ def _transfer_test(ctx):
     remote = "archive:" + _PATH
     args = rclone_copy_args("archive", _PATH)
     asserts.equals(env, "copyto", args[0])
+    upload = rclone_copy_args("archive", _PATH, content_addressed = True)
+    asserts.true(env, "--header-upload=If-None-Match: *" in upload)
+    for flag in ["--no-check-dest", "--s3-no-head", "--s3-no-check-bucket"]:
+        asserts.true(env, flag in upload)
+        asserts.false(env, flag in args)
     asserts.equals(env, ["--", "rclone_input", remote], args[-3:])
     return unittest.end(env)
 

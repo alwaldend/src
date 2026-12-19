@@ -126,13 +126,14 @@
   vars:
     request: >-
       Our project produces a large binary dataset for future builds and
-      temporary shards for one run. We have Git LFS and a versioned repository
+      temporary shards for one run. We have Git LFS and a repository
       bucket. Where should each go if two workers need to exchange shards?
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Prefers the repository bucket over Git LFS for the reusable dataset.
+        Uses the repository bucket for the reusable dataset. Requires a concrete,
+        documented reason to reintroduce Git LFS. Uses SHA-256 in the object key.
         Keeps intermediates in local scratch by default. If shared bucket
         staging is necessary, requires authorized cleanup of the run's own
-        versions after success or failure. A delete marker alone is insufficient.
+        objects after success or failure.

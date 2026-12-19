@@ -1,0 +1,197 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "asset_reimu_donors_a202_model",
+    downloaded_file_path = "model.blend",
+    sha256 = "a5e1e96dbbabaee9d4f23c28d95930509082644124adab4607e2757b708852b5",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/donors/a202/model.blend/model.a5e1e96dbbabaee9d4f23c28d95930509082644124adab4607e2757b708852b5.blend"],
+)
+
+http_file(
+    name = "asset_reimu_donors_a202_renders_front",
+    downloaded_file_path = "front.png",
+    sha256 = "db57add9168bb65ff9a0a8b20b88e00577c20da229ada550e04086941cdf146a",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/donors/a202/renders/front.png/front.db57add9168bb65ff9a0a8b20b88e00577c20da229ada550e04086941cdf146a.png"],
+)
+
+http_file(
+    name = "asset_reimu_donors_a202_renders_rear",
+    downloaded_file_path = "rear.png",
+    sha256 = "ac79be0e5cc4a5e06d66be4945b6476b24fc17bef447f336215c47b6ffd39570",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/donors/a202/renders/rear.png/rear.ac79be0e5cc4a5e06d66be4945b6476b24fc17bef447f336215c47b6ffd39570.png"],
+)
+
+http_file(
+    name = "asset_reimu_donors_a202_renders_side",
+    downloaded_file_path = "side.png",
+    sha256 = "75d057d0a4634fea6dfeb2695e9eb4b31943dbe7e03193345fa334fcb145972e",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/donors/a202/renders/side.png/side.75d057d0a4634fea6dfeb2695e9eb4b31943dbe7e03193345fa334fcb145972e.png"],
+)
+
+http_file(
+    name = "asset_reimu_donors_a202_renders_three_quarter",
+    downloaded_file_path = "three_quarter.png",
+    sha256 = "68c65e150e5dafaed9a7167c8b239e87108e73bedb0f9334f473cb53b4f2e6fd",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/donors/a202/renders/three_quarter.png/three_quarter.68c65e150e5dafaed9a7167c8b239e87108e73bedb0f9334f473cb53b4f2e6fd.png"],
+)
+
+http_file(
+    name = "asset_reimu_donors_a202_renders_three_quarter_mirror",
+    downloaded_file_path = "three_quarter_mirror.png",
+    sha256 = "e0a8b3f516a20ff67c492b87465683258bec4a0e94ca4058d378fbae8f32c3a5",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/donors/a202/renders/three_quarter_mirror.png/three_quarter_mirror.e0a8b3f516a20ff67c492b87465683258bec4a0e94ca4058d378fbae8f32c3a5.png"],
+)
+
+http_file(
+    name = "asset_reimu_curved_cap_004_front",
+    downloaded_file_path = "front.png",
+    sha256 = "62517c894690cf7e4f99601b035b05ac2e08d7691fa3cb6a3289f82e18380d6b",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/curved-cap-004/front.png/front.62517c894690cf7e4f99601b035b05ac2e08d7691fa3cb6a3289f82e18380d6b.png"],
+)
+
+http_file(
+    name = "asset_reimu_curved_cap_004_side",
+    downloaded_file_path = "side.png",
+    sha256 = "4ccde209d57ab1e6f5e3d24f8abe380d3d24790b212e9e1f1977afd28311bf2d",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/curved-cap-004/side.png/side.4ccde209d57ab1e6f5e3d24f8abe380d3d24790b212e9e1f1977afd28311bf2d.png"],
+)
+
+http_file(
+    name = "asset_reimu_evaluated_lobes_007_front",
+    downloaded_file_path = "front.png",
+    sha256 = "33dbfdf65a894ffe478d77ae1ba8da10f4ee91a1f03da5815cc7fc3fe1a0a098",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/evaluated-lobes-007/front.png/front.33dbfdf65a894ffe478d77ae1ba8da10f4ee91a1f03da5815cc7fc3fe1a0a098.png"],
+)
+
+http_file(
+    name = "asset_reimu_evaluated_lobes_007_side",
+    downloaded_file_path = "side.png",
+    sha256 = "6c24f4a268db06e4a57e92988f07f8c7f1d899f63a1ca155b63d468a41ec5b98",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/evaluated-lobes-007/side.png/side.6c24f4a268db06e4a57e92988f07f8c7f1d899f63a1ca155b63d468a41ec5b98.png"],
+)
+
+http_file(
+    name = "asset_reimu_evaluated_lobes_007_three_quarter",
+    downloaded_file_path = "three_quarter.png",
+    sha256 = "86d3209604af985d2bcdec0a4d905e5e02dc8be2858a75a00eb74b8c23b04209",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/evaluated-lobes-007/three_quarter.png/three_quarter.86d3209604af985d2bcdec0a4d905e5e02dc8be2858a75a00eb74b8c23b04209.png"],
+)
+
+http_file(
+    name = "asset_reimu_head_hair_rebuild_003_front",
+    downloaded_file_path = "front.png",
+    sha256 = "d0e66506e333890bb875313f2cad236a401091d612ea87a9a50e5dfee4cb80c6",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/head-hair-rebuild-003/front.png/front.d0e66506e333890bb875313f2cad236a401091d612ea87a9a50e5dfee4cb80c6.png"],
+)
+
+http_file(
+    name = "asset_reimu_head_hair_rebuild_003_side",
+    downloaded_file_path = "side.png",
+    sha256 = "0896d1722a37bea12b0a62e0b1ba5dd34aed6025eafaa0f5e7b46bdddbdedcce",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/head-hair-rebuild-003/side.png/side.0896d1722a37bea12b0a62e0b1ba5dd34aed6025eafaa0f5e7b46bdddbdedcce.png"],
+)
+
+http_file(
+    name = "asset_reimu_integrated_hair_005_front",
+    downloaded_file_path = "front.png",
+    sha256 = "668c17dd22fc1803bbd3f00b0f3ecaa14e9eea5eaff0281a9c6b53377038bd24",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/integrated-hair-005/front.png/front.668c17dd22fc1803bbd3f00b0f3ecaa14e9eea5eaff0281a9c6b53377038bd24.png"],
+)
+
+http_file(
+    name = "asset_reimu_integrated_hair_005_rear",
+    downloaded_file_path = "rear.png",
+    sha256 = "3e482f577ad2c47df12e62ccb8b4b71cbf4f0496d1af8d8d21b686d751784653",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/integrated-hair-005/rear.png/rear.3e482f577ad2c47df12e62ccb8b4b71cbf4f0496d1af8d8d21b686d751784653.png"],
+)
+
+http_file(
+    name = "asset_reimu_integrated_hair_005_side",
+    downloaded_file_path = "side.png",
+    sha256 = "644ffb155fb828cb918aca4a134db8713d77b8678cf83153960be6dcb76f0f02",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/integrated-hair-005/side.png/side.644ffb155fb828cb918aca4a134db8713d77b8678cf83153960be6dcb76f0f02.png"],
+)
+
+http_file(
+    name = "asset_reimu_integrated_hair_005_three_quarter",
+    downloaded_file_path = "three_quarter.png",
+    sha256 = "40ee3550d04b0434196a3b24ffd6f0b8d932493e2c6f1b3c1ec9269fcc019549",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/integrated-hair-005/three_quarter.png/three_quarter.40ee3550d04b0434196a3b24ffd6f0b8d932493e2c6f1b3c1ec9269fcc019549.png"],
+)
+
+http_file(
+    name = "asset_reimu_integrated_hair_005_three_quarter_mirror",
+    downloaded_file_path = "three_quarter_mirror.png",
+    sha256 = "f1f529d2dcf72f76c39d50a8976a0c3f37ef1d7fd484edfe14d37be1e77d45e2",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/integrated-hair-005/three_quarter_mirror.png/three_quarter_mirror.f1f529d2dcf72f76c39d50a8976a0c3f37ef1d7fd484edfe14d37be1e77d45e2.png"],
+)
+
+http_file(
+    name = "asset_reimu_shingled_hair_006_front",
+    downloaded_file_path = "front.png",
+    sha256 = "b20c9dad0a31fb636276f19abe5ad36c403b1fec448e6514e39a0628fbea21dd",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/shingled-hair-006/front.png/front.b20c9dad0a31fb636276f19abe5ad36c403b1fec448e6514e39a0628fbea21dd.png"],
+)
+
+http_file(
+    name = "asset_reimu_shingled_hair_006_side",
+    downloaded_file_path = "side.png",
+    sha256 = "4c8cea025f822eb1badd983b3e79c4c27965e59c67fa8da9b2b41dd6100a3fe7",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/shingled-hair-006/side.png/side.4c8cea025f822eb1badd983b3e79c4c27965e59c67fa8da9b2b41dd6100a3fe7.png"],
+)
+
+http_file(
+    name = "asset_reimu_shingled_hair_006_three_quarter",
+    downloaded_file_path = "three_quarter.png",
+    sha256 = "07b23e63484088f44eef7fe34255b58f24d18ba150b33a2aed5e2141b3d11069",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/failure_evidence/attempts/shingled-hair-006/three_quarter.png/three_quarter.07b23e63484088f44eef7fe34255b58f24d18ba150b33a2aed5e2141b3d11069.png"],
+)
+
+http_file(
+    name = "asset_reimu_references_canonical_front_25cm",
+    downloaded_file_path = "canonical_front_25cm.png",
+    sha256 = "864b597117c79e5556fcf360333a798584ed6964e0fdcfe97e002a34013ed63c",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/canonical_front_25cm.png/canonical_front_25cm.864b597117c79e5556fcf360333a798584ed6964e0fdcfe97e002a34013ed63c.png"],
+)
+
+http_file(
+    name = "asset_reimu_references_canonical_turn_180",
+    downloaded_file_path = "canonical_turn_180.gif",
+    sha256 = "0d774eaa7f75828e388df4fb886cda7c563ce3bcd4ccb38d9885997a0846af30",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/canonical_turn_180.gif/canonical_turn_180.0d774eaa7f75828e388df4fb886cda7c563ce3bcd4ccb38d9885997a0846af30.gif"],
+)
+
+http_file(
+    name = "asset_reimu_references_clean_front",
+    downloaded_file_path = "clean_front.png",
+    sha256 = "37813e03e04e4966f1dbe914e03a25a5f5ae561dcbf58b72677195c513ea48ca",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/clean_front.png/clean_front.37813e03e04e4966f1dbe914e03a25a5f5ae561dcbf58b72677195c513ea48ca.png"],
+)
+
+http_file(
+    name = "asset_reimu_references_physical_front",
+    downloaded_file_path = "physical_front.png",
+    sha256 = "f8c7d0f9911dbff1ef7f5d75601f9b10825015aecb367381971c076a5a3e7b51",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/physical_front.png/physical_front.f8c7d0f9911dbff1ef7f5d75601f9b10825015aecb367381971c076a5a3e7b51.png"],
+)
+
+http_file(
+    name = "asset_reimu_references_physical_side",
+    downloaded_file_path = "physical_side.png",
+    sha256 = "cbb39e70f95fa464f6dc94862e0300d15771f3ff4c046d005849891aca55a19d",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/physical_side.png/physical_side.cbb39e70f95fa464f6dc94862e0300d15771f3ff4c046d005849891aca55a19d.png"],
+)
+
+http_file(
+    name = "asset_reimu_references_sofa",
+    downloaded_file_path = "sofa.gif",
+    sha256 = "7c9173f91e6b6c801a1c77e50f9135e86fc89319f3c0262c10312320b1af8589",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/sofa.gif/sofa.7c9173f91e6b6c801a1c77e50f9135e86fc89319f3c0262c10312320b1af8589.gif"],
+)
+
+http_file(
+    name = "asset_reimu_references_turn",
+    downloaded_file_path = "turn.gif",
+    sha256 = "b42368e921bd055d73fbbb7bf65c2509a9aaf190cab02f89824b92b4cb75ece4",
+    urls = ["file:///srv/repo-bucket/src/projects/media/reimu_fumo/assets/references/turn.gif/turn.b42368e921bd055d73fbbb7bf65c2509a9aaf190cab02f89824b92b4cb75ece4.gif"],
+)

@@ -13,7 +13,9 @@ Use the original _Artcore-Ankurage-Irreversibilia-不-可-逆-な-現-実.opus_ 
 ```sh
 SCENE="$PWD/out/control-room"
 mkdir -p "$SCENE"
-cp -r projects/media/another_week_in_the_prompt_factory/2026_w48/{index.html,displays.js,registration,assets} "$SCENE/"
+bazel build //projects/media/another_week_in_the_prompt_factory:week48_assets
+cp -r projects/media/another_week_in_the_prompt_factory/2026_w48/{index.html,displays.js,registration} "$SCENE/"
+cp -r bazel-bin/projects/media/another_week_in_the_prompt_factory/2026_w48/{registration,assets} "$SCENE/"
 ffmpeg -v error -i "$SOUNDTRACK" -ac 2 -ar 12000 -f s16le "$SCENE/assets/stereo-analysis.pcm"
 ffmpeg -v error -i "$SOUNDTRACK" -c:a aac -b:a 256k "$SCENE/assets/soundtrack.m4a"
 bazel run //tools/hyperframes -- render "$SCENE" --output "$PWD/out/control-room.mp4"

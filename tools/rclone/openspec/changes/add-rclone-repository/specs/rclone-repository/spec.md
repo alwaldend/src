@@ -67,4 +67,26 @@ their caller-supplied paths.
 #### Scenario: Project-owned object
 
 - **WHEN** a target in `//projects/example` publishes `v1/example.txt`
-- **THEN** its key is `src/projects/example/v1/example.txt` regardless of the AppRole name
+- **THEN** its key is `src/projects/example/v1/example.txt/example.<sha256>.txt` regardless of the AppRole name
+
+#### Scenario: Update nested content
+
+- **WHEN** a project publishes `nested/file.bin` with different bytes
+- **THEN** the destination SHALL end in `nested/file.bin/file.<sha256>.bin`
+- **AND** earlier keys SHALL remain unchanged
+
+### Requirement: Publish local files
+
+Each writer package SHALL offer an explicit upload command bound to its own
+AppRole. A build alone SHALL NOT authenticate or transfer files.
+
+#### Scenario: Publish an edited file
+
+- **WHEN** a user runs the target with a local file and optional relative path
+- **THEN** the command SHALL publish a snapshot under the package prefix using the supplied path or the local basename
+- **AND** it SHALL print the SHA-256 and mounted URL only after success
+
+#### Scenario: Reject invalid input
+
+- **WHEN** the logical path contains traversal or empty components
+- **THEN** the command SHALL fail before starting rclone

@@ -1,0 +1,17 @@
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_tubes",
+)
+
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "series_of_tubes.blend": "@asset_media_series_of_tubes_series_of_tubes//file",
+    },
+    visibility = ["//projects/media:__pkg__"],
+)

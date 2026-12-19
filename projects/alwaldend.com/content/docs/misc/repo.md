@@ -11,9 +11,12 @@ tags:
   ```sh
   sudo dnf install \
     clang clang-tools-extra java-latest-openjdk-devel rust cargo mesa-libGL-devel \
-    go Xvfb python3 gmp-devel patch podman git git-lfs fuse fuse-libs pcsc-lite pcsc-lite-devel \
+    go Xvfb python3 gmp-devel patch podman git fuse fuse-libs pcsc-lite pcsc-lite-devel \
     openssl gnutls-utils opensc openssl-pkcs11 libdnet qemu-kvm qemu-img
   ```
+- Mount the repository bucket read-only at `/srv/repo-bucket` to use binary
+  assets. Managed development and CI hosts provide this mount. Historical
+  revisions before the migration may still need Git LFS.
 - Install bazelisk: https://bazel.build/install/bazelisk
 - Symlink bazel:
   ```sh

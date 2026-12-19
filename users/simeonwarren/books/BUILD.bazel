@@ -1,15 +1,25 @@
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/toml/rules:al_toml_data.bzl", "al_toml_data")
 
 package(transitive_visibility = "//users:transitive_consumers")
 
-filegroup(
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_books",
+)
+
+bucket_files(
     name = "covers",
-    srcs = glob([
-        "*.jpeg",
-        "*.jpg",
-        "*.png",
-    ]),
+    files = {
+        "diary_of_a_dead_wizard.jpeg": "@asset_books_diary_of_a_dead_wizard//file",
+        "grotesqueries_of_the_old_domain.jpg": "@asset_books_grotesqueries_of_the_old_domain//file",
+        "shadow_slave.jpg": "@asset_books_shadow_slave//file",
+        "shrouded_seascape.jpg": "@asset_books_shrouded_seascape//file",
+        "struggling_to_survive_with_regression_power_in_the_primordial_saint_sect.png": "@asset_books_struggling_to_survive_with_regression_power_in_the_primordial_saint_sect//file",
+        "young_masters_pov_woke_up_as_a_villain_in_a_game_one_day.jpg": "@asset_books_young_masters_pov_woke_up_as_a_villain_in_a_game_one_day//file",
+    },
 )
 
 docs_filegroup(

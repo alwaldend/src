@@ -41,7 +41,7 @@ resource "yandex_storage_bucket" "repo" {
   }
 
   versioning {
-    enabled = true
+    enabled = false
   }
 
   server_side_encryption_configuration {

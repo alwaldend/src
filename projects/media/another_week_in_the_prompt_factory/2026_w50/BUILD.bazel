@@ -1,7 +1,16 @@
 load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rclone:assets.bzl", "bucket_files")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "assets/plush.png": "@asset_media_2026_w50_assets_plush//file",
+        "assets/stone-chamber.png": "@asset_media_2026_w50_assets_stone_chamber//file",
+    },
+)
 
 [
     hyperframes_render(

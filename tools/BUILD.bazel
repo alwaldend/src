@@ -16,6 +16,7 @@ package_group(
         "//projects/mlops_2026:credential_consumers",
         "//projects/vastai_terraform_provider:credential_consumers",
         "//projects/x_profile_cleaner:credential_consumers",
+        "//tools/rclone:writer_packages",
     ],
     packages = [
         "//",

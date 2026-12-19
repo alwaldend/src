@@ -18,6 +18,8 @@ For a standalone CLI render, stage the inputs under `out/` to keep local history
 ```sh
 stage="$PWD/out/another_eden_flight/composition"
 mkdir -p "$stage"
+bazel build //projects/media/another_week_in_the_prompt_factory/2026_w49:bucket_assets
+cp -R bazel-bin/projects/media/another_week_in_the_prompt_factory/2026_w49/assets "$stage/"
 cp -R projects/media/another_week_in_the_prompt_factory/2026_w49/{index.html,assets,flight.js} "$stage/"
 output="$PWD/out/another_eden_flight"
 bazel run //tools/hyperframes -- render "$stage" --fps 60 --format webm \

@@ -10,7 +10,8 @@ mock_provider "yandex" {
 mock_provider "vault" {}
 
 variables {
-  folder_id = "fixture-folder"
+  folder_id          = "fixture-folder"
+  service_account_id = "deployer"
 }
 
 run "protect_repository_objects" {
@@ -36,11 +37,11 @@ run "protect_repository_objects" {
 
   assert {
     condition = (
-      try(one(yandex_storage_bucket.repo.versioning).enabled, false) &&
+      one(yandex_storage_bucket.repo.versioning).enabled == false &&
       !yandex_storage_bucket.repo.force_destroy &&
       length(yandex_storage_bucket.repo.lifecycle_rule) == 0
     )
-    error_message = "Keep object versions without automatic expiry or forced deletion."
+    error_message = "Suspend versioning without automatic expiry or forced deletion."
   }
 
   assert {
@@ -51,4 +52,9 @@ run "protect_repository_objects" {
     }
     error_message = "Disallow anonymous object reads, listings and configuration reads."
   }
+}
+
+override_data {
+  target = data.vault_generic_secret.writers
+  values = { data_json = "{\"member_entity_ids\":[]}" }
 }

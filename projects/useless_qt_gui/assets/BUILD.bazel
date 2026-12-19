@@ -1,17 +1,44 @@
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
+load("//tools/rclone:assets.bzl", "bucket_files")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "0select.png": "@asset_useless_qt_gui_assets_0select//file",
+        "0select0.png": "@asset_useless_qt_gui_assets_0select0//file",
+        "add.png": "@asset_useless_qt_gui_assets_add//file",
+        "add0.png": "@asset_useless_qt_gui_assets_add0//file",
+        "arrow0.png": "@asset_useless_qt_gui_assets_arrow0//file",
+        "close_windiow.png": "@asset_useless_qt_gui_assets_close_windiow//file",
+        "close_windiow0.png": "@asset_useless_qt_gui_assets_close_windiow0//file",
+        "close_windiowWhite.png": "@asset_useless_qt_gui_assets_close_windiowwhite//file",
+        "gui.png": "@asset_useless_qt_gui_assets_gui//file",
+        "home.png": "@asset_useless_qt_gui_assets_home//file",
+        "leftArrow.png": "@asset_useless_qt_gui_assets_leftarrow//file",
+        "maximize_window.png": "@asset_useless_qt_gui_assets_maximize_window//file",
+        "maximize_window0.png": "@asset_useless_qt_gui_assets_maximize_window0//file",
+        "maximize_windowWhite.png": "@asset_useless_qt_gui_assets_maximize_windowwhite//file",
+        "minimize_window.png": "@asset_useless_qt_gui_assets_minimize_window//file",
+        "minimize_window0.png": "@asset_useless_qt_gui_assets_minimize_window0//file",
+        "minimize_windowWhite.png": "@asset_useless_qt_gui_assets_minimize_windowwhite//file",
+        "rightArrow.png": "@asset_useless_qt_gui_assets_rightarrow//file",
+        "select.png": "@asset_useless_qt_gui_assets_select//file",
+        "select0.png": "@asset_useless_qt_gui_assets_select0//file",
+    },
+)
+
 filegroup(
     name = "images",
-    srcs = glob(["*.png"]),
+    srcs = [":bucket_assets"],
     visibility = ["//projects/useless_qt_gui:__pkg__"],
 )
 
 pkg_files(
     name = "res",
-    srcs = glob(["*.png"]),
+    srcs = [":images"],
     visibility = ["//:__subpackages__"],
 )
 

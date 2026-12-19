@@ -1,15 +1,23 @@
+load("//tools/rclone:assets.bzl", "bucket_files")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "bucket_assets",
+    files = {
+        "landscape_of_thorns/reference.jpg": "@asset_comfyui_tools_evals_landscape_of_thorns_reference//file",
+        "plush_petting/lift-sketch.png": "@asset_comfyui_tools_evals_plush_petting_lift_sketch//file",
+        "plush_petting/reference.jpg": "@asset_comfyui_tools_evals_plush_petting_reference//file",
+    },
+)
 
 filegroup(
     name = "cases",
     srcs = glob([
         "*/*.json",
         "*/*.txt",
-        "*/*.jpg",
-        "*/*.png",
-    ]),
+    ]) + [":bucket_assets"],
     visibility = ["//projects/comfyui_tools:asset_consumers"],
 )
 
