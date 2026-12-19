@@ -1,11 +1,16 @@
 flowchart LR
-    subgraph dev["Development machines · dev1.dev.alwaldend.com · secure1.dev.alwaldend.com"]
+    subgraph dev["Development machines · dev1 and secure1"]
         developer([Developer]) -->|"Publish"| upload["Project :upload<br/>AL + rclone"]
         developer --> build["Bazel build"]
         job(["Forgejo CI job"]) --> build
-        build -->|"Cache hit"| cache[("Bazel repository<br/>cache")]
-        build -->|"Cache miss"| mount["Read-only rclone mount<br/>/srv/repo-bucket"]
+        build -->|"Cache hit"| cache[("Bazel download cache")]
+        build -->|"Cache miss"| fetch["rclone copyto<br/>Host reader config"]
     end
     upload -.->|"Get writer key<br/>via AppRole"| vault[("Vault<br/>vault.alwaldend.com")]
-    upload -->|"Create under<br/>project prefix"| bucket[("Repository bucket<br/>storage.yandexcloud.net")]
-    mount -->|"Read"| bucket
+    upload -->|"Create once"| bucket[("Repository bucket<br/>storage.yandexcloud.net")]
+    fetch -->|"Read one key"| bucket
+    subgraph layout["Example asset · shortened digests"]
+        pin["Bazel pin<br/>data/blender/scenes.blend<br/>sha256-3uar…Z+E="]
+        pin -->|"Base64URL<br/>without padding"| key["src/dir/name/SRI/name<br/>src/data/blender/scenes.blend/<br/>sha256-3uar…Z-E/scenes.blend"]
+    end
+    key -.-> bucket

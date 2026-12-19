@@ -1,10 +1,10 @@
 ssh_vault_role: src_infra_dev_ssh
 
-rclone_mount_name: repo-bucket
-rclone_mount_path: /srv/repo-bucket
-rclone_mount_user: "{{ dev_vm_bazel_user }}"
-rclone_remote: "reader:{{ repo_bucket_reader.json.data.data.bucket }}"
-rclone_config: |
+repo_bucket_config: |
+  [repo]
+  type = alias
+  remote = reader:{{ repo_bucket_reader.json.data.data.bucket }}
+
   [reader]
   type = s3
   provider = Other

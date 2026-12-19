@@ -1,22 +1,22 @@
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-http_file(
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
     name = "asset_comfyui_tools_evals_landscape_of_thorns_reference",
-    downloaded_file_path = "reference.jpg",
-    sha256 = "e4314fbcbe503e8b720f0e8113b4b42200ddb7e3e5fc8ea621103a4733437a5a",
-    urls = ["file:///srv/repo-bucket/src/projects/comfyui_tools/evals/landscape_of_thorns/reference.jpg/reference.e4314fbcbe503e8b720f0e8113b4b42200ddb7e3e5fc8ea621103a4733437a5a.jpg"],
+    integrity = "sha256-5DFPvL5QPotyDw6BE7S0IgDdt+Pl/I6mIRA6RzNDelo=",
+    path = "projects/comfyui_tools/evals/landscape_of_thorns/reference.jpg",
 )
-
-http_file(
+rclone.file(
     name = "asset_comfyui_tools_evals_plush_petting_lift_sketch",
-    downloaded_file_path = "lift-sketch.png",
-    sha256 = "c19aa520a4cc2ee4c809921bd639a3987bcbbb93927958ad71e6fa037610176c",
-    urls = ["file:///srv/repo-bucket/src/projects/comfyui_tools/evals/plush_petting/lift-sketch.png/lift-sketch.c19aa520a4cc2ee4c809921bd639a3987bcbbb93927958ad71e6fa037610176c.png"],
+    integrity = "sha256-wZqlIKTMLuTICZIb1jmjmHvLu5OSeVitceb6A3YQF2w=",
+    path = "projects/comfyui_tools/evals/plush_petting/lift-sketch.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_comfyui_tools_evals_plush_petting_reference",
-    downloaded_file_path = "reference.jpg",
-    sha256 = "9f802953585e0c0404fddb05c32088c3a1d4fd954a4ddc7ca9a29d826c10c639",
-    urls = ["file:///srv/repo-bucket/src/projects/comfyui_tools/evals/plush_petting/reference.jpg/reference.9f802953585e0c0404fddb05c32088c3a1d4fd954a4ddc7ca9a29d826c10c639.jpg"],
+    integrity = "sha256-n4ApU1heDAQE/dsFwyCIw6HU/ZVKTdx8qaKdgmwQxjk=",
+    path = "projects/comfyui_tools/evals/plush_petting/reference.jpg",
+)
+use_repo(
+    rclone,
+    "asset_comfyui_tools_evals_landscape_of_thorns_reference",
+    "asset_comfyui_tools_evals_plush_petting_lift_sketch",
+    "asset_comfyui_tools_evals_plush_petting_reference",
 )

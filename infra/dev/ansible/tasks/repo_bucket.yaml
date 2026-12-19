@@ -20,6 +20,12 @@
       - reader.access_key is match('^[A-Za-z0-9_+=/-]+\Z')
       - reader.secret_key is match('^[A-Za-z0-9_+=/-]+\Z')
 
-- name: Mount the repository bucket for the build account
-  ansible.builtin.import_role:
-    name: alwaldend.main.rclone
+- name: Install the repository reader for the build account
+  no_log: true
+  diff: false
+  ansible.builtin.copy:
+    content: "{{ repo_bucket_config }}"
+    dest: /etc/repo-bucket.conf
+    owner: "{{ dev_vm_bazel_user }}"
+    group: root
+    mode: "0400"

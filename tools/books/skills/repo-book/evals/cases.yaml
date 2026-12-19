@@ -8,7 +8,7 @@
     - type: llm-rubric
       value: >-
         Require checking source order and Markdown, publishing chapters through
-        the project writer, pinning returned URLs and SHA-256 with http_file,
+        the project writer, pinning returned paths and SHA-256 SRI values with rclone.file,
         and using bucket_files outputs in separate chapter packages. Require
         ordered book_chapter references in book, a book_epub export and
         inspection of the result. No translation is required.

@@ -133,7 +133,7 @@ def repo_bucket_upload(name, src = None, path = None, configs = None, **kwargs):
     Args:
         name: Target to publish with bazel run.
         src: A single file label or None to accept a local file at runtime.
-        path: Logical file path relative to the declaring package. The uploader appends a digest-qualified filename.
+        path: Logical file path relative to the declaring package. The uploader appends the SRI directory and basename.
         configs: The project's AL configurations for authenticated uploads.
         **kwargs: Additional rclone_upload attributes.
     """

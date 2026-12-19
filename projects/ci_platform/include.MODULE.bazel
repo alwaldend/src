@@ -1,15 +1,16 @@
-http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
-
-http_file(
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
     name = "asset_ci_platform_flag_placeholder",
-    downloaded_file_path = "flag_placeholder.png",
-    sha256 = "bdb66bf929c8f1e9830c282f042d9441b73776c02bfaf1bbb8a0fe221b548920",
-    urls = ["file:///srv/repo-bucket/src/projects/ci_platform/internal/frontend/assets/demo/flags/flag_placeholder.png/flag_placeholder.bdb66bf929c8f1e9830c282f042d9441b73776c02bfaf1bbb8a0fe221b548920.png"],
+    integrity = "sha256-vbZr+SnI8emDDCgvBC2UQbc3dsAr+vG7uKD+IhtUiSA=",
+    path = "projects/ci_platform/internal/frontend/assets/demo/flags/flag_placeholder.png",
 )
-
-http_file(
+rclone.file(
     name = "asset_ci_platform_flags_responsive",
-    downloaded_file_path = "flags_responsive.png",
-    sha256 = "2d565ac763e457547946cddd2e826b8ce86e68ffaf58ac45652946d8b76d4dbc",
-    urls = ["file:///srv/repo-bucket/src/projects/ci_platform/internal/frontend/assets/demo/flags/flags_responsive.png/flags_responsive.2d565ac763e457547946cddd2e826b8ce86e68ffaf58ac45652946d8b76d4dbc.png"],
+    integrity = "sha256-LVZax2PkV1R5Rs3dLoJrjOhuaP+vWKxFZSlG2LdtTbw=",
+    path = "projects/ci_platform/internal/frontend/assets/demo/flags/flags_responsive.png",
+)
+use_repo(
+    rclone,
+    "asset_ci_platform_flag_placeholder",
+    "asset_ci_platform_flags_responsive",
 )
