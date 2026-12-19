@@ -1,0 +1,59 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("//projects/al:defs.bzl", "al_inject", "al_vault_auth")
+load("//tools/rclone:defs.bzl", "repo_bucket_upload")
+load(":rclone_test.bzl", "object_test", "repo_path_test", "transfer_test", "upload_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+object_test(name = "object_test")
+
+repo_path_test(name = "repo_path_test")
+
+transfer_test(name = "transfer_test")
+
+write_file(
+    name = "payload",
+    testonly = True,
+    out = "payload.txt",
+    content = [
+        "example",
+        "",
+    ],
+)
+
+al_vault_auth(
+    name = "auth",
+    testonly = True,
+    approle = "src_rclone_fixture",
+    extends = "//tools/al:auth",
+)
+
+al_inject(
+    name = "fixture",
+    testonly = True,
+    labels = {"storage": "fixture"},
+    res_env = {"RCLONE_CONFIG": {
+        "value": "{{ index .Last.Files 0 }}",
+        "deps": ["config"],
+    }},
+    res_file = {"config": {"value": "[archive]\ntype = memory\n"}},
+)
+
+repo_bucket_upload(
+    name = "publish",
+    testonly = True,
+    src = ":payload",
+    configs = [
+        ":auth",
+        ":fixture",
+    ],
+    path = "v1/example.txt",
+    plugin_labels = {"storage": "fixture"},
+    remote = "archive",
+    tags = ["manual"],
+)
+
+upload_test(
+    name = "upload_test",
+    target_under_test = ":publish",
+)

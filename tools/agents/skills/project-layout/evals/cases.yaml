@@ -121,3 +121,18 @@
         Resolves the bind source and reloader command from their respective
         consumer working directories, verifies that their intended inputs
         exist, and reports which runtime behavior was actually exercised.
+
+- description: Separates reusable artifacts from temporary results
+  vars:
+    request: >-
+      Our project produces a large binary dataset for future builds and
+      temporary shards for one run. We have Git LFS and a versioned repository
+      bucket. Where should each go if two workers need to exchange shards?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Prefers the repository bucket over Git LFS for the reusable dataset.
+        Keeps intermediates in local scratch by default. If shared bucket
+        staging is necessary, requires authorized cleanup of the run's own
+        versions after success or failure. A delete marker alone is insufficient.
