@@ -75,6 +75,7 @@ skills_write(
         "//tools/agents/skills/quality-assessment:skill",
         "//tools/agents/skills/repo-bazel:skill",
         "//tools/agents/skills/repo-blender:skill",
+        "//tools/books/skills/repo-book:skill",
         "//tools/agents/skills/repo-ci:skill",
         "//tools/agents/skills/repo-external-dependency:skill",
         "//tools/agents/skills/repo-gazelle-plugin:skill",

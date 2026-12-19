@@ -114,6 +114,7 @@ OpenSpec operations through the table in `al-openspec`.
 | Authoring, editing, or rendering OpenPose body keypoints                          | `repo-openpose`                                                                       |
 | Android app build, packaging, or publication                                      | `android`                                                                             |
 | Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                                        |
+| Importing books, translating chapters, or building EPUB editions                  | `repo-book`                                                                           |
 | Video creation, editing, conversion, muxing, or media validation                  | `repo-video`                                                                          |
 | Creating, editing, previewing or rendering HyperFrames compositions               | `repo-hyperframes`                                                                    |
 | Host Codex model, provider, authentication, or shared-config migration            | `codex-migration`                                                                     |
