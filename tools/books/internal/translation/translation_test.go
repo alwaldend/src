@@ -1,0 +1,1208 @@
+package translation
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+// put writes an isolated fixture, creating its parent directories.
+func put(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// fixture creates duplicate source headings and a later author note.
+func fixture(t *testing.T) Options {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	pins := map[string]string{"cover.png": "unchanged"}
+	for _, id := range []string{"0037", "0038", "0065"} {
+		body := "---\ntitle: 第37章\nsource: https://example.org/" + id + "\n---\n\n# 第37章\n\n小遠跑了。\n\n他有3本書。\n"
+		if id == "0065" {
+			body = "---\ntitle: Note\nsource: https://example.org/note\n---\n\n# Note\n\n謝謝。"
+		}
+		key := id + "/zh-Hant.md"
+		put(t, "bazel-bin/books/story/"+key, body)
+		sum := sha256.Sum256([]byte(body))
+		pins[key] = "sha256-" + base64.StdEncoding.EncodeToString(sum[:])
+	}
+	data, err := json.Marshal(map[string]any{"integrity": pins})
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "books/story/files.json", string(data))
+	put(t, "books/story/glossary.md", "| 小遠 | Little Yuan | name |\n")
+	return Options{Book: "books/story", From: "zh-Hant", To: "en", Work: "out/test", Limit: 10}
+}
+
+// run checks the operation and its human-readable progress.
+func run(t *testing.T, o Options, op, want string, fail bool) {
+	t.Helper()
+	var b bytes.Buffer
+	err := Run(t.Context(), &b, op, o)
+	if (err != nil) != fail {
+		t.Fatalf("%s: %v %s", op, err, b.String())
+	}
+	if err != nil {
+		b.WriteString(err.Error())
+	}
+	if !strings.Contains(b.String(), want) {
+		t.Fatalf("%s: %q missing %q", op, b.String(), want)
+	}
+}
+
+// TestResume verifies stable identities, warnings and reviewed-content invalidation.
+func TestResume(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nHe ran.")
+	run(t, o, "validate", "block", true)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nHe ran.\n\nHe had four books.")
+	o.Hints = true
+	run(t, o, "validate", "Little Yuan", false)
+	run(t, o, "validate", "number", false)
+	run(t, o, "status", "Next: 0037", false)
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	run(t, o, "prepare", "0038", false)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nChanged.\n\nOther.")
+	run(t, o, "status", "Next: 0037", false)
+	put(t, "bazel-bin/books/story/0037/zh-Hant.md", "changed")
+	run(t, o, "prepare", "digest", true)
+}
+
+// approve simulates the reviewer returning the fingerprint of the inspected pair.
+func approve(t *testing.T, o Options, id string) string {
+	t.Helper()
+	o.Entry, o.Accept, o.Batch, o.Approve = id, false, false, ""
+	var b bytes.Buffer
+	if err := Run(t.Context(), &b, "review", o); err != nil {
+		t.Fatal(err)
+	}
+	_, key, ok := strings.Cut(b.String(), "Fingerprint: ")
+	if !ok {
+		t.Fatal(b.String())
+	}
+	o.FullRead = true
+	o.Approve = strings.TrimSpace(key)
+	run(t, o, "review", "Approved "+id, false)
+	return o.Approve
+}
+
+// TestPublish retries a partial batch without replacing unrelated pins.
+func TestPublish(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		run(t, o, "prepare", id, false)
+		put(t, "out/test/"+id+"/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
+		o.Accept = true
+		run(t, o, "validate", id, false)
+	}
+	o.Writer = "./writer"
+	ready, err := os.ReadFile("out/test/0037/ready.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, o.Writer, `#!/bin/sh
+echo "$3" >>calls
+case "$3" in *0038*) exit 1;; esac
+hash=`+digest(ready)+`
+echo "path = \"books/$3\","
+echo "integrity = \"$hash\","
+`)
+	run(t, o, "publish", "batch", true)
+	o.Batch = true
+	run(t, o, "validate", "Checked: 2", false)
+	o.Batch = false
+	run(t, o, "publish", "bilingual", true)
+	approve(t, o, "0037")
+	run(t, o, "publish", "0038", true)
+	if _, err := os.Stat("calls"); !os.IsNotExist(err) {
+		t.Fatal("sent a partially approved batch")
+	}
+	approve(t, o, "0038")
+	put(t, "books/story/glossary.md", "revised")
+	run(t, o, "publish", "batch", true)
+	o.Batch = true
+	run(t, o, "validate", "Checked: 2", false)
+	o.Batch = false
+	run(t, o, "publish", "0038", true)
+	run(t, o, "status", "Published: 1/3", false)
+	run(t, o, "prepare", "0065", false)
+	data, err := os.ReadFile("books/story/files.json")
+	if err != nil || !bytes.Contains(data, []byte("unchanged")) {
+		t.Fatalf("lost other pins: %v", err)
+	}
+	put(t, o.Writer, "#!/bin/sh\necho invalid\n")
+	run(t, o, "publish", "receipt", true)
+	run(t, o, "status", "Published: 1/3", false)
+	ready, err = os.ReadFile("out/test/0038/ready.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, o.Writer, `#!/bin/sh
+echo "$3" >>calls
+echo "path = \"books/$3\","
+echo 'integrity = "`+digest(ready)+`",'
+`)
+	run(t, o, "publish", "Uploaded: 1", false)
+	run(t, o, "status", "Published: 2/3", false)
+	calls, err := os.ReadFile("calls")
+	if err != nil || strings.Count(string(calls), "0037") != 1 {
+		t.Fatalf("retried published entry: %q, %v", calls, err)
+	}
+	o.Entry = "0038"
+	run(t, o, "prepare", "0038", false)
+	put(t, "out/test/0038/en.md", "# Chapter 37\n\nLittle Yuan ran fast.\n\nHe had 3 books.")
+	run(t, o, "publish", "needs validation", true)
+	run(t, o, "validate", "0038", false)
+	run(t, o, "publish", "bilingual", true)
+	approve(t, o, "0038")
+	run(t, o, "publish", "receipt", true)
+}
+
+// TestReview checks that corrupted or promotional drafts never become eligible.
+func TestReview(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	o.Accept = true
+	for _, fail := range []struct {
+		// line supplies a suspect block.
+		line string
+		// want identifies the expected check.
+		want string
+	}{{"Ｔ ｗ ｋ ａ ｎ", "promotion"}, {"中文", "Chinese"}, {"[lost](broken", "link"}, {"# Extra", "heading"}} {
+		put(t, "out/test/0037/en.md", "# Chapter 37\n\n"+fail.line+"\n\nHe had 3 books.")
+		run(t, o, "validate", fail.want, true)
+	}
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran down the street.\n\nHe had 3 books.")
+	run(t, o, "validate", "0037", false)
+	run(t, o, "prepare", "0038", false)
+	put(t, "out/test/0038/en.md", "# Chapter 37\n\nLittle Yuan ran down the street.\n\nHe had 3 books.")
+	run(t, o, "validate", "0038", false)
+	o.Accept = false
+	o.Batch = true
+	run(t, o, "validate", "repeats 0037", false)
+	run(t, o, "status", "Pending findings: 1", false)
+	o.Accept = true
+	run(t, o, "validate", "Checked: 2", false)
+	o.Accept = false
+	run(t, o, "validate", "Checked: 2", false)
+	run(t, o, "status", "Pending findings: 0", false)
+	put(t, "out/test/notes.md", "- [ ] Which speaker?\n- [x] Done\n")
+	run(t, o, "status", "Open questions: 1", false)
+}
+
+// TestPairedNames checks that grouped glossary rows still flag omitted names.
+func TestPairedNames(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	put(t, "books/story/glossary.md", "| 小遠, 他 | Little Yuan, he | names |\n")
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nThe boy ran.\n\nHe had 3 books.")
+	run(t, o, "validate", "Little Yuan", false)
+}
+
+// TestPackage exports only verified pairs and keeps metadata out of the reader copy.
+func TestPackage(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "package", "no published", true)
+	data, err := os.ReadFile("books/story/files.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]map[string]string
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatal(err)
+	}
+	text := "---\ntitle: Thanks\nsource: https://example.org/note\n---\n\n# Thanks\n\nThank you.\n"
+	put(t, "bazel-bin/books/story/0065/en.md", text)
+	m["integrity"]["0065/en.md"] = digest([]byte(text))
+	raw, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "books/story/files.json", string(raw))
+	run(t, o, "package", "1 entries", false)
+	got, err := os.ReadFile("out/test/result/en.md")
+	if err != nil || string(got) != "# Thanks\n\nThank you.\n" {
+		t.Fatalf("combined Markdown %s: %v", got, err)
+	}
+	o.TargetEPUB = "invalid.epub"
+	put(t, o.TargetEPUB, "broken")
+	run(t, o, "package", "invalid.epub", true)
+	o.TargetEPUB = ""
+	put(t, "bazel-bin/books/story/0065/en.md", "stale")
+	run(t, o, "package", "digest", true)
+}
+
+// TestStaleSource refuses to accept a translated ad or to publish changed content.
+func TestStaleSource(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# T W K A N\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "promotion", true)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "validate", "0037", false)
+	put(t, "out/test/0037/ready.md", "unexpected edit")
+	o.Writer = "./writer"
+	run(t, o, "publish", "needs validation", true)
+	run(t, o, "status", "Next: 0037", false)
+}
+
+// TestNormalize verifies that only a reviewed source becomes the new base.
+func TestNormalize(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	replaceSource(t, o.Entry, "# Chapter\n\n[Story · Author](https://example.org/c)\n\nRemember me.\n\n記住本站域名：ＴＷＫＡＮ．ＣＯＭ\n\nEnd.\n")
+	run(t, o, "prepare", "normalize", true)
+	run(t, o, "normalize", "0037", false)
+	clean := "---\ntitle: \"Chapter\"\nauthor: \"Author\"\nsource: \"https://example.org/c\"\n---\n\n# Chapter\n\nRemember me.\n\nEnd.\n"
+	path := "out/test/originals/0037/zh-Hant.md"
+	b, err := os.ReadFile(path)
+	if err != nil || string(b) != clean {
+		t.Fatalf("preview %q: %v", b, err)
+	}
+	run(t, o, "prepare", "normalize", true)
+	o.Writer = "./writer"
+	o.Accept = true
+	put(t, o.Writer, "#!/bin/sh\necho invalid\n")
+	run(t, o, "normalize", "receipt", true)
+	put(t, path, "unexpected edit")
+	run(t, o, "normalize", "preview", true)
+	put(t, path, clean)
+	put(t, o.Writer, `#!/bin/sh
+echo "path = \"books/$3\","
+echo 'integrity = "`+digest(b)+`",'
+`)
+	run(t, o, "normalize", "Published 0037/zh-Hant.md", false)
+	run(t, o, "prepare", "digest", true)
+	put(t, "bazel-bin/books/story/0037/zh-Hant.md", clean)
+	run(t, o, "prepare", "0037", false)
+	base, err := os.ReadFile("out/test/0037/base")
+	if err != nil || !bytes.Contains(base, []byte(digest(b))) {
+		t.Fatalf("old base %s: %v", base, err)
+	}
+}
+
+// replaceSource updates the fixture and its matching source pin.
+func replaceSource(t *testing.T, id, text string) {
+	t.Helper()
+	key := id + "/zh-Hant.md"
+	put(t, "bazel-bin/books/story/"+key, text)
+	raw, err := os.ReadFile("books/story/files.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pins manifest
+	if err := json.Unmarshal(raw, &pins); err != nil {
+		t.Fatal(err)
+	}
+	pins.Integrity[key] = digest([]byte(text))
+	raw, err = json.Marshal(pins)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "books/story/files.json", string(raw))
+}
+
+// TestFindings separates outstanding checks from questions and permits aliases.
+func TestFindings(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "| 小遠 | Little Yuan / Yuanzi | nickname |\n| 小林 | Lin | name |\n")
+	replaceSource(t, "0037", "# Title\n\n小遠說：「我沒有三本書。」\n")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nYuanzi said, “I don’t have three books.”")
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Pending findings: 0", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nLin said, “I have four books.”")
+	for _, risk := range []string{"speaker", "negation", "number"} {
+		run(t, o, "validate", risk, false)
+	}
+	run(t, o, "status", "Pending findings: 3", false)
+	run(t, o, "status", "Open questions: 0", false)
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Pending findings: 0", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nYuanzi said he did not have three books.")
+	o.Accept = false
+	run(t, o, "validate", "dialogue", false)
+}
+
+// TestContext keeps legitimate inflections and quote continuation out of the review queue.
+func TestContext(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "| 牌位 | ancestral tablet / tablet | object |\n")
+	replaceSource(t, "0037", "# Title\n\n「我在讀第六本書，\n\n他有三個牌位。」\n")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Books\n\n“I’m reading the sixth book.\n\n“He has three tablets.”")
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Pending findings: 0", false)
+}
+
+// TestLegacyRevision resumes a prior reviewed snapshot when normalization already
+// produced exactly the reference and translation now pinned.
+func TestLegacyRevision(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	replaceSource(t, o.Entry, "---\ntitle: \"第37章\"\nsource: \"https://example.org/0037\"\n---\n\n# 第37章\n\n小遠跑了。\n\n他有3本書。\n")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	base, err := os.ReadFile("out/test/0037/base")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(string(base), "\n")
+	old := strings.Replace(string(base), parts[3], "previous-attribution-pin", 1)
+	put(t, "out/test/0037/base", old)
+	rev, err := os.ReadFile("out/test/0037/review")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "out/test/0037/review", strings.Replace(string(rev), string(base), old, 1))
+	ready, err := os.ReadFile("out/test/0037/ready.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile("books/story/files.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pins manifest
+	if err := json.Unmarshal(raw, &pins); err != nil {
+		t.Fatal(err)
+	}
+	pins.Integrity["0037/en.md"] = digest(ready)
+	raw, err = json.Marshal(pins)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "books/story/files.json", string(raw))
+	run(t, o, "prepare", "0037", false)
+	replaceSource(t, "0037", "# A different title\n\nChanged.\n")
+	run(t, o, "prepare", "stale workspace", true)
+}
+
+// TestNoticeBoundaries protects story dialogue, indentation and unknown metadata.
+func TestNoticeBoundaries(t *testing.T) {
+	for _, in := range []string{"---\ntitle: T\nseries: Volume\n---\n\n# T\n\nRemember me.【記住本站域名：TWKAN.COM】 He left.\n", "# T\n\n[Story · Writer](https://example.org/c)\n\n    indented\n\nRemember me. He left.\n"} {
+		got, err := normalizeOriginal([]byte(in))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := string(got)
+		if !strings.Contains(s, "Remember me. He left.") || strings.Contains(s, "TWKAN") || strings.Contains(in, "series:") && !strings.Contains(s, "series: Volume") || strings.Contains(in, "    indented") && !strings.Contains(s, "    indented") {
+			t.Fatalf("damaged body %q", s)
+		}
+	}
+	if _, err := normalizeOriginal([]byte("# T\n\nStory. Remember TWKAN.com Later.\n")); err == nil {
+		t.Fatal("silently rewrote ambiguous inline promotion")
+	}
+}
+
+// TestSpeakerAndPolarity catches quoted names mistaken for attribution and added negatives.
+func TestSpeakerAndPolarity(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Title\n\n小遠說：「他會來。」\n")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\n“Little Yuan won’t come,” Lin said.")
+	run(t, o, "validate", "speaker", false)
+	run(t, o, "validate", "negation", false)
+}
+
+// TestPublicationReview stops a newly flagged draft from losing findings on upload.
+func TestPublicationReview(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	put(t, "books/story/glossary.md", "| 小遠 | Yuanzi | New preferred name |\n")
+	o.Accept = false
+	o.Batch = true
+	run(t, o, "validate", "Yuanzi", false)
+	run(t, o, "status", "Pending findings: 1", false)
+	o.Writer = "./writer"
+	run(t, o, "publish", "pending findings", true)
+}
+
+// TestWrittenQuantities keeps common cardinal and ordinal renderings comparable.
+func TestWrittenQuantities(t *testing.T) {
+	for _, pair := range [][2]string{{"五十年", "fifty years"}, {"二十四卷", "the twenty-fourth volume"}, {"百米", "a hundred meters"}, {"第二天", "the next day"}, {"兩次", "twice"}, {"0點", "midnight"}} {
+		if quantityChange(pair[0], pair[1], true) {
+			t.Errorf("equivalent quantities %q", pair)
+		}
+	}
+	if !quantityChange("五十年", "fifteen years", true) {
+		t.Fatal("missed numerical change")
+	}
+}
+
+// TestNarrativeContext retains the previous chapter across an author note.
+func TestNarrativeContext(t *testing.T) {
+	o := fixture(t)
+	o.Work = ""
+	o.Entry = "0065"
+	replaceSource(t, "0038", "# 上架感言！\n\n謝謝。")
+	run(t, o, "prepare", "Previous: bazel-bin/books/story/0038/en.md", false)
+	run(t, o, "prepare", "Previous narrative: bazel-bin/books/story/0037/en.md", false)
+	put(t, "out/translation/books/story/zh-Hant-en/notes.md", "- [ ] Question")
+	run(t, o, "status", "Open questions: 1", false)
+}
+
+// TestNegativeIdioms keeps contextual alternatives out of the queue without excusing reversals.
+func TestNegativeIdioms(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Title\n\n他沒有成功。\n\n我不去看了。\n\n他不敢置信。\n\n她沒有不愉快。\n\n沒有意外，他來了。")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nHe failed.\n\nCount me out.\n\nHe stared in disbelief.\n\nFar from being unhappy, she beamed.\n\nSure enough, he came.")
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Pending findings: 0", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nHe succeeded.\n\nCount me in.\n\nHe believed it.\n\nShe was unhappy.\n\nIt was a surprise.")
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Pending findings: 5", false)
+}
+
+// TestUnexpectedTurn distinguishes a surprise from a separate negated clause.
+func TestUnexpectedTurn(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Title\n\n沒想到碰到了你。\n\n沒想到他沒有去。")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nFancy meeting you here.\n\nIt turned out he went.")
+	run(t, o, "validate", "Review block 2: check negation", false)
+	run(t, o, "status", "Pending findings: 1", false)
+}
+
+// TestScan preserves source text and locates defects before upload.
+func TestScan(t *testing.T) {
+	o := fixture(t)
+	text := "# Chapter 32\n\nChapter 32\n\n7\n\n" + strings.Repeat("這外是是有沒許少", 10)
+	replaceSource(t, "0037", text)
+	replaceSource(t, "0038", text)
+	for _, want := range []string{"repeated heading", "isolated", "substitution", "overlaps 0037", "Scanned: 3"} {
+		run(t, o, "scan", want, false)
+	}
+}
+
+// TestGlossaryVerbs checks phrases rather than unrelated stems.
+func TestGlossaryVerbs(t *testing.T) {
+	for _, line := range []string{"Walking the yin road.", "He walked the yin road.", "She walks the yin road."} {
+		if !hasTerm(line, "walk the yin road") {
+			t.Error(line)
+		}
+	}
+	if hasTerm("He walked the other road.", "walk the yin road") {
+		t.Fatal("different action")
+	}
+}
+
+// TestGroupRepeatedPassages keeps a large overlap reviewable.
+func TestGroupRepeatedPassages(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		var body strings.Builder
+		for _, n := range []string{"one", "two", "three", "four", "five", "six"} {
+			body.WriteString("\n\nHe took another look at page " + n + ".")
+		}
+		replaceSource(t, id, "# Original"+body.String())
+		run(t, o, "prepare", id, false)
+		put(t, "out/test/"+id+"/en.md", "# Title"+body.String())
+		o.Accept = true
+		run(t, o, "validate", id, false)
+	}
+	o.Batch = true
+	o.Accept = false
+	run(t, o, "validate", "blocks 1-6", false)
+	run(t, o, "status", "Pending findings: 1", false)
+}
+
+// TestReplace requires the reviewed revision and preserves provenance on success.
+func TestReplace(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	o.Input = "fix.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://other.example/37\n---\n\nRestored.\n")
+	run(t, o, "replace", "Preview:", false)
+	path := "out/test/originals/0037/zh-Hant.md"
+	b, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(b), "original_source: \"https://example.org/0037\"") || !strings.Contains(string(b), "https://other.example/37") {
+		t.Fatalf("missing provenance: %s %v", b, err)
+	}
+	o.Writer = "./writer"
+	o.Accept = true
+	put(t, o.Writer, "#!/bin/sh\necho invalid\n")
+	run(t, o, "replace", "receipt", true)
+	replaceSource(t, o.Entry, "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\nRevised.\n")
+	run(t, o, "replace", "stale preview", true)
+	o.Writer = ""
+	o.Accept = false
+	run(t, o, "replace", "Preview:", false)
+	o.Writer = "./writer"
+	o.Accept = true
+	put(t, o.Writer, `#!/bin/sh
+echo "path = \"books/$3\","
+echo 'integrity = "`+digest(b)+`",'
+`)
+	run(t, o, "replace", "Published 0037", false)
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("preview not retired")
+	}
+}
+
+// TestPreflight checks the final preview before starting the first upload.
+func TestPreflight(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		replaceSource(t, id, "# Heading\n\n[Story · Author](https://example.org/c)\n\nHeading\n\nBody.")
+	}
+	run(t, o, "normalize", "repeated heading", false)
+	b, err := os.ReadFile("out/test/originals/0037/zh-Hant.md")
+	if err != nil || strings.Contains(string(b), "\n\nHeading\n") {
+		t.Fatalf("unremoved echo: %s %v", b, err)
+	}
+	put(t, "out/test/originals/0038/zh-Hant.md", "tampered")
+	o.Accept = true
+	o.Writer = "./writer"
+	put(t, o.Writer, "#!/bin/sh\ntouch called\n")
+	run(t, o, "normalize", "preview differs", true)
+	if _, err := os.Stat("called"); !os.IsNotExist(err) {
+		t.Fatal("writer ran before preflight")
+	}
+}
+
+// TestReadingCopies excludes only confirmed duplicates and retains the archival pairs.
+func TestReadingCopies(t *testing.T) {
+	o := fixture(t)
+	raw, err := os.ReadFile("books/story/files.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pins manifest
+	if err := json.Unmarshal(raw, &pins); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"0037", "0038"} {
+		key := id + "/en.md"
+		body := "# Chapter 37\n\nEntry " + id + "."
+		put(t, "bazel-bin/books/story/"+key, body)
+		pins.Integrity[key] = digest([]byte(body))
+	}
+	raw, err = json.Marshal(pins)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "books/story/files.json", string(raw))
+	o.Duplicates = "duplicates.json"
+	put(t, o.Duplicates, `{"0037":"0038"}`)
+	run(t, o, "package", "invalid duplicate", true)
+	put(t, o.Duplicates, `{"0038":"0037"}`)
+	run(t, o, "status", "Archive words: 4", false)
+	run(t, o, "status", "Reading words: 2", false)
+	run(t, o, "package", "Packaged 2", false)
+	got, err := os.ReadFile("out/test/result/en.md")
+	if err != nil || string(got) != "# Chapter 37\n\nEntry 0037.\n" {
+		t.Fatalf("reading order %s %v", got, err)
+	}
+	z, err := zip.OpenReader("out/test/result/chapters.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer z.Close()
+	if len(z.File) != 4 || z.File[3].Name != "0038/en.md" {
+		t.Fatal("missing archived pair")
+	}
+}
+
+// TestApprovalSnapshot rejects approval of a draft the reader has not seen.
+func TestApprovalSnapshot(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Awaiting bilingual review: 0037", false)
+	key := approve(t, o, o.Entry)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran away.\n\nHe had 3 books.")
+	run(t, o, "validate", "0037", false)
+	o.Approve = key
+	run(t, o, "review", "stale", true)
+	run(t, o, "status", "Awaiting bilingual review: 0037", false)
+	approve(t, o, o.Entry)
+	put(t, "out/test/0037/source.md", "# Wrong\n\nChanged")
+	run(t, o, "review", "validation", true)
+}
+
+// TestNoteMetadata locates the last narrative across arbitrary note headings.
+func TestNoteMetadata(t *testing.T) {
+	for _, title := range []string{"求月票!", "抱歉，請假睡覺。"} {
+		o := fixture(t)
+		replaceSource(t, "0038", "---\ntitle: "+title+"\nkind: author-note\n---\n\n謝謝。")
+		o.Entry = "0065"
+		run(t, o, "prepare", "Previous narrative: bazel-bin/books/story/0037/en.md", false)
+	}
+}
+
+// TestPairRevision keeps both prior pins when the second receipt fails.
+func TestPairRevision(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	raw, err := os.ReadFile("books/story/files.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pins manifest
+	if err := json.Unmarshal(raw, &pins); err != nil {
+		t.Fatal(err)
+	}
+	old := "# Story\n\nLittle Yuan ran.\n\nHe had 3 books."
+	put(t, "bazel-bin/books/story/0037/en.md", old)
+	pins.Integrity["0037/en.md"] = digest([]byte(old))
+	before, err := json.Marshal(pins)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "books/story/files.json", string(before))
+	o.Input = "fix.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n小遠跑了。")
+	run(t, o, "prepare", "0037", false)
+	o.Input = ""
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.")
+	o.Accept = true
+	run(t, o, "validate", "1 blocks", false)
+	approve(t, o, o.Entry)
+	o.Writer = "./writer"
+	source, err := os.ReadFile("out/test/0037/source.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp, err := os.ReadFile("out/test/0037/correction")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "out/test/0037/correction", "stale")
+	run(t, o, "publish", "needs validation", true)
+	put(t, "out/test/0037/correction", string(stamp))
+	en, err := os.ReadFile("out/test/0037/ready.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	writer := `#!/bin/sh
+echo "path = \"books/$3\","
+case "$3" in
+  */zh-Hant.md) echo 'integrity = "` + digest(source) + `",';;
+  */en.md) echo 'integrity = "broken",';;
+esac
+`
+	put(t, o.Writer, writer)
+	run(t, o, "publish", "receipt", true)
+	current, err := os.ReadFile("books/story/files.json")
+	if err != nil || !bytes.Equal(current, before) {
+		t.Fatalf("partially published pair %s: %v", current, err)
+	}
+	put(t, o.Writer, strings.Replace(writer, "broken", digest(en), 1))
+	run(t, o, "publish", "Uploaded: 1", false)
+	current, err = os.ReadFile("books/story/files.json")
+	if err != nil || !bytes.Contains(current, []byte(digest(source))) || !bytes.Contains(current, []byte(digest(en))) {
+		t.Fatalf("missing edited pair %s: %v", current, err)
+	}
+}
+
+// TestScanFragments keeps ordinary acronyms inside prose out of the report.
+func TestScanFragments(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Title\n\n「PSA。」\n\nCasnd\n\nCulsiGa\n\nCinsRa\n\nCNSGA . 「不能休息。」\n\n」++\n\n7?")
+	run(t, o, "scan", "Latin fragments at 2-5", false)
+	run(t, o, "scan", "digits or punctuation at 6-7", false)
+	run(t, o, "prepare", "Latin fragments at 2-5", false)
+	put(t, "out/test/0037/en.md", "# Story\n\n“PSA.”\n\n…\n\n…\n\n…\n\n“No.”\n\n“…”\n\n“Hmm?”")
+	run(t, o, "validate", "Review block 2: possible OCR fragment", false)
+	run(t, o, "validate", "Review block 6: possible OCR fragment", false)
+}
+
+// TestEmbeddedTerms distinguishes ordinary words from real terms in the same paragraph.
+func TestEmbeddedTerms(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "| 正道 | Zhengdao | name |\n| 鼎 | ding | vessel |\n| 朱陽 | Zhu Yang | name |")
+	replaceSource(t, "0037", "# Title\n\n糾正道：「不。」\n\n鼎鼎大名\n\n「朱陽回來了？」他問：「真的？」\n\n鼎鼎大名的鼎\n\n糾正道：「好。」正道說：「是。」")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\n“No,” he corrected.\n\nFamous.\n\n“Zhu Yang came back?” he asked. “Really?”\n\nFamous.\n\n“OK.” “Yes.”")
+	run(t, o, "validate", "Review block 4: check 鼎", false)
+	run(t, o, "validate", "Review block 5: check speaker 正道", false)
+	run(t, o, "status", "Pending findings: 2", false)
+}
+
+// TestLocalPipeline exercises the handoff without publishing a source ahead of its translation.
+func TestLocalPipeline(t *testing.T) {
+	o := fixture(t)
+	o.Start = 1
+	o.Entry, o.Input = "0037", "fix.md"
+	replaceSource(t, o.Entry, "# 第37章\n\n[Story · Author](https://example.org/c)\n\n第37章\n\n舊。")
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/c\n---\n\n小遠跑了。\n\n他有3本書。")
+	run(t, o, "prepare", "0037", false)
+	o.Input = ""
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.")
+	run(t, o, "compare", "1/2", false)
+	run(t, o, "review", "validation", true)
+	run(t, o, "validate", "block count", true)
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "2 blocks", false)
+	o.Approve = approve(t, o, o.Entry)
+	o.Input = "fix.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/c\n---\n\n小遠跑了！\n\n他有3本書。")
+	run(t, o, "prepare", "0037", false)
+	o.Input = ""
+	run(t, o, "review", "validation", true)
+	run(t, o, "validate", "2 blocks", false)
+	run(t, o, "review", "stale fingerprint", true)
+	approve(t, o, o.Entry)
+	o.Entry, o.Approve = "", ""
+	run(t, o, "prepare", "0038", false)
+	put(t, "out/test/0038/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "validate", "2 blocks", false)
+	approve(t, o, "0038")
+	o.Batch = true
+	run(t, o, "validate", "Checked: 2", false)
+	o.Limit = 1
+	o.Writer = "./writer"
+	writer := `#!/bin/sh
+echo "path = \"books/$3\","
+case "$3" in
+`
+	for _, spec := range []struct{ lang, file string }{{"zh-Hant", "source.md"}, {"en", "ready.md"}} {
+		data, err := os.ReadFile("out/test/0037/" + spec.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writer += "*/" + spec.lang + ".md) echo 'integrity = \"" + digest(data) + "\",';;\n"
+	}
+	put(t, o.Writer, writer+"esac\n")
+	run(t, o, "publish", "Uploaded: 1", false)
+	other, err := os.ReadFile("out/test/0038/ready.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, o.Writer, `#!/bin/sh
+echo "path = \"books/$3\","
+echo 'integrity = "'`+digest(other)+`'",'
+`)
+	run(t, o, "publish", "Published 0038", false)
+	data, err := os.ReadFile("books/story/files.json")
+	source, readErr := os.ReadFile("out/test/0037/source.md")
+	if err != nil || readErr != nil || !bytes.Contains(data, []byte(digest(source))) {
+		t.Fatalf("missing source pin: %v %v", err, readErr)
+	}
+}
+
+// TestCompare checks a live draft without accepting a partial translation.
+func TestCompare(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	o.Entry = "0037"
+	o.Start = 1
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.")
+	run(t, o, "compare", "Little Yuan ran.", false)
+	run(t, o, "status", "Prepared locally: 0037", false)
+	o.Start, o.Limit = 2, 1
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "compare", "[2] 他有3本書。", false)
+	run(t, o, "review", "validation", true)
+	put(t, "out/test/0037/source.md", "# Wrong\n\nChanged")
+	run(t, o, "compare", "changed reference", true)
+}
+
+// TestComparisonContinuity detects edits to already read prose across appends.
+func TestComparisonContinuity(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Start, o.Limit = "0037", 1, 1
+	run(t, o, "prepare", "0037", false)
+	const draft = "out/test/0037/en.md"
+	const first = "# Story\n\nLittle Yuan ran."
+	put(t, draft, first)
+	readKey := func(marker string) string {
+		t.Helper()
+		var output bytes.Buffer
+		if err := Run(t.Context(), &output, "compare", o); err != nil {
+			t.Fatal(err)
+		}
+		_, rest, ok := strings.Cut(output.String(), marker)
+		if !ok {
+			t.Fatal(output.String())
+		}
+		key, _, _ := strings.Cut(rest, "\n")
+		return key
+	}
+	prefix := readKey("Through 1: ")
+	put(t, draft, first+"\n\nHe had 3 books.")
+	o.Start = 2
+	if readKey("Through 1: ") != prefix {
+		t.Fatal("append changed prefix")
+	}
+	full := readKey("Through 2: ")
+	o.Accept = true
+	run(t, o, "validate", "2 blocks", false)
+	run(t, o, "review", "Through 2: "+full, false)
+	put(t, draft, "# Story\n\nLittle Yuan walked.\n\nHe had 3 books.")
+	if readKey("Through 1: ") == prefix {
+		t.Fatal("missed edit before start")
+	}
+}
+
+// TestPrepareAhead points past a corrected author note before any drafts exist.
+func TestPrepareAhead(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	o.Entry, o.Input = "0038", "note.md"
+	put(t, o.Input, "---\ntitle: 第37章\nkind: author-note\nsource: https://example.org/0038\n---\n\n謝謝。")
+	run(t, o, "prepare", "0038", false)
+	o.Entry, o.Input = "0065", ""
+	run(t, o, "prepare", "Previous narrative: out/test/0037/ready.md", false)
+	o.Entry = "0038"
+	run(t, o, "prepare", "preserve staged correction", true)
+}
+
+// TestRestagedFindings keeps identical diagnostics visible on a new local source.
+func TestRestagedFindings(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had four books.")
+	o.Accept = true
+	run(t, o, "validate", "number", false)
+	o.Accept = false
+	o.Input = "correction.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n小遠跑了。\n\n他有5本書。")
+	run(t, o, "prepare", "0037", false)
+	o.Input = ""
+	run(t, o, "status", "Drafts needing validation: 1", false)
+	run(t, o, "validate", "number", false)
+	run(t, o, "status", "Pending findings: 1", false)
+}
+
+// TestCompareWait waits for the first unread block, even when chunk sizes vary.
+func TestCompareWait(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Start, o.Limit = "0037", 1, 180
+	run(t, o, "prepare", "0037", false)
+	o.Wait = time.Millisecond
+	run(t, o, "compare", "deadline exceeded", true)
+	const path = "out/test/0037/en.md"
+	put(t, path, "# Story\n\nLittle Yuan ran.")
+	o.Wait = time.Second
+	run(t, o, "compare", "Through 1:", false)
+	o.Start, o.Wait = 2, time.Millisecond
+	run(t, o, "compare", "deadline exceeded", true)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	o.Wait = time.Millisecond
+	var b bytes.Buffer
+	if err := Run(ctx, &b, "compare", o); !errors.Is(err, context.Canceled) || b.Len() != 0 {
+		t.Fatalf("canceled comparison: %v %q", err, b.String())
+	}
+	put(t, path, "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "compare", "Through 2:", false)
+	o.Start = 3
+	run(t, o, "compare", "past the source", true)
+	o.Wait = -time.Second
+	run(t, o, "compare", "negative", true)
+}
+
+// TestPunctuatedTerms preserves internal punctuation without accepting a longer name.
+func TestPunctuatedTerms(t *testing.T) {
+	for _, line := range []string{"“Min’an.”", "Min’an’s arch", "Outside Min’an, near the road."} {
+		if !hasTerm(line, "Min’an") {
+			t.Errorf("missed town in %q", line)
+		}
+	}
+	for _, line := range []string{"XMin’an", "Min’ang", "Min, an old friend"} {
+		if hasTerm(line, "Min’an") {
+			t.Errorf("incorrect town in %q", line)
+		}
+	}
+}
+
+// TestStandaloneAd keeps dialogue containing the same words as a site insertion.
+func TestStandaloneAd(t *testing.T) {
+	const before = "# Story\n\n他問：「原文在看！」\n\n"
+	const after = "原文在看！這是對話。\n"
+	raw := []byte(before + "原文在看！\n\n" + after)
+	got, err := normalizeOriginal(raw)
+	if err != nil || string(got) != before+after {
+		t.Fatalf("normalized %q: %v", got, err)
+	}
+	if !promotion("原文在看！") || promotion(before+after) {
+		t.Fatal("expected only the standalone site notice to trigger a warning")
+	}
+}
+
+// TestReviewCheckpoint resumes an explicit read across an edit and an append.
+func TestReviewCheckpoint(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Start, o.Limit = "0037", 1, 4
+	replaceSource(t, o.Entry, "---\ntitle: T\nsource: https://example.org/0037\n---\n\n甲\n\n乙\n\n丙\n\n丁\n\n戊\n\n己")
+	run(t, o, "prepare", "0037", false)
+	const path = "out/test/0037/en.md"
+	const first = "# Story\n\nOne\n\nTwo\n\nThree\n\nFour"
+	put(t, path, first)
+	var output bytes.Buffer
+	if err := Run(t.Context(), &output, "compare", o); err != nil {
+		t.Fatal(err)
+	}
+	_, key, found := strings.Cut(output.String(), "Through 4: ")
+	if !found {
+		t.Fatal(output.String())
+	}
+	o.Resume = true
+	run(t, o, "compare", "checkpoint", true)
+	o.Resume, o.Checkpoint = false, "Through 4: "+strings.TrimSpace(key)
+	put(t, path, first+"\n\nFive")
+	run(t, o, "compare", "Saved", false)
+	put(t, path, strings.Replace(first, "Two", "Second", 1)+"\n\nFive\n\nSix")
+	run(t, o, "compare", "mismatch", true)
+	o.Checkpoint, o.Resume, o.Limit = "", true, 1
+	for range 2 {
+		output.Reset()
+		if err := Run(t.Context(), &output, "compare", o); err != nil {
+			t.Fatal(err)
+		}
+		got := output.String()
+		for _, want := range []string{"[1]", "[2]", "Second", "[3]", "[5]", "Through 5:"} {
+			if !strings.Contains(got, want) {
+				t.Fatalf("missing %q in %s", want, got)
+			}
+		}
+		if strings.Contains(got, "[4]") || strings.Contains(got, "[6]") {
+			t.Fatal(got)
+		}
+	}
+	run(t, o, "review", "validation", true)
+	put(t, path, first)
+	o.Wait = time.Millisecond
+	run(t, o, "compare", "deadline exceeded", true)
+	put(t, path, "# Story\n\nOne\n\n2\n\n3\n\nFour")
+	o.Wait = time.Second
+	output.Reset()
+	if err := Run(t.Context(), &output, "compare", o); err != nil {
+		t.Fatal(err)
+	}
+	for _, mark := range []string{"[1]", "Changed [2]", "Changed [3]", "[4]", "Through 4:"} {
+		if strings.Count(output.String(), mark) != 1 {
+			t.Fatalf("expected one %q in %s", mark, output.String())
+		}
+	}
+	o.Wait = 0
+	put(t, path, "# Story\n\nOne")
+	run(t, o, "compare", "shorter", true)
+	put(t, path, strings.Replace(first, "Story", "New title", 1))
+	run(t, o, "compare", "checkpoint", true)
+	put(t, path, first)
+	o.Input = "repair.md"
+	put(t, o.Input, "---\ntitle: T\nsource: https://example.org/0037\n---\n\n甲！\n\n乙\n\n丙\n\n丁\n\n戊\n\n己")
+	run(t, o, "prepare", "0037", false)
+	run(t, o, "compare", "checkpoint", true)
+}
+
+// TestOptionalHints leaves actionable findings visible in the concise output.
+func TestOptionalHints(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Story\n\nHe ran.\n\nHe had four books.")
+	var b bytes.Buffer
+	if err := Run(t.Context(), &b, "validate", o); err != nil || strings.Contains(b.String(), "Hint block") || !strings.Contains(b.String(), "number") {
+		t.Fatalf("concise diagnostics: %v %s", err, b.String())
+	}
+	o.Hints = true
+	run(t, o, "validate", "Hint block 1", false)
+}
+
+// TestOrderedHandoff exercises the independent roles with a partial read and a correction.
+func TestOrderedHandoff(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/notes.md", "continuity")
+	o.Role = "translator"
+	run(t, o, "next", "Little Yuan", false)
+	run(t, o, "next", "continuity", false)
+	const file = "out/test/0037/en.md"
+	put(t, file, "# Run\n\nLittle Yuan ran.")
+	run(t, o, "submit", "block", true)
+	o.Role = "reviewer"
+	var out bytes.Buffer
+	if err := Run(t.Context(), &out, "next", o); err != nil {
+		t.Fatal(err)
+	}
+	_, key, _ := strings.Cut(out.String(), "Through 1: ")
+	o.Checkpoint = "Through 1: " + strings.TrimSpace(key)
+	o.Wait = time.Millisecond
+	run(t, o, "next", "deadline", true)
+	o.Wait = 0
+	o.Checkpoint = ""
+	put(t, file, "# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "submit", "Submitted", false)
+	o.Role = "uploader"
+	run(t, o, "next", "Validated", false)
+	o.Role = "reviewer"
+	out.Reset()
+	if err := Run(t.Context(), &out, "next", o); err != nil {
+		t.Fatal(err)
+	}
+	_, key, _ = strings.Cut(out.String(), "Through 2: ")
+	o.Checkpoint = "Through 2: " + strings.TrimSpace(key)
+	out.Reset()
+	if err := Run(t.Context(), &out, "next", o); err != nil {
+		t.Fatal(err)
+	}
+	_, fp, _ := strings.Cut(out.String(), "Fingerprint: ")
+	o.Checkpoint = ""
+	o.Request = strings.TrimSpace(fp)
+	o.Findings = []string{"3=wrong"}
+	run(t, o, "review", "block", true)
+	o.Findings = []string{"1=Use sprinted"}
+	run(t, o, "review", "Requested", false)
+	o.Approve, o.Request, o.Findings = o.Request, "", nil
+	run(t, o, "review", "corrections", true)
+	o.Approve = ""
+	o.Role = "translator"
+	run(t, o, "next", "Use sprinted", false)
+	put(t, file, "# Run\n\nLittle Yuan sprinted.\n\nHe had 3 books.")
+	run(t, o, "submit", "Submitted", false)
+	o.Role = "uploader"
+	run(t, o, "next", "Validated", false)
+	o.Role = "reviewer"
+	run(t, o, "next", "Changed [1]", false)
+	out.Reset()
+	if err := Run(t.Context(), &out, "review", o); err != nil {
+		t.Fatal(err)
+	}
+	_, fp, _ = strings.Cut(out.String(), "Fingerprint: ")
+	o.Approve = strings.TrimSpace(fp)
+	run(t, o, "review", "checkpoint", true)
+	o.FullRead = true
+	run(t, o, "review", "Approved", false)
+	run(t, o, "stats", "0037", false)
+}
+
+// TestSubmissionGuard refuses changed bytes and leaves language findings pending.
+func TestSubmissionGuard(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	run(t, o, "prepare", "0037", false)
+	const file = "out/test/0037/en.md"
+	put(t, file, "# Run\n\nHe ran.\n\nHe had four books.")
+	run(t, o, "submit", "Submitted", false)
+	o.Role = "uploader"
+	run(t, o, "next", "number changed", false)
+	run(t, o, "review", "validation", true)
+	put(t, file, "# Run\n\nHe ran away.\n\nHe had four books.")
+	run(t, o, "next", "No work", false)
+}
+
+// TestSessionWindow counts cumulative deltas only within the selected batch.
+func TestSessionWindow(t *testing.T) {
+	t.Chdir(t.TempDir())
+	put(t, "usage.jsonl", `{"timestamp":"2026-01-01T00:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":50,"output_tokens":10}}}}
+{"timestamp":"2026-01-01T00:00:02Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":150,"cached_input_tokens":90,"output_tokens":20}}}}
+{"timestamp":"2026-01-01T00:00:04Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":500,"cached_input_tokens":400,"output_tokens":200}}}}`)
+	start := time.Date(2026, 1, 1, 0, 0, 1, 0, time.UTC)
+	got, ok, err := usage("usage.jsonl", start, start.Add(2*time.Second))
+	if err != nil || !ok || got.Input != 50 || got.Cached != 40 || got.Output != 10 {
+		t.Fatal(got, ok, err)
+	}
+}
+
+// TestNextInOrder covers continuity before validation, approval and duplicate work.
+func TestNextInOrder(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		run(t, o, "prepare", id, false)
+	}
+	o.Entry = "0037"
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "submit", "Submitted", false)
+	o.Entry, o.Role = "", "translator"
+	run(t, o, "next", "Ending 0037: Story", false)
+	o.Role = "uploader"
+	run(t, o, "next", "Validated 0037", false)
+	run(t, o, "next", "No work", false)
+	o.Role = "reviewer"
+	var buf bytes.Buffer
+	if err := Run(t.Context(), &buf, "next", o); err != nil {
+		t.Fatal(err)
+	}
+	_, suffix, _ := strings.Cut(buf.String(), "Through 2: ")
+	o.Entry, o.Checkpoint = "0037", "Through 2: "+strings.TrimSpace(suffix)
+	buf.Reset()
+	if err := Run(t.Context(), &buf, "next", o); err != nil {
+		t.Fatal(err)
+	}
+	_, fp, _ := strings.Cut(buf.String(), "Fingerprint: ")
+	o.Approve, o.Checkpoint = strings.TrimSpace(fp), ""
+	run(t, o, "review", "Approved", false)
+	o.Entry, o.Approve = "", ""
+	run(t, o, "next", "No work", false)
+}
+
+// TestChunkFeedback keeps a request alive across appends while the reviewer continues reading.
+func TestChunkFeedback(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	run(t, o, "prepare", "0037", false)
+	const file = "out/test/0037/en.md"
+	put(t, file, "# Run\n\nLittle Yuan ran.")
+	o.Partial = true
+	run(t, o, "submit", "Shared", false)
+	o.Partial = false
+	o.Role = "reviewer"
+	var out bytes.Buffer
+	if err := Run(t.Context(), &out, "next", o); err != nil {
+		t.Fatal(err)
+	}
+	_, key, _ := strings.Cut(out.String(), "Through 1: ")
+	o.Checkpoint = "Through 1: " + strings.TrimSpace(key)
+	put(t, file, "# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Findings = []string{"2=unread"}
+	run(t, o, "next", "block", true)
+	o.Findings = []string{"1=Use sprinted"}
+	run(t, o, "next", "[2]", false)
+	o.Checkpoint, o.Findings = "", nil
+	o.Partial = true
+	run(t, o, "submit", "Use sprinted", false)
+	o.Partial = false
+	o.Role = "uploader"
+	run(t, o, "next", "No work", false)
+	run(t, o, "submit", "Use sprinted", false)
+	o.Role = "translator"
+	run(t, o, "next", "Use sprinted", false)
+	o.Role = "uploader"
+	run(t, o, "next", "Validated", false)
+	o.Role = "translator"
+	run(t, o, "next", "Use sprinted", false)
+	put(t, file, "# Run\n\nLittle Yuan sprinted.\n\nHe had 3 books.")
+	run(t, o, "submit", "Submitted", false)
+	o.Role = "reviewer"
+	run(t, o, "next", "Changed [1]", false)
+	o.Role = "uploader"
+	run(t, o, "next", "Validated", false)
+	o.Role = "translator"
+	run(t, o, "next", "No work", false)
+}

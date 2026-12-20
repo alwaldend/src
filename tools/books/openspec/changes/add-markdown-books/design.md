@@ -39,3 +39,54 @@ section reader removes the leading YAML block before Markdown rendering.
 
 Both Bazel actions use the same book executable. The `manifest` subcommand
 resolves the draft and the `epub` subcommand consumes the final manifest.
+
+## Translation
+
+Use sorted source paths in the integrity map for identity. Keep prose,
+review notes and resumable preparation in scratch. Bind prepared translations
+to the source digest and previous target pin. A changed draft invalidates its
+review. Publish only validated bytes through the owner’s writer, checking
+each receipt and saving each successful pin before the next upload.
+Deterministic checks flag passages for a translator to review. Only a
+bilingual reader can decide whether the meaning and voice are faithful.
+
+## Source and review lifecycle
+
+Preview legacy attribution cleanup before translation. Require explicit
+writer selection and acceptance for publication. Preserve existing metadata
+and narrative text. Reuse verified writer receipts and rebuild the pinned
+inputs after publication. Stage reviewed source edits locally for new translations. A review applies to one snapshot of the
+source, draft and findings. Keep open questions separate from generated
+diagnostics. Use the existing EPUB renderer to compare each chapter with
+the materialized edition and check the archive’s navigation and spine.
+
+Separate the uploader's validation from the bilingual reader's approval.
+Pin the latter to the exact staged pair and its original manifest state.
+The CLI can check that snapshot. The uploader prepares and publishes while both readers work locally.
+For new and existing pairs, review corrections together and commit both pins
+only after verifying all required writer receipts. An author-note marker
+in chapter metadata takes precedence over guessing from a heading.
+
+A local source receipt binds the prepared Markdown to the original pins
+and correction mode. Include the staged source digest in pending and
+accepted diagnostics, even if the manifest has not changed. Compare
+numbered draft ranges in order. A bounded local wait returns as soon as
+the first unread block appears so short chunks do not delay review. Match prefix
+digests across appends and against the final validated pair to detect edits
+to previously read prose. Only full review can approve publication.
+Use the expected corrected source and translation pins in the batch key
+so the same batch can resume after publishing a complete pair.
+
+The reviewer explicitly saves a local prefix after reading it. Reuse
+the existing Through digest and original pins to check the snapshot.
+On resume compare the saved English blocks with the current draft and
+show edits with adjacent context before the unread range. Keep pending
+questions in notes. Neither display nor checkpointing grants approval.
+Optional language hints stay separate from outstanding findings.
+
+Use one local submission receipt per entry, keyed like validation findings.
+Each role waits on the existing files. Stage automatically only after a
+clean validation of that submission. Bind numbered corrections to the
+validated fingerprint. Require a matching final checkpoint or explicit
+full reading in addition to the independent approval decision. Use local
+file timestamps and optional session counter deltas to measure handoffs.

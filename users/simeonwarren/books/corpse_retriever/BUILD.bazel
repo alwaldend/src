@@ -1,30 +1,59 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@corpse_retriever//:files.bzl", "FILES")
 load("//tools/books:defs.bzl", "book", "book_chapter", "book_epub")
 load("//tools/rclone:assets.bzl", "bucket_files")
 
 package(transitive_visibility = "//users:transitive_consumers")
 
+# Only confirmed repeats are omitted from reading copies. Keep every pin.
+_DUPLICATES = {"0037": "0036"}
+
+write_file(
+    name = "duplicates",
+    out = "duplicates.json",
+    content = [json.encode(_DUPLICATES)],
+)
+
 # Fixed-width IDs keep author notes and repeated headings in reading order.
-_CHAPTERS = sorted([path for path in FILES if path.endswith("/zh-Hant.md")])
+_CHAPTERS = {
+    path.split("/")[0]: path
+    for path in sorted(FILES)
+    if path.endswith("/zh-Hant.md")
+}
+
+_ENGLISH = {
+    path.split("/")[0] + "_en": path
+    for path in sorted(FILES)
+    if path.endswith("/en.md")
+}
 
 bucket_files(
     name = "corpse_retriever",
-    files = {path: FILES[path] for path in _CHAPTERS},
+    files = {path: FILES[path] for path in _CHAPTERS.values()},
+)
+
+bucket_files(
+    name = "english",
+    files = {path: FILES[path] for path in _ENGLISH.values()},
 )
 
 [
     book_chapter(
-        name = path.split("/")[0],
+        name = name,
         srcs = [path],
-        language = "zh-Hant",
+        language = language,
     )
-    for path in _CHAPTERS
+    for chapters, language in [
+        (_CHAPTERS, "zh-Hant"),
+        (_ENGLISH, "en"),
+    ]
+    for name, path in chapters.items()
 ]
 
 book(
     name = "edition",
     author = "純潔滴小龍",
-    chapters = [":" + path.split("/")[0] for path in _CHAPTERS],
+    chapters = [":" + name for name in _CHAPTERS if name not in _DUPLICATES],
     language = "zh-Hant",
     title = "撈屍人",
 )
@@ -32,4 +61,17 @@ book(
 book_epub(
     name = "epub",
     book = ":edition",
+)
+
+book(
+    name = "edition_en",
+    author = "Chun Jie Di Xiao Long",
+    chapters = [":" + name for name in _ENGLISH if name.removesuffix("_en") not in _DUPLICATES],
+    language = "en",
+    title = "Corpse Retriever",
+)
+
+book_epub(
+    name = "epub_en",
+    book = ":edition_en",
 )

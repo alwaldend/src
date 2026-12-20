@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/url"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -26,9 +27,18 @@ func render(ctx context.Context, sources fs.FS, paths []string, targets map[stri
 		if err := ctx.Err(); err != nil {
 			return "", fmt.Errorf("render %q: %w", src, err)
 		}
-		_, data, err := readSection(sources, src)
+		title, data, err := readSection(sources, src)
 		if err != nil {
 			return "", fmt.Errorf("render section %q: %w", src, err)
+		}
+		first, rest, ok := strings.Cut(strings.TrimLeft(string(data), "\n"), "\n\n")
+		if ok && strings.HasPrefix(first, "# ") {
+			heading := strings.TrimPrefix(first, "# ")
+			if credit, prose, found := strings.Cut(rest, "\n\n"); found && legacyCredit.MatchString(credit) {
+				data = []byte(first + "\n\n" + strings.TrimPrefix(prose, heading+"\n\n"))
+			} else if title == heading {
+				data = []byte(first + "\n\n" + ReaderBody(title, rest))
+			}
 		}
 		doc := md.Parser().Parse(text.NewReader(data))
 		_, prefix, _ := strings.Cut(targets[src], "#")
@@ -84,4 +94,19 @@ func rewrite(doc ast.Node, src, prefix string, targets map[string]string) error 
 		return fmt.Errorf("rewrite Markdown references: %w", err)
 	}
 	return nil
+}
+
+// legacyCredit recognizes the old display link in TWKAN imports only.
+var legacyCredit = regexp.MustCompile(`^\[[^\]]+ · [^\]]+\]\(https?://(?:www\.)?twkan\.com/txt/[0-9]+/[0-9]+\)$`)
+
+// numericHeading limits removal to an exact numbered chapter label.
+var numericHeading = regexp.MustCompile("^(?:Chapter [0-9]+|第[0-9]+章)$")
+
+// ReaderBody removes an immediate plain-text echo of a numbered heading
+// from reading copies, leaving archival Markdown and later mentions intact.
+func ReaderBody(title, body string) string {
+	if numericHeading.MatchString(title) {
+		return strings.TrimPrefix(body, title+"\n\n")
+	}
+	return body
 }

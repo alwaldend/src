@@ -5,6 +5,7 @@ keeping reading order and metadata reusable across formats.
 
 ## What Changes
 
+- Support sequential translation, validation, progress and publication in the book command.
 - Give each `book_chapter` an ordered set of Markdown sections in one
   directory. Allow multiple chapter directories under one BUILD file.
 - Resolve navigation titles from overrides, front matter, Markdown H1s or

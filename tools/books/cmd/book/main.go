@@ -13,10 +13,24 @@ import (
 func main() {
 	cmd := &cobra.Command{
 		Use:          "book",
-		Short:        "Assemble book manifests and export editions",
+		Short:        "Prepare translations, assemble manifests and export editions",
 		SilenceUsage: true,
 	}
 	cmd.AddCommand(
+		translationCommand("scan", "Inspect pinned originals for damaged text and overlaps"),
+		translationCommand("replace", "Preview or publish an editorial source correction"),
+		translationCommand("normalize", "Preview or publish cleaned originals before translating"),
+		translationCommand("verify", "Check EPUBs against pinned Markdown in reading order"),
+		translationCommand("package", "Export pinned translations as Markdown and a bilingual ZIP"),
+		translationCommand("prepare", "Stage the next pinned source and show continuity paths"),
+		translationCommand("next", "Wait for local work for one sequential translation role"),
+		translationCommand("submit", "Hand off the completed draft or revision for validation"),
+		translationCommand("stats", "Report local handoff times and optional session counters"),
+		translationCommand("compare", "Show aligned blocks from a partial local draft without approving it"),
+		translationCommand("validate", "Check an aligned translation draft and acknowledge diagnostics"),
+		translationCommand("review", "Inspect or approve an exact pair after independent bilingual review"),
+		translationCommand("status", "Report publication and local translation progress"),
+		translationCommand("publish", "Upload reviewed entries through the project writer"),
 		&cobra.Command{
 			Use:   "manifest DRAFT OUTPUT",
 			Short: "Resolve Markdown chapter titles and write the book manifest",

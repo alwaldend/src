@@ -41,11 +41,19 @@ serial, record the observation date, listed count and last entry URL.
   Pause if limits persist. After interruption, check saved files against
   the checkpoint and listing, then resume at the first missing or damaged
   entry. Reuse verified uploads and their receipts.
-- Extract the chapter body. Compare samples with the rendered pages before
-  removing navigation, adverts or inline promotions. Check the full ordered
-  URL list when available, the count and the last page against the recorded
-  edition. A missing next link alone cannot establish completeness. Report
-  gaps or a changed listing before claiming a complete import.
+- Extract the chapter body without site navigation. Remove extraneous ads
+  from the original Markdown before translation, including reminders to
+  bookmark a domain and promotions embedded in sentences. Check for spaced
+  or stylized spellings. TWKAN also inserts the standalone paragraph
+  `原文在看！`. Preserve quoted or narrative uses of the same words.
+  Compare suspect passages with the rendered page
+  and remove only the inserted text. Preserve surrounding prose, dialogue,
+  credits and author notes. Keep the source URL in YAML front matter.
+  Check both originals and translations for leftover ads before upload.
+- Check the full ordered URL list when available, the count and the last
+  page against the recorded edition. A missing next link alone cannot
+  establish completeness. Report gaps or a changed listing before claiming
+  a complete import.
 
 ### Use one S3 directory per chapter
 
@@ -102,7 +110,7 @@ bazel run "$writer" -- "$PWD/out/guide/winter/en.md" --path guide/winter/en.md
 The writer's package determines the S3 prefix. Record each chapter ID,
 language and the returned `path` and `integrity` together. Reuse
 verified existing pins for unchanged bytes. Changed bytes get a new hash.
-Keep the Markdown in the bucket and the pins in Git.
+Keep chapter Markdown in the bucket and the pins in Git.
 
 If upload authority or a project writer is missing, keep the files local,
 report the missing prerequisite and use the local repository override in
@@ -112,18 +120,119 @@ or invent a pin. Verify the final build without overrides after publication.
 ## 3. Translate only when requested
 
 Translate from the pinned original. For recurring terminology, maintain a
-shared glossary such as `out/guide/fr/glossary.md`. Record the language pair,
+shared `glossary.md` in source control alongside the book’s BUILD file.
+Keep it out of S3 and the edition’s chapter list. Record the language pair,
 voice, names, preferred terms and context for ambiguous choices. For example,
 use “Le Col” for “The Pass” as a place name and “passage” for a crossing.
 Read the glossary before each chapter, add reviewed decisions and revisit
 earlier chapters when a term changes.
 
-Check for omissions against the original. Update links to translated filenames
-and heading fragments. Review names and voice across chapter boundaries.
-Repeat the upload and pin process under distinct paths such as
-`guide/winter/fr.md`. If future translators need the glossary, store it
-separately through the same approved workflow and record its pin with the
-translation notes. Keep it out of the edition's chapter list.
+### Continue a long translation
+
+With delegation authorized, keep one persistent uploader, one persistent
+translator and one independent bilingual reviewer for the book. Reuse
+all three across batches, fixes and compaction. Each works in entry order.
+Overlap their work without splitting translation across agents. The parent
+handles setup, exceptional decisions and delivery. Keep routine progress
+to five-entry checkpoints without waiting for acknowledgement.
+
+See the [agent responsibilities](references/translation.mmd) for who extracts,
+translates, reviews and publishes each chapter.
+
+Use the [book commands](../../README.md#sequential-translation) from the
+repository root with one package, language pair and workspace. The uploader
+builds the local CLI once. Keep storage credentials, fetch diagnostics,
+writer receipts and build logs out of the other agents’ contexts.
+
+- On startup or recovery, use `book status` with the reading duplicate map.
+  Resume prepared sources, unfinished drafts, outstanding findings and
+  approvals by ID. Reuse the workspace and preserve previous work. Keep
+  brief continuity notes and open questions in `notes.md`. Exchange IDs,
+  block ranges and actionable findings directly. Use local files to track
+  routine progress. Avoid repeated polling and per-entry parent handoffs.
+- **Uploader.** Build the pinned inputs and preview the requested range
+  with `book normalize --limit N`. Inspect the scan for missing or
+  scrambled paragraphs, isolated digits, Latin fragments, substitutions,
+  ads, punctuation and overlapping chapters. Verify suspect passages
+  against a readable witness and surrounding entries. Never invent
+  dialogue or a pause. Preserve uncertain text and record the question.
+  Mark notes with `kind: author-note`. Keep both URLs for a replacement
+  edition. Record a durable source reference and block number for restored
+  dialogue, and identify any contextual repairs. Prepare the first clean
+  source immediately, then keep three to five entries ahead within the
+  requested range. Use explicit IDs with
+  `book prepare --entry ID`, adding `--input PATH` for the reviewed
+  normalization preview or corrected original. Inspect the staged diff.
+  Freeze the source before handoff. Leave original and translation
+  publication together until approval. Use standalone `replace` or
+  `normalize --accept` for a source-only publication.
+  Use `book next --role uploader --wait 3m` for each submission.
+  It validates the current draft and stages clean pairs. Resolve reported
+  findings before `validate --entry ID --accept`. Use `--hints` when needed.
+  Send only unresolved questions. Revalidate edits in either language.
+- **Translator.** Use `book next --role translator --wait 3m` for corrections
+  or the source, relevant glossary rows, notes and previous endings.
+  Consult the full glossary for indirect references. Update it in Git,
+  using `/` for aliases. Translate repeated headings and author notes.
+  Save complete ranges atomically with one block per source block.
+  Try 100–150 blocks initially, fewer for dense passages and more if
+  review falls behind. After each chunk, run `book submit --entry ID --partial`
+  to collect numbered corrections, including those for earlier entries.
+  Apply them between chunks. Never wait for feedback to keep drafting.
+  Run `book submit --entry ID` for each complete
+  draft or revision. Continue in sequence unless continuity is at risk.
+- **Reviewer.** Start or resume with `book next --role reviewer --wait 3m`.
+  After reading every block through N, add `--entry ID --checkpoint`
+  with the exact last `Through N` line to save and wait in one call.
+  Include repeated `--finding 'block=correction'` arguments as needed.
+  Keep reading available ranges while earlier edits are in progress.
+  Keep unresolved blocks and continuity questions in scratch. Check
+  changes with neighbors and all unread text before advancing. Follow
+  the README for stale reads. For a validated pair send one
+  `book review --entry ID --request FINGERPRINT` with repeated
+  `--finding 'block=correction'` arguments. Interrupt only for consequential
+  errors.
+  Check every heading, paragraph and transition, including omissions,
+  additions, speaker, tone, names, idioms, negation, numbers and links.
+  At `book review --entry ID`, reconcile all reviewed text with the
+  validated pair. After translator fixes and revalidation, recheck every
+  change in context. Reread if coverage is uncertain. Only the reviewer
+  may run `book review --entry ID --approve FINGERPRINT` using the exact
+  inspected fingerprint and matching complete checkpoint. Use
+  `--full-read` only to attest a complete independent read of that
+  validated pair. Never automate this decision. If independent
+  review is unavailable, preserve the drafts and report the blocker.
+- **Parent.** Measure batches with `book stats --entry FIRST --limit N`.
+  Include dedicated role sessions when available. Report missing usage,
+  separate cached input and distinguish elapsed time from active work.
+- Route later source issues to the uploader. Pause that entry, restage
+  explicitly with `prepare --entry ID --input PATH`, preserve the draft,
+  reconcile changed alignments, revalidate and obtain fresh approval.
+  Apply the same review to revisions of published pairs.
+- **Uploader only.** Own the project writer, manifest, publication,
+  managed readback and packaging. Resolve language findings with the
+  translator and reviewer before accepting batch diagnostics.
+- Every ten entries and at the end of a partial batch, use
+  `book validate --batch`. Check repeated passages, character relationships,
+  voice, terminology and narrative continuity across boundaries. Revisit
+  earlier chapters affected by glossary changes. Inspect grouped overlap ranges against both originals.
+  Keep both pins and record only confirmed duplicate stories in the
+  package’s reading order. A repeated title is insufficient. Counts cannot establish
+  fidelity. Resolve new findings with `book validate --batch --accept` after
+  review. Recheck the batch after glossary or draft changes. Require
+  approval of every current pair before the first upload. Publish only when authorized, using
+  `book publish` with the approved writer and verifying the resulting
+  pins through the managed reader. For individual pins use section 2.
+- Every fifty entries and at delivery, rebuild and inspect the EPUB.
+  Run `book verify` on both built archives.
+  For filtered books use the generated `--duplicates` map when verifying
+  and packaging. Verify all pairs remain in the ZIP. Avoid
+  rebuilding the whole book per chapter.
+- Report progress every five completed entries, on blockers and at delivery.
+  Use `book status` for translated and published counts, next ID, words,
+  pending findings and separate manual questions. At delivery use
+  `book package --target-epub PATH` for the verified reader copies, then check the edition
+  as below. Keep notes and glossary out of the chapter list and S3.
 
 ## 4. Verify stored Markdown and any requested build targets
 

@@ -7,11 +7,13 @@ go_library(
     srcs = [
         "doc.go",
         "main.go",
+        "translation.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/tools/books/cmd/book",
     visibility = ["//visibility:private"],
     deps = [
         "//tools/books/internal/epub",
+        "//tools/books/internal/translation",
         "@com_github_spf13_cobra//:cobra",
     ],
 )

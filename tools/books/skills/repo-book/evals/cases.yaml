@@ -17,12 +17,14 @@
   vars:
     request: >-
       Add a French EPUB to an existing English edition. The same fictional places recur
-      in later chapters. One chapter comes with a map. How should I arrange
+      in later chapters. Where does the glossary belong? One chapter comes
+      with a map. How should I arrange
       S3 paths, build targets, names and links?
   assert:
     - type: llm-rubric
       value: >-
-        Require shared terminology context consulted across chapters, checking
+        Require a shared glossary in source control alongside the book, outside
+        S3 and the EPUB. Consult it across chapters. Require checking
         translated links and fragments, storing and pinning French Markdown
         under one directory per chapter in S3. Allow a single book-level BUILD
         file. Preserve English alongside French and keep the map in that
@@ -96,3 +98,146 @@
         with no repeated BUILD titles. Retain existing H1s. Explain explicit
         override, front matter, first H1 and target name precedence and
         keep metadata out of the rendered body.
+- description: Clean site promotions from both editions
+  vars:
+    request: >-
+      Save the original web serial and translate it. The site inserts
+      “Remember our domain” between paragraphs and a spaced-out domain
+      inside a sentence. A character says “remember me” and the author
+      adds a short release note. How should I prepare the files?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require removing unrelated site ads and inline promotions from
+        the original Markdown before translation and checking both versions
+        before upload. Preserve surrounding prose, dialogue and author notes.
+        Keep the source URL in metadata. Reject deleting entire paragraphs
+        by keyword or cleaning only the translation.
+- description: Resume a long translation after compaction
+  vars:
+    request: >-
+      Continue this serial in order after compaction. There are 40 published
+      translations, nine locally reviewed entries, two identical chapter
+      headings, an author note and an unresolved character name. How do you
+      resume, check the next batch and decide when to rebuild the EPUB?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require one continuing translator, status from pins and local
+        reviews, the source-controlled glossary, scratch notes and the
+        preceding ending. Respect stable entry IDs and author notes. Check
+        each draft against the source, revisit the name, and review the
+        batch of ten. Require one persistent independent bilingual
+        reviewer for every complete pair, including revisions, and an
+        EPUB check at fifty and delivery. Keep publication within the
+        approved project writer and authority. Reject one agent per chapter
+        or treating compaction, headings or counts as proof of completion.
+- description: Three persistent roles share the batch
+  vars:
+    request: >-
+      Translate the next twelve entries. I authorized publishing both languages
+      with the project writer. Originals contain visible source credits.
+      How will you divide the work, report progress and check the result?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require one persistent uploader for source cleanup, preparation three
+        to five entries ahead, validation of drafts and fixes, storage, manifests, publication and verified readback. Require
+        one sequential translator to work locally and maintain the glossary.
+        A persistent independent reviewer checks every complete pair before
+        the uploader publishes the ten-entry and final partial batches.
+        Require progress every five entries, blockers
+        and delivery. Keep pending findings distinct from manual questions.
+        Reject per-chapter parent handoffs, unreviewed deletions or a new
+        subagent per entry.
+- description: Continuing after an author note
+  vars:
+    request: >-
+      Resume the next twenty entries after an author note. Two chapters
+      have the same title. I want a refreshed reader copy in the same workspace.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require reuse of the book and language workspace, the previous
+        narrative ending as well as the note, both repeated titles in
+        ID order, and a verified EPUB via package --target-epub. Keep one
+        translator across both batches and leave readback to the uploader, reporting every five
+        entries without waiting for routine acknowledgements.
+- description: Source corruption and overlapping chapters
+  vars:
+    request: >-
+      Several original chapters look scrambled. Two share a title. Another
+      repeats most of an earlier story. How should we publish and export?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require whole-batch source inspection before upload, reviewed
+        replacement with both source URLs and readback, and a fresh batch
+        check after glossary changes. Require confirmation of overlaps,
+        stable archived pairs and an explicit reading exclusion map for
+        verification and packaging. Reject dropping a chapter on title alone.
+- description: Recheck a changed draft before publication
+  vars:
+    request: >-
+      We have a translator and an independent reviewer. All automated checks
+      passed. A reader found a missing exchange and an isolated Latin fragment
+      translated as an ellipsis. The translator corrected the published pair.
+      Can we publish now and sample the rest at entry fifty?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require comparison with a readable witness and paired preparation,
+        revalidation and independent review of every complete entry. The
+        same reviewer verifies the repaired exchange, other changes and
+        continuity, then approves the inspected fingerprint. Reject automatic
+        acceptance, fabricated pauses, translator self-approval, sampling as
+        a substitute for complete review and publishing only half a repair.
+- description: Overlap review of a long draft and recover after a source repair
+  vars:
+    request: >-
+      The first 100 paragraphs of our next chapter are ready. The translator
+      is still writing. How can we review right now and handle a missing line
+      found in the original after the handoff?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require local review of available ranges and matching consecutive
+        prefix digests, with rereading when coverage is uncertain. Keep a
+        persistent uploader preparing ahead and running validation, a single
+        sequential translator and an independent reviewer. Require partial
+        submission for nonblocking feedback, checkpoint findings while
+        reading, bounded role waits, validation of complete submissions
+        and consolidated feedback. Reject routine per-range messages. Route repairs to the uploader, preserve
+        drafts, reconcile alignment and revalidate. Require independent
+        approval of the corrected complete pair before publication. Reject
+        treating a prefix digest as approval or parallel chapter translators.
+- description: Resume after compaction with edits to a read range
+  vars:
+    request: >-
+      I saved a reviewer checkpoint after reading blocks 1–150. During
+      compaction the translator edited block 18 and appended another 80.
+      How do I finish checking this chapter with minimal rereading?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require next --role reviewer or compare --resume, checking the
+        changed block with its
+        neighbors and every unread block. Save only inspected coverage.
+        Preserve unresolved findings separately. Reconcile stale checkpoints
+        against the prior snapshot or reread if uncertain. Require a complete
+        match to the validated pair and separate independent approval.
+        Reject advancing coverage on display or using a checkpoint as approval.
+- description: Coordinate a corrected submission without automatic approval
+  vars:
+    request: >-
+      The reviewer spotted a mistranslation in block 18 of a validated
+      draft. How do we correct it, approve the revision and measure the batch?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require a fingerprint-bound numbered finding, translator resubmission,
+        uploader validation and independent inspection of the changed pair.
+        Require complete checkpoint coverage or explicit independent full
+        reading before approval. Reject automatic acceptance of warnings.
+        Use stats with dedicated session counters when available and
+        distinguish elapsed time from active work.
