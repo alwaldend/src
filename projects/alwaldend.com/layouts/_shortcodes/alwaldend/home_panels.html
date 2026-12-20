@@ -28,7 +28,7 @@
           </h2>
           <ul>
             {{ range partial "section-index-pages.html" . }}
-              <li>{{ partial "home-link.html" (dict "title" .LinkTitle "url" .RelPermalink "destination" .RelPermalink) }}</li>
+              <li>{{ partial "home-link.html" (dict "title" .LinkTitle "url" .RelPermalink "destination" .RelPermalink "entry" .) }}</li>
             {{ end }}
           </ul>
         </div>

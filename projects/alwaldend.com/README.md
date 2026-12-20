@@ -1,5 +1,6 @@
 ---
 title: Alwaldend.com
+date: 2025-05-24
 description: Main website and project documentation
 websites:
   - alwaldend.com
@@ -80,7 +81,11 @@ The homepage groups links into four sections in one panel. Site follows the
 shared header order of Projects, Infra, Blog, and Docs. External links to
 GitHub, GitLab, Docker Hub, and Hugging Face.
 Projects and Infra link to their indexes and list their entries by creation
-date, newest first. The sections form two columns on wider screens and stack on
+date, newest first. Each entry shows its creation date on the homepage, in the
+index and on its documentation page. Project landings show the same date and
+link to the source directory and documentation. Infra entries open their
+documentation directly, with a link to the source directory. The sections
+form two columns on wider screens and stack on
 narrower screens. Each link shows its destination beside its title, or below
 it on small screens. The header also links to the Infra index at `/infra/`,
 which shares the Projects index layout and links to infrastructure
@@ -243,7 +248,11 @@ Taxonomy aliases retain the former in_progress, finished, and abandoned URLs.
 
 Every project landing declares its creation date explicitly as `date: YYYY-MM-DD`
 in front matter. The homepage project links and `/projects/` index use that
-date to list newer projects first. Routine page edits preserve the creation date.
+date to list newer projects first. The docs index and project documentation
+use the same date. A project without a landing declares its creation date in
+its README instead. Move that date to the landing when adding one. Infra
+entries keep their dates in their top-level READMEs. Routine edits preserve
+the creation date.
 
 Repository reference documentation, including each project README, stays under
 `/docs/projects/<name>/`. Because every landing is part of this one build, a

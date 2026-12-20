@@ -1,0 +1,5 @@
+{{- $owner := . -}}
+{{- if eq .Parent.Path "/docs/projects" -}}
+  {{- $owner = or (site.GetPage (strings.TrimPrefix "/docs" .Path)) . -}}
+{{- end -}}
+{{- return $owner -}}

@@ -60,6 +60,13 @@ sidebar_root_enabled = true
 # Render active state per page: a scoped root's link points to its parent.
 sidebar_cache_limit = 1000000
 
+# Reuse the dated index inside the documentation navigation.
+[[cascade]]
+layout = "owner-index"
+[cascade.target]
+path = "/docs/{projects,infra}"
+kind = "section"
+
 # Keep each documentation owner's tree out of unrelated owners' pages.
 [[cascade]]
 [cascade.params]

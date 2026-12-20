@@ -1,4 +1,4 @@
 <a href="{{ .url }}">
-  <span>{{ .title }}</span>
+  <span>{{ .title }}{{ with .entry }} {{ partial "alwaldend/creation-date.html" . }}{{ end }}</span>
   <span class="home-links__destination">{{ .destination }}</span>
 </a>

@@ -1,0 +1,4 @@
+{{- with .Date -}}
+  {{- $date := .Format "2006-01-02" -}}
+  <time class="creation-date" datetime="{{ $date }}">{{ $date }}</time>
+{{- end -}}

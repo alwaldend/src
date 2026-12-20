@@ -229,6 +229,61 @@ try {
         tags: tags.length,
     });
 
+    for (const [section, name, created] of [
+        ["projects", "al", "2025-10-04"],
+        ["infra", "dns", "2025-10-01"],
+    ]) {
+        const owner = `${section}/${name}`;
+        const docsPath = `/docs/${owner}/`;
+        const landing = section === "projects" ? `/${owner}/` : docsPath;
+        for (const [url, selector] of [
+            ["/", `.home-links a[href="${landing}"]`],
+            [`/${section}/`, `.entry:has(a[href="${landing}"])`],
+            [`/docs/${section}/`, `.entry:has(a[href="${docsPath}"])`],
+            [docsPath, ".td-content"],
+        ]) {
+            await page.goto(base + url);
+            await page.waitForSelector(
+                `${selector} time[datetime="${created}"]`,
+                {
+                    visible: true,
+                    timeout: 2000,
+                },
+            );
+        }
+        await page.goto(base + landing);
+        const metadata = await page.$eval(".td-content", (content) => ({
+            date: content.querySelector("time")?.dateTime,
+            links: Array.from(
+                content.querySelectorAll("a"),
+                (link) => link.href,
+            ),
+        }));
+        assert.equal(metadata.date, created);
+        assert(
+            metadata.links.includes(
+                `https://github.com/alwaldend/src/tree/master/${owner}`,
+            ),
+        );
+        if (landing !== docsPath)
+            assert(metadata.links.includes(base + docsPath));
+        report.cases.push({ owner, created, landing, docsPath });
+    }
+
+    const apexDocs = "/docs/projects/alwaldend.com/";
+    await page.goto(base + "/docs/projects/");
+    const apexDate = await page.$eval(
+        `.entry:has(a[href="${apexDocs}"]) time`,
+        (time) => time.dateTime,
+    );
+    assert.equal(apexDate, "2025-05-24");
+    await page.goto(base + apexDocs);
+    assert.equal(
+        await page.$eval(".td-content time", (time) => time.dateTime),
+        apexDate,
+    );
+    report.cases.push({ apexDocs, apexDate });
+
     await page.setViewport({
         width: 390,
         height: 844,

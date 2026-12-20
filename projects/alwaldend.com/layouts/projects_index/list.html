@@ -1,34 +1,3 @@
 {{ define "main" }}
-<div class="td-content">
-  <h1>{{ .Title }}</h1>
-  {{ with .Params.description }}
-  <div class="lead">{{ . | markdownify }}</div>
-  {{ end }} {{ .Content }}
-  <div class="section-index">
-    <hr class="panel-line" />
-    {{ range partial "section-index-pages.html" . }}
-    <div class="entry">
-      <h5><a href="{{ .RelPermalink }}">{{ .Title }}</a></h5>
-      {{ with .Description }}
-      <p>{{ . | markdownify }}</p>
-      {{ end }}
-      {{ $statuses := .GetTerms "statuses" }}
-      {{ $tags := .GetTerms "tags" }}
-      {{ if or $statuses $tags }}
-      <p>
-        {{ range $statuses }}
-        <a class="taxonomy-term" href="{{ .RelPermalink }}"
-          >{{ .LinkTitle }}</a
-        >
-        {{ end }} {{ range $tags }}
-        <a class="taxonomy-term" href="{{ .RelPermalink }}"
-          >{{ .LinkTitle }}</a
-        >
-        {{ end }}
-      </p>
-      {{ end }}
-    </div>
-    {{ end }}
-  </div>
-</div>
+  {{ partial "alwaldend/owner-index.html" (dict "page" . "pages" (partial "section-index-pages.html" .)) }}
 {{ end }}

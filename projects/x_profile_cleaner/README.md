@@ -2,6 +2,7 @@
 statuses:
   - active
 title: X profile cleaner
+date: 2026-10-30
 description: CLI and local browser interface for Lua-configured X profile cleanup
 languages:
   - go

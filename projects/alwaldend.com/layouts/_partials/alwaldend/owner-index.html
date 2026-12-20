@@ -1,0 +1,41 @@
+<div class="td-content">
+  {{ with .page }}
+    <h1>{{ .Title }}</h1>
+    {{ with .Params.description }}
+    <div class="lead">{{ . | markdownify }}</div>
+    {{ end }} {{ .Content }}
+  {{ end }}
+  <div class="section-index">
+    <hr class="panel-line" />
+    {{ range .pages }}
+    <div class="entry">
+      <h5>
+        <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        {{ with partial "alwaldend/dated-owner.html" . }}
+          {{ partial "alwaldend/creation-date.html" . }}
+        {{ end }}
+      </h5>
+      {{ with .Description }}
+      <p>{{ . | markdownify }}</p>
+      {{ end }}
+      {{ if ne $.page.Section "docs" }}
+        {{ $statuses := .GetTerms "statuses" }}
+        {{ $tags := .GetTerms "tags" }}
+        {{ if or $statuses $tags }}
+        <p>
+          {{ range $statuses }}
+          <a class="taxonomy-term" href="{{ .RelPermalink }}"
+            >{{ .LinkTitle }}</a
+          >
+          {{ end }} {{ range $tags }}
+          <a class="taxonomy-term" href="{{ .RelPermalink }}"
+            >{{ .LinkTitle }}</a
+          >
+          {{ end }}
+        </p>
+        {{ end }}
+      {{ end }}
+    </div>
+    {{ end }}
+  </div>
+</div>
