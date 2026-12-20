@@ -10,6 +10,8 @@ archive. Bazel owns runtime versions and integrity digests under
 `third_party/com_github_ggml_org_llama_cpp`, `com_github_openai_codex`, and
 `com_github_pingdotgg_t3code`. The deployment packages all four archives;
 Ansible transfers and extracts them without downloading release assets on the VM.
+The server and CUDA libraries share a release-specific directory so upgrades
+load only the selected build.
 The shared `alwaldend.main.llama` role owns the account, runtime, model, unit,
 restart handler, and readiness. This deployment owns the V100 image checks
 and Codex-specific policy and bridge.

@@ -136,7 +136,7 @@ a custom model if needed, then start a new thread.
 The launcher runs `//infra/llama:codex` from dev1's managed repository
 checkout. The dev1 account needs its existing Vault login with access to the
 llama AppRole. Codex receives the Basic header through its process environment.
-Reinstall the profile after a rental or model change. The documented llama.cpp
+Reinstall the profile after a rental or model change. The previously tested llama.cpp
 b13019 build discards namespaced tools on `/v1/responses`.
 
 ## vLLM Codex profile

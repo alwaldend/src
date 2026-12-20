@@ -48,3 +48,8 @@
       deployment, and inspect that the aggregate retains only infrastructure work.
 - [x] 6.3 Use the merged independent AL module's public rule API and current
       Bazel command entry point after the lifecycle-tooling migration.
+
+## 7. Shared llama.cpp release
+
+- [x] 7.1 Package the shared server and CUDA release and select a versioned
+      runtime directory to isolate it from earlier shared libraries.

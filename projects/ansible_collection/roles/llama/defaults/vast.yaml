@@ -1,4 +1,7 @@
-llama_vast_ui_directory: /opt/llama-ui-b13019
+llama_vast_archive: "{{ undefined() }}"
+llama_vast_runtime_dir: "{{ undefined() }}"
+llama_vast_launcher: /opt/supervisor-scripts/llama.sh
+llama_vast_ui_directory: /opt/llama-ui
 llama_vast_environment_file: /etc/environment
 llama_vast_server_url: http://127.0.0.1:18000
 llama_vast_context_size: 262144

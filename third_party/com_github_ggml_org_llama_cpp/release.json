@@ -1,0 +1,17 @@
+{
+    "llama_release": {
+        "version": "b13528",
+        "linux_x86_64": {
+            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13528/llama-b13528-bin-ubuntu-cuda-12.8-x64.tar.gz",
+            "integrity": "sha256-J6mVOlhEjrKfkMk7M0r/+1+KA/P4UOjklFzWhmQfVts="
+        },
+        "cuda_linux_x86_64": {
+            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13528/cudart-llama-b13528-bin-ubuntu-cuda-12.8-x64.tar.gz",
+            "integrity": "sha256-VIUClfB8IiciRUOtsEn5kZTceZuKgtGMMlIDYtmj8NM="
+        },
+        "ui": {
+            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13528/llama-b13528-ui.tar.gz",
+            "integrity": "sha256-VztvZznRoRKT/uGMRI/xSsJaewEmUvfLh49tyvntJFw="
+        }
+    }
+}

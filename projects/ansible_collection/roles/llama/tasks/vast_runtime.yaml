@@ -1,0 +1,45 @@
+- name: Create the versioned server directory
+  ansible.builtin.file:
+    path: "{{ llama_vast_runtime_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Extract the Bazel-verified llama.cpp release
+  ansible.builtin.unarchive:
+    src: "{{ llama_vast_archive }}"
+    dest: "{{ llama_vast_runtime_dir }}"
+    extra_opts: [--strip-components=1, --no-same-owner]
+  register: llama_vast_extraction
+
+- name: Verify the staged server can see the GPU before activation
+  ansible.builtin.command:
+    argv: ["{{ llama_vast_runtime_dir }}/llama-server", --list-devices]
+  environment:
+    LD_LIBRARY_PATH: "{{ llama_vast_runtime_dir }}:/usr/local/cuda/lib64"
+  register: llama_vast_devices
+  changed_when: false
+  failed_when: >-
+    llama_vast_devices.rc != 0 or
+    'CUDA0' not in (llama_vast_devices.stdout + llama_vast_devices.stderr)
+
+- name: Check that the image launches llama-server through PATH
+  ansible.builtin.command:
+    argv: [grep, -q, "^  pty llama-server ", "{{ llama_vast_launcher }}"]
+  changed_when: false
+
+- name: Select the verified server for every profile
+  ansible.builtin.blockinfile:
+    path: "{{ llama_vast_launcher }}"
+    insertbefore: "^  pty llama-server "
+    # Reuse the marker to replace the previous model-specific PATH override.
+    marker: "# {mark} Ansible Muse vision"
+    validate: /bin/bash -n %s
+    block: |
+      export PATH="{{ llama_vast_runtime_dir }}:$PATH"
+      export LD_LIBRARY_PATH="{{ llama_vast_runtime_dir }}:/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  register: llama_vast_activation
+  changed_when: llama_vast_activation.changed or llama_vast_extraction is changed
+  notify: Restart llama service
+
+- name: Load the selected runtime before querying model capabilities
+  ansible.builtin.meta: flush_handlers

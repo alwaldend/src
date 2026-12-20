@@ -14,7 +14,7 @@ override_module {
 }
 
 variables {
-  image = "vastai/llama-cpp:b13019-mix-d3b4684-cuda-12.9"
+  image = "vastai/llama-cpp:b13171-mix-036ab38-cuda-12.9"
 }
 
 run "publish_https_with_vault_login" {
@@ -59,6 +59,16 @@ run "select_configured_default_model" {
   assert {
     condition     = local.disk_gb == 100 && local.max_hourly_price == null && local.gpu_arguments == "-ngl all" && local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
     error_message = "Omitting the model input must select the deployment configuration's default profile."
+  }
+}
+
+run "select_muse_glimmer_model_profile" {
+  command = plan
+  variables { model = "muse-glimmer" }
+
+  assert {
+    condition     = local.model_identifier == "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:Q4_K_M"
+    error_message = "The Muse Glimmer profile must select the baked Q4_K_M model."
   }
 }
 

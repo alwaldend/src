@@ -24,7 +24,7 @@ provider "random" {}
 variable "image" {
   type        = string
   nullable    = false
-  description = "Pinned Vast.ai llama.cpp image with support for the selected GGUF architecture."
+  description = "Pinned Vast.ai base image with the native llama launcher and CUDA 12 libraries."
   validation {
     condition     = can(regex("^vastai/llama-cpp:(b[0-9]+[A-Za-z0-9._-]*|[A-Za-z0-9._-]+@sha256:[a-f0-9]{64})$", var.image)) || can(regex("^vastai/llama-cpp@sha256:[a-f0-9]{64}$", var.image))
     error_message = "Use a Vast.ai llama-cpp build tag or a SHA-256 digest."

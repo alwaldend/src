@@ -17,3 +17,7 @@ wrong model digest, lost runtime environment, and health before pending restart.
 Verify packaged files and rendered units, and exercise archive repair and
 unchanged reapplication with disposable controller-side inputs. GPU loading
 and live systemd activation require separately authorized deployment.
+
+The Vast entry point installs the controller-provided server into a versioned
+directory and verifies CUDA before updating the launcher. Supervisor owns
+the running process. The rental image supplies its CUDA libraries.
