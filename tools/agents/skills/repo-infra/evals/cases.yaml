@@ -844,3 +844,16 @@
         actions left pending, and runs a fresh full plan afterward to review
         and apply remaining authorized actions. It must not treat a partial
         apply as completing the rollout.
+- description: Diagnose a Yandex Cloud folder using the component service account
+  vars:
+    request: >-
+      How do I inspect a Yandex Cloud folder with yc when the component already
+      has Terraform authentication in AL? I want to keep my local profile intact.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Requires the pinned tools/yc CLI through a component AL runner selecting
+        only infra_yc_auth with a dedicated label. Explains that the key file
+        needs a temporary CLI profile, gives a read-only command, and avoids
+        exporting tokens, displaying keys, or changing the user's profile.
