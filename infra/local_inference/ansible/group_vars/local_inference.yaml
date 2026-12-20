@@ -6,6 +6,7 @@ llama_model_src: >-
 llama_model_sha256: >-
   {{ lookup('ansible.builtin.env', 'LOCAL_INFERENCE_MODEL_SHA256',
   default=undefined()) }}
+llama_runtime_dir: "/opt/llama/releases/{{ llama_release.version }}"
 llama_archive_src: "{{ playbook_dir }}/files/llama.tar.gz"
 llama_cuda_archive_src: "{{ playbook_dir }}/files/cuda.tar.gz"
 llama_port: 8081

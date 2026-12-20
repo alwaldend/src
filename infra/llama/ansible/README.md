@@ -2,10 +2,12 @@
 title: Llama.cpp runtime configuration
 ---
 
-The playbook calls the [llama role's Vast entry point](../../../projects/ansible_collection/roles/llama/README.md#vast-runtime)
-to configure the running rental and install the checksum-pinned upstream
-b13019 browser UI. Use the b13019 image documented by the
-[rental root](../tf_setup/README.md).
+The playbook calls the [llama role](../../../projects/ansible_collection/roles/llama/README.md#vast-runtime)
+to install the [pinned server](../../../third_party/com_github_ggml_org_llama_cpp/release.json)
+and matching browser UI. Bazel verifies both archives on the controller.
+Ansible extracts the server into a versioned directory, checks GPU detection
+with the image’s CUDA 12 libraries and selects the build for all profiles.
+Run the same playbook for new rentals and upgrades.
 
 Get the SSH host and port from `ssh_forward_command` or the authenticated
 Vast.ai instance record. Follow the [Vast rental SSH verification
@@ -15,6 +17,13 @@ Use the registered SSH identity and a verified `known_hosts` file.
 Run the playbook when the service can restart. It verifies the slot count,
 context per slot and UI. Each slot has 262144 tokens. DeepSeek uses one
 slot. Other models use two slots sharing one model.
+
+For `muse-glimmer`, the playbook installs the checksum-pinned
+[BF16 vision projector](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF#images)
+and verifies that llama.cpp reports image support. Muse uses at most
+4096 tokens per image. All profiles use the same server with or without
+a projector.
+
 For the default AtomicChat Qwen4 model it installs the checksum-pinned F16
 vision projector and the [v6 repair LoRA](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF#run-v6-with-the-repair-lora).
 It verifies vision and the adapter at scale 1. It restores the previous

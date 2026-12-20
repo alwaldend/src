@@ -30,6 +30,11 @@ experts. Run the [Ansible playbook](../ansible/README.md) to configure
 one 262144-token slot, enable the GPU expert cache and disable the RAM
 prompt cache without replacing the rental.
 
+Set `TF_VAR_model=muse-glimmer` to run the
+[AtomicChat Muse Glimmer 1.5 30B Uncensored](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF)
+`Q4_K_M` model. The GGUF includes the edit and needs no separate LoRA.
+Run the [Ansible playbook](../ansible/README.md) to enable image input.
+
 To use Kujira Qwen4 35B A3B CHiPS Abliterated, select `kujira-qwen4`. Its
 `UD-Q4_K_M` quantization downloads as two GGUF shards totaling about 35.2 GB.
 See the [Hugging Face model card](https://huggingface.co/Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF#files).
@@ -57,16 +62,17 @@ public key registered with [the Vast.ai account](../../vastai/tf/README.md).
 
 ## Rent and connect
 
-Set `TF_VAR_image` to a pinned `vastai/llama-cpp` build tag or digest compatible
-with the selected GGUF and the host driver. For Qwen4, select a build with
-Qwen4 support and mmap-backed embedding loading. Keep the same input selection
-for lifecycle operations.
+Set `TF_VAR_image` to a pinned `vastai/llama-cpp` base with the native launcher
+and CUDA 12 libraries. Keep the same inputs for lifecycle operations. Changing
+the image or startup script replaces an existing rental. Run the
+[Ansible playbook](../ansible/README.md) to install or upgrade the pinned
+server and UI without replacing the rental.
 
 Set `TF_VAR_gpu_name='RTX PRO 5000'` to select the 48 GB Blackwell GPU model.
 Terraform still requires a verified datacenter offer within the hourly ceiling.
 
 ```sh
-export TF_VAR_image=vastai/llama-cpp:b13019-mix-d3b4684-cuda-12.9
+export TF_VAR_image=vastai/llama-cpp:b13171-mix-036ab38-cuda-12.9
 bazel run //infra/llama/tf_setup:tf.plan
 bazel run //infra/llama/tf_setup:tf.rent
 bazel run //infra/llama/tf_setup:tf.refresh

@@ -14,6 +14,7 @@ al_ansible_package(
         "playbook_*.yaml",
     ]),
     configs = ["//infra/local_inference:al"],
+    extra_vars_files = ["//third_party/com_github_ggml_org_llama_cpp:release.json"],
     packaged_srcs = [
         ":dnsconfig_file",
         ":responses_bridge_file",

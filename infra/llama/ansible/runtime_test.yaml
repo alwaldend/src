@@ -1,0 +1,35 @@
+- name: Test Vast server activation in an isolated directory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    fixture: "{{ lookup('ansible.builtin.env', 'TEST_TMPDIR', default=undefined()) }}"
+    ansible_remote_tmp: "{{ fixture }}/tmp"
+    llama_vast_launcher: "{{ fixture }}/launcher"
+    llama_vast_runtime_dir: "{{ fixture }}/runtime"
+    llama_vast_archive: "{{ fixture }}/server.tar.gz"
+    llama_vast_restart_command: [touch, "{{ fixture }}/restarted"]
+  tasks:
+    - name: Create a stand-in for the image launcher
+      ansible.builtin.copy:
+        dest: "{{ llama_vast_launcher }}"
+        content: |
+          #!/bin/bash
+          pty() { command -v "$1"; }
+          # BEGIN Ansible Muse vision
+          export PATH="/old-muse-server:$PATH"
+          # END Ansible Muse vision
+            pty llama-server -hf "$LLAMA_MODEL" ${llama_args} 2>&1
+        mode: "0755"
+
+    - name: Create the release directory
+      ansible.builtin.file:
+        path: "{{ fixture }}/release"
+        state: directory
+        mode: "0755"
+
+    - name: Exercise rejection, activation and a repeat deployment
+      ansible.builtin.include_tasks: runtime_case.yaml
+      loop: [CPU, CUDA0, CUDA0]
+      loop_control:
+        index_var: attempt

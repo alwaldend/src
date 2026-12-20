@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files")
 load("//tools/ansible/rules:al_ansible_package.bzl", "al_ansible_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -9,27 +10,50 @@ al_ansible_package(
     srcs = [
         "inventory.yaml",
         "playbook.yaml",
+        "runtime_case.yaml",
+        "runtime_test.yaml",
     ],
     args = {"": [
         "--inventory",
         "inventory.yaml",
         "playbook.yaml",
     ]},
-    extra_vars_files = ["//infra/llama:deployment.json"],
+    extra_vars_files = [
+        "//infra/llama:deployment.json",
+        "//third_party/com_github_ggml_org_llama_cpp:release.json",
+    ],
     packaged_srcs = [
         ":srcs_files",
-        ":ui_archive",
+        ":llama_files",
     ],
 )
 
 pkg_files(
-    name = "ui_archive",
-    srcs = ["//third_party/com_github_ggml_org_llama_cpp:ui_archive"],
-    renames = {"//third_party/com_github_ggml_org_llama_cpp:ui_archive": "files/llama-ui.tar.gz"},
+    name = "llama_files",
+    srcs = [
+        "//third_party/com_github_ggml_org_llama_cpp:llama_archive",
+        "//third_party/com_github_ggml_org_llama_cpp:ui_archive",
+    ],
+    renames = {
+        "//third_party/com_github_ggml_org_llama_cpp:ui_archive": "files/llama-ui.tar.gz",
+        "//third_party/com_github_ggml_org_llama_cpp:llama_archive": "files/llama.tar.gz",
+    },
 )
 
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra/llama:__pkg__"],
+)
+
+native_test(
+    name = "runtime_test",
+    size = "small",
+    src = ":ansible_bin",
+    args = [
+        "--inventory",
+        "localhost,",
+        "runtime_test.yaml",
+    ],
+    tags = ["block-network"],
 )

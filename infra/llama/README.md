@@ -27,8 +27,10 @@ The [Ansible stage](ansible/README.md) installs the browser UI and configures
 context on the running rental. Terraform records the observed HTTPS URL in
 Vault. The llama Codex launch target retrieves the Basic login at runtime. The
 [dev1 profile](../dev/ansible/README.md#llama-codex-profile) uses that target.
-The Vast image starts llama.cpp and loads the public GGUF through its native
-loader. Provide a pinned image that supports the model architecture.
+The [pinned release](../../third_party/com_github_ggml_org_llama_cpp/release.json)
+supplies the server and UI for every profile. Terraform provisions the
+Vast image. Run Ansible to install the release and enable the selected
+model’s runtime settings.
 
 See [model selection](tf_setup/README.md#model-selection) to choose a GGUF for
 the rental.
@@ -45,7 +47,7 @@ only the rows it needs. Frequently used pages can stay in host RAM.
 Arrows follow the data. The startup arrow summarizes how llama.cpp loads
 attention weights and shared experts from disk through host memory to the GPU.
 During decoding, it copies a routed expert from host RAM only on a
-[GPU cache miss](https://github.com/ggml-org/llama.cpp/blob/b13019/docs/moe-cache.md).
+[GPU cache miss](https://github.com/ggml-org/llama.cpp/blob/b13528/docs/moe-cache.md).
 Large prompt batches upload the experts they use, so long prompts benefit
 less from the cache. On the [tested rental](ansible/README.md), the GPU
 also holds the KV cache for one 262144-token slot and compute buffers.

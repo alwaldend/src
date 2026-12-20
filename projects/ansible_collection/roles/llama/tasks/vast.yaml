@@ -1,3 +1,7 @@
+- name: Install the pinned server before configuring the model
+  ansible.builtin.import_tasks: vast_runtime.yaml
+  tags: [context]
+
 - name: Configure and verify the running model
   tags: [context]
   vars:
@@ -22,11 +26,18 @@
       {{ llama_vast_previous_arguments | regex_replace(llama_vast_moe_pattern, ' ' ~ llama_vast_moe_arguments)
          if llama_vast_enable_moe else llama_vast_previous_arguments }}
     llama_vast_lora_argument: "{{ ' --lora ' ~ llama_vast_lora.path if llama_vast_lora else '' }}"
+    llama_vast_image_argument: >-
+      {{ ' --image-max-tokens ' ~ (llama_vast_projector.image_max_tokens | int)
+         if llama_vast_enable_vision and llama_vast_projector.image_max_tokens is defined else '' }}
+    llama_vast_input_arguments: >-
+      {{ llama_vast_model_arguments | regex_replace(' --image-max-tokens [0-9]+(?= )', '')
+         if llama_vast_image_argument else llama_vast_model_arguments }}
     llama_vast_context_arguments: >-
-      {{ llama_vast_model_arguments.split(llama_vast_arguments_marker)[0]
+      {{ llama_vast_input_arguments.split(llama_vast_arguments_marker)[0]
          | replace(llama_vast_lora_argument ~ ' ', ' ')
          | regex_replace(llama_vast_context_argument,
-                         (llama_vast_lora_argument if llama_vast_enable_lora else '') ~ ' -c ' ~ llama_vast_total_context)
+                         (llama_vast_lora_argument if llama_vast_enable_lora else '') ~
+                         llama_vast_image_argument ~ ' -c ' ~ llama_vast_total_context)
          | regex_replace(llama_vast_slots_argument, ' -np ' ~ llama_vast_slots) }}
   block:
     - name: Read the active model before changing context
