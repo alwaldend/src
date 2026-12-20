@@ -1,0 +1,37 @@
+{
+    "toolchains": [
+        {
+            "name": "yc",
+            "version": "1.55.0"
+        }
+    ],
+    "archives": [
+        {
+            "archive_name": "linux_x86_64",
+            "toolchain_name": "yc",
+            "toolchain_version": "1.55.0",
+            "binaries": [
+                {
+                    "name": "yc",
+                    "path": "out/yc"
+                }
+            ],
+            "actions": [
+                {
+                    "download": {
+                        "url": "https://storage.yandexcloud.net/yandexcloud-yc/release/1.55.0/linux/amd64/yc",
+                        "output": "out/yc",
+                        "executable": true,
+                        "integrity": "sha256-+202Cdt/7Sg1kkUvjQTO20j/8ZFpKMNpFpxEL8+v6yQ="
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        }
+    ]
+}

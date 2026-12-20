@@ -1,0 +1,71 @@
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//projects/al:defs.bzl", "al_binary_run_test", "al_config", "al_inject")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//tools:__pkg__"],
+    deps = subpackages(
+        include = ["*"],
+        allow_empty = True,
+    ),
+)
+
+alias(
+    name = "yc",
+    actual = "//third_party/cloud_yandex_yc:yc",
+    visibility = ["//:__subpackages__"],
+)
+
+sh_binary(
+    name = "service_account",
+    srcs = ["service_account.sh"],
+    visibility = ["//:__subpackages__"],
+)
+
+al_inject(
+    name = "fixture",
+    testonly = True,
+    labels = {"yc": "main"},
+    res_env = {
+        "YC_CLOUD_ID": {"value": "test-cloud"},
+        "YC_FOLDER_ID": {"value": "test-folder"},
+        "YC_SERVICE_ACCOUNT_KEY_FILE": {
+            "value": "{{ index .Last.Files 0 }}",
+            "deps": ["key"],
+        },
+    },
+    res_file = {"key": {"value": '{"id":"test","service_account_id":"example","private_key":"synthetic"}'}},
+)
+
+al_config(
+    name = "fixture_config",
+    testonly = True,
+    configs = [":fixture"],
+)
+
+sh_binary(
+    name = "check_profile",
+    testonly = True,
+    srcs = ["check_profile.sh"],
+)
+
+al_binary_run_test(
+    name = "service_account_test",
+    testonly = True,
+    args = [
+        "$(rootpath :check_profile)",
+        "$(rootpath :service_account)",
+        "$(rootpath :yc)",
+    ],
+    configs = [":fixture_config"],
+    data = [
+        ":check_profile",
+        ":service_account",
+        ":yc",
+    ],
+    plugin_labels = {"yc": "main"},
+)
