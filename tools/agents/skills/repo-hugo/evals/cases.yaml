@@ -66,3 +66,17 @@
         release bundle publication, activation and synchronization procedure,
         distinguishes GitHub Pages as a separate destination, and reviews
         the interactive Terraform apply without saving a plan.
+
+- description: Preserve the creation date when adding a landing
+  vars:
+    request: >-
+      Use $repo-hugo. Widget has only repository docs. Its README declares
+      date 2025-03-12. Explain where the date belongs now, what to change
+      when Widget gets a landing next year, and how an Infra entry differs.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses the project README while there is no landing, then moves
+        2025-03-12 to the landing front matter and removes the duplicate
+        README date. Checks the same date on the docs index and owner page.
+        Keeps the Infra creation date in the top-level Infra project README.

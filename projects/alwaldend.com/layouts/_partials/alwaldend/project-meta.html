@@ -1,0 +1,14 @@
+{{- $owner := strings.TrimPrefix "/docs" .Path -}}
+{{- with partial "alwaldend/dated-owner.html" . }}
+  <p class="d-flex flex-wrap align-items-baseline gap-3 small">
+    {{ if not .Date.IsZero }}
+      <span>Created {{ partial "alwaldend/creation-date.html" . }}</span>
+    {{ end }}
+    <a href="{{ site.Params.github_repo }}/tree/{{ site.Params.github_branch }}{{ $owner }}">Source</a>
+    {{ if eq $.Section "projects" }}
+      {{ with site.GetPage (printf "/docs%s" $owner) }}
+        <a href="{{ .RelPermalink }}">Docs</a>
+      {{ end }}
+    {{ end }}
+  </p>
+{{ end -}}

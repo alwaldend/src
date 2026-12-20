@@ -112,6 +112,12 @@ inventing features or presenting unfinished work as released.
   `projects/landing.html` layout and the `.landing-content` styles in
   `projects/alwaldend.com/assets/scss/_styles_project.scss` own its
   presentation. Never add a project-local layout or stylesheet.
+- Keep one creation date per project. The docs index and project docs read
+  the landing date through `layouts/_partials/alwaldend/dated-owner.html`.
+  Only projects without a landing, including the apex site, need
+  `date: YYYY-MM-DD` in `projects/<name>/README.md`. When adding a landing,
+  move that date to its front matter and remove it from the README.
+  Infra entries always use `infra/<name>/README.md` for their creation date.
 - Landing front matter participates in the site's `statuses`, `languages`,
   and `tags` taxonomies, so a landing appears on the corresponding taxonomy
   term pages. Use the vocabulary already present on the site.
@@ -153,7 +159,9 @@ Use `repo-bazel` and `al-bazel` for the owning build/tests and formatter.
 Build `//projects/alwaldend.com:site`, check `//infra/dns:config_test`, and
 inspect representative HTML from the candidate: the `/projects/` section
 index, the landing page, its documentation page, and any taxonomy term page
-it should appear on. Check its project identity, useful description,
+it should appear on. Verify the same creation date on the homepage,
+section index, landing, docs index and owner docs wherever applicable.
+Check its project identity, useful description,
 documentation/source links, relative links and images, and preserved code
 examples. Because the landing shares one build with the whole site, a
 `--panicOnWarning` failure anywhere blocks the blog deployment. A successful

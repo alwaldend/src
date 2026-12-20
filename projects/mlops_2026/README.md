@@ -1,5 +1,6 @@
 ---
 title: MLOps 2026
+date: 2026-10-04
 description: MLOps course
 statuses:
   - maintenance

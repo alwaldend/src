@@ -5,7 +5,9 @@
       <h1>{{ .Title }}</h1>
       {{ with .Description }}
       <p class="lead">{{ . }}</p>
-      {{ end }} {{ .Content }}
+      {{ end }}
+      {{ partial "alwaldend/project-meta.html" . }}
+      {{ .Content }}
     </div>
   </div>
 </section>

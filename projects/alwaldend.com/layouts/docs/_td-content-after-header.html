@@ -1,0 +1,3 @@
+{{- if and .IsSection (in (slice "/docs/projects" "/docs/infra") .Parent.Path) -}}
+  {{- partial "alwaldend/project-meta.html" . -}}
+{{- end -}}
