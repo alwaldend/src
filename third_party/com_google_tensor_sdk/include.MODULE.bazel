@@ -1,0 +1,3 @@
+tensor_compiler = use_repo_rule("//third_party/com_google_tensor_sdk:sdk.bzl", "tensor_compiler")
+
+tensor_compiler(name = "com_google_tensor_sdk")

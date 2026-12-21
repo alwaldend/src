@@ -1,0 +1,16 @@
+# gazelle:resolve py ai_edge_litert_sdk_google_tensor //third_party/com_google_tensor_sdk:sdk
+
+load("@rules_python//python:defs.bzl", "py_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+py_test(
+    name = "sdk_test",
+    srcs = ["sdk_test.py"],
+    tags = ["no-remote"],
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    deps = ["//third_party/com_google_tensor_sdk:sdk"],
+)

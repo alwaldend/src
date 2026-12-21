@@ -8,6 +8,7 @@ manifest:
   modules_mapping:
     7ae574991b77ef47acad__mypyc: mypy
     85cae5375ceb5d1ca6c6__mypyc: black
+    ai_edge_litert_sdk_google_tensor: ai_edge_litert_sdk_google_tensor
     annotated_doc: annotated_doc
     annotated_types: annotated_types
     anyio: anyio
@@ -110,4 +111,4 @@ manifest:
     zipp: zipp
   pip_repository:
     name: com_alwaldend_src_pip
-integrity: d88bea130886a0716bb070c028d5948171864ba49e6ae3f2a7e7ad7d3539e452
+integrity: 3d4d7eb054b44088c2f46f11fcc8333e645dc85e97cc0588a573d4f65cfb3012

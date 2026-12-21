@@ -1,0 +1,5 @@
+filegroup(
+    name = "compiler",
+    srcs = glob(["data/**"], allow_empty = True),
+    visibility = ["@//third_party/com_google_tensor_sdk:__pkg__"],
+)

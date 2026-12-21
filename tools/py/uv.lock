@@ -21,6 +21,12 @@ constraints = [
 ]
 
 [[package]]
+name = "ai-edge-litert-sdk-google-tensor"
+version = "2.1.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/84/74/859b5c33f11a75837135337555d58049945cb040091d9ed52b02e3235ae6/ai_edge_litert_sdk_google_tensor-2.1.5.tar.gz", hash = "sha256:b90157a113c4a67347fa6fec687d2e25e6b2bcc6cb5085afdcad3c821711f1ab", size = 13128, upload-time = "2026-05-19T20:11:17.087Z" }
+
+[[package]]
 name = "annotated-doc"
 version = "0.0.5"
 source = { registry = "https://pypi.org/simple" }
@@ -293,6 +299,7 @@ name = "com-alwaldend-src"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "ai-edge-litert-sdk-google-tensor" },
     { name = "black" },
     { name = "click" },
     { name = "cryptography" },
@@ -320,6 +327,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "ai-edge-litert-sdk-google-tensor", specifier = "==2.1.5" },
     { name = "black", specifier = ">=26.10.1" },
     { name = "click", specifier = ">=8.3.3" },
     { name = "cryptography", specifier = ">=50.0.2" },

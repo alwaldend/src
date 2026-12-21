@@ -16,6 +16,8 @@ python.toolchain(
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
 pip.default(pyproject_toml = "//tools/py:python-version.toml")
 pip.parse(
+    # Google distributes the Tensor compiler separately from its Python wrapper.
+    environment = {"SKIP_SDK_DOWNLOAD": "1"},
     hub_name = "com_alwaldend_src_pip",
     uv_lock = "//tools/py:uv.lock",
 )
