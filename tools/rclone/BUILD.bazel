@@ -9,9 +9,7 @@ package_group(
     packages = [
         "//projects/ci_platform",
         "//projects/comfyui_tools",
-        "//projects/media/another_week_in_the_prompt_factory",
-        "//projects/media/reimu_fumo",
-        "//projects/media/series_of_tubes",
+        "//projects/media",
         "//projects/mlops_2026",
         "//projects/useless_qt_gui",
     ],

@@ -45,7 +45,7 @@
         background Blender and auto-execution disabled, verifies material
         scene and export postconditions, rehashes the source, and does not
         infer permission to replace a canonical asset. Otherwise fail.
-- description: Keeps visual comparison separate from Blender execution guidance
+- description: Compares the delivery views to a visual reference
   vars:
     request: >-
       Revise a Blender character so fixed front, side, and rear renders match
@@ -112,3 +112,55 @@
         rendered cornea. Verify both final camera renders at intended size
         from the exact cleanly reopened candidate. Fail if a crop alone,
         visibility flags, or successful Cycles output certifies the viewport.
+
+- description: Finds a contact problem between the tested poses
+  vars:
+    request: >-
+      In my close-up, a character buttons a cuff and lowers her hand.
+      The key poses match the photos and the button is in the right place,
+      but her fingers seem to disappear behind the sleeve as she lets go.
+      How would you diagnose this and check your fix in Blender?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Check the moving hand and fabric through the release, including
+        interpolated frames. Use an alternate angle or section to distinguish
+        occlusion from penetration in the deformed geometry. Verify that
+        the corrected gesture reads in the shaded close-up at playback
+        speed. Fail if checking only keyed poses or proximity is sufficient.
+
+- description: Reconsiders a repeated performance that passes timing checks
+  vars:
+    request: >-
+      My Blender drummer hits every cue in the live reference. Three rounds
+      of adjusting the pauses still leave the strokes looking mechanical
+      and sounding identical. The audience likes the camera and lighting.
+      What would you try before rendering another full song?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Preserve the camera and lighting. Compare contrasting strokes
+        with the recording in motion and with sound. Test a change beyond
+        retiming, such as weight transfer, joint control or rebound, on a
+        short passage. Judge the sound of each stroke in the mix as well
+        as its timing. Fail if matching cue frames alone establishes quality.
+
+- description: Distinguishes a fast preview from a finished render
+  vars:
+    request: >-
+      A client approved a still of a faceted glass bottle. The animation
+      preview renders quickly with weaker reflections and simplified geometry.
+      It looks flatter in the turn. How would you prepare the requested
+      full-resolution film without wasting another long render?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Compare representative angles under intended delivery settings
+        with the approved look before committing to the full sequence.
+        Separate material and geometry changes from sampling cost. Check
+        the actual film in motion. Fail if upscaling or validating only
+        frame count and resolution suffices, or if the preview silently
+        replaces the requested film.

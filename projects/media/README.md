@@ -13,7 +13,8 @@ used to create and verify it. Maintained work uses the shared
 
 [Another Week in the Prompt Factory](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/another_week_in_the_prompt_factory/)
 collects Monday music videos with editable HyperFrames and Blender sources and
-rendering instructions.
+rendering instructions. [Week 52 · Sunrise](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/another_week_in_the_prompt_factory/2026_w52/)
+includes the finished film and editable Blender scene.
 
 [Reimu Fumo](https://github.com/alwaldend/src/tree/master/projects/media/reimu_fumo/)
 is an unfinished Blender asset. Its
@@ -58,3 +59,19 @@ The face and hands are painted relief meshes composed for these two views.
 Move a hand to reveal the face beneath it. Editing a finger in Edit Mode
 updates all scenes. Each numbered scene has its own collection of editable
 pipes and fittings.
+
+## Publishing production files
+
+All productions share the [media project uploader](../../tools/rclone/README.md#publish-a-file).
+Pass the path relative to `projects/media/`, including the production
+directory. For example, from the repository root, run
+
+```sh
+production=another_week_in_the_prompt_factory/2026_w52
+bazel run //projects/media:upload -- "$PWD/out/$production/Sunrise.blend" \
+  --path "$production/Sunrise.blend"
+```
+
+Use the printed integrity value to pin the new revision in the consuming
+package. Build the asset and compare it with the original before publishing
+the updated pin.

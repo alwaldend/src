@@ -1,6 +1,12 @@
+load("//tools/rclone:defs.bzl", "repo_bucket")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+repo_bucket(
+    name = "upload",
+    approle = "src_repo_writer_media",
+)
 
 docs_filegroup(
     name = "docs",

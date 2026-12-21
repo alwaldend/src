@@ -1,18 +1,20 @@
 ---
 name: repo-blender
 description: >-
-  Operate Blender assets in this repository using the repository-pinned
-  Blender and Bazel entry points, task-owned outputs, safe background
-  execution, and explicit GUI or MCP boundaries. Use when an agent opens,
-  inspects, scripts, renders, saves, converts, or exports a .blend file here.
-  Do not use as a modeling, sculpting, style, or visual-quality guide.
+  Create, animate, inspect, render and export repository Blender scenes.
+  Use for creative work and visual review in Blender, or to open, script,
+  convert or verify a .blend with the pinned Bazel toolchain.
 ---
 
-# Operate Blender in this repository
+# Work with Blender in this repository
 
 Use the repository-pinned Blender, contain every task-owned side effect, and
 verify the saved or rendered artifact that the user will actually receive.
-Blender command success proves execution, not a correct scene or image.
+For creative work or visual review, read the
+[shot and scene guide](references/creative-work.md). Use it to choose
+representative views and actions, compare them with the brief and decide
+what to refine. A file operation alone needs only the applicable technical
+checks below.
 
 ## Use the repository toolchain
 

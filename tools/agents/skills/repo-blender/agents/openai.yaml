@@ -1,6 +1,4 @@
 interface:
   display_name: "Repository Blender"
-  short_description: "Operate repository Blender assets safely"
-  default_prompt: >-
-    Use $repo-blender to inspect or modify this Blender asset with the
-    repository-pinned toolchain.
+  short_description: "Build, animate and verify repository Blender scenes"
+  default_prompt: "Use $repo-blender to refine this scene and check the result against the brief with the pinned toolchain."

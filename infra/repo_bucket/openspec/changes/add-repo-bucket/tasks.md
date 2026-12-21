@@ -22,6 +22,13 @@
 ## 5. Project writers
 
 - [x] 5.1 Test and provision distinct project credentials and prefix grants.
+- [x] 5.2 Consolidate the four production writers under the media project and verify isolation with a mock provider.
+- [x] 5.3 Apply the approved media writer replacement and verify both Terraform roots.
+
+On 2026-12-20 the AppRole and storage applies replaced the Prompt Factory,
+Reimu Fumo, Series of Tubes and Sunrise writers with one writer scoped to
+`projects/media`. Reader access and stored objects were unchanged. Both
+follow-up plans reported no changes.
 
 ## 6. Immutable uploads
 

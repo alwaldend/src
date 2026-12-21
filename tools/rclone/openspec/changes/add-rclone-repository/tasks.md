@@ -27,5 +27,6 @@
 ## 5. Project upload commands
 
 - [x] 5.1 Exercise local files, nested destinations, invalid paths and failed uploads offline.
-- [x] 5.2 Provide a project upload macro and wire the ten scoped writers.
+- [x] 5.2 Provide a project upload macro and wire the scoped writers.
 - [x] 5.3 Verify the generated configuration and document the pin update workflow.
+- [x] 5.4 Bind the upload command to the media project and remove the production upload commands.
