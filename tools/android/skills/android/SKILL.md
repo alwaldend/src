@@ -2,35 +2,40 @@
 name: android
 description: >-
   Build, package, and publish Android apps from this Bazel monorepo. Covers
-  rules_android, the Gradle parallel build required for F-Droid, and the
-  dependency lock conversion between Bazel and Gradle.
+  Bazel APKs for local use and the Alwaldend F-Droid repository, plus the
+  parallel Gradle build for official F-Droid submissions.
 ---
 
 # Android apps in the monorepo
 
 ## Build system
 
-The primary build system is Bazel (`rules_android` + `rules_kotlin` via
-Bzlmod). Every Android app must also maintain a parallel Gradle build
-suitable for F-Droid submission. The Gradle build is a derived artifact
-generated from the Bazel dependency lock; it is not independently authored.
+Use Bazel (`rules_android` and `rules_kotlin` via Bzlmod) by default.
+Require a parallel Gradle build only for submission to the official
+F-Droid repository (f-droid.org).
+
+- For local use, build and test the Bazel APK directly.
+- For the Alwaldend F-Droid repository, follow the
+  [APK publication workflow](../../../../infra/fdroid/README.md).
+  It distributes signed Bazel APKs using the app's `fdroid/` metadata.
+  Public access to a self-hosted repository does not require Gradle.
+- For official F-Droid submission, follow the Gradle and fdroiddata
+  instructions below.
 
 ### Bazel build
 
-Each Android app lives at `projects/<app>/` with a root `BUILD.bazel`
-containing an `android_binary` target. Inspect the app's
-`include.MODULE.bazel` for its Maven dependencies, which are managed by
-`rules_jvm_external` with a `maven_lock.json` lock file.
+Find the app's `android_binary` in `projects/<app>/cmd/<command>/BUILD.bazel`.
 
 ```sh
 bazel build //projects/<app>/cmd/<command>:<binary_target>
 ```
 
-### Gradle parallel build (required for F-Droid)
+## Official F-Droid submission
 
-F-Droid's buildserver has no Bazel support. Every Android app in this repo
-must maintain a parallel Gradle build that consumes the same pinned
-dependencies so an F-Droid reviewer sees a conventional Gradle project.
+### Parallel Gradle build
+
+Use the same pinned dependencies as the Bazel build. Keep the following
+inputs current for apps maintaining a Gradle project.
 
 **Generated Gradle inputs.** A Go converter
 (`tools/maven_install_gradle_converter/cmd/gradle_lock_gen`) reads the `maven_lock.json` lock file
@@ -62,9 +67,9 @@ hand-authored (not generated). They reference the version catalog from
 source-set layout aligned with the Bazel source layout (`cmd/<command>/`,
 `res/`, `api/`, `AndroidManifest.xml`).
 
-## F-Droid submission
+### Submission metadata
 
-- F-Droid does not support Bazel. Use the Gradle parallel build for
+- Use the Gradle parallel build for
   fdroiddata metadata (`gradle: yes` in the `Builds:` entry).
 - The app must have real `versionCode`/`versionName` values (not placeholders)
   and a Fastlane metadata directory at
@@ -111,6 +116,8 @@ from the shared lock; set `lint { checkReleaseBuilds = false }` for the
 F-Droid release path unless those toolchain artifacts are intentionally added
 to `verification-metadata.xml`.
 
+## Local validation
+
 ### Manual instrumentation smoke test
 
 Use `//projects/<app>/test:<app>_smoke_test` as a manual instrumentation test
@@ -127,7 +134,7 @@ Do not run it as a CI test; it requires local Android platform tools and a
 connected device. Add one per Android app before F-Droid submission because
 `build_test` does not prove that the installed APK starts successfully.
 
-### Debug vs release APK signing
+### Debug vs release APK signing for Gradle projects
 
 `assembleRelease` produces an unsigned APK that Android refuses to install
 outside the F-Droid build server (which signs it server-side). Use
@@ -176,23 +183,20 @@ adb logcat | rg 'PackageManager|INSTALL_FAILED'
 - Keep the `android_binary` target in `cmd/<command>/BUILD.bazel` with a
   `build_test` for CI verification.
 - Declare Maven dependencies in the app's `include.MODULE.bazel` via
-  `rules_jvm_external`, lock them in `maven_lock.json`, and regenerate the
-  Gradle outputs after any change.
+  `rules_jvm_external` and lock them in `maven_lock.json`. Regenerate Gradle
+  outputs on dependency changes only for projects that maintain them.
 - Add any Gradle-only build inputs under `projects/<app>/app/` and declare
   them in BUILD files so they participate in repository validation. Do not
   leave compatibility symlinks between the conventional `app/src/main/proto`
   path and the Bazel layout; the parallel Gradle build must point its
   source set at the canonical Bazel path.
-- Every Android app must provide a Fastlane metadata directory at
-  `fastlane/metadata/android/<package>/en-US/` with `title.txt`,
-  `short_description.txt`, `full_description.txt`, icon, and feature graphic
-  assets so F-Droid metadata can be generated without divergence.
 - The `al_gradle_lock` macro and the `gradle_lock_gen` Go binary are
   project-owned; do not create a shared Android tooling project for this.
 - Android packages require a runtime smoke test before submission. Run the
   Bazel unit tests for repository behavior and install the built APK on an
   Android device or emulator, launch its launcher activity, and confirm the
   app starts without crashing. `build_test` proves the target builds; it does
-  not prove the APK works. Gradle-generated `verification-metadata.xml` is
+  not prove the APK works.
+- Gradle-generated `verification-metadata.xml` is
   excluded from Prettier by filename glob because its exact formatting is
   owned by Gradle.

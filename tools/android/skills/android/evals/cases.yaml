@@ -1,5 +1,5 @@
 - vars:
-    request: "Does the Android skill describe the F-Droid Gradle parallel build requirement?"
+    request: "How do I build for submission to the official F-Droid repository and sync the Gradle lock?"
   assert:
     - type: contains
       value: "F-Droid"
@@ -40,3 +40,22 @@
   assert:
     - type: contains
       value: "bazel run //tools/fdroid:fdroid_wrapper -- readmeta"
+
+- description: Local builds use Bazel alone
+  vars:
+    request: "I am creating a local Android app. Which build files are required?"
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses Bazel and does not require adding Gradle, a version catalog,
+        verification metadata or Fastlane for a local app.
+- description: Alwaldend distributes Bazel-built APKs
+  vars:
+    request: >-
+      We want to distribute this app through our own public Alwaldend
+      F-Droid repository. Do we need a parallel Gradle project?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Answers no and directs the user to the Alwaldend Bazel APK publication
+        workflow. Reserves the Gradle requirement for official F-Droid submission.
