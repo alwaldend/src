@@ -2,6 +2,7 @@ load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":shaderc.bzl", "android_shaderc")
 
 package(transitive_visibility = "//tools:transitive_consumers")
 
@@ -46,4 +47,15 @@ pkg_tar(
     ],
     extension = "tar.gz",
     visibility = ["//infra/dev/ansible:__pkg__"],
+)
+
+android_shaderc(
+    name = "shaderc_arm64",
+    abi = "arm64-v8a",
+    api_level = 29,
+    tags = ["manual"],
+    visibility = [
+        "//third_party/com_github_ggml_org_llama_cpp:__pkg__",
+        "//tools/android/test/shaderc:__pkg__",
+    ],
 )

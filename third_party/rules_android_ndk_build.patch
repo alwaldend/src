@@ -6,10 +6,10 @@
 +        ctx.symlink(ndk_path + entry, "ndk/" + entry)
 --- a/BUILD.ndk_root.tpl
 +++ b/BUILD.ndk_root.tpl
-@@ -59,1 +59,16 @@
+@@ -59,1 +59,28 @@
  ])
 +
-+exports_files(["ndk/ndk-build"])
++exports_files(["ndk/ndk-build", "ndk/NOTICE", "ndk/NOTICE.toolchain"])
 +
 +filegroup(
 +    name = "ndk_build_files",
@@ -22,4 +22,16 @@
 +        "ndk/sources/third_party/shaderc/**",
 +        "ndk/{clang_directory}/**",
 +    ]),
++)
++
++cc_library(
++    name = "shaderc_headers",
++    hdrs = glob([
++        "ndk/sources/third_party/shaderc/libshaderc/include/**",
++        "ndk/sources/third_party/shaderc/third_party/spirv-tools/external/spirv-headers/include/**",
++    ]),
++    includes = [
++        "ndk/sources/third_party/shaderc/libshaderc/include",
++        "ndk/sources/third_party/shaderc/third_party/spirv-tools/external/spirv-headers/include",
++    ],
 +)
