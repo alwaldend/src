@@ -25,7 +25,8 @@ login. Traefik watches the directory for atomic replacements, authenticates
 all routes, removes the client Authorization header and checks the backend's
 `/health` endpoint before routing traffic. The rental has no Vault credentials.
 
-Use `:publish` for Forgejo or `:publish_dockerhub` for Docker Hub after the
+Publish `alwaldend/infra_llama` with `:publish` for Forgejo or
+`:publish_dockerhub` for Docker Hub after the
 repository exists. Both use the same build-derived digest. Run
 `bazel test //infra/llama/image:all` for offline checks.
 

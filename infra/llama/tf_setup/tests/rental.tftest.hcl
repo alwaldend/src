@@ -175,7 +175,7 @@ run "select_deepseek_repository" {
 run "default_worker" {
   command = plan
   assert {
-    condition     = startswith(local.image, "docker.io/alwaldend/llama:b") && length(local.assets) == 2 && strcontains(join(" ", local.arguments), "--host 127.0.0.1 --port 18000") && strcontains(join(" ", local.arguments), "--mmproj /workspace/mmproj-Qwen4-35B-A3B-F16.gguf") && strcontains(join(" ", local.arguments), "--lora /workspace/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf")
+    condition     = startswith(local.image, "docker.io/alwaldend/infra_llama:b") && length(local.assets) == 2 && strcontains(join(" ", local.arguments), "--host 127.0.0.1 --port 18000") && strcontains(join(" ", local.arguments), "--mmproj /workspace/mmproj-Qwen4-35B-A3B-F16.gguf") && strcontains(join(" ", local.arguments), "--lora /workspace/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf")
     error_message = "The worker must start Qwen with the projector and repair adapter on loopback."
   }
 }
@@ -205,4 +205,19 @@ run "reject_unknown_profile" {
   command = plan
   variables { model = "misspelled" }
   expect_failures = [var.model]
+}
+
+run "reject_retired_image" {
+  command = plan
+  variables { image = "docker.io/alwaldend/llama:b13578" }
+  expect_failures = [var.image]
+}
+
+run "use_forgejo_image" {
+  command = plan
+  variables { image = "forgejo.alwaldend.com/alwaldend/infra_llama:b13578" }
+  assert {
+    condition     = vastai_instance.llama.image == var.image
+    error_message = "The rental must accept the Forgejo release."
+  }
 }

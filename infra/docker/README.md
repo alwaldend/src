@@ -4,7 +4,7 @@ date: 2026-12-22
 description: Public Docker Hub repositories for the alwaldend organization
 ---
 
-Terraform manages `alwaldend/blender`, `alwaldend/base_ubuntu` and `alwaldend/llama` on Docker Hub.
+Terraform manages `alwaldend/blender`, `alwaldend/base_ubuntu` and `alwaldend/infra_llama` on Docker Hub.
 Add entries to the `repositories` object in `infra/docker/config.json`.
 A value of `{}` creates a **public** repository. Use `{"private": true}`
 for a private repository. Both `description` and `full_description` are optional.
@@ -31,7 +31,7 @@ Docker Hub controls which repositories the token can push to.
    identity authorized to administer these repositories. AL supplies the provider
    environment and the component's Vault HTTP state backend.
 3. Run `bazel run //infra/docker/tf:tf.plan`. The first plan should create
-   both public repositories. Investigate any replacement, visibility change
+   the configured public repositories. Investigate any replacement, visibility change
    or unexpected metadata change before proceeding.
 4. For an authorized deployment run `bazel run //infra/docker/tf:tf.apply`
    and review its interactive plan. Confirm a subsequent plan shows no drift.

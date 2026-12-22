@@ -8,3 +8,4 @@
 - [x] Load the SSH-delivered TLS bundle and support rotation without restarting inference.
 - [x] Delegate HTTPS to Traefik and downloads to llama.cpp.
 - [x] Use the same executable for the OCI entrypoint and Vast SSH startup.
+- [x] Publish the llama.cpp image as `alwaldend/infra_llama` on both registries.

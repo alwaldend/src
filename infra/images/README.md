@@ -56,11 +56,11 @@ Each command uses only the credentials for its registry and verifies every selec
 The Images AppRole uses the [Docker writers group](../docker/README.md#image-publishers)
 for the public Linux AMD64 layouts on Docker Hub.
 
-| Bazel command                                                 | Docker Hub tag                |
-| ------------------------------------------------------------- | ----------------------------- |
-| `bazel run //infra/images/defs/base/ubuntu:publish_dockerhub` | `alwaldend/base_ubuntu:24.04` |
-| `bazel run //infra/images/defs/blender:publish_dockerhub`     | `alwaldend/blender:5.3.1`     |
-| `bazel run //infra/llama/image:publish_dockerhub`             | `alwaldend/llama:b13578`      |
+| Bazel command                                                 | Docker Hub tag                 |
+| ------------------------------------------------------------- | ------------------------------ |
+| `bazel run //infra/images/defs/base/ubuntu:publish_dockerhub` | `alwaldend/base_ubuntu:24.04`  |
+| `bazel run //infra/images/defs/blender:publish_dockerhub`     | `alwaldend/blender:5.3.1`      |
+| `bazel run //infra/llama/image:publish_dockerhub`             | `alwaldend/infra_llama:b13578` |
 
 ## Base images
 
