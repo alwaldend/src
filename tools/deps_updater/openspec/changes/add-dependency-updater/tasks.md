@@ -31,3 +31,7 @@
 - [x] 5.1 At a fixed UTC time, test publication exactly seven days ago, just inside the window, an older eligible alternative, missing timestamps, and a stricter owner policy. Change the policy after saving a plan and verify replay checks the new floor. Test that cached metadata becoming eligible needs no refetch.
 - [ ] 5.2 Verify the native pnpm and uv configuration uses the effective floor. Raise and lower the floor in fixtures with inherited settings and explicit stricter overrides. Exercise exclusions, exact pins, and transitive changes; compare the resulting native locks and fail when native or fallback evidence is insufficient.
 - [x] 5.3 Record invoked owner tools and their inputs in the end-to-end fixture. Verify the publisher integration supplies the same complete group a maintainer can apply with the offline editor. Check that release failures preserve the checkout and offline edits require no publisher or cache configuration.
+
+## 6. Traefik binary
+
+- [x] 6.1 Update the Linux AMD64 binary from 3.8.0 to 3.8.3, retaining historical archives. The one-time release age exception covers this security release only. Keep the configured seven-day floor unchanged.

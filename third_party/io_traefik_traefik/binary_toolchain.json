@@ -2,7 +2,7 @@
     "toolchains": [
         {
             "name": "traefik",
-            "version": "3.8.0"
+            "version": "3.8.3"
         }
     ],
     "archives": [
@@ -48,6 +48,32 @@
                         "integrity": "sha256-Jm9LAqPJ0WiAxtkTBTxjWN+BY+KWtvCJntRUTQp0K9Y=",
                         "output": "out",
                         "url": "https://github.com/traefik/traefik/releases/download/v3.8.0/traefik_v3.8.0_linux_amd64.tar.gz"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        },
+        {
+            "toolchain_name": "traefik",
+            "toolchain_version": "3.8.3",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "traefik",
+                    "path": "out/traefik"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "integrity": "sha256-Nj/R1Jndahe5rKuGUKJU+dNYHxFcDUbI9q0h/Jh0PNE=",
+                        "output": "out",
+                        "url": "https://github.com/traefik/traefik/releases/download/v3.8.3/traefik_v3.8.3_linux_amd64.tar.gz"
                     }
                 }
             ],
