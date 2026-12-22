@@ -1,0 +1,1 @@
+This development build opens a Material 3 launch screen on Android 10 or later. Model downloads and inference are unavailable.

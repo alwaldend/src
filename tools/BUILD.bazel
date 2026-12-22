@@ -50,6 +50,7 @@ package_group(
         # Tests and source generation share some packages with product targets.
         "//projects/activitywatch_ingester_android/...",
         "//projects/android_launcher/...",
+        "//projects/inference_android/...",
         "//projects/anki_as_code",
         "//projects/anki_as_code/docs",
         "//projects/anki_grpc",
