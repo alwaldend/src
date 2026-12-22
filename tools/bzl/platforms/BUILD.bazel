@@ -8,6 +8,7 @@ platform(
         "@platforms//os:android",
         "@platforms//cpu:arm64",
     ],
+    visibility = ["//projects/inference_android/internal/server:__pkg__"],
 )
 
 docs_filegroup(

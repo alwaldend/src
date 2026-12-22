@@ -1,0 +1,17 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
+package(default_visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"])
+
+cc_binary(
+    name = "shader_generator",
+    srcs = ["ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp"],
+)
+
+filegroup(
+    name = "source",
+    srcs = glob([
+        "ggml/include/**",
+        "ggml/src/*.h",
+        "ggml/src/ggml-vulkan/**",
+    ]),
+)

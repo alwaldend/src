@@ -1,0 +1,25 @@
+--- a/rules.bzl
++++ b/rules.bzl
+@@ -125,1 +125,3 @@
+     ctx.symlink(ndk_path + "sources", "ndk/sources")
++    for entry in ["ndk-build", "build", "meta", "prebuilt", "toolchains", "source.properties", "NOTICE", "NOTICE.toolchain"]:
++        ctx.symlink(ndk_path + entry, "ndk/" + entry)
+--- a/BUILD.ndk_root.tpl
++++ b/BUILD.ndk_root.tpl
+@@ -59,1 +59,16 @@
+ ])
++
++exports_files(["ndk/ndk-build"])
++
++filegroup(
++    name = "ndk_build_files",
++    srcs = glob([
++        "ndk/NOTICE*",
++        "ndk/build/**",
++        "ndk/meta/**",
++        "ndk/prebuilt/**",
++        "ndk/source.properties",
++        "ndk/sources/third_party/shaderc/**",
++        "ndk/{clang_directory}/**",
++    ]),
++)

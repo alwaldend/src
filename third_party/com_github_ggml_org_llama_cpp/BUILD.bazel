@@ -36,3 +36,36 @@ exports_files(
         "//infra/local_inference/ansible:__pkg__",
     ],
 )
+
+exports_files([
+    "android.BUILD.bazel",
+    "source.BUILD.bazel",
+    "vulkan_headers.BUILD.bazel",
+])
+
+[
+    alias(
+        name = artifact,
+        actual = "@com_github_ggml_org_llama_cpp_android_arm64//:" + artifact,
+        visibility = ["//projects/inference_android/internal/server:__pkg__"],
+    )
+    for artifact in [
+        "runtime",
+        "libggml-base.so",
+        "server_libs",
+        "LICENSE",
+    ]
+]
+
+[
+    alias(
+        name = name,
+        actual = target,
+        visibility = ["//projects/inference_android/internal/server:__pkg__"],
+    )
+    for name, target in {
+        "source": "@com_github_ggml_org_llama_cpp_source//:source",
+        "shader_generator": "@com_github_ggml_org_llama_cpp_source//:shader_generator",
+        "vulkan_headers": "@com_github_ggml_org_llama_cpp_vulkan_headers//:headers",
+    }.items()
+]

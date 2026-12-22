@@ -5,3 +5,34 @@ use_repo(
     "com_github_ggml_org_llama_cpp_linux_x86_64",
     "com_github_ggml_org_llama_cpp_ui",
 )
+
+# Keep the Android server and Vulkan plugin on the same ABI.
+android_version = "b13578"
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "com_github_ggml_org_llama_cpp_android_arm64",
+    build_file = "//third_party/com_github_ggml_org_llama_cpp:android.BUILD.bazel",
+    integrity = "sha256-xMKlntvmHSf/zY40iEecz1i+Cwrx3/D8Ejj7gjI+x3c=",
+    strip_prefix = "llama-" + android_version,
+    urls = ["https://github.com/ggml-org/llama.cpp/releases/download/{0}/llama-{0}-bin-android-arm64.tar.gz".format(android_version)],
+)
+
+http_archive(
+    name = "com_github_ggml_org_llama_cpp_source",
+    build_file = "//third_party/com_github_ggml_org_llama_cpp:source.BUILD.bazel",
+    integrity = "sha256-PUxE8Yy8rHEqVRdmlaOfpWMYhMmGmqJ6mBx0sDOJuUo=",
+    strip_prefix = "llama.cpp-" + android_version,
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/tags/" + android_version],
+)
+
+http_archive(
+    name = "com_github_ggml_org_llama_cpp_vulkan_headers",
+    build_file = "//third_party/com_github_ggml_org_llama_cpp:vulkan_headers.BUILD.bazel",
+    integrity = "sha256-juOb7ldb3Mweys0L2ybxgYQd4110CaPspGjGtiLaovE=",
+    strip_prefix = "Vulkan-Headers-1.4.335",
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/v1.4.335"],
+)
