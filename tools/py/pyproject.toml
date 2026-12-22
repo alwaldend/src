@@ -3,6 +3,7 @@ name = "com_alwaldend_src"
 version = "0.0.0"
 requires-python = ">=3.11, <4"
 dependencies = [
+  "ai-edge-litert-sdk-google-tensor==2.1.5",
   "fonttools==4.67.0",
   "pydantic",
   "fastapi>=0.115.12",
@@ -28,6 +29,7 @@ dependencies = [
 ]
 
 [tool.uv]
+extra-build-variables = { ai-edge-litert-sdk-google-tensor = { SKIP_SDK_DOWNLOAD = "1" } }
 constraint-dependencies = [
   "certifi>=2026.10.23",
   "opentelemetry-api>=1.45.1",

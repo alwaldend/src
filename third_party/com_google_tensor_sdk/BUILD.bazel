@@ -1,0 +1,28 @@
+load("@rules_python//python:defs.bzl", "py_library")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":sdk.bzl", "compiler_runfiles")
+
+package(transitive_visibility = "//third_party:transitive_consumers")
+
+compiler_runfiles(
+    name = "compiler_runfiles",
+    compiler = "@com_google_tensor_sdk//:compiler",
+    wheel = "@com_alwaldend_src_pip//ai_edge_litert_sdk_google_tensor:extracted_whl_files",
+)
+
+py_library(
+    name = "sdk",
+    data = [":compiler_runfiles"],
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    visibility = ["//tools/android:__subpackages__"],
+    deps = ["@com_alwaldend_src_pip//ai_edge_litert_sdk_google_tensor"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//third_party:__pkg__"],
+)
