@@ -21,7 +21,11 @@ connecting. Traefik verifies HTTP Basic credentials locally for the writing UI
 at `/` and the OpenAI-compatible API under `/v1`. Both use the rental's
 `https_url`. SSH forwarding is also available.
 
-[![Llama.cpp architecture showing requests from browsers and from T3 Code via Codex, through the Ubuntu worker with Vault and Terraform](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+[![Browser and Codex requests reach llama-server through Traefik. Terraform delivers TLS over verified SSH. Vast.ai pulls the worker image from Docker Hub. The entrypoint and llama-server fetch model files from Hugging Face.](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+
+Arrows point from the component initiating an action to its target. Solid
+arrows trace client requests and the launch of Codex by T3 Code. Dotted arrows
+show setup, credential delivery, process supervision and model downloads.
 
 The [AppRole stage](approle/README.md) owns the deployment identity. The
 [rental stage](tf_setup/README.md) uses its own Vault-backed Terraform state.

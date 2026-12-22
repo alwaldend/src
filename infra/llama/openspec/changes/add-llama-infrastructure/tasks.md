@@ -16,3 +16,4 @@
 - [x] Select an offer through the shared policy and manage the Llama instance directly.
 - [x] Select `infra_llama` and reject the retired repository for image overrides.
 - [x] Allow the deployment identity to read only the configured PKI mount metadata for Terraform certificate refresh.
+- [x] Show the direct Vast.ai rental, image startup and verified TLS delivery in the architecture diagram.
