@@ -64,7 +64,7 @@ func main() {
 			return nil
 		},
 	}
-	publish.Flags().StringVar(&layout, "layout", "", "Local OCI layout tagged local for a single pinned image")
+	publish.Flags().StringVar(&layout, "layout", "", "Local OCI layout containing the pinned manifest")
 	publish.Flags().BoolVar(&pullFirst, "pull", false, "Stage pinned artifacts before publishing")
 	publish.Flags().StringVar(&owner, "owner", "", "Forgejo package owner")
 	if err := root.MarkPersistentFlagRequired("inventory"); err != nil {
@@ -139,10 +139,10 @@ func verifyChart(filename, digest string) (result error) {
 	return nil
 }
 
-// layoutReference names an image tag in its local OCI layout.
+// layoutReference selects a pinned build output or a staged upstream tag.
 func layoutReference(directory string, artifact image) string {
 	if artifact.layout != "" {
-		return artifact.layout + ":local"
+		return artifact.layout + "@" + artifact.Digest
 	}
 	return filepath.Join(directory, "images", path.Base(artifact.Repository)) + ":" + artifact.Tag
 }

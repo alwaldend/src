@@ -4,6 +4,7 @@ binary_toolchain_extension = use_extension(
 )
 binary_toolchain_extension.toolchains(
     archives = {
+        "blender": ["linux_x86_64"],
     },
     lock = "//third_party/org_blender_blender:binary_toolchain.json",
     toolchains_map = {
@@ -18,4 +19,5 @@ register_toolchains(
 use_repo(
     binary_toolchain_extension,
     "org_blender_blender",
+    "org_blender_blender_linux_x86_64",
 )

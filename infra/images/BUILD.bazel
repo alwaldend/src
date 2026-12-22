@@ -30,6 +30,7 @@ docs_filegroup(
     visibility = ["//infra:__pkg__"],
     deps = [
         "//infra/images/approle:docs",
+        "//infra/images/defs/blender:docs",
         "//infra/images/defs/fedora_cloud:docs",
         "//infra/images/defs/talos_nocloud:docs",
         "//infra/images/defs/truenas_scale:docs",

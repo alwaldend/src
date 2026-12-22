@@ -23,7 +23,7 @@ The caller supplies the pinned tools, inventory and Forgejo login.
 Chart-only transfers use Helm to download archives and the Forgejo Helm
 API to publish them. Image-only transfers use ORAS to copy OCI indexes.
 
-For a locally built OCI layout tagged `local`, use `push --layout PATH`
-with a single-image inventory and omit `--pull`. The command checks the
-local manifest against the pin before login and verifies the published
-tag against that same pin.
+For a locally built image, pass `push --layout PATH` with a single-image
+inventory and omit `--pull`. ORAS selects the manifest by its pinned digest,
+so the layout needs no tag. The mirror checks that digest before login and
+verifies the published tag after copying.

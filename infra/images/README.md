@@ -42,7 +42,8 @@ Before the first push, apply the reviewed [Images AppRole](approle/README.md),
 in that order. Publish the [Helm charts](../../third_party/README.md#mirror-release-artifacts)
 separately.
 
-For the locally built Talos installer, see [NoCloud publication](defs/talos_nocloud/README.md#publish-an-installer).
+Local builds include the [Blender worker](defs/blender/README.md) and the
+[Talos NoCloud installer](defs/talos_nocloud/README.md#publish-an-installer).
 
 ## Base images
 
@@ -51,7 +52,20 @@ Each base image directory under `defs/` owns its upstream pin and Bazel targets.
 - [Fedora Cloud](defs/fedora_cloud/README.md)
 - [Talos NoCloud](defs/talos_nocloud/README.md)
 - [TrueNAS SCALE](defs/truenas_scale/README.md)
+- Ubuntu 24.04 (Linux AMD64) is available at `//infra/images/defs/base/ubuntu:image`.
 - [XCP-ng](defs/xcp_ng/README.md)
+
+### Ubuntu packages
+
+Ubuntu 24.04 images share one APT lock for Linux AMD64. The base image
+stays unchanged when the package list grows. Each image selects the files
+it needs with labels such as `@ubuntu_packages//libgl1`.
+
+To make a new library available, add it to `defs/base/ubuntu/packages.yaml`
+and run `bazel run @ubuntu_packages//:lock`. Review the versions, URLs and
+SHA-256 checksums in `defs/base/ubuntu/packages.lock.json`. The resolver
+uses an explicit package list. Include required transitive libraries that
+the base lacks. The builder extracts files without running maintainer scripts.
 
 ## Use a base image
 
