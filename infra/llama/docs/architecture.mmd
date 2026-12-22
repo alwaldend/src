@@ -1,26 +1,34 @@
 flowchart LR
-    client("Browser or API client")
-    terraform["Terraform"]
-    image["Ubuntu image<br/>llama.cpp, CUDA and UI"]
-    vault[("Vault<br/>vault.alwaldend.com:8200")]
-    model[("huggingface.co<br/>GGUF model")]
+    client(["Browser or API client"])
+    terraform["Terraform<br/>vastai_offer<br/>vastai_instance"]
+    vault[("Vault<br/>PKI and secrets")]
+    image[("Docker Hub<br/>alwaldend/infra_llama")]
+    model[("Hugging Face<br/>Model files")]
 
     subgraph dev1["dev1"]
-        t3["T3 Code"]
-        codex["Codex<br/>llama profile"]
-        t3 -->|"Starts Codex"| codex
+        t3["T3 Code"] -->|Launch| codex["Codex<br/>llama profile"]
     end
 
-    subgraph rental["Vast.ai GPU rental"]
-        worker["Traefik HTTPS proxy<br/>Vast public IP and port"]
-        llama["llama.cpp<br/>127.0.0.1:18000<br/>UI at /<br/>API under /v1"]
-        worker --> llama
+    host["Vast.ai GPU host"]
+    subgraph rental["Ubuntu container · CUDA"]
+        entry["llama-entrypoint<br/>Verify optional<br/>projector and LoRA"]
+        proxy["Traefik · 7860<br/>TLS and Basic auth"]
+        server["llama-server<br/>127.0.0.1:18000<br/>UI / · API /v1"]
+        config[("TLS certificate<br/>Key and login hash")]
+
+        proxy -->|"HTTP requests<br/>and /health"| server
+        proxy -.->|Watch| config
+        entry -.->|Supervise| proxy
+        entry -.->|Supervise| server
     end
 
-    client -->|"https_url<br/>HTTPS · Basic auth"| worker
-    codex -->|"HTTPS · Basic auth<br/>POST /v1/responses"| worker
-    codex -.->|"Endpoint and web login"| vault
-    terraform -.->|"Vast API · rent<br/>SSH · install TLS bundle"| rental
-    image -.->|"Pulled at boot"| rental
-    terraform -.->|"State, IP certificate and endpoint"| vault
-    llama -.->|"Fetches GGUF"| model
+    client -->|HTTPS| proxy
+    codex -->|"HTTPS<br/>/v1/responses"| proxy
+    codex -.->|Read URL and login| vault
+    terraform -.->|"Request IP cert<br/>Save login and URL"| vault
+    terraform -.->|"Rent GPU<br/>Wait for ports"| host
+    terraform -.->|"Install via<br/>verified SSH"| config
+    host -.->|Start| entry
+    host -.->|Pull image| image
+    server -.->|Fetch GGUF| model
+    entry -.->|Fetch| model
