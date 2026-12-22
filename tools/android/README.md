@@ -43,3 +43,18 @@ After provisioning both keys and certificates, apply the app policies through
 `//infra/vault/tf:tf`. The signing roles can read their certificates and ask
 Transit for signatures. The original private-key entries are restricted to
 operators.
+
+## Shaderc for Android
+
+`//tools/android:shaderc_arm64` builds the NDK's combined `libshaderc.a`
+for ARM64 at API level 29 with static libc++. Set `ANDROID_NDK_HOME` to
+the installation listed in `packages.txt`. The build runs locally and
+uses the NDK scripts and standard shell utilities.
+
+Use `android_shaderc` from [shaderc.bzl](shaderc.bzl) to declare a library
+for another ABI or API level. Shader and application sources belong to
+the downstream link action so changing them leaves Shaderc cached.
+
+```sh
+bazel test //tools/android/test/shaderc:shaderc_test
+```

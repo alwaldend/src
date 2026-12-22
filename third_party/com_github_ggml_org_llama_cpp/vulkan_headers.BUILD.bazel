@@ -1,8 +1,17 @@
-filegroup(
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"])
+
+cc_library(
     name = "headers",
+    hdrs = glob(["include/**"]),
+    includes = ["include"],
+)
+
+filegroup(
+    name = "licenses",
     srcs = [
         "LICENSE.md",
         "LICENSES/Apache-2.0.txt",
-    ] + glob(["include/**"]),
-    visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"],
+    ],
 )

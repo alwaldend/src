@@ -1,3 +1,6 @@
+load("@bazel_lib//lib:transitions.bzl", "platform_transition_filegroup")
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_import.bzl", "cc_import")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//third_party:transitive_consumers")
@@ -51,21 +54,84 @@ exports_files([
     )
     for artifact in [
         "runtime",
-        "libggml-base.so",
         "server_libs",
         "LICENSE",
     ]
 ]
 
-[
-    alias(
-        name = name,
-        actual = target,
-        visibility = ["//projects/inference_android/internal/server:__pkg__"],
-    )
-    for name, target in {
-        "source": "@com_github_ggml_org_llama_cpp_source//:source",
-        "shader_generator": "@com_github_ggml_org_llama_cpp_source//:shader_generator",
-        "vulkan_headers": "@com_github_ggml_org_llama_cpp_vulkan_headers//:headers",
-    }.items()
-]
+cc_import(
+    name = "shaderc",
+    static_library = "//tools/android:shaderc_arm64",
+    tags = ["manual"],
+    deps = ["@androidndk//:shaderc_headers"],
+)
+
+cc_import(
+    name = "ggml_base",
+    shared_library = "@com_github_ggml_org_llama_cpp_android_arm64//:libggml-base.so",
+)
+
+cc_binary(
+    name = "libllama-vulkan.so",
+    srcs = ["@com_github_ggml_org_llama_cpp_source//:vulkan_sources"],
+    copts = [
+        "-std=c++17",
+        "-O2",
+        "-fvisibility=hidden",
+        "-fvisibility-inlines-hidden",
+    ],
+    linkopts = [
+        "-Wl,-z,defs,-z,max-page-size=16384,--exclude-libs,ALL,-s",
+        "-Wl,-soname,libllama-vulkan.so",
+        "-lvulkan",
+        "-llog",
+    ],
+    linkshared = True,
+    local_defines = [
+        "GGML_BACKEND_DL",
+        "GGML_BACKEND_SHARED",
+        "GGML_SHARED",
+        "NDEBUG",
+    ],
+    tags = ["manual"],
+    target_compatible_with = [
+        "@platforms//cpu:arm64",
+        "@platforms//os:android",
+    ],
+    deps = [
+        ":ggml_base",
+        ":shaderc",
+        "@com_github_ggml_org_llama_cpp_source//:ggml_headers",
+        "@com_github_ggml_org_llama_cpp_vulkan_headers//:headers",
+    ],
+)
+
+platform_transition_filegroup(
+    name = "arm64_plugin",
+    srcs = [":libllama-vulkan.so"],
+    tags = ["manual"],
+    target_platform = "//tools/bzl/platforms:android_arm64",
+    visibility = ["//projects/inference_android/internal/server:__pkg__"],
+)
+
+genrule(
+    name = "notices",
+    srcs = [
+        "@com_github_ggml_org_llama_cpp_vulkan_headers//:licenses",
+        "@androidndk//:ndk/NOTICE",
+        "@androidndk//:ndk/NOTICE.toolchain",
+    ],
+    outs = ["VULKAN-NOTICE"],
+    cmd = "for f in $(SRCS); do cat $$f; echo; done > $@",
+    tags = ["manual"],
+    visibility = ["//projects/inference_android/internal/server:__pkg__"],
+)
+
+filegroup(
+    name = "android_vulkan",
+    srcs = [
+        ":arm64_plugin",
+        ":notices",
+    ],
+    tags = ["manual"],
+)

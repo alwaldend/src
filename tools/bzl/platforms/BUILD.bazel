@@ -8,7 +8,10 @@ platform(
         "@platforms//os:android",
         "@platforms//cpu:arm64",
     ],
-    visibility = ["//projects/inference_android/internal/server:__pkg__"],
+    visibility = [
+        "//projects/inference_android/internal/server:__pkg__",
+        "//third_party/com_github_ggml_org_llama_cpp:__pkg__",
+    ],
 )
 
 docs_filegroup(

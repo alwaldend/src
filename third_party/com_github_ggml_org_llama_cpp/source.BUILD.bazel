@@ -1,4 +1,5 @@
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 
 package(default_visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"])
 
@@ -7,11 +8,57 @@ cc_binary(
     srcs = ["ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp"],
 )
 
-filegroup(
-    name = "source",
+genrule(
+    name = "variants",
+    outs = [
+        "ggml-vulkan-shaders.hpp",
+        "variants.cpp",
+    ],
+    cmd = "$(execpath :shader_generator) $(OUTS)",
+    tools = [":shader_generator"],
+)
+
+# Android Clang needs the shader text embedded for runtime compilation.
+genrule(
+    name = "embed_shaders",
     srcs = glob([
+        "ggml/src/ggml-vulkan/vulkan-shaders/*.comp",
+        "ggml/src/ggml-vulkan/vulkan-shaders/*.glsl",
+    ]),
+    outs = ["shaders.cpp"],
+    cmd = """
+{
+    echo '#include <cstring>'
+    echo 'const char * ggml_vk_embedded_shader_source(const char * name, size_t * size) {'
+    for f in $(SRCS); do
+        printf 'if (!strcmp(name, "%s")) { static const char src[]=R"shader(' "$${f##*/}"
+        cat "$$f"
+        echo ')shader"; *size=sizeof(src)-1; return src; }'
+    done
+    echo 'return nullptr; }'
+} > "$@"
+""",
+)
+
+filegroup(
+    name = "vulkan_sources",
+    srcs = [
+        ":embed_shaders",
+        ":variants.cpp",
+    ] + glob(["ggml/src/ggml-vulkan/*.cpp"]),
+)
+
+cc_library(
+    name = "ggml_headers",
+    hdrs = [":ggml-vulkan-shaders.hpp"] + glob([
         "ggml/include/**",
         "ggml/src/*.h",
-        "ggml/src/ggml-vulkan/**",
+        "ggml/src/ggml-vulkan/*.h",
     ]),
+    includes = [
+        ".",
+        "ggml/include",
+        "ggml/src",
+        "ggml/src/ggml-vulkan",
+    ],
 )
