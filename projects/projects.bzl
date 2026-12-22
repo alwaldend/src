@@ -19,6 +19,7 @@ PROJECTS = [
     "dotfiles",
     "graphenebook",
     "icon_generator",
+    "inference_android",
     "infinitime",
     "kustomization",
     "leetcode_downloader",
