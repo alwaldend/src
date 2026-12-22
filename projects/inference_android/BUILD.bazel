@@ -1,3 +1,5 @@
+# gazelle:java_extension disabled
+
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
@@ -6,4 +8,16 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//projects:__pkg__"],
+)
+
+filegroup(
+    name = "manifest",
+    srcs = ["AndroidManifest.xml"],
+    visibility = [":__subpackages__"],
+)
+
+filegroup(
+    name = "resources",
+    srcs = glob(["res/**/*.xml"]),
+    visibility = [":__subpackages__"],
 )

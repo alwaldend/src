@@ -7,6 +7,8 @@ date: 2026-12-21
 # Generated from project README by //tools/repo_quality:inventory_update.
 statuses:
   - active
+languages:
+  - kt
 tags:
   - ai
   - android

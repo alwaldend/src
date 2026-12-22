@@ -1,0 +1,16 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+sh_test(
+    name = "inference_android_smoke_test",
+    srcs = ["smoke_test.sh"],
+    args = ["$(rootpath //projects/inference_android/cmd/inference:inference_binary.apk)"],
+    data = ["//projects/inference_android/cmd/inference:inference_binary.apk"],
+    tags = [
+        "external",
+        "manual",
+        "no-cache",
+        "no-sandbox",
+    ],
+)

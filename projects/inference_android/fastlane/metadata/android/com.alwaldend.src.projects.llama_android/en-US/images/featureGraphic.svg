@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <rect width="1024" height="500" fill="#123d42"/>
+  <path fill="#99e7d1" d="M92 154H332V314H192L124 366V314H92Z"/>
+  <path fill="#123d42" d="M140 202H284V226H140ZM140 250H240V274H140Z"/>
+  <text x="400" y="270" font-family="sans-serif" font-size="62" fill="white">Inference Android</text>
+</svg>
