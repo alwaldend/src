@@ -19,3 +19,8 @@ The llama.cpp rental SHALL use dedicated Terraform state and credentials and exp
 
 - **WHEN** the rental reports its IP and connection details
 - **THEN** Terraform obtains a Vault certificate for that IP and installs it through verified SSH before publishing the endpoint
+
+#### Scenario: Refresh the issued certificate
+
+- **WHEN** Terraform refreshes a running rental
+- **THEN** the deployment policy permits reading the configured PKI mount metadata without granting mount administration or extending web reader access

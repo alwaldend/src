@@ -11,6 +11,8 @@ group. This root uses the shared Vault administrative backend.
 
 The dedicated server role permits IP SANs and limits certificate validity to
 one day. The deployment AppRole can request certificates through that role.
+Terraform refreshes the certificate using read-only access to the configured
+server PKI mount metadata. Web login readers receive no mount access.
 Vault validates IP syntax but cannot check rental ownership. Treat this
 AppRole as trusted to issue for arbitrary IPs. The rental and web readers
 receive no issuance permission. The rental root selects the observed IP

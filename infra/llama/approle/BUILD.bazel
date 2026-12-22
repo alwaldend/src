@@ -36,9 +36,22 @@ al_terraform_package(
     },
     providers = ["@terraform_provider_hashicorp_vault//:provider"],
     test_kwargs = {
-        "data": _CONFIG,
-        "validate": True,
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + ["tests/refresh.tftest.hcl"],
     },
+    tests_name = "tf_tests",
 )
 
 docs_filegroup(
