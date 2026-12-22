@@ -59,9 +59,15 @@ The adapter retains endpoint validation and a few operations omitted from the sc
   objects, invalid image/disk/launch metadata, mismatched IDs, and API failures
   remain errors and preserve state.
 
-Apply acknowledges the rental or update request. It does not wait for boot,
-power-state convergence, or SSH readiness. Connection fields are initially
-null; use `terraform apply -refresh-only` to observe them after provisioning.
+By default apply records acceptance and leaves connection fields null until
+refresh. Set `wait_for_ip = true` to poll after creation for the public IP
+and, for SSH launch modes, the SSH host and port. Set `wait_for_port` to
+require a particular mapping such as `7860/tcp`. The provider checks network
+metadata only. Services may still be starting.
+
+The default wait is ten minutes. Configure `wait_timeout_seconds` from 1 to 3600. A timeout or observation failure emits a warning and keeps the accepted
+contract in state with null connection fields. Gate dependent resources on
+the required outputs and refresh the existing rental before retrying.
 Offers can disappear between plan and apply. Stopped instances continue to
 incur storage charges. Spot bids, template management, volumes, and
 membership management are outside the supported surface.
@@ -256,5 +262,4 @@ port options, merged with the selected template. It is sensitive in normal
 Terraform output but retained in state; changes replace the instance. The
 provider never reads API-returned environment contents. Computed `mapped_ports`
 returns observed host ports keyed by container port/protocol, such as `7860/tcp`.
-Connection details remain null before refresh; ambiguous or invalid bindings
-fail refresh while retaining prior state.
+Ambiguous or invalid bindings fail refresh while retaining prior state.

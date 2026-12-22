@@ -15,7 +15,7 @@ The caller owns template trust and deployment authority. The 32 GB requirement i
 ## Risks / Trade-offs
 
 Offline fixtures verify request and lifecycle behavior, not actual image startup or marketplace availability.
-HTTPS uses the Vast-provided instance certificate; clients must verify its trust before submitting credentials.
+Network discovery reports connection metadata. Callers remain responsible for service readiness and certificate verification.
 
 ## Migration Plan
 

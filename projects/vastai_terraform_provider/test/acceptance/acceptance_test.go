@@ -160,6 +160,15 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				"ssh_host": "203.0.113.1", "ssh_port": 22001, "public_ipaddr": "203.0.113.2",
 				"ports": map[string]any{"7860/tcp": []any{map[string]any{"HostPort": "27860"}}},
 			}
+			if f.mode == "waiting" {
+				delete(instance, "public_ipaddr")
+				f.mode = "waiting-port"
+			} else if f.mode == "waiting-port" {
+				delete(instance, "ports")
+				f.mode = ""
+			} else if f.mode == "timeout" {
+				delete(instance, "ssh_host")
+			}
 			if f.onstart != "" {
 				instance["onstart"] = f.onstart
 			}
@@ -620,6 +629,56 @@ func TestLaunchModes(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+		})
+	}
+}
+
+// TestNetworkWait exercises delayed assignment and retention of a paid rental on timeout.
+func TestNetworkWait(t *testing.T) {
+	for _, mode := range []string{"waiting", "timeout"} {
+		t.Run(mode, func(t *testing.T) {
+			f := &fixture{mode: mode, runtype: "ssh_direct"}
+			srv := httptest.NewServer(f)
+			defer srv.Close()
+			h := newHarness(t, srv.URL+"/api/v0")
+			file := filepath.Join(h.directory, "main.tf")
+			original, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			seconds := 20
+			if mode == "timeout" {
+				seconds = 1
+			}
+			config := strings.Replace(string(original), "offer_id = 17", fmt.Sprintf(`offer_id = 17
+  runtype = "ssh_direct"
+  wait_for_ip = true
+  wait_for_port = "7860/tcp"
+  wait_timeout_seconds = %d`, seconds), 1) + `
+output "contract" { value = vastai_instance.gpu.id }
+output "endpoint" { value = try(format("%s:%d", vastai_instance.gpu.public_ip, vastai_instance.gpu.mapped_ports["7860/tcp"]), null) }
+`
+			if err := os.WriteFile(file, []byte(config), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			result := h.run(t, true, "apply", "-auto-approve", "-no-color")
+			if h.run(t, true, "output", "-raw", "contract") != "91" {
+				t.Fatal("lost contract")
+			}
+			if mode == "timeout" {
+				if !strings.Contains(result, "Rental network unavailable") {
+					t.Fatal("missing timeout warning")
+				}
+			} else if h.run(t, true, "output", "-raw", "endpoint") != "203.0.113.2:27860" || h.run(t, true, "output", "-raw", "connection") != "203.0.113.1" {
+				t.Fatal("missing first-apply endpoints")
+			}
+			if dir := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); dir != "" {
+				report := fmt.Sprintf(`{"scenario":%q,"contract_retained":true,"live_operations":0}`, mode)
+				if err := os.WriteFile(filepath.Join(dir, "network-"+mode+".json"), []byte(report), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			h.run(t, true, "destroy", "-auto-approve", "-no-color")
 		})
 	}
 }

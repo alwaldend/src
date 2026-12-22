@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -90,6 +92,12 @@ type instanceModel struct {
 	Onstart types.String `tfsdk:"onstart"`
 	// CompressOnstart opts into gzip transport for images with the required shell utilities.
 	CompressOnstart types.Bool `tfsdk:"compress_onstart"`
+	// WaitForIP requests a bounded wait at creation.
+	WaitForIP types.Bool `tfsdk:"wait_for_ip"`
+	// WaitForPort optionally requires a published container port.
+	WaitForPort types.String `tfsdk:"wait_for_port"`
+	// WaitTimeoutSeconds limits network discovery after contract acceptance.
+	WaitTimeoutSeconds types.Int64 `tfsdk:"wait_timeout_seconds"`
 	// Status is the last observed container status.
 	Status types.String `tfsdk:"actual_status"`
 	// SSHHost is the last observed SSH endpoint.
@@ -108,7 +116,7 @@ func (r *instanceResource) Metadata(_ context.Context, req resource.MetadataRequ
 // Schema declares creation-only inputs, mutable intent, and observed outputs.
 func (r *instanceResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "An on-demand Vast.ai GPU instance. Apply records API acceptance; refresh observes boot and connection details.",
+		Description: "An on-demand Vast.ai GPU instance. Apply records acceptance and optionally waits for connection details. Refresh observes subsequent changes.",
 		Attributes: map[string]schema.Attribute{
 			"template_hash_id": schema.StringAttribute{
 				Optional:    true,
@@ -209,6 +217,18 @@ func (r *instanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Computed:    true,
 				Description: "SSH port; null until reported by the API.",
 			},
+			"wait_for_ip": schema.BoolAttribute{
+				Optional:    true,
+				Description: "On create wait for a public IP and, for SSH launch modes, SSH coordinates. Defaults to false.",
+			},
+			"wait_for_port": schema.StringAttribute{
+				Optional:    true,
+				Description: "Additionally require a mapped port such as 7860/tcp when wait_for_ip is enabled.",
+			},
+			"wait_timeout_seconds": schema.Int64Attribute{
+				Optional:    true,
+				Description: "Network observation timeout in seconds (1–3600, default 600). A timeout preserves the accepted contract.",
+			},
 			"public_ip": schema.StringAttribute{
 				Computed:    true,
 				Description: "Public IP address; null until reported by the API.",
@@ -245,6 +265,16 @@ func validateInstance(data instanceModel) diag.Diagnostics {
 	}
 	if !data.Runtype.IsUnknown() && !data.Runtype.IsNull() && !slices.Contains(supportedRuntypes[:], data.Runtype.ValueString()) {
 		diagnostics.AddAttributeError(path.Root("runtype"), "Invalid launch mode", fmt.Sprintf("Use one of: %s.", strings.Join(supportedRuntypes[:], ", ")))
+	}
+	if seconds := data.WaitTimeoutSeconds; !seconds.IsNull() && !seconds.IsUnknown() && (seconds.ValueInt64() < 1 || seconds.ValueInt64() > 3600) {
+		diagnostics.AddAttributeError(path.Root("wait_timeout_seconds"), "Invalid wait timeout", "Choose between 1 and 3600 seconds.")
+	}
+	if port := data.WaitForPort; !port.IsNull() && !port.IsUnknown() {
+		number, protocol, _ := strings.Cut(port.ValueString(), "/")
+		n, err := strconv.ParseUint(number, 10, 16)
+		if err != nil || n == 0 || strconv.FormatUint(n, 10) != number || (protocol != "tcp" && protocol != "udp") || (!data.WaitForIP.IsUnknown() && !data.WaitForIP.ValueBool()) {
+			diagnostics.AddAttributeError(path.Root("wait_for_port"), "Invalid network wait", "Enable wait_for_ip and specify a port such as 7860/tcp.")
+		}
 	}
 	if !data.Onstart.IsUnknown() && !data.CompressOnstart.IsUnknown() {
 		if _, err := instanceStartupCommand(data.Onstart.ValueString(), data.CompressOnstart.ValueBool()); err != nil {
@@ -297,6 +327,49 @@ func (r *instanceResource) Create(ctx context.Context, req resource.CreateReques
 	data.PublicIP = types.StringNull()
 	data.MappedPorts = types.MapNull(types.Int64Type)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if data.WaitForIP.ValueBool() && !resp.Diagnostics.HasError() {
+		if err := r.waitForNetwork(ctx, id, &data); err != nil {
+			// A create error would taint a paid contract and invite replacement.
+			resp.Diagnostics.AddWarning("Rental network unavailable", fmt.Sprintf("Contract %d was accepted. %v. Refresh before retrying dependent operations.", id, err))
+			return
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	}
+}
+
+// waitForNetwork observes only computed fields. Creation inputs must match the plan.
+func (r *instanceResource) waitForNetwork(ctx context.Context, id int64, data *instanceModel) error {
+	timeout := 10 * time.Minute
+	if !data.WaitTimeoutSeconds.IsNull() {
+		timeout = time.Duration(data.WaitTimeoutSeconds.ValueInt64()) * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	ticker := time.NewTicker(3 * time.Second)
+	defer ticker.Stop()
+	for {
+		remote, err := r.providerData.Client.Get(ctx, id)
+		if err != nil && !errors.Is(err, vastclient.ErrNotFound) {
+			return fmt.Errorf("observe network: %w", err)
+		}
+		if err == nil && remote.PublicIP != nil {
+			ip, parseErr := netip.ParseAddr(*remote.PublicIP)
+			sshReady := !strings.HasPrefix(data.Runtype.ValueString(), "ssh") || (remote.SSHHost != nil && strings.TrimSpace(*remote.SSHHost) != "" && remote.SSHPort != nil && *remote.SSHPort > 0 && *remote.SSHPort <= 65535)
+			if parseErr == nil && ip.IsGlobalUnicast() && !ip.IsPrivate() && sshReady {
+				if err := observeNetwork(ctx, data, remote); err != nil {
+					return err
+				}
+				if data.WaitForPort.IsNull() || data.MappedPorts.Elements()[data.WaitForPort.ValueString()] != nil {
+					return nil
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("waiting for connection details: %w", ctx.Err())
+		case <-ticker.C:
+		}
+	}
 }
 
 // Read refreshes drift and removes state for HTTP 404 or an explicit null instance.
@@ -333,28 +406,10 @@ func (r *instanceResource) Read(ctx context.Context, req resource.ReadRequest, r
 		resp.Diagnostics.AddError("Cannot read instance launch mode", err.Error())
 		return
 	}
-	bindings := map[string]int64{}
-	for name, ports := range remote.Ports {
-		if len(ports) == 0 {
-			continue
-		}
-		port, err := vastclient.PublishedPort(ports)
-		if err != nil {
-			if errors.Is(err, vastclient.ErrAmbiguousPortBinding) {
-				resp.Diagnostics.AddError("Ambiguous port binding", "Instance returned distinct host ports for a container port; prior state is retained.")
-			} else {
-				resp.Diagnostics.AddError("Invalid port binding", "Instance returned an invalid mapped host port; prior state is retained.")
-			}
-			return
-		}
-		bindings[name] = port
-	}
-	mapped, diagnostics := types.MapValueFrom(ctx, types.Int64Type, bindings)
-	resp.Diagnostics.Append(diagnostics...)
-	if resp.Diagnostics.HasError() {
+	if err := observeNetwork(ctx, &data, remote); err != nil {
+		resp.Diagnostics.AddError("Invalid port binding", err.Error())
 		return
 	}
-	data.MappedPorts = mapped
 	if data.DockerOptions.IsNull() {
 		data.DockerOptions = types.StringValue("")
 	}
@@ -377,11 +432,35 @@ func (r *instanceResource) Read(ctx context.Context, req resource.ReadRequest, r
 	if data.CompressOnstart.IsNull() {
 		data.CompressOnstart = types.BoolValue(false)
 	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// observeNetwork validates port mappings before publishing connection details.
+func observeNetwork(ctx context.Context, data *instanceModel, remote *vastclient.Instance) error {
+	bindings := map[string]int64{}
+	for name, ports := range remote.Ports {
+		if len(ports) == 0 {
+			continue
+		}
+		port, err := vastclient.PublishedPort(ports)
+		if err != nil {
+			if errors.Is(err, vastclient.ErrAmbiguousPortBinding) {
+				return fmt.Errorf("instance returned distinct host ports for a container port")
+			}
+			return fmt.Errorf("instance returned an invalid mapped host port")
+		}
+		bindings[name] = port
+	}
+	mapped, diagnostics := types.MapValueFrom(ctx, types.Int64Type, bindings)
+	if diagnostics.HasError() {
+		return fmt.Errorf("cannot represent mapped ports")
+	}
+	data.MappedPorts = mapped
 	data.Status = types.StringPointerValue(remote.Status)
 	data.SSHHost = types.StringPointerValue(remote.SSHHost)
 	data.SSHPort = types.Int64PointerValue(remote.SSHPort)
 	data.PublicIP = types.StringPointerValue(remote.PublicIP)
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	return nil
 }
 
 // normalizeRuntype retains compatible state or selects a supported import mode.
