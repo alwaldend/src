@@ -56,6 +56,10 @@ resource "vault_pki_secret_backend_role" "rental" {
 resource "vault_policy" "web_login_lifecycle" {
   name   = "src_infra_llama_web_login_lifecycle"
   policy = <<-EOT
+    path "sys/mounts/${local.tls.backend}" {
+      capabilities = ["read"]
+    }
+
     path "${local.tls.backend}/issue/${vault_pki_secret_backend_role.rental.name}" {
       capabilities = ["update"]
     }

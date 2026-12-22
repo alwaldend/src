@@ -15,3 +15,4 @@
 - [x] Deliver one complete configuration over OpenSSH with atomic rotation.
 - [x] Select an offer through the shared policy and manage the Llama instance directly.
 - [x] Select `infra_llama` and reject the retired repository for image overrides.
+- [x] Allow the deployment identity to read only the configured PKI mount metadata for Terraform certificate refresh.
