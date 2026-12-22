@@ -97,9 +97,17 @@ bazel_dep(name = "rules_perl", version = "1.1.1")
 # Kotlin
 bazel_dep(name = "rules_kotlin", version = "2.3.20")
 
-# Andoird
+# Android
 bazel_dep(name = "rules_android", version = "0.8.0")
 bazel_dep(name = "rules_android_ndk", version = "0.1.5")
+
+# Expose ndk-build and its inputs alongside the registered C++ toolchain.
+single_version_override(
+    module_name = "rules_android_ndk",
+    patch_strip = 1,
+    patches = ["//third_party:rules_android_ndk_build.patch"],
+)
+
 bazel_dep(name = "rules_robolectric", version = "4.16.1")
 
 # Oci

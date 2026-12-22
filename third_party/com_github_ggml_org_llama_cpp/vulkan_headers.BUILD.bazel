@@ -1,0 +1,8 @@
+filegroup(
+    name = "headers",
+    srcs = [
+        "LICENSE.md",
+        "LICENSES/Apache-2.0.txt",
+    ] + glob(["include/**"]),
+    visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"],
+)

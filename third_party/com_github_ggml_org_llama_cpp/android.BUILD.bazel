@@ -1,0 +1,23 @@
+exports_files(
+    ["LICENSE", "libggml-base.so"],
+    visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"],
+)
+
+filegroup(
+    name = "server_libs",
+    srcs = [
+        "libllama-server-impl.so",
+        "libllama-common.so",
+        "libmtmd.so",
+        "libllama.so",
+        "libggml.so",
+        "libggml-base.so",
+    ],
+    visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"],
+)
+
+filegroup(
+    name = "runtime",
+    srcs = [":server_libs"] + glob(["libggml-cpu-*.so"]),
+    visibility = ["@//third_party/com_github_ggml_org_llama_cpp:__pkg__"],
+)
