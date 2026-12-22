@@ -1,5 +1,6 @@
 """Executable publication rules for the Images definitions."""
 
+load("@aspect_bazel_lib//lib:jq.bzl", "jq")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//infra/images/yc:config.bzl", "IMAGE_BUCKET")
 load("//projects/al:defs.bzl", "AlConfigInfo")
@@ -77,7 +78,12 @@ images_yc_publish = rule(
 def _oci_publish_impl(ctx):
     layout = ctx.file.layout
     source = ["--layout", layout.short_path] if layout else ["--pull"]
-    return _publish(ctx, ctx.file.inventory, "forgejo", ["push"] + source + [
+    dockerhub = ctx.attr.dockerhub
+    if dockerhub and not layout:
+        fail("Docker Hub publication requires a local layout")
+    selector = "publish=dockerhub" if dockerhub else "forgejo"
+    flags = ["--dockerhub"] if dockerhub else []
+    return _publish(ctx, ctx.file.inventory, selector, ["push"] + flags + source + [
         "--owner",
         "alwaldend",
         "--inventory",
@@ -89,9 +95,44 @@ def _oci_publish_impl(ctx):
 images_oci_publish = rule(
     implementation = _oci_publish_impl,
     executable = True,
-    doc = "Stage the pinned OCI indexes and publish them to Forgejo after digest verification.",
+    doc = "Stage the pinned OCI indexes and publish them after digest verification.",
     attrs = _runtime("//tools/artifact_mirror", "//third_party/land_oras_oras:oras") | {
+        "dockerhub": attr.bool(doc = "Publish local layouts to Docker Hub with the Images writer."),
         "layout": attr.label(allow_single_file = True, doc = "OCI layout containing the pinned manifest, replacing the upstream pull."),
         "inventory": attr.label(mandatory = True, allow_single_file = [".json"], doc = "OCI image inventory."),
     },
 )
+
+def images_local_publish(name, release, layout):
+    """Bind the release tags to the layout before selecting a registry."""
+    inventory = name + "_inventory"
+    jq(
+        name = inventory,
+        srcs = [release],
+        data = [layout],
+        args = ["--slurpfile", "index", "$(location %s)/index.json" % layout],
+        expand_args = True,
+        filter = """
+            if ($index[0].manifests | length) != 1 then
+                error("expected one manifest in the release layout")
+            else
+                {images: [{tags: .tags, digest: $index[0].manifests[0].digest}]}
+            end
+        """,
+        tags = ["manual"],
+    )
+    images_oci_publish(
+        name = name,
+        config = "//infra/images/forgejo:al",
+        inventory = ":" + inventory,
+        layout = layout,
+        tags = ["manual"],
+    )
+    images_oci_publish(
+        name = name + "_dockerhub",
+        config = "//infra/images:dockerhub",
+        dockerhub = True,
+        inventory = ":" + inventory,
+        layout = layout,
+        tags = ["manual"],
+    )

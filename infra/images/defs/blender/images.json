@@ -1,9 +1,6 @@
 {
-    "images": [
-        {
-            "repository": "forgejo.alwaldend.com/alwaldend/blender",
-            "tag": "5.3.1",
-            "digest": "sha256:65b80b6508cfe7816bd6966f333cebe3a910afcf35b36fa03b16c982f7dde1af"
-        }
+    "tags": [
+        "forgejo.alwaldend.com/alwaldend/blender:5.3.1",
+        "docker.io/alwaldend/blender:5.3.1"
     ]
 }

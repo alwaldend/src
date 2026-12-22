@@ -30,7 +30,7 @@ func main() {
 	directory := filepath.Join(workspace, "out", "artifact-mirror")
 	var helm, oras, owner string
 	var inventoryFile, layout string
-	var pullFirst bool
+	var pullFirst, dockerHub bool
 	root := &cobra.Command{Use: "artifact_mirror", SilenceUsage: true}
 	root.PersistentFlags().StringVar(&inventoryFile, "inventory", "", "Artifact pin file")
 	root.PersistentFlags().StringVar(&directory, "directory", directory, "Local mirror directory")
@@ -40,9 +40,12 @@ func main() {
 		Use:  "push",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			artifacts, err := loadInventory(inventoryFile)
+			artifacts, err := loadInventory(inventoryFile, layout)
 			if err != nil {
 				return fmt.Errorf("load upstream pins: %w", err)
+			}
+			if dockerHub && layout == "" {
+				return fmt.Errorf("--dockerhub requires --layout")
 			}
 			if layout != "" {
 				if pullFirst || len(artifacts.Images) != 1 || len(artifacts.Charts) != 0 {
@@ -58,7 +61,7 @@ func main() {
 					return fmt.Errorf("stage artifacts: %w", err)
 				}
 			}
-			if err := push(cmd.Context(), directory, oras, owner, artifacts); err != nil {
+			if err := push(cmd.Context(), directory, oras, owner, artifacts, dockerHub); err != nil {
 				return fmt.Errorf("publish artifacts: %w", err)
 			}
 			return nil
@@ -66,7 +69,8 @@ func main() {
 	}
 	publish.Flags().StringVar(&layout, "layout", "", "Local OCI layout containing the pinned manifest")
 	publish.Flags().BoolVar(&pullFirst, "pull", false, "Stage pinned artifacts before publishing")
-	publish.Flags().StringVar(&owner, "owner", "", "Forgejo package owner")
+	publish.Flags().BoolVar(&dockerHub, "dockerhub", false, "Publish a local OCI image to Docker Hub")
+	publish.Flags().StringVar(&owner, "owner", "", "Registry namespace")
 	if err := root.MarkPersistentFlagRequired("inventory"); err != nil {
 		fmt.Fprintln(os.Stderr, "configure inventory flag:", err)
 		os.Exit(1)
@@ -80,7 +84,7 @@ func main() {
 			Use:  "pull",
 			Args: cobra.NoArgs,
 			RunE: func(cmd *cobra.Command, _ []string) error {
-				artifacts, err := loadInventory(inventoryFile)
+				artifacts, err := loadInventory(inventoryFile, "")
 				if err != nil {
 					return fmt.Errorf("load upstream pins: %w", err)
 				}
@@ -320,10 +324,35 @@ func publishChart(ctx context.Context, client *http.Client, registryURL, usernam
 	return nil
 }
 
-// push verifies local inputs before writing packages through the Forgejo registry.
-func push(ctx context.Context, directory, oras, owner string, artifacts inventory) (result error) {
+// push verifies local inputs before writing packages to the selected registry.
+func push(ctx context.Context, directory, oras, owner string, artifacts inventory, dockerHub bool) error {
 	if owner == "" || owner == "." || owner == ".." || strings.ContainsAny(owner, "/\\?#") {
-		return fmt.Errorf("provide a valid Forgejo package owner with --owner")
+		return fmt.Errorf("provide a valid registry namespace with --owner")
+	}
+	for _, artifact := range artifacts.Charts {
+		if err := verifyChart(filepath.Join(directory, "charts", artifact.filename()), artifact.Digest); err != nil {
+			return fmt.Errorf("check staged chart: %w", err)
+		}
+	}
+	for _, artifact := range artifacts.Images {
+		if err := verifyImage(ctx, oras, layoutReference(directory, artifact), artifact.Digest, "--oci-layout"); err != nil {
+			return fmt.Errorf("check staged image: %w", err)
+		}
+	}
+	if dockerHub {
+		images, err := registryImages(artifacts.Images, "docker.io", owner)
+		if err != nil {
+			return fmt.Errorf("select Docker Hub tags: %w", err)
+		}
+		img := images[0]
+		if img.Repository != "docker.io/"+owner+"/"+path.Base(img.Repository) {
+			return fmt.Errorf("Docker Hub repository must match the requested namespace")
+		}
+		username, token := os.Getenv("DOCKER_USERNAME"), os.Getenv("DOCKER_PASSWORD")
+		if username == "" || token == "" {
+			return fmt.Errorf("Docker Hub writer credentials are missing")
+		}
+		return pushImages(ctx, directory, oras, "docker.io", owner, username, token, images)
 	}
 	token := os.Getenv("FORGEJO_API_TOKEN")
 	if token == "" {
@@ -338,15 +367,9 @@ func push(ctx context.Context, directory, oras, owner string, artifacts inventor
 		registry.Path != "" || registry.RawQuery != "" || registry.Fragment != "" {
 		return fmt.Errorf("Forgejo login must supply an HTTPS registry origin")
 	}
-	for _, artifact := range artifacts.Charts {
-		if err := verifyChart(filepath.Join(directory, "charts", artifact.filename()), artifact.Digest); err != nil {
-			return fmt.Errorf("check staged chart: %w", err)
-		}
-	}
-	for _, artifact := range artifacts.Images {
-		if err := verifyImage(ctx, oras, layoutReference(directory, artifact), artifact.Digest, "--oci-layout"); err != nil {
-			return fmt.Errorf("check staged image: %w", err)
-		}
+	images, err := registryImages(artifacts.Images, registry.Host, owner)
+	if err != nil {
+		return fmt.Errorf("select Forgejo tags: %w", err)
 	}
 	client := &http.Client{
 		Timeout: 2 * time.Minute,
@@ -358,26 +381,31 @@ func push(ctx context.Context, directory, oras, owner string, artifacts inventor
 	if err != nil {
 		return fmt.Errorf("authenticate artifact publication: %w", err)
 	}
-	var registryConfig string
-	if len(artifacts.Images) > 0 {
-		credentials, err := os.MkdirTemp(directory, ".registry-")
-		if err != nil {
-			return fmt.Errorf("create private registry configuration: %w", err)
-		}
-		defer removeDirectory(credentials, &result)
-		registryConfig = filepath.Join(credentials, "config.json")
-		if err := command(ctx, oras, strings.NewReader(token+"\n"), "login", "--registry-config", registryConfig, "--username", username, "--password-stdin", registry.Host); err != nil {
-			return fmt.Errorf("authenticate OCI publication: %w", err)
-		}
-	}
 	registryURL := baseURL + "/api/packages/" + url.PathEscape(owner) + "/helm"
 	for _, artifact := range artifacts.Charts {
 		if err := publishChart(ctx, client, registryURL, username, token, filepath.Join(directory, "charts", artifact.filename()), artifact); err != nil {
 			return fmt.Errorf("publish charts: %w", err)
 		}
 	}
-	for _, artifact := range artifacts.Images {
-		destination := registry.Host + "/" + owner + "/" + path.Base(artifact.Repository) + ":" + artifact.Tag
+	if len(artifacts.Images) == 0 {
+		return nil
+	}
+	return pushImages(ctx, directory, oras, registry.Host, owner, username, token, images)
+}
+
+// pushImages uses a private, temporary registry configuration for each publication.
+func pushImages(ctx context.Context, directory, oras, host, owner, username, token string, images []image) (result error) {
+	credentials, err := os.MkdirTemp(directory, ".registry-")
+	if err != nil {
+		return fmt.Errorf("create private registry configuration: %w", err)
+	}
+	defer removeDirectory(credentials, &result)
+	registryConfig := filepath.Join(credentials, "config.json")
+	if err := command(ctx, oras, strings.NewReader(token+"\n"), "login", "--registry-config", registryConfig, "--username", username, "--password-stdin", host); err != nil {
+		return fmt.Errorf("authenticate OCI publication: %w", err)
+	}
+	for _, artifact := range images {
+		destination := host + "/" + owner + "/" + path.Base(artifact.Repository) + ":" + artifact.Tag
 		if err := command(ctx, oras, nil, "cp", "--from-oci-layout", "--to-registry-config", registryConfig, layoutReference(directory, artifact), destination); err != nil {
 			return fmt.Errorf("publish image %q: %w", destination, err)
 		}

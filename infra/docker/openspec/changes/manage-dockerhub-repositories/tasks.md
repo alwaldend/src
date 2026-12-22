@@ -5,3 +5,4 @@
 - [x] 1.3 Document operator steps and verify offline checks.
 - [x] 1.4 Restrict writer group access to the image upload credential and verify the planned policy.
 - [x] 1.5 Load repository settings from a checked-in Docker config and reject invalid entries.
+- [x] 1.6 Grant the Images entity membership in Docker writers.

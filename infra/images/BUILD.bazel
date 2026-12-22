@@ -1,4 +1,4 @@
-load("//projects/al:defs.bzl", "al_config", "al_vault_auth")
+load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault:defs.bzl", "vault_binary")
 
@@ -17,6 +17,34 @@ al_config(
         "//infra:al",
     ],
     visibility = ["//infra/images:__subpackages__"],
+)
+
+al_inject(
+    name = "docker_writer",
+    labels = {"publish": "dockerhub"},
+    res_env = {
+        "DOCKER_USERNAME": {
+            "value": "{{ .Last.Data.username }}",
+            "deps": ["writer"],
+        },
+        "DOCKER_PASSWORD": {
+            "value": "{{ .Last.Data.token }}",
+            "deps": ["writer"],
+        },
+    },
+    res_kv = {"writer": {
+        "mount": "secrets",
+        "path": "alwaldend.com/vault1/approles/src_infra_docker/writer",
+    }},
+)
+
+al_config(
+    name = "dockerhub",
+    configs = [
+        ":al",
+        ":docker_writer",
+    ],
+    visibility = ["//infra/images/defs:__subpackages__"],
 )
 
 vault_binary(

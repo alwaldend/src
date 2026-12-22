@@ -19,3 +19,17 @@ run "writer_credential_only" {
     error_message = "Image publishers may only read the writer secret."
   }
 }
+
+run "images_publisher" {
+  command = plan
+
+  override_data {
+    target = data.vault_identity_entity.images
+    values = { entity_id = "images-id" }
+  }
+
+  assert {
+    condition     = data.vault_identity_entity.images.entity_name == "src_infra_images" && toset(vault_identity_group.writers.member_entity_ids) == toset(["images-id"])
+    error_message = "Only the Images AppRole should inherit the writer credential."
+  }
+}

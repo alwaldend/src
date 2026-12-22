@@ -27,3 +27,8 @@ The Docker writers group SHALL grant read access only to the component's writer 
 
 - **WHEN** a publisher receives the writers group policy
 - **THEN** the policy permits reading the writer record without granting access to administrator credentials or state
+
+#### Scenario: Images publisher
+
+- **WHEN** the Docker writers group is planned
+- **THEN** the Images AppRole entity is its only member

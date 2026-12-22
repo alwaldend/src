@@ -5,7 +5,7 @@ load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
-load("//infra/images/defs:publish.bzl", "images_oci_publish")
+load("//infra/images/defs:publish.bzl", "images_local_publish")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -74,7 +74,7 @@ jq(
     srcs = ["images.json"],
     out = "reference.txt",
     args = ["--raw-output"],
-    filter = """.images[0] | .repository + ":" + .tag""",
+    filter = ".tags[]",
 )
 
 oci_load(
@@ -84,25 +84,23 @@ oci_load(
     tags = ["manual"],
 )
 
-images_oci_publish(
+images_local_publish(
     name = "publish",
-    config = "//infra/images/forgejo:al",
-    inventory = "images.json",
     layout = ":image",
-    tags = ["manual"],
+    release = "images.json",
 )
 
 jq(
-    name = "expected_digest",
-    srcs = ["images.json"],
-    out = "expected_digest.txt",
+    name = "publication_digest",
+    srcs = [":publish_inventory"],
+    out = "publication_digest.txt",
     args = ["--raw-output"],
     filter = ".images[0].digest",
 )
 
 diff_test(
     name = "publication_test",
-    file1 = ":expected_digest",
+    file1 = ":publication_digest",
     file2 = ":image.digest",
     tags = ["manual"],
 )

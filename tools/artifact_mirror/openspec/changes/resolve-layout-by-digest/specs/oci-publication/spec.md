@@ -8,3 +8,13 @@ For a supplied OCI layout the mirror SHALL resolve and copy the inventory digest
 
 - **WHEN** the local layout lacks the pinned manifest
 - **THEN** publication fails before registry login
+
+#### Scenario: Docker Hub destination
+
+- **WHEN** an operator selects Docker Hub for a local layout
+- **THEN** the mirror authenticates to docker.io and verifies the published tag against the inventory digest
+
+#### Scenario: Multiple registry tags
+
+- **WHEN** a local layout lists tags for Docker Hub and Forgejo
+- **THEN** each publisher copies and verifies only its own tags using the same pinned digest

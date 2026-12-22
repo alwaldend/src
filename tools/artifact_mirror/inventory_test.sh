@@ -69,3 +69,54 @@ fi
 [[ ! -s "$stage/image-source" ]]
 grep -q 'check staged image: digest mismatch' "$fixture/result"
 [[ "$(cat "$stage/resolved")" == "$stage/local@$digest" ]]
+
+# A Docker Hub upload uses the writer on stdin and checks the published tag.
+cat >"$fixture/hub" <<'EOF_HUB'
+#!/usr/bin/env bash
+set -euo pipefail
+case "$1" in
+    login)
+        [[ "$2" == --registry-config && "$4" == --username && "$5" == writer && "$6" == --password-stdin && "$7" == docker.io ]]
+        read -r password
+        [[ "$password" == offline ]]
+        touch "$3" ;;
+    cp)
+        [[ "$2" == --from-oci-layout && -f "$4" && "$5" == */local@"$PIN" && "$6" == docker.io/example/agent:* ]]
+        printf '%s\n' "$6" >>"$TEST_TMPDIR/copied" ;;
+    resolve)
+        if [[ "$2" == --registry-config ]]; then
+            [[ -f "$3" && "$4" == docker.io/example/agent:* && "$4" == "$(tail -1 "$TEST_TMPDIR/copied")" ]]
+            printf '%s\n' "$4" >>"$TEST_TMPDIR/verified"
+        fi
+        echo "$PIN" ;;
+    *) exit 1 ;;
+esac
+EOF_HUB
+chmod +x "$fixture/hub"
+cat >"$fixture/pins.json" <<EOF
+{"images":[{"tags":["forgejo.example/example/agent:1","docker.io/example/agent:1","docker.io/example/agent:stable"],"digest":"$digest"}]}
+EOF
+PIN="$digest" DOCKER_USERNAME=writer DOCKER_PASSWORD=offline \
+    "$mirror" push --dockerhub --layout "$stage/local" --owner example \
+    --inventory "$fixture/pins.json" --oras "$fixture/hub" --directory "$stage"
+printf '%s\n' docker.io/example/agent:1 docker.io/example/agent:stable >"$fixture/expected"
+diff "$fixture/expected" "$fixture/copied"
+diff "$fixture/expected" "$fixture/verified"
+
+# A different owner must fail before ORAS login, even with working credentials.
+if PIN="$digest" DOCKER_USERNAME=writer DOCKER_PASSWORD=offline \
+    "$mirror" push --dockerhub --layout "$stage/local" --owner another \
+    --inventory "$fixture/pins.json" --oras "$fixture/hub" --directory "$stage" >"$fixture/result" 2>&1; then
+    echo "Unexpected publication outside the inventory namespace" >&2
+    exit 1
+fi
+grep -q 'repository must match' "$fixture/result"
+
+# Forgejo must never fall back to a Docker Hub tag when its host is absent.
+if PIN="$digest" FORGEJO_API_TOKEN=offline FORGEJO_HOST=https://127.0.0.1:1 \
+    "$mirror" push --layout "$stage/local" --owner example \
+    --inventory "$fixture/pins.json" --oras "$fixture/hub" --directory "$stage" >"$fixture/result" 2>&1; then
+    echo "Unexpected publication without a matching registry" >&2
+    exit 1
+fi
+grep -q 'no release tags for 127.0.0.1:1' "$fixture/result"
