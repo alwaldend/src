@@ -1,6 +1,7 @@
 {
     "repositories": {
         "base_ubuntu": {},
-        "blender": {}
+        "blender": {},
+        "llama": {}
     }
 }

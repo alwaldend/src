@@ -11,6 +11,7 @@ provider "vault" {
 }
 
 locals {
+  tls            = jsondecode(file("${path.module}/../deployment.json")).tls
   web_login_path = "alwaldend.com/vault1/approles/src_infra_llama/web"
 }
 
@@ -33,9 +34,32 @@ module "approle" {
   policies                 = [vault_policy.web_login_lifecycle.name]
 }
 
+# Only the deployment AppRole can request server leaves. Never grant this
+# capability to the rental or web credential readers.
+resource "vault_pki_secret_backend_role" "rental" {
+  backend            = local.tls.backend
+  name               = local.tls.role
+  ttl                = local.tls.ttl_seconds
+  max_ttl            = local.tls.ttl_seconds
+  allow_ip_sans      = true
+  allowed_domains    = [local.tls.common_name]
+  allow_bare_domains = true
+  allow_subdomains   = false
+  allow_localhost    = false
+  allow_any_name     = false
+  server_flag        = true
+  client_flag        = false
+  key_type           = "rsa"
+  key_bits           = 2048
+}
+
 resource "vault_policy" "web_login_lifecycle" {
   name   = "src_infra_llama_web_login_lifecycle"
   policy = <<-EOT
+    path "${local.tls.backend}/issue/${vault_pki_secret_backend_role.rental.name}" {
+      capabilities = ["update"]
+    }
+
     path "secrets/metadata/${local.web_login_path}" {
       capabilities = ["read", "delete"]
     }

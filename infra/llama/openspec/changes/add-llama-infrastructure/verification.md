@@ -1,13 +1,9 @@
 ## Offline verification
 
-Bazel validated the standalone AppRole, the shared Vault Terraform root,
-the llama rental configuration, and both OpenSpec workspaces. The rental
-fixture exercised the image pin and context input validation with a module
-override because Terraform cannot mock the nested Vast.ai offer list.
-The shared module has separate provider CLI acceptance coverage.
+The Terraform tests supply an offer ID and mock the Vast.ai instance response.
+They verify launch settings, network requirements, SSH forwarding, the IP
+certificate and Vault login. A missing HTTPS mapping blocks issuance.
+The provider acceptance suite exercises the shared offer query through the
+application module against a local API fixture.
 
-Live AppRole creation, credential installation, rental and inference are
-pending operator authorization.
-
-The HTTPS update passed the mocked Vault login and output assertions, the
-standalone AppRole validation, and the shared proxy startup workload test.
+No live AppRole, rental, certificate installation or GPU inference is required.

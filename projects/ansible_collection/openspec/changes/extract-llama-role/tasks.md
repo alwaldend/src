@@ -8,3 +8,4 @@
 
 - [x] 2.1 Install the packaged server through the Vast role, verify CUDA
       before activation and test unchanged reapplication.
+- [x] 2.2 Retire the Vast entry points while preserving local inference.

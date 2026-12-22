@@ -4,7 +4,7 @@ date: 2026-12-22
 description: Public Docker Hub repositories for the alwaldend organization
 ---
 
-Terraform manages `alwaldend/blender` and `alwaldend/base_ubuntu` on Docker Hub.
+Terraform manages `alwaldend/blender`, `alwaldend/base_ubuntu` and `alwaldend/llama` on Docker Hub.
 Add entries to the `repositories` object in `infra/docker/config.json`.
 A value of `{}` creates a **public** repository. Use `{"private": true}`
 for a private repository. Both `description` and `full_description` are optional.

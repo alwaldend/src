@@ -1,7 +1,7 @@
 flowchart LR
     client("Browser or API client")
     terraform["Terraform"]
-    ansible["Ansible"]
+    image["Ubuntu image<br/>llama.cpp, CUDA and UI"]
     vault[("Vault<br/>vault.alwaldend.com:8200")]
     model[("huggingface.co<br/>GGUF model")]
 
@@ -12,15 +12,15 @@ flowchart LR
     end
 
     subgraph rental["Vast.ai GPU rental"]
-        caddy["Caddy<br/>Vast public IP and port"]
+        worker["Traefik HTTPS proxy<br/>Vast public IP and port"]
         llama["llama.cpp<br/>127.0.0.1:18000<br/>UI at /<br/>API under /v1"]
-        caddy --> llama
+        worker --> llama
     end
 
-    client -->|"https_url<br/>HTTPS · Basic auth"| caddy
-    codex -->|"HTTPS · Basic auth<br/>POST /v1/responses"| caddy
+    client -->|"https_url<br/>HTTPS · Basic auth"| worker
+    codex -->|"HTTPS · Basic auth<br/>POST /v1/responses"| worker
     codex -.->|"Endpoint and web login"| vault
-    terraform -.->|"Vast API<br/>console.vast.ai"| rental
-    ansible -.->|"UI via SSH"| rental
-    terraform -.->|"Key, state, and endpoint"| vault
+    terraform -.->|"Vast API · rent<br/>SSH · install TLS bundle"| rental
+    image -.->|"Pulled at boot"| rental
+    terraform -.->|"State, IP certificate and endpoint"| vault
     llama -.->|"Fetches GGUF"| model

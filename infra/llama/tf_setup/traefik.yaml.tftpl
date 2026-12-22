@@ -1,0 +1,30 @@
+# IP clients may omit SNI, so the rental certificate must be the default.
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: ${jsonencode(chain)}
+        keyFile: ${jsonencode(key)}
+
+http:
+  routers:
+    llama:
+      entryPoints: [https]
+      rule: PathPrefix(`/`)
+      tls: {}
+      middlewares: [login]
+      service: llama
+  middlewares:
+    login:
+      basicAuth:
+        users: [${jsonencode(login)}]
+        removeHeader: true
+  services:
+    llama:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:${port}
+        healthCheck:
+          path: /health
+          interval: 5s
+          timeout: 3s

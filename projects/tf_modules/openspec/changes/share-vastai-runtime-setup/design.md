@@ -1,6 +1,6 @@
 ## Context
 
-ComfyUI and llama.cpp need the same rental, access and offer policies. Move the existing base to `vastai_instance` and support model selection through a constrained native environment setting.
+ComfyUI, vLLM and llama.cpp share marketplace constraints. The application module and the direct llama.cpp rental each own their launch settings.
 
 ## Decisions
 

@@ -1,10 +1,15 @@
 ## ADDED Requirements
 
-### Requirement: Provision Vast.ai application rentals through a shared module
+### Requirement: Share Vast.ai offer selection
 
-The shared module SHALL support native ComfyUI and llama.cpp images while retaining the existing resource addresses and ComfyUI startup payload.
+The offer module SHALL apply the same GPU, pricing, storage, transfer and verification constraints to direct rentals and shared application rentals.
 
-#### Scenario: Use the shared implementation
+#### Scenario: Select a rental
 
-- **WHEN** a caller uses the shared setup
-- **THEN** A llama.cpp runtime supplies LLAMA_MODEL and LLAMA_ARGS and can use SSH-only access. A migrated ComfyUI caller keeps its existing inputs and rental resource address.
+- **WHEN** a caller supplies its hardware requirements and direct port count
+- **THEN** the module returns an eligible offer ID and leaves instance creation to the caller
+
+#### Scenario: No eligible offer
+
+- **WHEN** the marketplace returns no offers or an offer outside the required tier, price or GPU bounds
+- **THEN** selection fails before a rental request

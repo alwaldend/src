@@ -6,7 +6,6 @@ package(transitive_visibility = "//projects:transitive_consumers")
 exports_files(
     [
         "startup.sh.tftpl",
-        "offer_defaults.json",
     ],
     visibility = ["//projects/comfyui_tools:asset_consumers"],
 )
@@ -15,9 +14,9 @@ filegroup(
     name = "vastai_instance",
     srcs = [
         "main.tf",
-        "offer_defaults.json",
         "startup.sh.tftpl",
     ],
+    data = ["//projects/tf_modules/vastai_offer"],
     visibility = ["//:__subpackages__"],
 )
 

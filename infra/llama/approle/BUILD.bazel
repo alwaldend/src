@@ -22,6 +22,7 @@ al_config(
 
 _CONFIG = [
     "main.tf",
+    "//infra/llama:deployment.json",
     "//projects/tf_modules/vault_approle",
 ]
 

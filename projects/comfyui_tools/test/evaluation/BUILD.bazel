@@ -11,11 +11,11 @@ go_test(
     ],
     data = [
         "//projects/comfyui_tools/cmd/evaluate",
-        "//projects/tf_modules/vastai_instance:offer_defaults.json",
+        "//projects/tf_modules/vastai_offer:offer_defaults.json",
     ],
     env = {
         "EVALUATOR_BINARY": "$(rlocationpath //projects/comfyui_tools/cmd/evaluate)",
-        "OFFER_DEFAULTS": "$(rlocationpath //projects/tf_modules/vastai_instance:offer_defaults.json)",
+        "OFFER_DEFAULTS": "$(rlocationpath //projects/tf_modules/vastai_offer:offer_defaults.json)",
     },
     deps = ["@rules_go//go/runfiles"],
 )
