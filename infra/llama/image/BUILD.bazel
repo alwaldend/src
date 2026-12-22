@@ -1,0 +1,138 @@
+load("@aspect_bazel_lib//lib:jq.bzl", "jq")
+load("@rules_distroless//distroless:defs.bzl", "cacerts", "flatten")
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_oci//oci:defs.bzl", "oci_image")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//infra/images/defs:publish.bzl", "images_local_publish")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+exports_files(
+    ["images.json"],
+    visibility = ["//infra/llama/tf_setup:__pkg__"],
+)
+
+[
+    pkg_tar(
+        name = layer,
+        extension = "tar.gz",
+        package_dir = "opt/" + layer,
+        tags = ["manual"],
+        deps = ["//third_party/com_github_ggml_org_llama_cpp:" + archive],
+    )
+    for layer, archive in [
+        ("server", "llama_archive"),
+        ("cuda", "cuda_archive"),
+        ("ui", "ui_archive"),
+    ]
+]
+
+go_library(
+    name = "entrypoint_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/infra/llama/image",
+)
+
+go_binary(
+    name = "llama-entrypoint",
+    embed = [":entrypoint_lib"],
+    pure = "on",
+)
+
+go_test(
+    name = "entrypoint_test",
+    srcs = ["main_test.go"],
+    embed = [":entrypoint_lib"],
+)
+
+jq(
+    name = "entrypoint",
+    srcs = ["images.json"],
+    out = "entrypoint.txt",
+    args = ["--join-output"],
+    filter = ".entrypoint",
+)
+
+pkg_tar(
+    name = "worker",
+    srcs = [
+        ":llama-entrypoint",
+        "@io_traefik_traefik_linux_x86_64//:traefik_filegroup",
+    ],
+    extension = "tar.gz",
+    mode = "0755",
+    package_dir = "usr/local/bin",
+    tags = ["manual"],
+)
+
+jq(
+    name = "runtime_env",
+    srcs = ["//third_party/com_github_ggml_org_llama_cpp:release.json"],
+    out = "runtime.env",
+    args = ["--raw-output"],
+    filter = """
+        .llama_release |
+        ("/opt/server/llama-" + .version) as $server |
+        ("/opt/cuda/" + (.cuda_linux_x86_64.url | split("/") | last | rtrimstr(".tar.gz"))) as $cuda |
+        "PATH=" + $server + ":$PATH",
+        "LD_LIBRARY_PATH=" + $server + ":" + $cuda + ":/usr/local/nvidia/lib64:/usr/local/nvidia/lib",
+        "LLAMA_ARG_STATIC_PATH=/opt/ui/llama-" + .version,
+        "LLAMA_ARG_UI=1",
+        "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt",
+        "NVIDIA_DRIVER_CAPABILITIES=compute,utility",
+        "NVIDIA_VISIBLE_DEVICES=all"
+    """,
+)
+
+cacerts(
+    name = "certificates",
+    package = "@ubuntu_packages//ca-certificates:data",
+    tags = ["manual"],
+)
+
+flatten(
+    name = "runtime",
+    tags = ["manual"],
+    tars = ["@ubuntu_packages//libgomp1"],
+)
+
+oci_image(
+    name = "image",
+    base = "//infra/images/defs/base/ubuntu:image",
+    entrypoint = ":entrypoint",
+    env = ":runtime_env",
+    tags = ["manual"],
+    tars = [
+        ":runtime",
+        ":certificates",
+        ":cuda",
+        ":server",
+        ":ui",
+        ":worker",
+    ],
+)
+
+images_local_publish(
+    name = "publish",
+    layout = ":image",
+    release = "images.json",
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/llama:__pkg__"],
+)
+
+sh_binary(
+    name = "smoke",
+    srcs = ["smoke.sh"],
+    args = ["$(location :image)"],
+    data = [":image"],
+    tags = ["manual"],
+)

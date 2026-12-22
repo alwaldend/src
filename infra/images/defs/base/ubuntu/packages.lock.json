@@ -175,6 +175,28 @@
                 "https://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd0_0.12.1-1build1_amd64.deb"
             ],
             "version": "0.12.1-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libgomp1_14-20240412-0ubuntu1_amd64",
+            "name": "libgomp1",
+            "sha256": "cc2ca1193d2c11d7383bdb03dd333cc621d128237b82dafeb8d7f2bd8302f3dd",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14/libgomp1_14-20240412-0ubuntu1_amd64.deb"
+            ],
+            "version": "14-20240412-0ubuntu1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "ca-certificates_20240203_amd64",
+            "name": "ca-certificates",
+            "sha256": "641de77d8f142cfd62a1a6f964ba67b20754d3337c480efb529d086075a06c9a",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/c/ca-certificates/ca-certificates_20240203_all.deb"
+            ],
+            "version": "20240203"
         }
     ],
     "version": 1

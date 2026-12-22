@@ -7,8 +7,7 @@ for the Linux x86-64 server, CUDA libraries and browser UI. The Bazel
 extension verifies the archives against their SRI digests.
 
 Local inference packages the server and CUDA libraries for offline transfer.
-Vast packages the same server and the browser UI for Ansible. The image
-supplies the CUDA libraries.
+The Ubuntu worker packages the server, CUDA libraries and matching browser UI.
 
 The [Android dependencies](include.MODULE.bazel) use one release tag for the
 ARM64 server and the llama.cpp sources used to build the Vulkan plugin.

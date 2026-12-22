@@ -5,7 +5,7 @@ load("@bazel_skylib//lib:shell.bzl", "shell")
 load("//infra/images/yc:config.bzl", "IMAGE_BUCKET")
 load("//projects/al:defs.bzl", "AlConfigInfo")
 
-visibility("//infra/images/defs/...")
+visibility(["//infra/images/defs/...", "//infra/llama/image"])
 
 def _runtime(publisher, client):
     return {

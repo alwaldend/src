@@ -9,17 +9,10 @@ caller-supplied username/password. The caller supplies provider authentication
 and secure state. The [image-generation infrastructure project](../../../infra/image_gen/README.md)
 generates and stores its login in Vault before creating the paid instance.
 Building and testing these definitions does not deploy or rent capacity.
-The shared offer declaration caps both download and upload transfer rates at
-USD 0.04/GB, in addition to hourly-price and host requirements. The evaluator
-inherits these same predicates; it does not maintain a second bandwidth policy.
 
-The [offer declaration](offer_defaults.json) also defines two search orders.
-`short` requests the lowest download price per GB first. `long-running`
-requests the lowest hourly price including disk first. Both ask Vast.ai to
-break ties using the other price and then faster downloads. The marketplace
-can return tied offers in a different order. The base module defaults to
-`long-running` to preserve hourly priority for existing consumers. ComfyUI
-defaults to `short`. A mode change alone does not replace an existing contract.
+The [offer module](../vastai_offer/README.md) selects the GPU and checks
+the returned price, memory and datacenter tier. The instance module requests
+one direct port for SSH or two for SSH and HTTPS.
 
 ## Runtime modules
 
@@ -35,7 +28,7 @@ public HTTPS. See the [vLLM-Omni rental](../../../infra/vllm/README.md).
 
 Use the [Forge wrapper](../vastai_instance_imagegen_forge/README.md) or
 [ComfyUI wrapper](../vastai_instance_imagegen_comfyui/README.md) for application
-configuration. This base owns offer selection, rental lifecycle, authentication,
+configuration. This base owns rental lifecycle, authentication,
 and the native download manifest. Runtime wrappers own model directories,
 loopback arguments, optional JSON configuration and local portal entries.
 No image discovery or registry lookup runs during Terraform planning. The caller
@@ -99,19 +92,8 @@ here. Package its filegroup in the consuming Terraform target's `data`, and sele
 rental inputs and connection outputs. No Vault resources belong in these shared
 modules; callers generate and persist their own login before rental creation.
 
-Offer selection requests one verified datacenter NVIDIA GPU, an amd64 host with
-CUDA 12.9 compatibility, at least 32 GiB VRAM, 99% reported reliability, 100 GB disk
-by default, and one direct port for SSH or two for SSH plus HTTPS. Vast calls its
-certified tier [Secure Cloud (Datacenter)](https://docs.vast.ai/guides/instances/choosing/find-and-rent).
-The returned offer must confirm `hosting_type=1` and `verification=verified`;
-missing tier data, insufficient memory, and excessive hourly price are rejected.
-There is no fallback to community hosts or smaller GPUs. `min_gpu_ram_gb` can
-raise the floor. `offer_id` retains all constraints.
-
-The default USD 1/hour ceiling includes requested disk; it does not cap transfer
-charges, continuing storage, or total duration. Marketplace changes do not replace
-an existing contract, but each normal plan rechecks availability; an empty eligible
-market can block planning. Mode, credentials, image, template, startup, or disk
+Each normal plan rechecks availability. An empty market can block planning.
+A new offer alone leaves the current contract in place. Mode, credentials, image, template, startup, or disk
 changes replace the instance. Export wanted images before replacement/destruction.
 
 ## Model downloads

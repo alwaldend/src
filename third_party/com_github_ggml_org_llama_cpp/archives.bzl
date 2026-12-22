@@ -1,4 +1,4 @@
-"""Expose one verified llama.cpp release to both Ansible deployments."""
+"""Expose one verified llama.cpp release to the worker image and local inference."""
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
 

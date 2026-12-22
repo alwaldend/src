@@ -6,11 +6,16 @@ The llama.cpp rental SHALL use dedicated Terraform state and credentials and exp
 
 #### Scenario: Use the component configuration
 
-- **WHEN** an operator supplies a compatible pinned Vast.ai llama.cpp image and provisions the rental
-- **THEN** the shared module selects one verified GPU with at least 47 GiB of VRAM, boots the configured GGUF with a 131072-token default context, and exposes the service through its authenticated HTTPS proxy.
+- **WHEN** an operator provisions a rental with the Ubuntu worker
+- **THEN** the offer module selects one verified GPU with at least 47 GiB of VRAM. The rental root creates the instance directly, boots the configured GGUF with 262144 tokens per slot by default, and exposes the service through its authenticated HTTPS proxy.
 
 #### Scenario: Store and remove the web login
 
 - **WHEN** the operator provisions the rental
 - **THEN** Terraform stores the generated web login with a 64-character random alphanumeric password in the component Vault namespace before creating the rental.
 - **AND** Terraform deletes the managed login when it releases the rental.
+
+#### Scenario: Install a rental IP certificate
+
+- **WHEN** the rental reports its IP and connection details
+- **THEN** Terraform obtains a Vault certificate for that IP and installs it through verified SSH before publishing the endpoint

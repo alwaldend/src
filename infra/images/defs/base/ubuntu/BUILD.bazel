@@ -5,7 +5,10 @@ package(transitive_visibility = "//infra:transitive_consumers")
 alias(
     name = "image",
     actual = "@docker_io_library_ubuntu_noble_linux_amd64",
-    visibility = ["//infra/images/defs:__subpackages__"],
+    visibility = [
+        "//infra/images/defs:__subpackages__",
+        "//infra/llama/image:__pkg__",
+    ],
 )
 
 images_local_publish(

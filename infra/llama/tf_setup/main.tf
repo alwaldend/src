@@ -23,28 +23,11 @@ provider "random" {}
 
 variable "image" {
   type        = string
-  nullable    = false
-  description = "Pinned Vast.ai base image with the native llama launcher and CUDA 12 libraries."
-  validation {
-    condition     = can(regex("^vastai/llama-cpp:(b[0-9]+[A-Za-z0-9._-]*|[A-Za-z0-9._-]+@sha256:[a-f0-9]{64})$", var.image)) || can(regex("^vastai/llama-cpp@sha256:[a-f0-9]{64}$", var.image))
-    error_message = "Use a Vast.ai llama-cpp build tag or a SHA-256 digest."
-  }
-}
-
-variable "model" {
-  type        = string
   default     = null
-  description = "Model profile name or public Hugging Face GGUF identifier with optional quantization. Null uses the configured default profile."
-}
-
-variable "context_size" {
-  type        = number
-  default     = 262144
-  nullable    = false
-  description = "Context tokens for one llama.cpp session."
+  description = "Optional versioned worker image or immutable digest. Defaults to the Docker Hub release."
   validation {
-    condition     = var.context_size >= 1 && floor(var.context_size) == var.context_size
-    error_message = "Context size must be a positive whole number of tokens."
+    condition     = var.image == null ? true : can(regex("^(docker[.]io|forgejo[.]alwaldend[.]com)/alwaldend/llama(:b[0-9]+|@sha256:[a-f0-9]{64})$", var.image))
+    error_message = "Use an alwaldend llama release or a SHA-256 digest."
   }
 }
 
@@ -56,85 +39,72 @@ variable "gpu_name" {
 
 locals {
   configuration = jsondecode(file("${path.module}/../deployment.json"))
-  profile_identifiers = {
-    for name, profile in local.configuration.model_profiles :
-    name => join(":", compact([profile.repository, try(profile.quantization, null)]))
-  }
-  default_model    = local.profile_identifiers[local.configuration.model_profile]
-  model_identifier = var.model == null ? local.default_model : lookup(local.profile_identifiers, var.model, var.model)
-  is_deepseek      = split(":", local.model_identifier)[0] == local.configuration.model_profiles.deepseek.repository
-  disk_gb          = local.is_deepseek ? 350 : 100
-  max_hourly_price = local.is_deepseek ? 1.05 : null
-  gpu_arguments    = local.is_deepseek ? "-ngl all --cpu-moe" : "-ngl all"
-  web_username     = "llama"
+  release       = jsondecode(file("${path.module}/../image/images.json"))
+  image         = coalesce(var.image, one([for tag in local.release.tags : tag if startswith(tag, "docker.io/")]))
+  port          = 18000
 }
 
-resource "random_password" "web" {
-  length  = 64
-  special = false
+module "offer" {
+  source            = "../../../projects/tf_modules/vastai_offer"
+  min_gpu_ram_gb    = 47
+  gpu_name          = var.gpu_name
+  disk_gb           = local.disk_gb
+  max_hourly_price  = local.max_hourly_price
+  direct_port_count = 2
 }
 
-resource "vault_kv_secret_v2" "web" {
-  mount = "secrets"
-  name  = "alwaldend.com/vault1/approles/src_infra_llama/web"
-  data_json = jsonencode({
-    username = local.web_username
-    password = random_password.web.result
-  })
-  delete_all_versions = true
+locals {
+  # Vast's SSH mode overrides ENTRYPOINT. Quote each public argument separately.
+  command = concat(["env", "LLAMA_ASSETS=${jsonencode(local.assets)}", local.release.entrypoint], local.arguments)
+  launch  = join(" ", [for arg in local.command : "'${replace(arg, "'", "'\\''")}'"])
 }
 
-module "llama" {
-  # Store the generated login before creating the paid rental.
+resource "vastai_instance" "llama" {
   depends_on = [vault_kv_secret_v2.web]
 
-  source           = "../../../projects/tf_modules/vastai_instance"
-  image            = var.image
-  access_mode      = "exposed"
-  web_username     = local.web_username
-  web_password     = random_password.web.result
-  min_gpu_ram_gb   = 47
-  gpu_name         = var.gpu_name
+  offer_id         = module.offer.id
+  image            = local.image
   disk_gb          = local.disk_gb
-  max_hourly_price = local.max_hourly_price
-  local_port       = 18000
   label            = "src_infra_llama"
+  runtype          = "ssh_direct"
+  docker_options   = "-p 7860:7860"
+  wait_for_ip      = true
+  wait_for_port    = "7860/tcp"
+  compress_onstart = true
+  onstart          = <<-SH
+    umask 077
+    nohup ${local.launch} </dev/null >/var/log/vast-service.log 2>&1 &
+  SH
 
-  runtime = {
-    service            = "llama"
-    port               = 18000
-    arguments_variable = "LLAMA_ARGS"
-    arguments          = "--host 127.0.0.1 --port 18000 --no-mmproj --jinja --load-mode mmap --lazy-mode auto ${local.gpu_arguments} -c ${var.context_size} -np 1"
-    model_root         = "/workspace/models"
-    model_directories  = {}
-    model_environment  = { LLAMA_MODEL = local.model_identifier }
-    portal_name        = "Llama.cpp"
+  lifecycle {
+    # Marketplace changes must not replace an existing paid contract.
+    ignore_changes = [offer_id]
   }
 }
 
-resource "vault_kv_secret_v2" "endpoint" {
-  mount = vault_kv_secret_v2.web.mount
-  name  = "alwaldend.com/vault1/approles/src_infra_llama/endpoint"
-  data_json = jsonencode({
-    https_url = module.llama.https_url
-  })
-  delete_all_versions = true
+locals {
+  ssh_host  = vastai_instance.llama.ssh_host
+  ssh_port  = vastai_instance.llama.ssh_port
+  https_url = try("https://${vastai_instance.llama.public_ip}:${vastai_instance.llama.mapped_ports["7860/tcp"]}", null)
 }
 
 output "instance_id" {
-  value = module.llama.instance_id
+  value = vastai_instance.llama.id
 }
 
 output "ssh_forward_command" {
-  value = module.llama.ssh_forward_command
+  value = local.ssh_host == null || local.ssh_port == null ? null : format(
+    "ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:%d:127.0.0.1:%d -p %d root@'%s'",
+    local.port, local.port, local.ssh_port, replace(local.ssh_host, "'", "'\"'\"'"),
+  )
 }
 
 output "local_url" {
-  value = module.llama.local_url
+  value = "http://127.0.0.1:${local.port}"
 }
 
 output "https_url" {
-  value = module.llama.https_url
+  value = local.https_url
 }
 
 output "credentials_path" {

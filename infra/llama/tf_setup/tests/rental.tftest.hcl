@@ -1,24 +1,64 @@
 mock_provider "vastai" {}
 mock_provider "vault" {}
 
-# The shared rental module has provider CLI acceptance coverage. Terraform's
-# mock provider cannot populate the nested offer list from a test fixture.
+# The provider acceptance suite covers the real marketplace query.
 override_module {
-  target = module.llama
-  outputs = {
-    instance_id         = null
-    ssh_forward_command = null
-    local_url           = null
-    https_url           = "https://203.0.113.2:27860"
+  target  = module.offer
+  outputs = { id = 17 }
+}
+
+override_resource {
+  target = vastai_instance.llama
+  values = {
+    id           = "91"
+    public_ip    = "203.0.113.2"
+    ssh_host     = "203.0.113.1"
+    ssh_port     = 22001
+    mapped_ports = { "7860/tcp" = 27860 }
   }
 }
 
-variables {
-  image = "vastai/llama-cpp:b13171-mix-036ab38-cuda-12.9"
+run "reject_incomplete_assignment" {
+  command = plan
+  override_resource {
+    target          = vastai_instance.llama
+    override_during = plan
+    values = {
+      public_ip    = "203.0.113.2"
+      ssh_host     = "203.0.113.1"
+      ssh_port     = 22001
+      mapped_ports = {}
+    }
+  }
+  expect_failures = [vault_pki_secret_backend_cert.rental]
 }
 
-run "publish_https_with_vault_login" {
+# Terraform runs local-exec even on an overridden terraform_data resource.
+# Limit apply to the offline credentials and check delivery dependencies at plan.
+run "issue_credentials" {
   command = apply
+  plan_options {
+    target = [vault_kv_secret_v2.web, vault_pki_secret_backend_cert.rental]
+  }
+
+  assert {
+    condition = (
+      vastai_instance.llama.offer_id == 17 &&
+      vastai_instance.llama.runtype == "ssh_direct" &&
+      vastai_instance.llama.wait_for_ip && vastai_instance.llama.wait_for_port == "7860/tcp" &&
+      vastai_instance.llama.docker_options == "-p 7860:7860" &&
+      strcontains(vastai_instance.llama.onstart, local.release.entrypoint) &&
+      strcontains(vastai_instance.llama.onstart, jsonencode(local.assets)) &&
+      !strcontains(vastai_instance.llama.onstart, random_password.web.result) &&
+      strcontains(output.ssh_forward_command, "-p 22001 root@'203.0.113.1'")
+    )
+    error_message = "Rent the selected offer, launch the public profile and wait for SSH and HTTPS."
+  }
+
+  assert {
+    condition     = tolist(vault_pki_secret_backend_cert.rental.ip_sans) == tolist(["203.0.113.2"]) && vault_pki_secret_backend_cert.rental.exclude_cn_from_sans && vault_pki_secret_backend_cert.rental.auto_renew
+    error_message = "The renewable certificate must cover the public IP, not the SSH host."
+  }
 
   assert {
     condition     = vault_kv_secret_v2.web.name == "alwaldend.com/vault1/approles/src_infra_llama/web" && vault_kv_secret_v2.web.delete_all_versions
@@ -28,6 +68,26 @@ run "publish_https_with_vault_login" {
   assert {
     condition     = jsondecode(vault_kv_secret_v2.web.data_json).username == "llama" && jsondecode(vault_kv_secret_v2.web.data_json).password == random_password.web.result && can(regex("^[A-Za-z0-9]{64}$", random_password.web.result))
     error_message = "Vault must retain the 64-character alphanumeric password used by the HTTPS proxy."
+  }
+
+}
+
+run "publish_https_with_vault_login" {
+  command = plan
+
+  assert {
+    condition = (
+      local.proxy.http.services.llama.loadBalancer.servers[0].url == "http://127.0.0.1:18000" &&
+      local.proxy.http.services.llama.loadBalancer.healthCheck.path == "/health" &&
+      local.proxy.http.routers.llama.middlewares == ["login"] &&
+      local.proxy.http.routers.llama.entryPoints == ["https"]
+    )
+    error_message = "The HTTPS router must authenticate requests and check the loopback server."
+  }
+
+  assert {
+    condition     = local.proxy.http.middlewares.login.basicAuth.removeHeader && local.proxy.http.middlewares.login.basicAuth.users == ["llama:${random_password.web.bcrypt_hash}"] && local.proxy.tls.stores.default.defaultCertificate.keyFile == vault_pki_secret_backend_cert.rental.private_key && !strcontains(jsonencode(local.proxy), random_password.web.result)
+    error_message = "Traefik needs the Vault key and a bcrypt login without the cleartext password."
   }
 
   assert {
@@ -57,7 +117,7 @@ run "select_configured_default_model" {
   command = plan
 
   assert {
-    condition     = local.disk_gb == 100 && local.max_hourly_price == null && local.gpu_arguments == "-ngl all" && local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
+    condition     = local.disk_gb == 100 && local.max_hourly_price == null && strcontains(join(" ", local.arguments), "-ngl all") && strcontains(join(" ", local.arguments), "-c 524288 -np 2") && local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
     error_message = "Omitting the model input must select the deployment configuration's default profile."
   }
 }
@@ -87,7 +147,7 @@ run "select_custom_model_identifier" {
   variables { model = "example/Example-GGUF:Q4_K_M" }
 
   assert {
-    condition     = local.model_identifier == var.model && local.disk_gb == 100 && local.max_hourly_price == null && local.gpu_arguments == "-ngl all"
+    condition     = local.model_identifier == var.model && local.disk_gb == 100 && local.max_hourly_price == null && strcontains(join(" ", local.arguments), "-ngl all") && strcontains(join(" ", local.arguments), "-c 524288 -np 2")
     error_message = "A custom Hugging Face identifier must pass through unchanged."
   }
 }
@@ -97,7 +157,7 @@ run "select_deepseek_profile" {
   variables { model = "deepseek" }
 
   assert {
-    condition     = local.model_identifier == "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF:IQ2_XXS" && local.disk_gb == 350 && local.max_hourly_price == 1.05 && local.gpu_arguments == "-ngl all --cpu-moe"
+    condition     = local.model_identifier == "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF:IQ2_XXS" && local.disk_gb == 350 && local.max_hourly_price == 1.05 && strcontains(join(" ", local.arguments), "--cpu-moe --threads 12 --moe-cache-mib 28672 --ubatch-size 2048 --reasoning off --cache-ram 0") && strcontains(join(" ", local.arguments), "-c 262144 -np 1")
     error_message = "DeepSeek must select IQ2_XXS with 350 GB of disk."
   }
 }
@@ -107,7 +167,42 @@ run "select_deepseek_repository" {
   variables { model = "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF" }
 
   assert {
-    condition     = local.disk_gb == 350 && local.max_hourly_price == 1.05 && local.gpu_arguments == "-ngl all --cpu-moe"
+    condition     = local.disk_gb == 350 && local.max_hourly_price == 1.05 && strcontains(join(" ", local.arguments), "--cpu-moe --threads 12 --moe-cache-mib 28672 --ubatch-size 2048 --reasoning off --cache-ram 0") && strcontains(join(" ", local.arguments), "-c 262144 -np 1")
     error_message = "Direct DeepSeek selection must also request 350 GB."
   }
+}
+
+run "default_worker" {
+  command = plan
+  assert {
+    condition     = startswith(local.image, "docker.io/alwaldend/llama:b") && length(local.assets) == 2 && strcontains(join(" ", local.arguments), "--host 127.0.0.1 --port 18000") && strcontains(join(" ", local.arguments), "--mmproj /workspace/mmproj-Qwen4-35B-A3B-F16.gguf") && strcontains(join(" ", local.arguments), "--lora /workspace/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf")
+    error_message = "The worker must start Qwen with the projector and repair adapter on loopback."
+  }
+}
+
+run "direct_muse" {
+  command = plan
+  variables {
+    model        = "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:Q5_K_M"
+    context_size = 4096
+  }
+  assert {
+    condition     = length(local.assets) == 1 && strcontains(join(" ", local.arguments), "--image-max-tokens 4096") && strcontains(join(" ", local.arguments), "-c 8192 -np 2") && !strcontains(join(" ", local.arguments), "--lora")
+    error_message = "Direct Muse selection must honor per-slot context and use only its projector."
+  }
+}
+
+run "no_implicit_adapter" {
+  command = plan
+  variables { model = "other/custom:Q4" }
+  assert {
+    condition     = length(local.assets) == 0 && strcontains(join(" ", local.arguments), "--no-mmproj") && !strcontains(join(" ", local.arguments), "--lora")
+    error_message = "A custom repository must not inherit Qwen assets."
+  }
+}
+
+run "reject_unknown_profile" {
+  command = plan
+  variables { model = "misspelled" }
+  expect_failures = [var.model]
 }

@@ -1,22 +1,55 @@
 {
+    "tls": {
+        "backend": "pki/ica_servers",
+        "role": "src_infra_llama",
+        "common_name": "llama.invalid",
+        "ttl_seconds": 86400
+    },
     "model_profile": "atomicchat-qwen4",
     "model_profiles": {
         "deepseek": {
             "repository": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",
             "quantization": "IQ2_XXS",
-            "threads": 12,
-            "moe_cache_mib": 28672,
-            "cache_ram_mib": 0,
-            "ubatch_size": 2048,
-            "reasoning": "off"
+            "disk_gb": 350,
+            "max_hourly_price": 1.05,
+            "slots": 1,
+            "args": [
+                "--cpu-moe",
+                "--threads",
+                "12",
+                "--moe-cache-mib",
+                "28672",
+                "--ubatch-size",
+                "2048",
+                "--reasoning",
+                "off",
+                "--cache-ram",
+                "0"
+            ]
         },
         "atomicchat-qwen4": {
             "repository": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF",
-            "quantization": "AD-Q5_K_M"
+            "quantization": "AD-Q5_K_M",
+            "lora": {
+                "url": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/dbc6fe05b1d4f517c2a7f166f092b7ff91c844fd/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf",
+                "sha256": "3b7dcd443e382f838a2e39a8a20d499bee2adf2f1095d1e99e263975618fb1ae",
+                "path": "/workspace/Qwen4-35B-A3B-Uncensored-Repair-LoRA.gguf"
+            },
+            "projector": {
+                "url": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF/resolve/056c2fff7a5a15c1068cd0741bb9eb1b9c40b39e/mmproj-Qwen4-35B-A3B-F16.gguf",
+                "sha256": "2cbab98319622627295d8bc182e79e504e5417c868633119fe1c0037561f1855",
+                "path": "/workspace/mmproj-Qwen4-35B-A3B-F16.gguf"
+            }
         },
         "muse-glimmer": {
             "repository": "AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF",
-            "quantization": "Q4_K_M"
+            "quantization": "Q4_K_M",
+            "projector": {
+                "url": "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/resolve/8ef2a4b676103e8541a885c86f28203a9b0e49d4/mmproj-Muse-Glimmer-1.5-30B-Uncensored-BF16.gguf",
+                "sha256": "96ae317bb6741636efe642451abe709c223b6d435977b0ba3134e0483ad2f057",
+                "path": "/workspace/mmproj-Muse-Glimmer-1.5-30B-Uncensored-BF16.gguf"
+            },
+            "args": ["--image-max-tokens", "4096"]
         },
         "kujira-qwen4": {
             "repository": "Kujira/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF",

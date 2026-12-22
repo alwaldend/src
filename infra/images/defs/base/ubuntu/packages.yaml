@@ -21,3 +21,5 @@ packages:
   - libxkbcommon0
   - libxrender1
   - libbsd0
+  - libgomp1
+  - ca-certificates

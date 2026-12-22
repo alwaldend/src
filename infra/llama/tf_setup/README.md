@@ -2,20 +2,25 @@
 title: Llama.cpp rental
 ---
 
-The [shared Vast.ai module](../../../projects/tf_modules/vastai_instance/README.md)
+The [shared Vast.ai offer module](../../../projects/tf_modules/vastai_offer/README.md)
 selects one verified datacenter GPU with at least 47 GiB of VRAM and 100 GB of
-disk by default. Its default hourly ceiling is USD 1 including requested disk. The
-selected Vast image starts one llama.cpp session at 262144 tokens and downloads
-the selected GGUF on first boot. `TF_VAR_model` and `TF_VAR_context_size` apply
-to that bootstrap. The [Ansible playbook](../ansible/README.md) manages the running
-context.
+disk by default. Its default hourly ceiling is USD 1 including requested disk.
+This root rents the selected offer directly with `vastai_instance.llama`,
+requests SSH and HTTPS, and waits for both mappings. The
+[Ubuntu worker](../image/README.md) starts the selected GGUF
+at boot. `TF_VAR_context_size` controls tokens per slot and defaults to 262144.
+The default AtomicChat Qwen4 profile uses two slots, its F16 projector and
+the v6 repair LoRA at full scale. The launcher verifies checksums before
+using cached or newly downloaded companions.
 
 ## Model selection
 
 The `model_profile` field in [deployment.json](../deployment.json) selects the
 default from `model_profiles`. Each profile defines a Hugging Face `repository`
 and can specify `quantization`. Omitting `quantization` lets llama.cpp select
-its default. Set `TF_VAR_model` to a profile name or a public Hugging Face
+its default. Optional `disk_gb`, `max_hourly_price`, `slots` and `args` apply
+to the repository even when the caller selects another quantization.
+Set `TF_VAR_model` to a profile name or a public Hugging Face
 repository identifier with an optional quantization suffix.
 
 Set `TF_VAR_model=deepseek` to select AtomicChat's
@@ -24,16 +29,13 @@ Set `TF_VAR_model=deepseek` to select AtomicChat's
 350 GB of disk and a USD 1.05 hourly ceiling, including when selected directly
 with any quantization. Transfer charges are separate.
 
-Set `TF_VAR_context_size=65536` for DeepSeek's initial boot and keep that
-Terraform value for the rental lifecycle. The initial server uses CPU
-experts. Run the [Ansible playbook](../ansible/README.md) to configure
-one 262144-token slot, enable the GPU expert cache and disable the RAM
-prompt cache without replacing the rental.
+DeepSeek starts with one slot, a 28 GiB GPU expert cache and the RAM
+prompt cache disabled. Other models have two slots.
 
 Set `TF_VAR_model=muse-glimmer` to run the
 [AtomicChat Muse Glimmer 1.5 30B Uncensored](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF)
 `Q4_K_M` model. The GGUF includes the edit and needs no separate LoRA.
-Run the [Ansible playbook](../ansible/README.md) to enable image input.
+The worker loads the BF16 projector and limits each image to 4096 tokens.
 
 To use Kujira Qwen4 35B A3B CHiPS Abliterated, select `kujira-qwen4`. Its
 `UD-Q4_K_M` quantization downloads as two GGUF shards totaling about 35.2 GB.
@@ -62,34 +64,60 @@ public key registered with [the Vast.ai account](../../vastai/tf/README.md).
 
 ## Rent and connect
 
-Set `TF_VAR_image` to a pinned `vastai/llama-cpp` base with the native launcher
-and CUDA 12 libraries. Keep the same inputs for lifecycle operations. Changing
-the image or startup script replaces an existing rental. Run the
-[Ansible playbook](../ansible/README.md) to install or upgrade the pinned
-server and UI without replacing the rental.
+Publish the [worker](../image/README.md) before renting.
+Terraform selects the Docker Hub tag in the worker release configuration.
+Use `TF_VAR_image` to select an alternative published release or digest in
+the same Docker Hub or Forgejo repository. Keep inputs stable for all
+lifecycle operations. Changing the image or startup settings replaces the
+rental. Save outputs before replacement.
 
 Set `TF_VAR_gpu_name='RTX PRO 5000'` to select the 48 GB Blackwell GPU model.
 Terraform still requires a verified datacenter offer within the hourly ceiling.
 
 ```sh
-export TF_VAR_image=vastai/llama-cpp:b13171-mix-036ab38-cuda-12.9
 bazel run //infra/llama/tf_setup:tf.plan
 bazel run //infra/llama/tf_setup:tf.rent
-bazel run //infra/llama/tf_setup:tf.refresh
 bazel run //infra/llama/tf_setup:tf.output
 ```
 
-Review each interactive plan before applying. Refresh after the instance
-boots to obtain `https_url`. If the URL was unavailable during the initial
-apply, run the normal `tf.rent` apply again with the same inputs and review its
-plan to publish the URL to the component's Vault `endpoint` entry. The
-refresh-only operation updates Terraform state and outputs. A normal apply
-reconciles the Vault entry. Verify the
-[Vast instance certificate](../../../projects/tf_modules/vastai_instance/README.md#certificates)
-before signing in. Retrieve the generated HTTP Basic login from Vault at
-`credentials_path`. The API is under `/v1`, and `/health` reports readiness after
-model loading. Run the [Ansible installation](../ansible/README.md) to serve the
-browser UI at `https_url`.
+Review the interactive plan. The provider waits up to ten minutes for the
+public IPv4 address, SSH coordinates and mapped HTTPS port. A timeout leaves
+the paid contract in state and blocks certificate issuance. Inspect the
+existing rental before retrying with the same inputs.
+
+## TLS and SSH delivery
+
+Install the [Alwaldend CA](../../../data/ssl/alwaldend.com/README.md) on clients.
+Terraform requests a 24-hour server certificate with the public IP as its SAN.
+The private key is sensitive and retained in Vault-backed Terraform state.
+The deployment host needs OpenSSH, a registered identity, and a verified
+host key for the reported SSH host and port. The SSH address can differ from
+the public HTTPS address.
+
+Verify the host key independently through the provider console and pin it in
+`~/.ssh/known_hosts` under `[host]:port` for a nonstandard port. OpenSSH
+retries connection failures. If the key is missing or has changed, verify it
+before updating the pin and retrying `tf.rent` with the same inputs.
+A failed transfer leaves the rental in state.
+
+Terraform renders the [Traefik configuration](traefik.yaml.tftpl) with the
+certificate chain, private key and bcrypt login. SSH streams it as a single
+JSON line. The remote shell requires the final newline before writing a
+mode-0600 file and atomically renaming it into place.
+Terraform publishes the endpoint only after installation succeeds.
+
+For longer rentals, run `tf.rent` again during the final hour of certificate
+validity. Renewal requires a normal apply. Traefik watches for changes to the
+configuration and reloads the certificate without restarting llama.cpp.
+A refresh alone cannot install a replacement. Verify the certificate against
+the Alwaldend CA before sending credentials.
+
+Retrieve the generated Basic login from Vault at `credentials_path`. The API
+is under `/v1`. Traefik checks `/health` on loopback. Model loading can
+outlast the apply.
+After startup, use `/props`, `/v1/models` and `/lora-adapters` to inspect
+the active modalities, context and adapters.
+Inspect `/var/log/vast-service.log` over verified SSH if startup stalls.
 
 For SSH forwarding, verify the instance's host key before running
 `ssh_forward_command`, then open the returned `local_url`.

@@ -44,7 +44,10 @@ al_config(
         ":al",
         ":docker_writer",
     ],
-    visibility = ["//infra/images/defs:__subpackages__"],
+    visibility = [
+        "//infra/images/defs:__subpackages__",
+        "//infra/llama/image:__pkg__",
+    ],
 )
 
 vault_binary(

@@ -1,0 +1,7 @@
+{
+    "entrypoint": "/usr/local/bin/llama-entrypoint",
+    "tags": [
+        "forgejo.alwaldend.com/alwaldend/llama:b13578",
+        "docker.io/alwaldend/llama:b13578"
+    ]
+}

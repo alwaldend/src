@@ -1,3 +1,4 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -5,8 +6,13 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
     "main.tf",
+    "model.tf",
+    "https.tf",
+    "traefik.yaml.tftpl",
+    "install_tls.sh",
     "//infra/llama:deployment.json",
-    "//projects/tf_modules/vastai_instance",
+    "//infra/llama/image:images.json",
+    "//projects/tf_modules/vastai_offer",
 ]
 
 al_terraform_package(
@@ -54,4 +60,11 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//infra/llama:__pkg__"],
+)
+
+sh_test(
+    name = "install_tls_test",
+    srcs = ["tests/install_tls_test.sh"],
+    args = ["$(location install_tls.sh)"],
+    data = ["install_tls.sh"],
 )
