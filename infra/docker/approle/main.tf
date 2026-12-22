@@ -36,8 +36,13 @@ resource "vault_policy" "writer_read" {
   })
 }
 
+data "vault_identity_entity" "images" {
+  entity_name = "src_infra_images"
+}
+
 resource "vault_identity_group" "writers" {
-  name     = "${module.approle.name}_writers"
-  type     = "internal"
-  policies = [vault_policy.writer_read.name]
+  name              = "${module.approle.name}_writers"
+  type              = "internal"
+  policies          = [vault_policy.writer_read.name]
+  member_entity_ids = [data.vault_identity_entity.images.entity_id]
 }

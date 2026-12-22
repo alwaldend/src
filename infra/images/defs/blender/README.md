@@ -17,14 +17,15 @@ This requires neither a registry login nor a GPU.
 
 ## Use the image
 
-| Command                                                   | Purpose                                                        |
-| --------------------------------------------------------- | -------------------------------------------------------------- |
-| `bazel build //infra/images/defs/blender:image`           | Build the OCI layout on the shared Ubuntu 24.04 base.          |
-| `bazel run //infra/images/defs/blender:load`              | Import the versioned image into the local container engine.    |
-| `bazel test //infra/images/defs/blender:publication_test` | Compare the built manifest digest with the release inventory.  |
-| `bazel run //infra/images/defs/blender:publish`           | Push the pinned manifest to Forgejo using the Images identity. |
+| Command                                                   | Purpose                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| `bazel build //infra/images/defs/blender:image`           | Build the OCI layout on the shared Ubuntu 24.04 base.         |
+| `bazel run //infra/images/defs/blender:load`              | Load the image with every configured tag.                     |
+| `bazel test //infra/images/defs/blender:publication_test` | Check the generated inventory against the Bazel image digest. |
+| `bazel run //infra/images/defs/blender:publish`           | Publish the Forgejo tags.                                     |
+| `bazel run //infra/images/defs/blender:publish_dockerhub` | Publish the Docker Hub tags.                                  |
 
-For a Vast.ai rental, use the published repository and tag from `images.json`.
+For a Vast.ai rental, use the public Docker Hub tag from `images.json`.
 Select SSH mode on an NVIDIA host with OptiX support. The image adds
 `/opt/blender` to `PATH`. If SSH resets the search path, use the absolute
 executable path. Copy the scene and its assets to the worker and run this
@@ -42,6 +43,8 @@ Blender comes from the repository toolchain. The `:runtime` target selects
 libraries from the [shared Ubuntu lock](../../README.md#ubuntu-packages).
 Add new runtime dependencies to the `tars` list in the Blender BUILD file.
 
-After changing a pin, rerun the smoke render and review the new digest with
-`bazel build //infra/images/defs/blender:image.digest`. Update `images.json`
-and run the publication test before publishing.
+After rebuilding, rerun the smoke render and publication test. Bazel reads
+the new digest from the image layout for both registries. Edit `images.json`
+only when changing the tags. To inspect the tags and digest together, run
+`bazel build //infra/images/defs/blender:publish_inventory` and read
+`bazel-bin/infra/images/defs/blender/publish_inventory.json`.

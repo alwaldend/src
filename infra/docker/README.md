@@ -18,7 +18,8 @@ tags, teams and unlisted repositories remain outside this root.
 The internal Vault group `src_infra_docker_writers` grants read access to
 `alwaldend.com/vault1/approles/src_infra_docker/writer` on the `secrets` mount.
 The record contains the Docker ID in `username` and the upload token in `token`.
-The group starts empty. Declare publisher membership in the AppRole root.
+The Images entity (`src_infra_images`) is the sole member. The Docker AppRole
+root owns membership.
 Docker Hub controls which repositories the token can push to.
 
 ## Operator workflow

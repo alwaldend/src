@@ -20,7 +20,7 @@ Complete the [Yandex Cloud setup](yc/README.md) before publishing Fedora Cloud.
 
 The [artifact mirror](../../tools/artifact_mirror/README.md) stages complete
 OCI indexes under `out/artifact-mirror` and verifies their digests before
-and after publication. Each `images.json` pins a release group.
+and after publication. Upstream mirror inventories pin their source digests.
 
 | Upstream                 | Image package                       |
 | ------------------------ | ----------------------------------- |
@@ -29,7 +29,7 @@ and after publication. Each `images.json` pins a release group.
 | Flux Operator            | `//infra/images/defs/flux_operator` |
 | Traefik                  | `//infra/images/defs/traefik`       |
 
-Each package has one `:publish` command. It uses `//infra/images/forgejo:al`
+Each upstream mirror package has one `:publish` command. It uses `//infra/images/forgejo:al`
 to authenticate with the Images AppRole. For example, stage the Flux images
 and publish them to `forgejo.alwaldend.com/alwaldend/<image>:<tag>`.
 
@@ -44,6 +44,22 @@ separately.
 
 Local builds include the [Blender worker](defs/blender/README.md) and the
 [Talos NoCloud installer](defs/talos_nocloud/README.md#publish-an-installer).
+
+## Ubuntu and Blender publication
+
+For Ubuntu and Blender, `images.json` contains only fully qualified tags.
+Bazel generates `:publish_inventory` from those tags and the single manifest
+digest in the OCI layout. The Ubuntu pull remains pinned in its module declaration.
+Run `:publish` to publish the Forgejo tags or `:publish_dockerhub` for Docker Hub.
+Each command uses only the credentials for its registry and verifies every selected tag.
+
+The Images AppRole uses the [Docker writers group](../docker/README.md#image-publishers)
+for the two public Linux AMD64 layouts on Docker Hub.
+
+| Bazel command                                                 | Docker Hub tag                |
+| ------------------------------------------------------------- | ----------------------------- |
+| `bazel run //infra/images/defs/base/ubuntu:publish_dockerhub` | `alwaldend/base_ubuntu:24.04` |
+| `bazel run //infra/images/defs/blender:publish_dockerhub`     | `alwaldend/blender:5.3.1`     |
 
 ## Base images
 

@@ -1,0 +1,6 @@
+{
+    "tags": [
+        "forgejo.alwaldend.com/alwaldend/base_ubuntu:24.04",
+        "docker.io/alwaldend/base_ubuntu:24.04"
+    ]
+}

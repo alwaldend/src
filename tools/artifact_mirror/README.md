@@ -1,6 +1,6 @@
 ---
 title: Artifact mirror
-description: Stage pinned Helm charts and OCI images and publish them to Forgejo
+description: Stage pinned Helm charts and OCI images and publish them to Forgejo or Docker Hub
 ---
 
 `//tools/artifact_mirror` reads a JSON inventory of Helm chart archives,
@@ -27,3 +27,13 @@ For a locally built image, pass `push --layout PATH` with a single-image
 inventory and omit `--pull`. ORAS selects the manifest by its pinned digest,
 so the layout needs no tag. The mirror checks that digest before login and
 verifies the published tag after copying.
+
+For a release with multiple tags, set `tags` to an array of fully qualified
+references in the image entry and omit `repository` and `tag`. Each publisher
+selects all matching references for its registry and verifies each against
+the same digest. An empty selection or an unexpected owner fails before login.
+
+For Docker Hub, add `--dockerhub` to a local layout push. The repository
+must match `docker.io/OWNER/NAME`. The Images configuration supplies
+`DOCKER_USERNAME` and `DOCKER_PASSWORD` from the writer record. ORAS reads
+the token on stdin and uses a temporary registry configuration.
