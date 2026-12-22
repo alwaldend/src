@@ -15,6 +15,7 @@ cat >"$fixture/oras" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "$1" == resolve && "$2" == --oci-layout ]]; then
+    printf '%s' "$3" >"$TEST_UNDECLARED_OUTPUTS_DIR/resolved"
     printf '%s\n' sha256:mismatch
     exit 0
 fi
@@ -67,3 +68,4 @@ if FORGEJO_API_TOKEN=offline FORGEJO_HOST=https://127.0.0.1:1 \
 fi
 [[ ! -s "$stage/image-source" ]]
 grep -q 'check staged image: digest mismatch' "$fixture/result"
+[[ "$(cat "$stage/resolved")" == "$stage/local@$digest" ]]

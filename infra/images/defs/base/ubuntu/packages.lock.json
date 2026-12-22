@@ -1,0 +1,181 @@
+{
+    "packages": [
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libgl1_1.7.0-1build1_amd64",
+            "name": "libgl1",
+            "sha256": "e2b2fadeb883f073b566ad1d7874f6702397514d258473e96152a89d4d502a09",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libg/libglvnd/libgl1_1.7.0-1build1_amd64.deb"
+            ],
+            "version": "1.7.0-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libglvnd0_1.7.0-1build1_amd64",
+            "name": "libglvnd0",
+            "sha256": "33f5e07c74f73c2bfb44086ae0f9e6da52acd6c104d30ffe8fd768d8253d5e82",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libg/libglvnd/libglvnd0_1.7.0-1build1_amd64.deb"
+            ],
+            "version": "1.7.0-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libglx0_1.7.0-1build1_amd64",
+            "name": "libglx0",
+            "sha256": "aa4953182f30abde90cb5b072e83d7286b557b325769b8686196a7bd396d8795",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libg/libglvnd/libglx0_1.7.0-1build1_amd64.deb"
+            ],
+            "version": "1.7.0-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libice6_2-1.0.10-1build3_amd64",
+            "name": "libice6",
+            "sha256": "ad1edb5303574fee154e487947177e5bd15363aa71b92f78f5a2a7145fdb81c5",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libi/libice/libice6_1.0.10-1build3_amd64.deb"
+            ],
+            "version": "2:1.0.10-1build3"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libsm6_2-1.2.3-1build3_amd64",
+            "name": "libsm6",
+            "sha256": "1d27ebc381b499075a28c504be4d7d424c63b6866354736ac7f8d25813860cdf",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libs/libsm/libsm6_1.2.3-1build3_amd64.deb"
+            ],
+            "version": "2:1.2.3-1build3"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libx11-6_2-1.8.7-1build1_amd64",
+            "name": "libx11-6",
+            "sha256": "397f84347476a3c5786b39f3ff6f0f82866eb3d8be6d2ad3efeadf019efe5b80",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11-6_1.8.7-1build1_amd64.deb"
+            ],
+            "version": "2:1.8.7-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libx11-data_2-1.8.7-1build1_amd64",
+            "name": "libx11-data",
+            "sha256": "9ae01f7747e7f479394c697c55acf11d3baf139e8e54b7c4adfb55ef9c50de08",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11-data_1.8.7-1build1_all.deb"
+            ],
+            "version": "2:1.8.7-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxau6_1-1.0.9-1build6_amd64",
+            "name": "libxau6",
+            "sha256": "e40d29f1d1a62393bacaedebe0da3d9006084152a9f7e5e029293f08ce1c5c80",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxau/libxau6_1.0.9-1build6_amd64.deb"
+            ],
+            "version": "1:1.0.9-1build6"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxcb1_1.15-1ubuntu2_amd64",
+            "name": "libxcb1",
+            "sha256": "e1c6611d11ad7398326f1bf028afc34c3b14c51d917a3426b966ed4b9687fa58",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxcb/libxcb1_1.15-1ubuntu2_amd64.deb"
+            ],
+            "version": "1.15-1ubuntu2"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxdmcp6_1-1.1.3-0ubuntu6_amd64",
+            "name": "libxdmcp6",
+            "sha256": "bcd336fce11ce2a45f34d0f95e6980af22529f22147e8f98c156e5cee8ee42bb",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxdmcp/libxdmcp6_1.1.3-0ubuntu6_amd64.deb"
+            ],
+            "version": "1:1.1.3-0ubuntu6"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxext6_2-1.3.4-1build2_amd64",
+            "name": "libxext6",
+            "sha256": "45783969a9ece9d7b7b733b8c60981584c53c6bc5ee3b42d295d2f80d1285679",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxext/libxext6_1.3.4-1build2_amd64.deb"
+            ],
+            "version": "2:1.3.4-1build2"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxfixes3_1-6.0.0-2build1_amd64",
+            "name": "libxfixes3",
+            "sha256": "0ee1015cccd063249e01c0cd0bf45f513c8ac9a1e5e485070c12e69192455e4a",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxfixes/libxfixes3_6.0.0-2build1_amd64.deb"
+            ],
+            "version": "1:6.0.0-2build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxi6_2-1.8.1-1build1_amd64",
+            "name": "libxi6",
+            "sha256": "0ea7acb5e8a8ce4d6653b30e03a319bfe136db7bfb5ee7cad34c2aa1272ea8d9",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi6_1.8.1-1build1_amd64.deb"
+            ],
+            "version": "2:1.8.1-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxkbcommon0_1.6.0-1build1_amd64",
+            "name": "libxkbcommon0",
+            "sha256": "2b9caeb423efb540296a1cb20b872cc630c23908407ecb5c1c787a617622d664",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxkbcommon/libxkbcommon0_1.6.0-1build1_amd64.deb"
+            ],
+            "version": "1.6.0-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libxrender1_1-0.9.10-1.1build1_amd64",
+            "name": "libxrender1",
+            "sha256": "d70bd831aebe8d4834b5dd2ed98df26dd6bd27f1042c47543bd7f66df1ae22ea",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxrender/libxrender1_0.9.10-1.1build1_amd64.deb"
+            ],
+            "version": "1:0.9.10-1.1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libbsd0_0.12.1-1build1_amd64",
+            "name": "libbsd0",
+            "sha256": "8e97b7d541416512a81e7845c5f21910344c9c5c610893cf265d3298e0caad6b",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libb/libbsd/libbsd0_0.12.1-1build1_amd64.deb"
+            ],
+            "version": "0.12.1-1build1"
+        }
+    ],
+    "version": 1
+}

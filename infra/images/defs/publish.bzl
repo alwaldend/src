@@ -91,7 +91,7 @@ images_oci_publish = rule(
     executable = True,
     doc = "Stage the pinned OCI indexes and publish them to Forgejo after digest verification.",
     attrs = _runtime("//tools/artifact_mirror", "//third_party/land_oras_oras:oras") | {
-        "layout": attr.label(allow_single_file = True, doc = "Local OCI layout tagged local, replacing the upstream pull."),
+        "layout": attr.label(allow_single_file = True, doc = "OCI layout containing the pinned manifest, replacing the upstream pull."),
         "inventory": attr.label(mandatory = True, allow_single_file = [".json"], doc = "OCI image inventory."),
     },
 )

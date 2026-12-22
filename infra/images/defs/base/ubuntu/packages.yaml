@@ -1,0 +1,23 @@
+version: 1
+sources:
+  - channel: noble main
+    url: https://archive.ubuntu.com/ubuntu
+archs: [amd64]
+# Each image selects its own subset of these packages.
+packages:
+  - libgl1
+  - libglvnd0
+  - libglx0
+  - libice6
+  - libsm6
+  - libx11-6
+  - libx11-data
+  - libxau6
+  - libxcb1
+  - libxdmcp6
+  - libxext6
+  - libxfixes3
+  - libxi6
+  - libxkbcommon0
+  - libxrender1
+  - libbsd0
