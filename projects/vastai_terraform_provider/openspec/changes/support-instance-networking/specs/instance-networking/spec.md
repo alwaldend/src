@@ -13,3 +13,8 @@ The implementation SHALL provide the following behavior: Add replacement-only se
 
 - **WHEN** validation runs without live credentials
 - **THEN** it SHALL NOT rent capacity or write live secrets
+
+#### Scenario: Wait for networking
+
+- **WHEN** a caller opts into network discovery on create
+- **THEN** the provider waits for the public IP and requested endpoints within a deadline and retains the contract on timeout
