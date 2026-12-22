@@ -14,3 +14,4 @@
 - [x] Keep model settings in profiles and render Traefik routes from a template.
 - [x] Deliver one complete configuration over OpenSSH with atomic rotation.
 - [x] Select an offer through the shared policy and manage the Llama instance directly.
+- [x] Select `infra_llama` and reject the retired repository for image overrides.

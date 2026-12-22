@@ -26,8 +26,8 @@ variable "image" {
   default     = null
   description = "Optional versioned worker image or immutable digest. Defaults to the Docker Hub release."
   validation {
-    condition     = var.image == null ? true : can(regex("^(docker[.]io|forgejo[.]alwaldend[.]com)/alwaldend/llama(:b[0-9]+|@sha256:[a-f0-9]{64})$", var.image))
-    error_message = "Use an alwaldend llama release or a SHA-256 digest."
+    condition     = var.image == null ? true : can(regex("^(docker[.]io|forgejo[.]alwaldend[.]com)/alwaldend/infra_llama(:b[0-9]+|@sha256:[a-f0-9]{64})$", var.image))
+    error_message = "Use an alwaldend/infra_llama release or a SHA-256 digest."
   }
 }
 
