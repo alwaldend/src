@@ -1,17 +1,17 @@
 {
     "llama_release": {
-        "version": "b13528",
+        "version": "b13578",
         "linux_x86_64": {
-            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13528/llama-b13528-bin-ubuntu-cuda-12.8-x64.tar.gz",
-            "integrity": "sha256-J6mVOlhEjrKfkMk7M0r/+1+KA/P4UOjklFzWhmQfVts="
+            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13578/llama-b13578-bin-ubuntu-cuda-12.8-x64.tar.gz",
+            "integrity": "sha256-BeXYWTxZ4sok6ZRe9mEvZ4xk1gpdIuCfV1VOerFK+CE="
         },
         "cuda_linux_x86_64": {
-            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13528/cudart-llama-b13528-bin-ubuntu-cuda-12.8-x64.tar.gz",
-            "integrity": "sha256-VIUClfB8IiciRUOtsEn5kZTceZuKgtGMMlIDYtmj8NM="
+            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13578/cudart-llama-b13578-bin-ubuntu-cuda-12.8-x64.tar.gz",
+            "integrity": "sha256-0TI7qB55IVH1kzLRzaqoq0NSfdQoS17VRM8bEPJeK1g="
         },
         "ui": {
-            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13528/llama-b13528-ui.tar.gz",
-            "integrity": "sha256-VztvZznRoRKT/uGMRI/xSsJaewEmUvfLh49tyvntJFw="
+            "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13578/llama-b13578-ui.tar.gz",
+            "integrity": "sha256-EPvOuZKv95vBiidPJONI7hs43ASjmFFUjd9cMOKBPC4="
         }
     }
 }
