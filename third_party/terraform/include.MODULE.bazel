@@ -19,6 +19,14 @@ terraform_providers.archive(
     version = "5.22.0",
 )
 terraform_providers.archive(
+    name = "terraform_provider_docker_docker",
+    integrity = "sha256-ZYXIzFg6bJjjSsKGcWgFmKRAlUp2x9Wz/z97ymdC1Bc=",
+    platform = "linux_amd64",
+    source = "registry.terraform.io/docker/docker",
+    urls = ["https://github.com/docker/terraform-provider-docker/releases/download/v0.8.0/terraform-provider-docker_0.8.0_linux_amd64.zip"],
+    version = "0.8.0",
+)
+terraform_providers.archive(
     name = "terraform_provider_gitlabhq_gitlab",
     # Publisher-verified SHA256 of the public provider archive.
     integrity = "sha256-w/nsA8CX1dOxOt5h1Y3hew/avokxoaVVe8PZqaApwFQ=",  # trufflehog:ignore
@@ -158,6 +166,7 @@ terraform_providers.archive(
 use_repo(
     terraform_providers,
     "terraform_provider_cloudflare_cloudflare",
+    "terraform_provider_docker_docker",
     "terraform_provider_gitlabhq_gitlab",
     "terraform_provider_goharbor_harbor",
     "terraform_provider_grafana_grafana",

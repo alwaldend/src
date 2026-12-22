@@ -1,0 +1,32 @@
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_CONFIG = [
+    "main.tf",
+    "//infra/docker:config.json",
+]
+
+al_terraform_package(
+    name = "tf",
+    configs = ["//infra/docker:al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {"tf": "main"},
+    providers = ["@terraform_provider_docker_docker//:provider"],
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + ["tests/repository.tftest.hcl"],
+    },
+)
