@@ -143,6 +143,12 @@ of the final candidate.
 
 ## Resolve OpenSpec changes before preparation
 
+Trunk should have no active OpenSpec changes except those intentionally
+left open with a documented reason and next action. Examples include work
+spanning several PRs, pending post-merge verification and blocked work.
+If you encounter an unexplained active change outside the task, flag it for
+its owner at handoff. Leave it untouched and continue delivery.
+
 Before preparing a commit on either forge, use `$al-openspec` to check each
 task-owned change against its acceptance criteria and implementation evidence.
 A fully checked task list alone is insufficient.
