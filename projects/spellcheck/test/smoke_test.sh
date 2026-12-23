@@ -40,6 +40,47 @@ if [[ $ready != true ]]; then
     exit 1
 fi
 
+tap_node() {
+    local bounds x1 y1 x2 y2
+    bounds=$(dump_screen | sed 's/<node/\n/g' | grep -F "$1" | tail -1 |
+        sed -En 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/p')
+    read -r x1 y1 x2 y2 <<<"$bounds"
+    [[ -n "$y2" ]]
+    timeout 10 "$adb" shell input tap "$(((x1 + x2) / 2))" "$(((y1 + y2) / 2))"
+}
+
+selected_model() {
+    dump_screen | sed -En 's/.*checked="true"[^>]*><node [^>]*text="([^"]*)".*/\1/p'
+}
+
+timeout 10 "$adb" shell input text Draft
+tap_node 'content-desc="Settings"'
+screen=$(dump_screen)
+[[ $screen != *Backend* ]]
+grep -Fq 'text="Models"' <<<"$screen"
+grep -Fq 'text="Add model"' <<<"$screen"
+grep -Fq 'text="No model"' <<<"$screen"
+grep -Fq 'content-desc="Back"' <<<"$screen"
+if [[ -n "${SPELLCHECK_TEST_MODEL:-}" ]]; then
+    [[ $screen != *'content-desc="Remove model"'* ]]
+    for _ in 1 2; do
+        tap_node 'text="Add model"'
+        tap_node "text=\"$SPELLCHECK_TEST_MODEL\""
+        screen=$(dump_screen)
+        [[ $(grep -oF "text=\"$SPELLCHECK_TEST_MODEL\"" <<<"$screen" | wc -l) == 1 ]]
+    done
+    tap_node "text=\"$SPELLCHECK_TEST_MODEL\""
+    tap_node 'content-desc="Back"'
+    tap_node 'content-desc="Settings"'
+    [[ $(selected_model) == "$SPELLCHECK_TEST_MODEL" ]]
+    tap_node 'content-desc="Remove model"'
+    [[ $(selected_model) == "No model" ]]
+    [[ $(dump_screen) != *'content-desc="Remove model"'* ]]
+fi
+tap_node 'content-desc="Back"'
+screen=$(dump_screen)
+[[ $(grep -oF 'text="Draft"' <<<"$screen" | wc -l) == 2 ]]
+
 timeout 120 "$adb" install -r "$2"
 caller="$package.test/.SelectionCaller"
 count_editors() {

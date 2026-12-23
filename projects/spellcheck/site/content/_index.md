@@ -20,4 +20,8 @@ with selected text in a new task. The read-only **Spellchecked** field mirrors t
 **Spellcheck** opens a draft for read-only text and returns editable
 selections unchanged while proofreading is in development. Both actions work offline.
 
+In **Settings**, choose **Add model** to list a file from your device.
+Tap a file to select it or choose **No model**. Spellcheck remembers your
+selection and continues to mirror your text.
+
 [Build instructions](/docs/projects/spellcheck/)

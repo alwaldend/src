@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
               horizontalAlignment = Alignment.CenterHorizontally) {
                 TopAppBar(
                     title = { Text("Spellcheck", Modifier.padding(start = DraftInset)) },
+                    actions = { SettingsButton() },
                     modifier = Modifier.widthIn(max = 680.dp),
                     colors =
                         TopAppBarDefaults.topAppBarColors(
