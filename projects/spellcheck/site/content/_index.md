@@ -14,7 +14,7 @@ statuses:
   - active
 ---
 
-Spellcheck is an Android project for proofreading on your phone. The first
-build opens a welcome screen. Text correction is still in development.
+Type or paste a draft, check the word count and copy the text on Android.
+The editor works offline. Proofreading is still in development.
 
 [Build instructions](/docs/projects/spellcheck/)
