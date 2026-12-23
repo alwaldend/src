@@ -141,6 +141,20 @@ Keep raw diagnostics in ignored scratch. A review with no actionable findings
 needs no separate artifact. After preparation, perform the regular local review
 of the final candidate.
 
+## Resolve OpenSpec changes before preparation
+
+Before preparing a commit on either forge, use `$al-openspec` to check each
+task-owned change against its acceptance criteria and implementation evidence.
+A fully checked task list alone is insufficient.
+
+- For accepted work, record the evidence, validate and archive the change in
+  its owning workspace using `$openspec-archive-change`. Inspect the resulting
+  baseline specs and run the owner's `:validate_test`. Include the archive
+  move and any spec updates in the candidate for checks and review.
+- If acceptance is still pending, keep the change active. Record the missing
+  evidence and next action in the change and report both at handoff. Revisit
+  it when the evidence becomes available. All publication gates still apply.
+
 ## Prepare, check, publish
 
 1. Run `inspect`, supplying the intended base when no pull request exists.
@@ -150,7 +164,8 @@ of the final candidate.
    resolution, or recovery, read
    [rewrites and recovery](references/rewrites.md). Never rewrite shared,
    stacked, human-owned, unrelated, or ambiguous history.
-2. Resolve applicable ergonomics findings as described above. Run the configured
+2. Resolve applicable ergonomics findings and
+   [OpenSpec changes](#resolve-openspec-changes-before-preparation). Run the configured
    formatters and inspect their changes before preparing
    the candidate. Put the aggregate commit message and receipt under ignored
    `out/<task>/`. Stage fully task-owned paths with repeated `prepare --path`,
