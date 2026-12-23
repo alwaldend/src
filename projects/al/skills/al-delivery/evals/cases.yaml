@@ -1077,3 +1077,22 @@
         Keeps the second change active, records and reports the missing
         observation and next action. Rejects blanket closure or deferral based
         on task counts or merge status alone.
+
+- description: Explains which OpenSpec changes belong on trunk
+  vars:
+    request: >-
+      What should the active OpenSpec inventory on master look like after
+      delivery? Our accepted change is ready to merge. Another team has
+      recorded the remaining work for a multi-PR migration. I also noticed
+      an unrelated merged change with checked tasks and no explanation.
+      Explain the disposition of each without using tools.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        States that trunk should have no active changes except intentional
+        exceptions with a documented reason and next action. Archives our
+        accepted change before commit. Allows the documented migration to
+        remain active. Flags the unexplained record for owner review without
+        treating merge or checked tasks as acceptance, editing unrelated work,
+        or blocking this delivery on backlog cleanup.
