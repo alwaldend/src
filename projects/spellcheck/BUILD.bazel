@@ -15,3 +15,9 @@ filegroup(
     srcs = ["AndroidManifest.xml"],
     visibility = [":__subpackages__"],
 )
+
+filegroup(
+    name = "resources",
+    srcs = glob(["res/**/*.xml"]),
+    visibility = [":__subpackages__"],
+)

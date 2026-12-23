@@ -15,11 +15,14 @@ kt_compiler_plugin(
 kt_android_library(
     name = "app",
     srcs = [
+        "DraftField.kt",
         "MainActivity.kt",
+        "//internal/assets/android:theme",
     ],
     custom_package = "com.alwaldend.spellcheck",
     manifest = "//projects/spellcheck:manifest",
     plugins = [":compose"],
+    resource_files = ["//projects/spellcheck:resources"],
     visibility = ["//projects/spellcheck:__subpackages__"],
     deps = [
         "@com_alwaldend_src_projects_android_launcher_maven//:androidx_activity_activity",
@@ -27,6 +30,7 @@ kt_android_library(
         "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation",
         "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation_layout",
         "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_material3_material3",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_runtime_runtime",
         "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui",
         "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui_graphics",
         "@com_alwaldend_src_projects_android_launcher_maven//:com_google_guava_guava",

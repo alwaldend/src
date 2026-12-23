@@ -6,6 +6,7 @@
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <application
         android:label="Spellcheck"
+        android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.DayNight"
     >
@@ -13,7 +14,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
-            android:windowSoftInputMode="adjustResize"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
         >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
