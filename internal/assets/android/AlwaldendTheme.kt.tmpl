@@ -1,0 +1,73 @@
+{{- $theme := (index .DataFiles 0).Data -}}
+// Generated from //internal/assets:theme.json. Edit the shared tokens or the Android mapping.
+package com.alwaldend.assets.android
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+{{range $name, $value := $theme.colors -}}
+private val {{$name}} = Color(0xFF{{if eq (len $value) 4}}{{printf "%c%c%c%c%c%c" (index $value 1) (index $value 1) (index $value 2) (index $value 2) (index $value 3) (index $value 3)}}{{else}}{{slice $value 1}}{{end}})
+{{end}}
+{{range $mode, $roles := $theme.modes -}}
+private val {{$mode}} = {{$mode}}ColorScheme(
+    primary = {{$roles.ink}},
+    onPrimary = {{$roles.canvas}},
+    primaryContainer = {{$roles.raisedSurface}},
+    onPrimaryContainer = {{$roles.ink}},
+    secondary = {{$roles.code}},
+    onSecondary = {{$roles.canvas}},
+    secondaryContainer = {{$roles.mark}},
+    onSecondaryContainer = {{$roles.ink}},
+    tertiary = {{$roles.ink}},
+    onTertiary = {{$roles.canvas}},
+    tertiaryContainer = {{$roles.mark}},
+    onTertiaryContainer = {{$roles.ink}},
+    background = {{$roles.canvas}},
+    onBackground = {{$roles.ink}},
+    surface = {{$roles.surface}},
+    onSurface = {{$roles.ink}},
+    surfaceVariant = {{$roles.raisedSurface}},
+    onSurfaceVariant = {{$roles.code}},
+    surfaceTint = Color.Transparent,
+    outline = {{$roles.controlBorder}},
+    outlineVariant = {{$roles.border}},
+    inverseSurface = {{$roles.ink}},
+    inverseOnSurface = {{$roles.canvas}},
+    inversePrimary = {{$roles.canvas}},
+)
+
+{{end -}}
+// Convert rem to density-independent pixels using a 16-unit reference size.
+{{range $name, $value := $theme.cornerRadius -}}
+private val {{$name}} = RoundedCornerShape(({{index (split $value "rem") 0}}f * 16).dp)
+{{end}}
+private val shapes = Shapes(
+    extraSmall = small,
+    small = small,
+    medium = regular,
+    large = large,
+    extraLarge = large,
+)
+
+private val typography = Typography().let {
+  it.copy(labelLarge = it.labelLarge.copy(fontWeight = FontWeight({{$theme.controls.navigationWeight}})))
+}
+
+@Composable
+fun AlwaldendTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+  MaterialTheme(
+      colorScheme = if (darkTheme) dark else light,
+      shapes = shapes,
+      typography = typography,
+      content = content,
+  )
+}

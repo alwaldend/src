@@ -14,6 +14,13 @@ diagram font and license for SVG and 3D consumers. Generic rendering and theme
 rules remain in their tool/project owners. The hand-drawn Mermaid default is
 a separate preset.
 
+Android apps include `//internal/assets/android:theme` in the Kotlin sources
+of a Compose-enabled Android library and wrap their content in
+`com.alwaldend.assets.android.AlwaldendTheme`. The generated source uses
+the consumer’s Material 3 dependencies, follows system dark mode and maps
+shared radii to dp at 16 dp per rem. It uses the system typeface and shared
+navigation weight for large labels. Material supplies the error colors.
+
 Renderers select `//internal/assets:mermaid_theme` as their `theme` input. Its
 `MermaidThemeInfo` provider exposes concrete configuration, light/dark JSON
 palette, font, and license files to their build actions. This keeps theme
