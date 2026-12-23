@@ -18,5 +18,5 @@ update with `skip_specs: true`.
 ## Impact
 
 The AL delivery skill, its existing eval suite and documentation. The related
-repository-policy change is `infra/src/openspec/changes/prefer-configured-pr-forge`;
+repository-policy change is `infra/src/openspec/changes/archive/2026-12-23-prefer-configured-pr-forge`;
 host installation is `infra/dev/openspec/changes/install-forgejo-cli`.

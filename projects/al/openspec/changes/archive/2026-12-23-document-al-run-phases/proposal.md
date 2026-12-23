@@ -18,4 +18,4 @@ None. Documentation only; skip_specs is enabled.
 ## Impact
 
 AL documentation and its exported diagram source. Repository render packaging
-is recorded in infra/src/openspec/changes/publish-al-run-diagram.
+is recorded in infra/src/openspec/changes/archive/2026-12-23-publish-al-run-diagram.

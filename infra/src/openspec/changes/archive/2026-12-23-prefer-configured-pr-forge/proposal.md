@@ -17,5 +17,5 @@ Documentation-only integration correction; `skip_specs: true`.
 ## Impact
 
 Root agent policy and `tools/fj/README.md`. Procedure and evals remain owned by
-`projects/al/openspec/changes/document-forge-remote-selection`. This change does
+`projects/al/openspec/changes/archive/2026-12-23-document-forge-remote-selection`. This change does
 not alter remotes, credentials or deployments.

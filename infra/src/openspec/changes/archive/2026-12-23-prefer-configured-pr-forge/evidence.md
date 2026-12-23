@@ -5,7 +5,7 @@ origin or selected upstream on that repository's forge. The AL delivery skill
 owns the detailed precedence and carries the selected remote through provider,
 Git and CLI operations. The fj landing page links that canonical procedure.
 
-Related changes live in `projects/al/openspec/changes/document-forge-remote-selection`
+Related changes live in `projects/al/openspec/changes/archive/2026-12-23-document-forge-remote-selection`
 and `infra/dev/openspec/changes/install-forgejo-cli`. The root owns policy;
 the project owns procedure and evaluation; the host owns declarative installation.
 No remotes were rewritten and no duplicate PR was created on a mirror.
