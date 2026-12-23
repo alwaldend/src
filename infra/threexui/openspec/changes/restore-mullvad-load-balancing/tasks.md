@@ -6,7 +6,7 @@
 
 On 2026-11-25, the targeted apply was initially blocked by retired
 `module.node_work1` entries in the shared service state. After the approved
-[Work1 state reconciliation](../../../../dns/openspec/changes/consolidate-terraform-dns/tasks.md),
+[Work1 state reconciliation](../../../../dns/openspec/changes/archive/2026-12-23-consolidate-terraform-dns/tasks.md),
 Terraform updated Njalla's observatory and routing in place. The first
 verification plan showed the balancer missing. A second targeted apply
 restored the balancer, and the final plan found no changes across the three

@@ -10,7 +10,7 @@ The owning Vault target applied only `vault_policy.src_infra_dev_runner` after
 review of its interactive plan: zero additions, one in-place change, zero
 deletions. The change adds read access to the existing proxy secret. A subsequent
 plan of the same resource reported no changes. The Vault owner's
-[receipt](../../../../vault/openspec/changes/allow-runner-proxy-read/deployment.md)
+[receipt](../../../../vault/openspec/changes/archive/2026-12-23-allow-runner-proxy-read/deployment.md)
 records its scope.
 
 The checked-in Ansible workflow ran with

@@ -23,4 +23,4 @@ None.
 
 ## Impact
 
-AL rules, loader, plugin sources, existing-pinned module dependency declarations, tests and documentation. Repository integration is tracked by infra/src/openspec/changes/migrate-al-configuration-to-bazel. No live infrastructure/authentication operations or new external software. The proposed built-in injection engine and resource-provider registration protocol are explicitly deferred.
+AL rules, loader, plugin sources, existing-pinned module dependency declarations, tests and documentation. Repository integration is tracked by infra/src/openspec/changes/archive/2026-12-23-migrate-al-configuration-to-bazel. No live infrastructure/authentication operations or new external software. The proposed built-in injection engine and resource-provider registration protocol are explicitly deferred.

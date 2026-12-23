@@ -67,7 +67,7 @@ Before changing the DNS packaging, record the observed and required cases:
 ## Authorized DNS execution on 2026-11-03
 
 Vault certificate recovery and the prerequisite AppRole/PKI apply are recorded
-in `infra/vault/openspec/changes/add-local-inference-approle/` and PR #242.
+in `infra/vault/openspec/changes/archive/2026-12-23-add-local-inference-approle/` and PR #242.
 
 The first DNS command stopped on the absent provisioning-only Yandex key.
 The corrected DNS target packages only `dns.tf` and `provider.tf`, retains the

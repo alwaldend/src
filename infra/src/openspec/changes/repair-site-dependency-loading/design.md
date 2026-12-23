@@ -27,7 +27,7 @@ Python 3.10; the user explicitly approved this addition. Verify Linux, macOS,
 and Windows native import metadata at the repository Python version, stable
 repeated locking, and the actual Autoscroll/site consumers. Implementation and
 probe records are linked from the component-local change
-`projects/autoscroll/openspec/changes/partition-platform-resolution` and ignored
+`projects/autoscroll/openspec/changes/archive/2026-12-23-partition-platform-resolution` and ignored
 `out/bazel_deps_analyzer/uv-platform-import/`.
 
 Use Bazel 9.3.1 for Rust Git acquisition. A clean isolated test of the exact

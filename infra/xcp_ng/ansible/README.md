@@ -75,7 +75,7 @@ there is no additional third-party pin. It is not maintained by `yum`.
 The host-scoped inventory setting and this exception document the IaC
 reconciliation. The parent reports successful installation and native module
 verification. Evidence and pending shared-role audit validation are recorded in the
-[owner change](../openspec/changes/export-security-inventory/tasks.md).
+[owner change](../openspec/changes/archive/2026-12-23-export-security-inventory/tasks.md).
 The parent must review the candidate before deployment and record the remaining
 validation results there.
 

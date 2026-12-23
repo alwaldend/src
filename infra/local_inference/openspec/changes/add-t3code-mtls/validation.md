@@ -67,7 +67,7 @@ accounts retain ordinary networking in both modes.
 The user also requested the latest stable proxy. The shared dependency pin
 was updated from 3.7.16 to 3.7.17 and the fixture repeated with a version
 assertion. Upgrade evidence is maintained under
-`infra/src/openspec/changes/update-traefik-3-7-17/`.
+`infra/src/openspec/changes/archive/2026-12-23-update-traefik-3-7-17/`.
 
 ## MCP follow-up and review acceptance
 

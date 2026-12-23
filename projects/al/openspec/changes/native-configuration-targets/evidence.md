@@ -32,7 +32,7 @@ exercise exact-value and presence-only dictionary selectors, verify child
 environment and argument boundaries, and retain JSON receipts. The parent
 integration with the pinned Vault dev server also passes.
 
-The repository-owned [migration evidence](../../../../../infra/src/openspec/changes/migrate-al-configuration-to-bazel/evidence.md)
+The repository-owned [migration evidence](../../../../../infra/src/openspec/changes/archive/2026-12-23-migrate-al-configuration-to-bazel/evidence.md)
 records output equivalence and parent integration checks. Root quality and
 affected semantic lint are mandatory prepared-candidate delivery gates.
 No live authentication or deployment is asserted. The built-in generic injection

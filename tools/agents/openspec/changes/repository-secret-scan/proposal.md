@@ -31,4 +31,4 @@ None.
 Canonical skill content lives under `tools/agents/skills/repo-secret-scan`;
 `.agents/BUILD.bazel` owns its generated discovery link. The supporting
 TruffleHog update belongs to the shared repository change
-`infra/src/openspec/changes/update-trufflehog`.
+`infra/src/openspec/changes/archive/2026-12-23-update-trufflehog`.

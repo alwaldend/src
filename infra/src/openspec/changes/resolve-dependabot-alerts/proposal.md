@@ -4,7 +4,7 @@ The November 4 follow-up inventory contains 63 open alerts: 54 in the new
 Vast.ai environment, six against Go JOSE across root and AL manifests, two
 against Promptfoo's glob/minimatch selections, and one already-safe pkgsite
 selection. Vast.ai maintenance is recorded in
-`tools/vastai/openspec/changes/update-vastai-dependencies`.
+`tools/vastai/openspec/changes/archive/2026-12-23-update-vastai-dependencies`.
 
 GitHub reports 250 open Dependabot alerts across ten repository dependency
 manifests on 2026-10-25. Resolve vulnerable dependency selections while preserving
