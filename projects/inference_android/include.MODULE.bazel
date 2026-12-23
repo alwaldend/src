@@ -1,0 +1,23 @@
+maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+maven.install(
+    name = "com_alwaldend_src_tensor_jit_maven",
+    artifacts = [
+        "com.google.ai.edge.litert:litert:2.5.0",
+        "com.google.ai.edge.litert:litert-api:2.5.0",
+        "com.google.ai.edge.litert:litert-npu-runtime-google-tensor:2.5.0",
+    ],
+    # Use the host Android app’s existing lifecycle, Guava and Kotlin libraries.
+    excluded_artifacts = [
+        "androidx.lifecycle:lifecycle-runtime",
+        "com.google.guava:guava",
+        "org.jetbrains.kotlin:kotlin-stdlib",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+    ],
+    lock_file = "//projects/inference_android:maven_lock.json",
+    repositories = [
+        "https://repo.maven.apache.org/maven2",
+        "https://dl.google.com/dl/android/maven2",
+    ],
+    strict_visibility = True,
+)
+use_repo(maven, "com_alwaldend_src_tensor_jit_maven")

@@ -105,3 +105,31 @@ folding and unfolding during a response keeps the session open.
 
 Experimental. The Android 15 emulator ran the ARM64 server, downloaded a
 model and resumed a chat in airplane mode. Foldable hardware remains untested.
+
+## Tensor JIT experiment
+
+The [internal Tensor library](internal/tensor_jit/BUILD.bazel) is used by
+the [full app](https://forgejo.alwaldend.com/alwaldend/src/pulls/347).
+Open **Performance** in Inference Android and tap **Test Tensor TPU**. Select a trusted,
+uncompiled TFLite model or a LiteRT-LM v1 bundle with one TFLite model and
+inline weights. Try
+[Gemma 3 1B IT](https://huggingface.co/litert-community/Gemma3-1B-IT)
+(`gemma3-1b-it-int4.litertlm`) as an unverified candidate. Access may require
+accepting the model terms. GGUF and precompiled device variants cannot test
+this path. Allow free space for a temporary copy of the graph.
+
+The probe requests only the NPU. If LiteRT reports full non-CPU acceleration,
+the probe tries one invocation of the model's `decode` signature with zeroed
+inputs. The timing measures a single call, including first-run overhead.
+It does not measure text quality or sustained throughput.
+
+For hardware verification, start the following command before launching the
+test. Check for Tensor compiler activity,
+successful dispatch, and any CPU fallback. A listed accelerator or a fast
+load alone cannot confirm JIT. Google still lists Tensor JIT as unsupported
+in its [NPU guide](https://developers.google.com/edge/litert/next/npu).
+
+```sh
+adb logcat --uid="$(adb shell pm list packages -U com.alwaldend.src.projects.llama_android | cut -d: -f3)" \
+  | grep -Ei 'LiteRT|Tensor|dispatch|compil|fallback|EdgeTPU'
+```
