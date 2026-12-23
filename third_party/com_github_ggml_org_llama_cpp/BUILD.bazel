@@ -23,7 +23,10 @@ alias(
 alias(
     name = "cuda_archive",
     actual = "@com_github_ggml_org_llama_cpp_cuda_linux_x86_64//file",
-    visibility = ["//infra/llama/image:__pkg__", "//infra/local_inference/ansible:__pkg__"],
+    visibility = [
+        "//infra/llama/image:__pkg__",
+        "//infra/local_inference/ansible:__pkg__",
+    ],
 )
 
 alias(
