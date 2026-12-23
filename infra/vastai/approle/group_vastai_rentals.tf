@@ -1,5 +1,5 @@
 locals {
-  rental_members = toset(["src_infra_image_gen", "src_infra_llama", "src_infra_vllm"])
+  rental_members = toset(["src_infra_blender", "src_infra_image_gen", "src_infra_llama", "src_infra_vllm"])
   # Retain exact delivery grants only until the team root deletes old keys.
   retiring_members = toset([])
 }

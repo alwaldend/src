@@ -15,6 +15,7 @@ al_config(
         "//infra/images:al",
     ],
     visibility = [
+        "//infra/blender/image:__pkg__",
         "//infra/images/defs:__subpackages__",
         "//infra/llama/image:__pkg__",
     ],

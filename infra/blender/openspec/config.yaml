@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Blender worker image and Vast.ai rental definitions.
+  Changes here do not authorize deployment.
