@@ -38,6 +38,8 @@ package_group(
         "//projects/mermaid_3d/samples",
         "//projects/mlflow_vastai_backend",
         "//projects/mlflow_vastai_backend/docs",
+        "//projects/spellcheck",
+        "//projects/spellcheck/docs",
         "//projects/vastai_terraform_provider/site/content",
         # Spatial rendering/docs use execution tools; the browser runner is a test.
         "//projects/mermaid_3d/cmd/render",

@@ -1,0 +1,36 @@
+maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+maven.install(
+    name = "com_alwaldend_src_spellcheck_maven",
+    # Newer releases use Java 25 bytecode unsupported by the Android desugar tool.
+    artifacts = [
+        "androidx.activity:activity-compose:1.7.0",
+        "androidx.activity:activity:1.7.0",
+        "androidx.collection:collection:1.4.2",
+        "androidx.collection:collection-jvm:1.4.2",
+        "androidx.collection:collection-ktx:1.4.2",
+        "androidx.compose.foundation:foundation",
+        "androidx.compose.foundation:foundation-layout",
+        "androidx.compose.material:material-icons-core",
+        "androidx.compose.material3:material3",
+        "androidx.compose.runtime:runtime",
+        "androidx.compose.ui:ui",
+        "androidx.compose.ui:ui-graphics",
+        "androidx.core:core:1.17.0",
+        "androidx.core:core-ktx:1.17.0",
+        "androidx.lifecycle:lifecycle-common-java8:2.6.2",
+        "androidx.lifecycle:lifecycle-process:2.6.2",
+        "androidx.lifecycle:lifecycle-runtime-ktx:2.6.2",
+        "androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2",
+        "androidx.lifecycle:lifecycle-viewmodel-savedstate:2.6.2",
+        "com.google.ai.edge.litertlm:litertlm-android:0.19.1",
+        "com.google.guava:guava:33.5.0-android",
+    ],
+    boms = ["androidx.compose:compose-bom:2024.08.00"],
+    lock_file = "//projects/spellcheck:maven_lock.json",
+    repositories = [
+        "https://repo.maven.apache.org/maven2",
+        "https://dl.google.com/dl/android/maven2",
+    ],
+    strict_visibility = True,
+)
+use_repo(maven, "com_alwaldend_src_spellcheck_maven")

@@ -10,6 +10,14 @@
         android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.DayNight"
     >
+        <uses-native-library
+            android:name="libvndksupport.so"
+            android:required="false"
+        />
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false"
+        />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -25,7 +33,7 @@
             android:name=".SpellcheckActivity"
             android:exported="true"
             android:label="Spellcheck"
-            android:theme="@android:style/Theme.NoDisplay"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
         >
             <intent-filter android:order="1">
                 <action android:name="android.intent.action.PROCESS_TEXT" />

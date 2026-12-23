@@ -16,6 +16,12 @@ internal val DraftInset = 16.dp
 
 class MainActivity : ComponentActivity() {
   private var draft by mutableStateOf("")
+  private var settings by mutableStateOf(CheckSettings(null, DEFAULT_PROMPT))
+
+  override fun onResume() {
+    super.onResume()
+    settings = checkSettings()
+  }
 
   @OptIn(ExperimentalMaterial3Api::class)
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,10 +43,10 @@ class MainActivity : ComponentActivity() {
                             containerColor = MaterialTheme.colorScheme.background))
                 DraftField(
                     draft,
+                    settings,
                     Modifier.widthIn(max = 680.dp)
                         .fillMaxWidth()
-                        .padding(
-                            start = DraftInset, end = DraftInset, top = 24.dp, bottom = 16.dp)) {
+                        .padding(start = DraftInset, end = DraftInset, bottom = 12.dp)) {
                       draft = it
                     }
               }
