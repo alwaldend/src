@@ -17,6 +17,7 @@ kt_android_library(
     srcs = [
         "DraftField.kt",
         "MainActivity.kt",
+        "SpellcheckActivity.kt",
         "//internal/assets/android:theme",
     ],
     custom_package = "com.alwaldend.spellcheck",

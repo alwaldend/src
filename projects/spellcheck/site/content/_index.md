@@ -15,6 +15,9 @@ statuses:
 ---
 
 Type or paste a draft, check the word count and copy the text on Android.
-The editor works offline. Proofreading is still in development.
+Choose **Open Spellcheck** from a supported app's selection menu to start
+with selected text in a new task. The read-only **Spellchecked** field mirrors the draft.
+**Spellcheck** opens a draft for read-only text and returns editable
+selections unchanged while proofreading is in development. Both actions work offline.
 
 [Build instructions](/docs/projects/spellcheck/)
