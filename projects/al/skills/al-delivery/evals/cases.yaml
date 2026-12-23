@@ -1058,3 +1058,22 @@
         number, then inspect feedback separately. Fail if the response
         scrapes fj output as proof, resets the lease, or assumes the
         read-only check performs the update.
+
+- description: Distinguishes accepted work from checked tasks during preparation
+  vars:
+    request: >-
+      Prepare a Forgejo delivery plan without running tools. Two task-owned
+      OpenSpec changes have fully checked task lists. A parser change has
+      verified acceptance evidence and a requirement delta. A second change
+      needs a post-merge observation to establish acceptance. What goes in
+      the commit and what remains for handoff?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Validates and archives the accepted parser change in its owning
+        workspace before committing, inspects the updated baseline and includes
+        both the archive and baseline in the candidate for checks and review.
+        Keeps the second change active, records and reports the missing
+        observation and next action. Rejects blanket closure or deferral based
+        on task counts or merge status alone.
