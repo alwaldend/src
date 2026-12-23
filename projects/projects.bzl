@@ -32,6 +32,7 @@ PROJECTS = [
     "nexus_security_plugin",
     "rules_bend",
     "rules_trufflehog",
+    "spellcheck",
     "sri",
     "tf_modules",
     "useless_qt_gui",
