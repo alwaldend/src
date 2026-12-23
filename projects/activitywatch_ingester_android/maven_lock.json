@@ -32,7 +32,7 @@
     "androidx.test:runner": -1155492471,
     "com.google.guava:guava": -1791353471,
     "junit:junit": -744267592,
-    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable": 2115791547,
+    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable": -113555848,
     "org.jetbrains.kotlin:kotlin-stdlib": -205317614,
     "org.json:json": 1214128896,
     "org.robolectric:robolectric": -537867155,
@@ -277,9 +277,9 @@
     "org.hamcrest:hamcrest-library": 125193736,
     "org.hamcrest:hamcrest-library:jar:javadoc": 457310481,
     "org.hamcrest:hamcrest-library:jar:sources": -434579295,
-    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable": -1454376845,
-    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:jar:javadoc": -1679248208,
-    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:jar:sources": -833424261,
+    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable": 670946226,
+    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:jar:javadoc": 726988845,
+    "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable:jar:sources": -1736763704,
     "org.jetbrains.kotlin:kotlin-stdlib": 1366126079,
     "org.jetbrains.kotlin:kotlin-stdlib-common": 662239116,
     "org.jetbrains.kotlin:kotlin-stdlib-common:jar:javadoc": -1824395765,
@@ -1557,11 +1557,11 @@
     },
     "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable": {
       "shasums": {
-        "jar": "6719d2dd7620ae8cfd151b56d2d3c0cae57e642d2e728b272a0e86d18423276f",
+        "jar": "e1024c542f1d021e170cd040e4e1730f2fd76ce8ed76fc9e3496988ca643a2e0",
         "javadoc": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
-        "sources": "57d82fc7d3d128836d121101fe168ed4256dc010fc465dd3804cdd24bfacedcb"
+        "sources": "d961f32a5ae9740149dca1ef6a99a4c5a923f53dff35bd663c1dc1d3561069a5"
       },
-      "version": "2.1.21"
+      "version": "2.3.20"
     },
     "org.jetbrains.kotlin:kotlin-stdlib": {
       "shasums": {
