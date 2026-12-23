@@ -1,0 +1,46 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_android//android:rules.bzl", "android_binary")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("@rules_kotlin//kotlin:core.bzl", "kt_compiler_plugin")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+kt_compiler_plugin(
+    name = "compose",
+    id = "org.jetbrains.kotlin.android",
+    target_embedded_compiler = True,
+    deps = ["@com_alwaldend_src_projects_android_launcher_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin_embeddable"],
+)
+
+kt_android_library(
+    name = "app",
+    srcs = [
+        "MainActivity.kt",
+    ],
+    custom_package = "com.alwaldend.spellcheck",
+    manifest = "//projects/spellcheck:manifest",
+    plugins = [":compose"],
+    visibility = ["//projects/spellcheck:__subpackages__"],
+    deps = [
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_activity_activity",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_activity_activity_compose",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation_layout",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_material3_material3",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui_graphics",
+        "@com_alwaldend_src_projects_android_launcher_maven//:com_google_guava_guava",
+    ],
+)
+
+android_binary(
+    name = "spellcheck_binary",
+    manifest = "//projects/spellcheck:manifest",
+    visibility = ["//projects/spellcheck:__subpackages__"],
+    deps = [":app"],
+)
+
+build_test(
+    name = "test_builds",
+    targets = [":spellcheck_binary"],
+)
