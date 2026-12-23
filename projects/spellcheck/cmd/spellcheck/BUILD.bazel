@@ -2,6 +2,7 @@ load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@rules_android//android:rules.bzl", "android_binary")
 load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
 load("@rules_kotlin//kotlin:core.bzl", "kt_compiler_plugin")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -16,7 +17,9 @@ kt_android_library(
     name = "app",
     srcs = [
         "DraftField.kt",
+        "Inference.kt",
         "MainActivity.kt",
+        "Proofreading.kt",
         "Settings.kt",
         "SpellcheckActivity.kt",
         "//internal/assets/android:theme",
@@ -27,15 +30,16 @@ kt_android_library(
     resource_files = ["//projects/spellcheck:resources"],
     visibility = ["//projects/spellcheck:__subpackages__"],
     deps = [
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_activity_activity",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_activity_activity_compose",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation_layout",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_material3_material3",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_runtime_runtime",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui",
-        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui_graphics",
-        "@com_alwaldend_src_projects_android_launcher_maven//:com_google_guava_guava",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_activity_activity",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_activity_activity_compose",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_compose_foundation_foundation",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_compose_foundation_foundation_layout",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_compose_material3_material3",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_compose_runtime_runtime",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_compose_ui_ui",
+        "@com_alwaldend_src_spellcheck_maven//:androidx_compose_ui_ui_graphics",
+        "@com_alwaldend_src_spellcheck_maven//:com_google_ai_edge_litertlm_litertlm_android",
+        "@com_alwaldend_src_spellcheck_maven//:com_google_guava_guava",
     ],
 )
 
@@ -49,4 +53,14 @@ android_binary(
 build_test(
     name = "test_builds",
     targets = [":spellcheck_binary"],
+)
+
+kt_jvm_test(
+    name = "proofreading_test",
+    srcs = [
+        "Proofreading.kt",
+        "ProofreadingTest.kt",
+    ],
+    test_class = "com.alwaldend.spellcheck.ProofreadingTest",
+    deps = ["@com_alwaldend_src_projects_android_launcher_maven//:junit_junit"],
 )

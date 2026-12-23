@@ -98,11 +98,7 @@ class SettingsActivity : ComponentActivity() {
                           Modifier.padding(start = 16.dp, top = 8.dp, bottom = 12.dp),
                           style = MaterialTheme.typography.titleMedium)
                       ModelList()
-                      Text(
-                          "For now, Spellchecked mirrors your input even when a model is selected.",
-                          Modifier.padding(16.dp),
-                          style = MaterialTheme.typography.bodyMedium,
-                          color = MaterialTheme.colorScheme.onSurfaceVariant)
+                      PromptSettings()
                     }
               }
         }
@@ -133,6 +129,7 @@ private fun ModelList() {
   val preferences = remember { context.getSharedPreferences("models", 0) }
   var selected by remember { mutableStateOf(preferences.getString("selected", null)) }
   fun select(uri: Uri?) {
+    if (selected != uri?.toString()) context.clearModelCache()
     selected = uri?.toString()
     preferences.edit().putString("selected", selected).apply()
   }
@@ -266,4 +263,45 @@ private fun ModelChoice(
                   color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
       }
+}
+
+@Composable
+private fun PromptSettings() {
+  val context = LocalContext.current
+  val preferences = remember { context.getSharedPreferences("models", 0) }
+  var prompt by remember { mutableStateOf(context.checkSettings().prompt) }
+  fun update(value: String) {
+    prompt = value
+    preferences
+        .edit()
+        .putString("prompt", value.takeUnless { it.isBlank() || it == DEFAULT_PROMPT })
+        .apply()
+  }
+  Row(
+      Modifier.fillMaxWidth().padding(top = 16.dp, start = 16.dp),
+      verticalAlignment = Alignment.CenterVertically) {
+        Text("Prompt", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        TextButton(onClick = { update(DEFAULT_PROMPT) }, enabled = prompt != DEFAULT_PROMPT) {
+          Text("Reset to default")
+        }
+      }
+  TextField(
+      value = prompt,
+      onValueChange = { update(it) },
+      modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Proofreading prompt" },
+      minLines = 4,
+      maxLines = 9,
+      shape = MaterialTheme.shapes.large,
+      placeholder = { Text("Use the default prompt") },
+      colors =
+          TextFieldDefaults.colors(
+              focusedContainerColor = MaterialTheme.colorScheme.surface,
+              unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+              focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+              unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent))
+  Text(
+      "Saved automatically. Leave blank to use the default.",
+      Modifier.padding(16.dp),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

@@ -1,0 +1,30 @@
+flowchart TB
+    user([User])
+    picker["Android file picker"]
+    file[("Selected file<br/>.litertlm")]
+
+    subgraph app["Spellcheck"]
+        settings["Settings"]
+        prefs[("Preferences<br/>Model URI + prompt")]
+        editor["Compose editor"]
+        action["Spellcheck action"]
+        worker["LocalCheck<br/>Inference worker"]
+        cache[("Private cache")]
+        engine["LiteRT-LM<br/>GPU · CPU fallback"]
+    end
+
+    caller([Other Android app])
+    user -->|Choose model or<br/>override prompt| settings
+    settings <-->|Add model / file URI| picker
+    picker --- file
+    settings --> prefs
+    prefs --> worker
+    user -->|Type or paste| editor
+    caller --->|Open draft| editor
+    caller <--->|Selection /<br/>replacement| action
+    editor <-->|Draft / result| worker
+    action <-->|Text / result| worker
+    worker -->|Prompt + text| engine
+    engine -->|Reply + stats| worker
+    file -->|Copy on first use| cache
+    cache -->|Model| engine

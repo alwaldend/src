@@ -35,10 +35,13 @@ class SelectionCaller : Activity() {
     super.onActivityResult(requestCode, resultCode, data)
     val result = data?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
     val passed =
-        if (intent.getBooleanExtra("readonly", true) ||
+        if (intent.getBooleanExtra("expectCancel", false) ||
+            intent.getBooleanExtra("readonly", true) ||
             intent.getStringExtra("action") == "Open Spellcheck")
             resultCode == RESULT_CANCELED && result == null
-        else resultCode == RESULT_OK && result == sample
+        else
+            resultCode == RESULT_OK &&
+                result == (intent.getStringExtra("expected")?.let { "  $it\n" } ?: sample)
     setContentView(
         TextView(this).apply { text = if (passed) "Selection passed" else "Selection failed" })
   }

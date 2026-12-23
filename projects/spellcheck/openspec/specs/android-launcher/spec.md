@@ -31,22 +31,24 @@ The launcher SHALL allow users to type, paste, clear and copy a draft.
 
 ### Requirement: Size the draft by content
 
-The editor SHALL show four to ten lines, then scroll within the field.
+Input and Spellchecked SHALL split the available editor height equally and scroll independently.
 
 #### Scenario: Focus a short draft
 
 - **WHEN** the keyboard opens with a short draft
-- **THEN** the field keeps the same height
+- **THEN** both boxes fit above it when their minimum controls fit
 
 #### Scenario: Edit a long draft
 
-- **WHEN** the draft exceeds ten lines
-- **THEN** the field stops growing and the entire text remains editable and copyable
+- **WHEN** either text exceeds its box
+- **THEN** the text scrolls inside its box while the footer stays visible
 
 #### Scenario: Access clipboard controls
 
 - **WHEN** the draft is empty or populated
-- **THEN** the upper-right icon offers paste or copy respectively without covering text
+- **THEN** the Input title row offers paste or copy respectively at its right edge
+- **AND** the Spellchecked title row offers copy when populated
+- **AND** neither text area reserves a column for icons
 
 ### Requirement: Start typing on launch
 
@@ -62,9 +64,15 @@ The launcher SHALL focus the draft immediately on entry.
 - **WHEN** a user dismisses the keyboard and changes the draft with a clipboard action
 - **THEN** the keyboard stays dismissed
 
+#### Scenario: Resume editing below a short draft
+
+- **WHEN** the user hides the keyboard and taps unused space below the draft
+- **THEN** the keyboard reopens with the same insertion point or selection
+- **AND** tapping directly on text still moves the cursor
+
 ### Requirement: Recover a cleared draft
 
-The editor SHALL separate the labeled clear action from the clipboard icon.
+The editor SHALL place clear or undo directly beside the clipboard button.
 
 #### Scenario: Undo clear
 
@@ -79,7 +87,7 @@ The editor SHALL separate the labeled clear action from the clipboard icon.
 #### Scenario: Review a long draft
 
 - **WHEN** the field scrolls with the keyboard open
-- **THEN** the word count and clear action remain above the field below the app bar
+- **THEN** the word count stays at the bottom and Clear stays beside Input
 
 ### Requirement: Separate editor actions from the app bar
 
@@ -88,16 +96,7 @@ The launcher SHALL reserve the app bar for the app title and app-level actions.
 #### Scenario: Type the first word
 
 - **WHEN** a user starts typing
-- **THEN** the count and clear button share a row between the app bar and the field without moving the field
-
-### Requirement: Present draft actions as text
-
-The editor SHALL display a borderless text action beside the word count.
-
-#### Scenario: Clear a populated draft
-
-- **WHEN** a user taps Clear
-- **THEN** Undo replaces Clear in the same row
+- **THEN** Clear appears beside Input without moving either box
 
 ### Requirement: Show focus on the filled editor
 
@@ -137,11 +136,11 @@ The editor SHALL explicitly request the software keyboard on initial window focu
 
 ### Requirement: Mirror the draft
 
-The editor SHALL show a read-only Spellchecked field reflecting the current draft.
+The editor SHALL show a read-only Spellchecked field that mirrors the draft when No model is selected and displays local corrections when a model is selected.
 
 #### Scenario: Copy the result
 
-- **WHEN** a user edits the draft and copies the result
+- **WHEN** No model is selected and a user edits the draft and copies the result
 - **THEN** the clipboard contains the updated text including whitespace
 
 ### Requirement: Process selected text
@@ -151,12 +150,13 @@ The app SHALL offer Spellcheck and Open Spellcheck in the Android text-selection
 #### Scenario: Run Spellcheck
 
 - **WHEN** an editor sends an editable selection to Spellcheck
-- **THEN** it receives the unchanged text as the replacement without opening the editor
+- **THEN** it receives the corrected text on success or the original text when No model is selected
+- **AND** failed or canceled checks return no replacement
 
 #### Scenario: Open Spellcheck
 
 - **WHEN** a user chooses Open Spellcheck
-- **THEN** the editor shows the selection in both fields and leaves the source unchanged
+- **THEN** the editor opens the selection as a draft and leaves the source unchanged
 
 ### Requirement: Separate selection drafts
 
@@ -187,7 +187,7 @@ the source marks the selection read-only or omits editability.
 ### Requirement: Select a model
 
 Settings SHALL offer one selection among No model and the added files.
-No model SHALL be the default. All choices SHALL still mirror the draft.
+No model SHALL be the default. A selected LiteRT-LM model SHALL run locally.
 
 #### Scenario: Remember the choice
 
@@ -204,3 +204,84 @@ restarts. Adding a file SHALL leave the current selection unchanged.
 - **WHEN** a user adds the same document twice
 - **THEN** it appears once and removing it leaves the original file intact
 - **AND** removing the selected file restores No model
+
+### Requirement: Configure the prompt
+
+Settings SHALL allow a saved prompt override shared by both checks and a
+reset to the built-in default.
+The default SHALL request spelling, grammar and punctuation corrections
+without requiring minimal edits.
+
+#### Scenario: Restore the default
+
+- **WHEN** a user saves a custom prompt and later resets it
+- **THEN** subsequent checks use the app default
+
+### Requirement: Keep corrections current
+
+The editor SHALL discard obsolete responses after edits or settings changes.
+
+#### Scenario: Change the draft
+
+- **WHEN** a draft changes during a check
+- **THEN** the old response cannot replace the new result
+
+### Requirement: Display editor statistics
+
+Each field SHALL show its own word count at the bottom. Spellchecked SHALL
+show the backend used, completed check duration and available generation statistics.
+The editor and selection action SHALL try GPU first and fall back to CPU if GPU initialization fails.
+
+#### Scenario: Check an edited draft
+
+- **WHEN** another check is running with animations enabled
+- **THEN** a spinner appears beside Spellchecked while the previous result remains visible
+- **AND** the new text and statistics replace the old ones together on success
+
+#### Scenario: Check with animations disabled
+
+- **WHEN** a check runs with Android animations disabled
+- **THEN** Checking… appears beside Spellchecked while the previous result remains visible
+- **AND** the label disappears when the check ends
+
+#### Scenario: GPU initialization succeeds
+
+- **WHEN** a result comes from a GPU engine
+- **THEN** its statistics identify GPU
+
+#### Scenario: GPU initialization fails
+
+- **WHEN** the GPU cannot initialize and CPU initialization succeeds
+- **THEN** the check runs on CPU and its statistics identify CPU
+
+### Requirement: Present draft actions as icons
+
+The Input row SHALL show an accessible X icon to clear a populated draft.
+
+#### Scenario: Recover from an accidental tap
+
+- **WHEN** a user taps the X icon
+- **THEN** an undo arrow in the same position restores the cleared draft in one tap
+
+### Requirement: Explain local proofreading
+
+The README SHALL show the Android components and their data flows in one diagram.
+
+#### Scenario: Read the architecture diagram
+
+- **WHEN** a reader opens the overview
+- **THEN** both entry points share a single on-device check in light and dark themes
+- **AND** the app boundary contains the editor, selection action, preferences, inference worker, private cache and LiteRT-LM engine
+- **AND** the selected model file and calling app are outside that boundary
+
+#### Scenario: Follow a request to its destination
+
+- **WHEN** a reader opens the diagram in either theme
+- **THEN** the editor draft leads to the displayed result and the editable selection leads to replacement
+- **AND** the surrounding text explains read-only selections, skipped inference, model caching and CPU fallback
+
+#### Scenario: Trace model selection and inference
+
+- **WHEN** a reader follows the Settings connections
+- **THEN** the diagram shows the user choosing a model through Android’s file picker or overriding the prompt
+- **AND** the worker sends the prompt and text to LiteRT-LM and receives the reply and statistics on a separate arrow
