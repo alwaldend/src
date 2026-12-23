@@ -1,0 +1,42 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("@rules_kotlin//kotlin:core.bzl", "kt_compiler_plugin")
+load("//tools/rules_template/rules:template_run_binary.bzl", "template_run_binary")
+
+package(transitive_visibility = "//internal:transitive_consumers")
+
+template_run_binary(
+    name = "theme",
+    srcs = ["AlwaldendTheme.kt.tmpl"],
+    outs = ["AlwaldendTheme.kt"],
+    data = ["//internal/assets:theme.json"],
+    visibility = ["//:__subpackages__"],
+)
+
+kt_compiler_plugin(
+    name = "compose",
+    id = "org.jetbrains.kotlin.android",
+    target_embedded_compiler = True,
+    deps = ["@com_alwaldend_src_projects_android_launcher_maven//:org_jetbrains_kotlin_kotlin_compose_compiler_plugin_embeddable"],
+)
+
+kt_android_library(
+    name = "compile_theme",
+    testonly = True,
+    srcs = [":theme"],
+    custom_package = "com.alwaldend.assets.android",
+    manifest = "AndroidManifest.xml",
+    plugins = [":compose"],
+    deps = [
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_foundation_foundation",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_material3_material3",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_runtime_runtime",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui",
+        "@com_alwaldend_src_projects_android_launcher_maven//:androidx_compose_ui_ui_graphics",
+    ],
+)
+
+build_test(
+    name = "theme_test",
+    targets = [":compile_theme"],
+)
