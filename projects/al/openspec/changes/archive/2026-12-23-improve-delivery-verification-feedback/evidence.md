@@ -25,6 +25,6 @@ projection change is the al-delivery reference. `gofmt -l` and
 `git diff --check` are clean.
 
 The related repository change in this delivery is
-`infra/src/openspec/changes/document-generated-skills-check-target`; both
+`infra/src/openspec/changes/archive/2026-12-23-document-generated-skills-check-target`; both
 records bind to the same aggregate commit through their `OpenSpec-Change`
 trailers.

@@ -18,7 +18,7 @@ with that implementation. Caller-declared roots and the configured SQLite file
 are authoritative. The supplied template owns its SQLite/HTTP schema; literal
 key bindings are still guarded, including rejection of interpolation. The
 restore case retains case-distinct and overlapping roots. Scenario failure cases and decisions live in the active
-[change](../../openspec/changes/complete-forgejo-recovery-state/design.md).
+[change](../../openspec/changes/archive/2026-12-23-complete-forgejo-recovery-state/design.md).
 
 Each successful scenario emits sanitized JSON in Bazel's undeclared outputs.
 Generated credentials, private configuration and archives are removed during

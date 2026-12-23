@@ -14,7 +14,7 @@ offline tests verify staging and configuration loading, not live agent
 behavior.
 
 The related repository change in this delivery is
-`infra/src/openspec/changes/update-minisign-2-0-0`; both records bind to
+`infra/src/openspec/changes/archive/2026-12-23-update-minisign-2-0-0`; both records bind to
 the same aggregate commit through their `OpenSpec-Change` trailers.
 
 A direct shell invocation initially resolved the repository from an inherited

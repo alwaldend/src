@@ -1,7 +1,7 @@
 ## Ownership
 
 This design supersedes the rental-management direction in the scaffold's
-[design](../add-mlflow-vastai-backend/design.md). Operators use Terraform to
+[design](../archive/2026-12-23-add-mlflow-vastai-backend/design.md). Operators use Terraform to
 provision and release rentals. Reuse the image-generation provisioning
 components where they fit and configure a worker image with SSH and the
 training runtime. The job server discovers existing rentals through the

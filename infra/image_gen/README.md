@@ -94,7 +94,7 @@ renting or leaving an instance running.
 
 The NoobAI XL 1.1 rollout used the 48 GB ComfyUI rental. The instance has
 been released. See the
-[NoobAI deployment record](openspec/changes/select-noobai-48gb/design.md)
+[NoobAI deployment record](openspec/changes/archive/2026-12-23-select-noobai-48gb/design.md)
 for the instance and verification results.
 
 The previous MiniMax H3 Video rollout provisioned a 48 GB ComfyUI rental. See the

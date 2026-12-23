@@ -91,7 +91,7 @@ Service commands retain their own AL settings, providers, and backends.
 
 ## Transfer from service state
 
-The [consolidation change](openspec/changes/consolidate-terraform-dns/proposal.md)
+The [consolidation change](openspec/changes/archive/2026-12-23-consolidate-terraform-dns/proposal.md)
 introduces independent roots for the owners below. Each new root uses the
 same AppRole and a distinct `tf_backend/dns` path under that AppRole.
 Freeze both writers before using the new revision. Complete the state transfer
