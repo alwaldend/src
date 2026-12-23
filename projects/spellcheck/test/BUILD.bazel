@@ -1,12 +1,36 @@
+load("@rules_android//android:rules.bzl", "android_binary")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+kt_android_library(
+    name = "caller",
+    testonly = True,
+    srcs = ["SelectionCaller.kt"],
+    custom_package = "com.alwaldend.spellcheck.test",
+    manifest = "AndroidManifest.xml",
+)
+
+android_binary(
+    name = "selection_caller",
+    testonly = True,
+    manifest = "AndroidManifest.xml",
+    tags = ["manual"],
+    deps = [":caller"],
+)
+
 sh_test(
     name = "spellcheck_smoke_test",
     srcs = ["smoke_test.sh"],
-    args = ["$(rootpath //projects/spellcheck/cmd/spellcheck:spellcheck_binary.apk)"],
-    data = ["//projects/spellcheck/cmd/spellcheck:spellcheck_binary.apk"],
+    args = [
+        "$(rootpath //projects/spellcheck/cmd/spellcheck:spellcheck_binary.apk)",
+        "$(rootpath :selection_caller.apk)",
+    ],
+    data = [
+        ":selection_caller.apk",
+        "//projects/spellcheck/cmd/spellcheck:spellcheck_binary.apk",
+    ],
     tags = [
         "external",
         "manual",

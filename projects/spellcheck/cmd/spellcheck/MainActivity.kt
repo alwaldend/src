@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     requestWindowFeature(Window.FEATURE_NO_TITLE)
-    draft = savedInstanceState?.getString("draft").orEmpty()
+    draft = savedInstanceState?.getString("draft") ?: intent.selectedText().orEmpty()
     setContent {
       AlwaldendTheme {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {

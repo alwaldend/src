@@ -4,6 +4,8 @@ import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -62,33 +64,58 @@ internal fun DraftField(text: String, modifier: Modifier = Modifier, onEdit: (St
             cleared?.let { previous -> TextButton(onClick = { edit(previous) }) { Text("Undo") } }
           }
         }
-    Box(Modifier.fillMaxWidth()) {
-      TextField(
-          value = text,
-          onValueChange = edit,
-          modifier =
-              Modifier.fillMaxWidth().focusRequester(focus).semantics {
-                contentDescription = "Text to check"
-              },
-          minLines = 4,
-          maxLines = 10,
-          shape = MaterialTheme.shapes.medium,
-          colors =
-              TextFieldDefaults.colors(
-                  focusedContainerColor = MaterialTheme.colorScheme.surface,
-                  unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                  focusedIndicatorColor = Color.Transparent,
-                  unfocusedIndicatorColor = Color.Transparent),
-          placeholder = { Text("Type or paste text…") },
-          // Reserve room for the clipboard action at the top right.
-          trailingIcon = { Spacer(Modifier.width(48.dp)) })
-      Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ClipboardButton(text, edit) }
-    }
+    Column(
+        Modifier.verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          EditorField(text, Modifier.focusRequester(focus), edit)
+          Text(
+              "Spellchecked",
+              Modifier.padding(start = DraftInset, top = 12.dp),
+              style = MaterialTheme.typography.titleSmall)
+          EditorField(spellcheck(text))
+        }
   }
 }
 
 @Composable
-private fun ClipboardButton(text: String, onEdit: (String) -> Unit) {
+private fun EditorField(
+    text: String,
+    modifier: Modifier = Modifier,
+    onEdit: ((String) -> Unit)? = null
+) {
+  val readOnly = onEdit == null
+  Box(Modifier.fillMaxWidth()) {
+    TextField(
+        value = text,
+        onValueChange = { onEdit?.invoke(it) },
+        readOnly = readOnly,
+        modifier =
+            modifier.fillMaxWidth().semantics {
+              contentDescription = if (readOnly) "Spellchecked text" else "Text to check"
+            },
+        minLines = 4,
+        maxLines = 10,
+        shape = MaterialTheme.shapes.medium,
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent),
+        placeholder =
+            if (readOnly) null
+            else {
+              { Text("Type or paste text…") }
+            },
+        // Reserve room for the clipboard action at the top right.
+        trailingIcon = { Spacer(Modifier.width(48.dp)) })
+    if (!readOnly || text.isNotEmpty())
+        Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { ClipboardButton(text, onEdit) }
+  }
+}
+
+@Composable
+private fun ClipboardButton(text: String, onEdit: ((String) -> Unit)?) {
   val clipboard = LocalClipboardManager.current
   val context = LocalContext.current
   val paste = text.isEmpty()
@@ -96,7 +123,7 @@ private fun ClipboardButton(text: String, onEdit: (String) -> Unit) {
       onClick = {
         if (paste) {
           val pasted = clipboard.getText()?.text
-          if (!pasted.isNullOrEmpty()) onEdit(pasted)
+          if (!pasted.isNullOrEmpty()) onEdit?.invoke(pasted)
           else Toast.makeText(context, "No text on the clipboard", Toast.LENGTH_SHORT).show()
         } else {
           clipboard.setText(AnnotatedString(text))
@@ -106,7 +133,12 @@ private fun ClipboardButton(text: String, onEdit: (String) -> Unit) {
       },
       modifier =
           Modifier.semantics {
-            contentDescription = if (paste) "Paste text" else "Copy original text"
+            contentDescription =
+                when {
+                  paste -> "Paste text"
+                  onEdit == null -> "Copy spellchecked text"
+                  else -> "Copy original text"
+                }
           }) {
         val ink = LocalContentColor.current
         Canvas(Modifier.size(24.dp)) {

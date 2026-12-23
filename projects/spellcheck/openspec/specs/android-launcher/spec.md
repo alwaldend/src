@@ -134,3 +134,52 @@ The editor SHALL explicitly request the software keyboard on initial window focu
 
 - **WHEN** the user dismisses the keyboard
 - **THEN** updating the draft does not automatically reopen it
+
+### Requirement: Mirror the draft
+
+The editor SHALL show a read-only Spellchecked field reflecting the current draft.
+
+#### Scenario: Copy the result
+
+- **WHEN** a user edits the draft and copies the result
+- **THEN** the clipboard contains the updated text including whitespace
+
+### Requirement: Process selected text
+
+The app SHALL offer Spellcheck and Open Spellcheck in the Android text-selection menu.
+
+#### Scenario: Run Spellcheck
+
+- **WHEN** an editor sends an editable selection to Spellcheck
+- **THEN** it receives the unchanged text as the replacement without opening the editor
+
+#### Scenario: Open Spellcheck
+
+- **WHEN** a user chooses Open Spellcheck
+- **THEN** the editor shows the selection in both fields and leaves the source unchanged
+
+### Requirement: Separate selection drafts
+
+Open Spellcheck SHALL open a new task for each selection. The app SHALL request
+Spellcheck before Open Spellcheck in Android selection results.
+
+#### Scenario: Open a second selection
+
+- **WHEN** the user opens another selection
+- **THEN** the source and both drafts remain in separate tasks
+
+#### Scenario: Resolve selection actions
+
+- **WHEN** Android returns the app's selection actions in declared order
+- **THEN** Spellcheck precedes Open Spellcheck
+
+### Requirement: Review read-only selections
+
+Spellcheck SHALL open a separate draft without returning a replacement when
+the source marks the selection read-only or omits editability.
+
+#### Scenario: Check text from a page
+
+- **WHEN** a caller sends read-only text to Spellcheck
+- **THEN** the draft and copyable result show the selection in a new task
+- **AND** the caller receives no replacement
