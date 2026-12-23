@@ -1,0 +1,30 @@
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+kt_android_library(
+    name = "probe",
+    srcs = [
+        "Graph.kt",
+        "TensorProbe.kt",
+    ],
+    exports_manifest = 1,
+    manifest = "AndroidManifest.xml",
+    visibility = ["//projects/inference_android/cmd/inference:__pkg__"],
+    deps = [
+        "@com_alwaldend_src_tensor_jit_maven//:com_google_ai_edge_litert_litert",
+        "@com_alwaldend_src_tensor_jit_maven//:com_google_ai_edge_litert_litert_api",
+        "@com_alwaldend_src_tensor_jit_maven//:com_google_ai_edge_litert_litert_npu_runtime_google_tensor",
+    ],
+)
+
+kt_jvm_test(
+    name = "graph_test",
+    srcs = [
+        "Graph.kt",
+        "GraphTest.kt",
+    ],
+    test_class = "com.alwaldend.src.projects.inference_android.tensor_jit.GraphTest",
+    deps = ["@com_alwaldend_src_projects_android_launcher_maven//:junit_junit"],
+)

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.alwaldend.src.projects.inference_android.tensor_jit"
+>
+    <application>
+        <uses-native-library
+            android:name="libedgetpu_client.google.so"
+            android:required="false"
+        />
+        <uses-native-library
+            android:name="libedgetpu_litert.so"
+            android:required="false"
+        />
+        <uses-native-library
+            android:name="libedgetpu_util.so"
+            android:required="false"
+        />
+        <uses-native-library
+            android:name="libvndksupport.so"
+            android:required="false"
+        />
+    </application>
+</manifest>
