@@ -10,6 +10,11 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
+exports_files(
+    ["images.json"],
+    visibility = ["//infra/blender/tf_setup:__pkg__"],
+)
+
 pkg_files(
     name = "distribution",
     srcs = ["@org_blender_blender_linux_x86_64//:blender_filegroup"],
@@ -116,5 +121,5 @@ sh_binary(
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
-    visibility = ["//infra/images:__pkg__"],
+    visibility = ["//infra/blender:__pkg__"],
 )

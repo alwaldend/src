@@ -45,6 +45,7 @@ al_config(
         ":docker_writer",
     ],
     visibility = [
+        "//infra/blender/image:__pkg__",
         "//infra/images/defs:__subpackages__",
         "//infra/llama/image:__pkg__",
     ],
@@ -61,7 +62,6 @@ docs_filegroup(
     visibility = ["//infra:__pkg__"],
     deps = [
         "//infra/images/approle:docs",
-        "//infra/images/defs/blender:docs",
         "//infra/images/defs/fedora_cloud:docs",
         "//infra/images/defs/talos_nocloud:docs",
         "//infra/images/defs/truenas_scale:docs",

@@ -15,14 +15,24 @@ override_data {
   values = { entity_id = "three" }
 }
 
+override_data {
+  target = data.vault_identity_entity.rental["src_infra_blender"]
+  values = { entity_id = "four" }
+}
+
 run "restrict_delivery" {
   command = plan
+
   assert {
-    condition     = vault_identity_group.vastai_alwaldend_rentals.name == "src_infra_vastai_alwaldend_rentals" && toset(vault_identity_group.vastai_alwaldend_rentals.member_entity_ids) == toset(["one", "two", "three"])
+    condition     = strcontains(vault_policy.delivery["blender"].policy, "secrets/data/alwaldend.com/vault1/approles/src_infra_blender/vastai") && strcontains(vault_policy.members.policy, "identity/entity/id/four")
+    error_message = "The issuer must resolve the Blender identity and deliver its dedicated key."
+  }
+  assert {
+    condition     = vault_identity_group.vastai_alwaldend_rentals.name == "src_infra_vastai_alwaldend_rentals" && toset(vault_identity_group.vastai_alwaldend_rentals.member_entity_ids) == toset(["one", "two", "three", "four"])
     error_message = "The issuer root must bootstrap the rental group from existing consumer identities."
   }
   assert {
-    condition     = keys(vault_policy.delivery) == ["image_gen", "llama", "vllm"] && vault_policy.delivery["llama"].name == "src_infra_vastai_llama_delivery"
+    condition     = keys(vault_policy.delivery) == ["blender", "image_gen", "llama", "vllm"] && vault_policy.delivery["llama"].name == "src_infra_vastai_llama_delivery"
     error_message = "Generate exactly one scoped delivery policy for each direct member."
   }
   assert {
