@@ -16,4 +16,4 @@ None. Documentation packaging only; skip_specs is enabled.
 ## Impact
 
 The tools/al documentation targets. Diagram content is owned by
-projects/al/openspec/changes/document-al-run-phases.
+projects/al/openspec/changes/archive/2026-12-23-document-al-run-phases.
