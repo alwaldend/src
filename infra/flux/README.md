@@ -30,6 +30,23 @@ the named action.
 
 [![Kubernetes node placement and Flux deployment, reconciliation, and LAN access](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
+## Operator network access
+
+Open [Flux Status](https://operator.flux.alwaldend.com) from either network.
+[Split DNS](../ingress/README.md#split-dns) resolves `ingress.alwaldend.com`
+to the public or DC1 gateway. Both gateways
+verify the worker certificate against `operator.flux.alwaldend.com`.
+
+[![Public and DC1 browser routes to the Flux Operator and Vault](docs/assets/network-access.svg)](docs/assets/network-access.svg)
+
+The public browser presents a client certificate for both Flux on port 443
+and Vault on port 8200. DC1 browsers connect directly to Vault. After login,
+Vault redirects the browser to `https://operator.flux.alwaldend.com/oauth2/callback`.
+The Operator exchanges the authorization code with Vault.
+
+See the
+[diagram source](docs/network-access.mmd) and [certificate setup](tf/README.md#operator-ingress).
+
 ## Proposed project deployments to existing clusters
 
 Each team owns its Helm chart in `alwaldend/src`. The platform owns the
