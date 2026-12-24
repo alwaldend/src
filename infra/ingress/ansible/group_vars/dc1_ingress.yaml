@@ -17,3 +17,7 @@ firewall_allow_port_from:
   - {src: "192.168.10.0/24", port: 22, proto: tcp, comment: Guest LAN SSH}
   - {src: "192.168.10.0/24", port: 80, proto: tcp, comment: Guest LAN HTTP}
   - {src: "192.168.10.0/24", port: 443, proto: tcp, comment: Guest LAN HTTPS}
+
+dc1_services:
+  cloud: "{{ nextcloud_ingress_service }}"
+  flux: "{{ flux_ingress_service }}"

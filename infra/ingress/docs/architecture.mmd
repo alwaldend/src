@@ -10,14 +10,14 @@ flowchart LR
     subgraph yandex_cloud["Yandex Cloud · yandex.cloud"]
         subgraph vms_in_several_regions["Regional ingress VMs"]
             traefik["Traefik<br/>ingress.alwaldend.com"]
-            wireguard["Wireguard"]
+            wireguard["WireGuard"]
         end
     end
 
     router_mikrotik --> local_services
     actor -->|"HTTPS"| router_mikrotik
     actor -->|"HTTPS"| traefik_dc1
-    traefik_dc1 -->|"HTTPS to Nextcloud"| local_services
+    traefik_dc1 -->|"HTTPS to Nextcloud and Flux"| local_services
     actor_2 -->|"HTTPS + mTLS"| traefik
-    router_mikrotik -->|"Wireguard"| wireguard
-    traefik -->|"HTTPS over Wireguard"| local_services
+    router_mikrotik -->|"WireGuard"| wireguard
+    traefik -->|"HTTPS over WireGuard"| local_services

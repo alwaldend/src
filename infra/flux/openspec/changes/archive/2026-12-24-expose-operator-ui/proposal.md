@@ -1,12 +1,12 @@
 ## Why
 
-Operators need browser access to the Flux status UI from the DC1 LAN.
+Operators need browser access to the Flux status UI on the LAN and through public mTLS.
 
 ## What Changes
 
 - Enable the Flux Operator UI with Vault OIDC and read-only Kubernetes access.
 - Configure private HTTPS and automatic certificate renewal through cert-manager.
-- Route the LAN Operator hostname to the worker's HTTPS NodePort.
+- Route the Operator hostname through split DNS on port 443.
 
 ## Capabilities
 
@@ -17,4 +17,4 @@ Operators need browser access to the Flux status UI from the DC1 LAN.
 ## Impact
 
 Flux AppRole, DNS, and workload configuration change. The shared ingress
-project owns removal of the earlier public route.
+project terminates TLS on both gateways and requires public mTLS.

@@ -3,16 +3,18 @@ entryPoints = ["websecure"]
 rule = "Host(`{{ dc1_ingress_hostname }}`) && Path(`/ping`)"
 service = "ping@internal"
 
-[http.routers.cloud]
+{% for service_name, service in dc1_services.items() %}
+[http.routers.{{ service_name }}]
 entryPoints = ["websecure"]
-rule = "Host(`{{ nextcloud_ingress_service.hostname }}`)"
-service = "cloud"
+rule = "Host(`{{ service.hostname }}`)"
+service = "{{ service_name }}"
 
-[http.serversTransports.cloud]
-serverName = "{{ nextcloud_ingress_service.hostname }}"
+[http.serversTransports.{{ service_name }}]
+serverName = "{{ service.hostname }}"
 
-[http.services.cloud.loadBalancer]
-serversTransport = "cloud"
+[http.services.{{ service_name }}.loadBalancer]
+serversTransport = "{{ service_name }}"
 
-[[http.services.cloud.loadBalancer.servers]]
-url = "https://{{ nextcloud_ingress_service.target }}"
+[[http.services.{{ service_name }}.loadBalancer.servers]]
+url = "https://{{ service.target }}"
+{% endfor %}

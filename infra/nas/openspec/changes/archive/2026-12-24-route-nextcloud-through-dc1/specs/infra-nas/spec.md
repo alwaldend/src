@@ -4,7 +4,7 @@
 
 The NAS DNS declaration SHALL expose the NAS host and root names as A records
 and distinguish the DC1 and global `cloud` aliases. The DC1 `cloud` alias SHALL
-target `host1.dc1.ingress.alwaldend.com.` and the global alias SHALL target
+target the same split DNS name as the global alias,
 `ingress.alwaldend.com.`. The DNS filegroup SHALL remain visible only within
 the infrastructure tree.
 

@@ -34,17 +34,13 @@ Sources: [project description](../../../README.md) and
 
 ### Requirement: Distinct local and global cloud DNS destinations
 
-The NAS DNS declaration SHALL expose the NAS host and root names as A records,
-and SHALL distinguish the DC1 and global `cloud` aliases. The DC1 `cloud` alias
-SHALL target `nas.alwaldend.com.`, while the global alias SHALL target
+The NAS DNS declaration SHALL expose the NAS host and root names as A records
+and distinguish the DC1 and global `cloud` aliases. The DC1 `cloud` alias SHALL
+target the same split DNS name as the global alias,
 `ingress.alwaldend.com.`. The DNS filegroup SHALL remain visible only within
 the infrastructure tree.
-
-Sources: [DNS declarations](../../../dns/dnsconfig.json) and
-[DNS target visibility](../../../BUILD.bazel).
 
 #### Scenario: Consume DNS declarations for different views
 
 - **WHEN** a DNS consumer selects the entries tagged `dc1` and `global`
-- **THEN** it receives the NAS destination for the DC1 `cloud` alias and the
-  ingress destination for the global `cloud` alias.
+- **THEN** the DC1 alias resolves through DC1 ingress and the global alias resolves through public ingress

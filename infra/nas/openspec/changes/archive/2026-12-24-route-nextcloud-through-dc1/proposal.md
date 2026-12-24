@@ -1,11 +1,10 @@
 ## Why
 
-The LAN alias for Nextcloud resolves to the TrueNAS management interface,
-whose certificate does not cover `cloud.alwaldend.com`.
+The LAN alias should follow ingress host changes automatically.
 
 ## What Changes
 
-- Point the DC1 `cloud` alias at the DC1 Traefik instance once its route is deployed.
+- Point the DC1 `cloud` alias at the shared ingress name once its route is deployed.
 
 ## Capabilities
 

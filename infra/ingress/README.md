@@ -15,12 +15,33 @@ The [Mermaid source](docs/architecture.mmd) is authoritative; Bazel renders its 
 
 [![Ingress architecture](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
+## Split DNS
+
+Both `operator.flux.alwaldend.com` and `cloud.alwaldend.com` alias
+`ingress.alwaldend.com`. DC1 DNS points that name at the LAN guest and
+global DNS returns the public gateway address. Services with direct DC1
+records continue to bypass the LAN proxy. Apply the ingress DNS root first.
+Before switching either application alias, wait for the previous public
+A record to expire in DC1 caches (300 seconds). Check the gateway name
+from DC1 and from a public resolver.
+
+```sh
+dig @192.168.10.1 ingress.alwaldend.com A +short
+dig @1.1.1.1 ingress.alwaldend.com A +short
+```
+
+Continue only when DC1 returns `192.168.10.67` and public DNS returns
+`81.26.185.118`. Before changing the NAS alias, check the LAN health URL
+and `https://cloud.alwaldend.com/status.php` without a client certificate.
+Repeat the Nextcloud check after the cutover. A cached public address
+would send LAN clients to the gateway requiring mutual TLS.
+
 ## Public ingress probe
 
-After deployment, Traefik obtains a Let’s Encrypt certificate for
+On the public gateway, Traefik obtains a Let’s Encrypt certificate for
 `ingress.alwaldend.com`. Every HTTPS path on that hostname requires a trusted
 client certificate and returns an empty HTTP 418 from `noop@internal` after
-authentication. Configure monitors to expect 418. This checks only the gateway.
+authentication. Probe from the global DNS view and expect 418.
 
 ## Run ansible
 
@@ -44,10 +65,18 @@ ingress. The Ansible deployment uses one inventory with the `ingress` and
 The LAN instance is a Fedora guest on XCP-ng with its own Traefik configuration.
 DC1 DNS publishes `host1.dc1.ingress.alwaldend.com` at `192.168.10.67`. The guest
 allows SSH, HTTP and HTTPS from `192.168.1.0/24` and `192.168.10.0/24`. Its
-health endpoint is `https://host1.dc1.ingress.alwaldend.com/ping`. Clients use
+health endpoint is `https://host1.dc1.ingress.alwaldend.com/ping`. The systemd
+watchdog uses a separate HTTP ping listener on loopback because Traefik
+checks the entry point without the LAN hostname or TLS. Clients use
 the Vault server CA to verify TLS. The site-local Nextcloud route at
 `cloud.alwaldend.com` accepts clients without a TLS client certificate. The
-NAS DNS root publishes the split DNS alias.
+NAS DNS root publishes the application aliases.
+
+Both gateways terminate TLS for the [Flux Operator](../flux/tf/README.md#operator-ingress)
+and verify the worker certificate against the Operator hostname. They use
+the worker address directly to avoid routing back to ingress. The public
+gateway also requires a trusted client certificate and reaches the worker
+over WireGuard. Both paths use Vault login.
 
 1. Confirm the guest address is available. Review the
    [Ingress AppRole root](approle/README.md) for the existing

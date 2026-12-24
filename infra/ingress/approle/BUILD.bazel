@@ -24,6 +24,7 @@ _CONFIG = glob(
     ["*.tf"],
     exclude = ["backend.tf"],
 ) + [
+    "//infra/flux/dns:dnsconfig",
     "//infra/ingress/dns:dnsconfig",
     "//infra/nas/dns:dnsconfig",
     "//infra/vault/tf:dns_access",
