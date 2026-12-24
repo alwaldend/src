@@ -11,6 +11,13 @@ mermaid_diagram(
 )
 
 mermaid_diagram(
+    name = "network_access",
+    src = "network-access.mmd",
+    out = "rendered/network-access",
+    webp_aspect_ratio = [],
+)
+
+mermaid_diagram(
     name = "project_deployments",
     src = "project-deployments.mmd",
     out = "rendered/project-deployments",
@@ -28,6 +35,7 @@ docs_filegroup(
     name = "docs",
     srcs = [
         "architecture.mmd",
+        "network-access.mmd",
         "project-deployments.mmd",
         "talos-upgrade.mmd",
     ],
@@ -39,6 +47,7 @@ docs_filegroup(
     name = "docs_assets",
     srcs = [
         ":architecture_svg",
+        ":network_access_svg",
         ":project_deployments_svg",
         ":talos_upgrade_svg",
     ],

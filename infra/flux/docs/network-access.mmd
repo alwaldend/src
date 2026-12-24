@@ -1,0 +1,24 @@
+flowchart TB
+    internet("Internet browser")
+    publicGW["Public Traefik<br/>ingress.alwaldend.com"]
+    internet -->|"mTLS · 443 and 8200"| publicGW
+
+    subgraph dc1["DC1"]
+        lan("DC1 browser")
+        privateGW["DC1 Traefik<br/>ingress.alwaldend.com"]
+        vault["Vault OIDC<br/>vault.alwaldend.com:8200"]
+
+        subgraph cluster["Flux cluster"]
+            worker["Kubernetes Traefik<br/>worker1.flux.alwaldend.com:30443"]
+            operator["Flux Operator<br/>operator.flux.alwaldend.com"]
+            worker -->|"Proxy UI requests"| operator
+        end
+
+        lan -->|"HTTPS · 443"| privateGW
+        privateGW -->|"Verified HTTPS"| worker
+        lan -.->|"Direct HTTPS"| vault
+        operator -.->|"Exchange authorization code"| vault
+    end
+
+    publicGW -->|"Verified HTTPS<br/>over WireGuard"| worker
+    publicGW -.->|"Vault login<br/>HTTPS over WireGuard"| vault
