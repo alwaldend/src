@@ -24,7 +24,10 @@ filegroup(
 filegroup(
     name = "ingress_access",
     srcs = ["ingress-access.json"],
-    visibility = ["//infra/flux:__subpackages__"],
+    visibility = [
+        "//infra/flux:__subpackages__",
+        "//infra/ingress/ansible:__pkg__",
+    ],
 )
 
 al_vault_auth(

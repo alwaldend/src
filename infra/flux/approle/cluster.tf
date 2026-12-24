@@ -1,6 +1,5 @@
 locals {
   cluster_credential_ttl = 3 * 2629746 # Three months in seconds.
-  ingress_access         = jsondecode(file("${path.module}/../ingress-access.json"))
   oidc_scopes            = ["user", "groups", "email"]
 }
 
@@ -35,7 +34,7 @@ module "src_infra_flux_provider" {
     vault_identity_group.src_infra_flux_admins.id,
   ]
   redirect_urls = [
-    "https://${local.operator_hostname}:${local.ingress_access.nodePort}/oauth2/callback",
+    "https://${local.operator_hostname}/oauth2/callback",
   ]
 }
 

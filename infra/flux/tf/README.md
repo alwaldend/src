@@ -39,10 +39,31 @@ when changing its template so Terraform plans a Helm upgrade.
 
 ## Operator ingress
 
-From the DC1 LAN, open `https://operator.flux.alwaldend.com:30443` and sign in
-with Vault OIDC. DC1 DNS points this name to `worker1`, where the Traefik
-Service exposes TCP `30443`. Browsers need to trust the Vault server CA.
+Open https://operator.flux.alwaldend.com and sign in with Vault OIDC.
 The Flux user group receives the Kubernetes `view` role.
+
+Both gateways terminate TLS and verify the Operator certificate when
+connecting to the worker NodePort (30443) over HTTPS. DC1 clients must
+trust the Vault server CA. Public clients must present a trusted client
+certificate.
+
+### Cut over the Operator URL
+
+1. Apply the [ingress certificate role](../../ingress/approle/README.md)
+   and complete the [split DNS checks](../../ingress/README.md#split-dns).
+   Verify that both gateways can reach the worker over HTTPS with the
+   Operator hostname for TLS verification.
+2. Publish the Flux DNS alias. Wait until the DC1 resolver used by Vault
+   returns the LAN gateway and public DNS returns the public gateway.
+   Allow cached worker answers to expire. Both ACME issuers need port 80
+   on their respective gateways for HTTP-01 validation.
+3. Deploy the Traefik routes on both gateways. Verify the Vault and
+   Let's Encrypt certificates for the Operator hostname. If an earlier
+   challenge failed, check DNS and port 80 before reactivating the route
+   through Ansible. Confirm issuance before testing login.
+4. Update the Vault callback and the UI base URL together. Sign in from
+   both views and check that public ingress rejects clients without a
+   certificate.
 
 The [Flux AppRole root](../approle/README.md) supplies the Vault OIDC client.
 cert-manager uses a short-lived Flux service account token to renew the

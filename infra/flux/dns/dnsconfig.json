@@ -24,9 +24,9 @@
         "operator": {
             "CNAME": {
                 "name": "operator.flux.alwaldend.com",
-                "target": "worker1.flux.alwaldend.com."
+                "target": "ingress.alwaldend.com."
             },
-            "dsp": ["dc1"]
+            "dsp": ["all"]
         },
         "openid": {
             "CNAME": {

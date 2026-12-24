@@ -28,6 +28,7 @@ traefik_services:
     hostname: forgejo.alwaldend.com
     target: "int.forgejo.alwaldend.com"
   cloud: "{{ nextcloud_ingress_service }}"
+  flux: "{{ flux_ingress_service }}"
   t3code-dev1:
     hostname: t3code.dev1.dev.alwaldend.com
     target: "dc1.t3code.dev1.dev.alwaldend.com"

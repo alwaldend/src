@@ -6,3 +6,11 @@ nas_dns_records: >-
 nextcloud_ingress_service:
   hostname: "{{ nas_dns_records.cloud_root_global.CNAME.name }}"
   target: "{{ nas_dns_records.cloud_dc1.A.name }}:30027"
+
+flux_records: >-
+  {{ (lookup('ansible.builtin.file', inventory_dir ~ '/files/flux-dns.json') | from_json).records }}
+flux_access: >-
+  {{ lookup('ansible.builtin.file', inventory_dir ~ '/files/flux-access.json') | from_json }}
+flux_ingress_service:
+  hostname: "{{ flux_records.operator.CNAME.name }}"
+  target: "{{ flux_records.worker1.A.address }}:{{ flux_access.nodePort }}"

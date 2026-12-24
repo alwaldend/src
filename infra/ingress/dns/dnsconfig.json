@@ -14,12 +14,19 @@
             },
             "dsp": ["dc1"]
         },
+        "root_dc1": {
+            "CNAME": {
+                "name": "ingress",
+                "target": "host1.dc1.ingress.alwaldend.com."
+            },
+            "dsp": ["dc1"]
+        },
         "root_host1": {
             "A": {
                 "name": "ingress",
                 "address": "81.26.185.118"
             },
-            "dsp": ["all"]
+            "dsp": ["global"]
         }
     }
 }

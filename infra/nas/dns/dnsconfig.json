@@ -31,7 +31,7 @@
         "cloud_root_dc1": {
             "CNAME": {
                 "name": "cloud.alwaldend.com",
-                "target": "host1.dc1.ingress.alwaldend.com."
+                "target": "ingress.alwaldend.com."
             },
             "dsp": ["dc1"]
         },

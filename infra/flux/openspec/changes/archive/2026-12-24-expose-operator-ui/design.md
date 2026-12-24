@@ -10,9 +10,9 @@ The Flux Operator chart has a separate Vault OIDC client for browser access.
 ## Decisions
 
 - Run Traefik on the worker's pod network and publish HTTPS as a NodePort
-  with local endpoints only. DC1 DNS resolves the Operator hostname to that
-  worker. Terraform uses the same port for the Service, the UI base URL,
-  and the Vault callback.
+  with local endpoints only. Both gateways terminate TLS and open verified
+  HTTPS connections to the worker. Public ingress also verifies the client
+  certificate. The UI base URL and Vault callback share the default HTTPS origin.
 - cert-manager authenticates to Vault with a short-lived service account token.
   Vault reaches the Kubernetes API over the private LAN and verifies it
   against the cluster CA published by bootstrap. Only the cert-manager issuer

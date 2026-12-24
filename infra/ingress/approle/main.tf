@@ -50,6 +50,7 @@ module "pki_server" {
   backend = "pki/ica_servers"
   allowed_domains = [
     jsondecode(file("${path.module}/../dns/dnsconfig.json")).records.host1_dc1.A.name,
+    jsondecode(file("${path.module}/../../flux/dns/dnsconfig.json")).records.operator.CNAME.name,
     jsondecode(file("${path.module}/../../nas/dns/dnsconfig.json")).records.cloud_root_global.CNAME.name,
   ]
   allow_subdomains         = false

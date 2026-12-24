@@ -19,9 +19,11 @@ asDefault = true
 [entryPoints.websecure.http.tls]
 certResolver = "vault"
 
+[entryPoints.watchdog]
+address = "127.0.0.1:8082"
+
 [ping]
-entryPoint = "websecure"
-manualRouting = true
+entryPoint = "watchdog"
 
 [certificatesResolvers.vault.acme]
 email = "src_infra_ingress@alwaldend.com"
