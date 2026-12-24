@@ -38,7 +38,7 @@ The adapter retains endpoint validation and a few operations omitted from the sc
   empty). A template hash selects inherited defaults; explicit image, launch,
   and startup settings override scalars, while template environment and port
   options remain inherited. Use `vastai_template` to inspect them first. Supported launch modes are
-  `ssh`, `ssh_proxy`, `ssh_direct`, `jupyter`, `jupyter_proxy`, and
+  `args` (native entrypoint), `ssh`, `ssh_proxy`, `ssh_direct`, `jupyter`, `jupyter_proxy`, and
   `jupyter_direct`. Changing creation settings replaces the instance.
   Refresh normalizes compound API modes and retains a compatible configured
   value; imports select a supported mode. Missing or unsupported modes produce

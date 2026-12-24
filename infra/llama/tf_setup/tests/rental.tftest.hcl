@@ -14,7 +14,7 @@ override_resource {
     public_ip    = "203.0.113.2"
     ssh_host     = "203.0.113.1"
     ssh_port     = 22001
-    mapped_ports = { "7860/tcp" = 27860 }
+    mapped_ports = { "7860/tcp" = 27860, "22/tcp" = 22123 }
   }
 }
 
@@ -27,7 +27,7 @@ run "reject_incomplete_assignment" {
       public_ip    = "203.0.113.2"
       ssh_host     = "203.0.113.1"
       ssh_port     = 22001
-      mapped_ports = {}
+      mapped_ports = { "7860/tcp" = 27860 }
     }
   }
   expect_failures = [vault_pki_secret_backend_cert.rental]
@@ -44,13 +44,14 @@ run "issue_credentials" {
   assert {
     condition = (
       vastai_instance.llama.offer_id == 17 &&
-      vastai_instance.llama.runtype == "ssh_direct" &&
+      vastai_instance.llama.runtype == "args" &&
       vastai_instance.llama.wait_for_ip && vastai_instance.llama.wait_for_port == "7860/tcp" &&
-      vastai_instance.llama.docker_options == "-p 7860:7860" &&
-      strcontains(vastai_instance.llama.onstart, local.release.entrypoint) &&
-      strcontains(vastai_instance.llama.onstart, jsonencode(local.assets)) &&
-      !strcontains(vastai_instance.llama.onstart, random_password.web.result) &&
-      strcontains(output.ssh_forward_command, "-p 22001 root@'203.0.113.1'")
+      startswith(vastai_instance.llama.docker_options, "-p 22:22 -p 7860:7860 -e LLAMA_BOOT=") &&
+      jsondecode(base64decode(split("LLAMA_BOOT=", vastai_instance.llama.docker_options)[1])) == jsondecode(jsonencode({
+        args = local.arguments, assets = local.assets
+      })) &&
+      !strcontains(vastai_instance.llama.docker_options, random_password.web.result) &&
+      strcontains(output.ssh_forward_command, "-p 22123 root@'203.0.113.2'")
     )
     error_message = "Rent the selected offer, launch the public profile and wait for SSH and HTTPS."
   }
@@ -215,9 +216,15 @@ run "reject_retired_image" {
 
 run "use_forgejo_image" {
   command = plan
-  variables { image = "forgejo.alwaldend.com/alwaldend/infra_llama:b13578" }
+  variables { image = "forgejo.alwaldend.com/alwaldend/infra_llama:b13578-ssh1" }
   assert {
     condition     = vastai_instance.llama.image == var.image
     error_message = "The rental must accept the Forgejo release."
   }
+}
+
+run "reject_managed_ssh_worker" {
+  command = plan
+  variables { image = "docker.io/alwaldend/infra_llama:b13578" }
+  expect_failures = [var.image]
 }

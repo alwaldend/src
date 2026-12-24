@@ -26,8 +26,8 @@ variable "image" {
   default     = null
   description = "Optional versioned worker image or immutable digest. Defaults to the Docker Hub release."
   validation {
-    condition     = var.image == null ? true : can(regex("^(docker[.]io|forgejo[.]alwaldend[.]com)/alwaldend/infra_llama(:b[0-9]+|@sha256:[a-f0-9]{64})$", var.image))
-    error_message = "Use an alwaldend/infra_llama release or a SHA-256 digest."
+    condition     = var.image == null ? true : can(regex("^(docker[.]io|forgejo[.]alwaldend[.]com)/alwaldend/infra_llama(:b[0-9]+-ssh[0-9]+|@sha256:[a-f0-9]{64})$", var.image))
+    error_message = "Use an infra_llama release with a -ssh revision or a compatible SHA-256 digest."
   }
 }
 
@@ -54,27 +54,23 @@ module "offer" {
 }
 
 locals {
-  # Vast's SSH mode overrides ENTRYPOINT. Quote each public argument separately.
-  command = concat(["env", "LLAMA_ASSETS=${jsonencode(local.assets)}", local.release.entrypoint], local.arguments)
-  launch  = join(" ", [for arg in local.command : "'${replace(arg, "'", "'\\''")}'"])
+  boot = base64encode(jsonencode({
+    args   = local.arguments
+    assets = local.assets
+  }))
 }
 
 resource "vastai_instance" "llama" {
   depends_on = [vault_kv_secret_v2.web]
 
-  offer_id         = module.offer.id
-  image            = local.image
-  disk_gb          = local.disk_gb
-  label            = "src_infra_llama"
-  runtype          = "ssh_direct"
-  docker_options   = "-p 7860:7860"
-  wait_for_ip      = true
-  wait_for_port    = "7860/tcp"
-  compress_onstart = true
-  onstart          = <<-SH
-    umask 077
-    nohup ${local.launch} </dev/null >/var/log/vast-service.log 2>&1 &
-  SH
+  offer_id       = module.offer.id
+  image          = local.image
+  disk_gb        = local.disk_gb
+  label          = "src_infra_llama"
+  runtype        = "args"
+  docker_options = "-p 22:22 -p 7860:7860 -e LLAMA_BOOT=${local.boot}"
+  wait_for_ip    = true
+  wait_for_port  = "7860/tcp"
 
   lifecycle {
     # Marketplace changes must not replace an existing paid contract.
@@ -83,8 +79,8 @@ resource "vastai_instance" "llama" {
 }
 
 locals {
-  ssh_host  = vastai_instance.llama.ssh_host
-  ssh_port  = vastai_instance.llama.ssh_port
+  ssh_host  = vastai_instance.llama.public_ip
+  ssh_port  = try(vastai_instance.llama.mapped_ports["22/tcp"], null)
   https_url = try("https://${vastai_instance.llama.public_ip}:${vastai_instance.llama.mapped_ports["7860/tcp"]}", null)
 }
 

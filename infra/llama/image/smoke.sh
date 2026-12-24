@@ -17,3 +17,22 @@ podman run --rm --network=none --entrypoint /bin/bash "$image" -ec '
     fi
     grep -F "invalid device: CUDA0" /tmp/worker.log
 '
+
+# Use loopback only. Hold the model process open while testing the real entrypoint.
+podman run --rm --network=none --entrypoint /bin/bash "$image" -euc '
+    ssh-keygen -q -t ed25519 -N "" -f /tmp/client
+    export SSH_PUBLIC_KEY="$(cat /tmp/client.pub)"
+    export LLAMA_BOOT="$(printf "{}" | base64 -w0)"
+    printf "#!/bin/sh\nexec sleep 60\n" >/tmp/llama-server
+    chmod +x /tmp/llama-server
+    PATH=/tmp:$PATH llama-entrypoint &
+    worker=$!
+    trap "kill $worker" EXIT
+    for attempt in {1..50}; do
+        test -s /etc/ssh/ssh_host_ed25519_key.pub && break
+        sleep 0.1
+    done
+    echo "127.0.0.1 $(cat /etc/ssh/ssh_host_ed25519_key.pub)" >/tmp/known_hosts
+    ssh -i /tmp/client -o BatchMode=yes -o ConnectionAttempts=5 -o StrictHostKeyChecking=yes \
+        -o UserKnownHostsFile=/tmp/known_hosts root@127.0.0.1 "test \"\$(id -u)\" = 0"
+'

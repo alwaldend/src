@@ -1,5 +1,7 @@
 version: 1
 sources:
+  - channel: noble-security main
+    url: https://archive.ubuntu.com/ubuntu
   - channel: noble main
     url: https://archive.ubuntu.com/ubuntu
 archs: [amd64]
@@ -23,3 +25,15 @@ packages:
   - libbsd0
   - libgomp1
   - ca-certificates
+  - openssh-server
+  - openssh-client
+  - libwrap0
+  - libgssapi-krb5-2
+  - libkrb5-3
+  - libk5crypto3
+  - libkrb5support0
+  - libkeyutils1
+  - libedit2
+  - libfido2-1
+  - libcbor0.10
+  - libmd0

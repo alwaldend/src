@@ -30,6 +30,8 @@ import (
 )
 
 const (
+	// runtypeArgs preserves the container entrypoint.
+	runtypeArgs = "args"
 	// runtypeSSH selects the default SSH launch mode.
 	runtypeSSH = "ssh"
 	// runtypeSSHProxy selects SSH access through the proxy.
@@ -56,6 +58,7 @@ const (
 
 // supportedRuntypes owns the canonical launch modes used by validation and schema descriptions.
 var supportedRuntypes = [...]string{
+	runtypeArgs,
 	runtypeSSH, runtypeSSHProxy, runtypeSSHDirect,
 	runtypeJupyter, runtypeJupyterProxy, runtypeJupyterDirect,
 }
@@ -168,7 +171,7 @@ func (r *instanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Optional:      true,
 				Computed:      true,
 				Default:       stringdefault.StaticString(runtypeSSH),
-				Description:   "Creation-only launch mode: ssh, ssh_proxy, ssh_direct, jupyter, jupyter_proxy, or jupyter_direct.",
+				Description:   "Creation-only launch mode: " + strings.Join(supportedRuntypes[:], ", ") + ".",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"docker_options": schema.StringAttribute{
@@ -478,6 +481,12 @@ func normalizeRuntype(value, prior string) (string, error) {
 			return "", errors.New("instance response contains an unsupported launch mode")
 		}
 		modes[mode] = true
+	}
+	if modes[runtypeArgs] {
+		if len(modes) != 1 {
+			return "", errors.New("instance response mixes entrypoint and managed launch modes")
+		}
+		return runtypeArgs, nil
 	}
 	if len(modes) == 0 {
 		return "", errors.New("instance response omitted its launch mode")
