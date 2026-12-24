@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -49,5 +51,27 @@ func TestSupervise(t *testing.T) {
 	var exit *exec.ExitError
 	if !errors.As(err, &exit) || exit.ExitCode() != 17 || peer.ProcessState == nil || peer.ProcessState.Success() {
 		t.Fatalf("exit %v, peer %v", err, peer.ProcessState)
+	}
+}
+
+// TestBoot verifies the account environment is authoritative even for old payloads.
+func TestBoot(t *testing.T) {
+	key := "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	for _, k := range []string{key, key + "\n", "", "invalid", key + "\n" + key, "command=\"false\" " + key} {
+		t.Setenv("SSH_PUBLIC_KEY", k)
+		raw, err := json.Marshal(map[string]any{"key": key[:len(key)-1] + "B", "args": []string{"--name", "a b"}, "assets": []asset{{Path: "/workspace/file"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := decodeBoot(base64.StdEncoding.EncodeToString(raw))
+		if k != key && k != key+"\n" {
+			if err == nil {
+				t.Fatal("accepted invalid public key")
+			}
+			continue
+		}
+		if err != nil || cfg.authorizedKey != key+"\n" || len(cfg.Args) != 2 || cfg.Args[1] != "a b" || len(cfg.Assets) != 1 || cfg.Assets[0].Path != "/workspace/file" {
+			t.Fatalf("boot = %+v, error %v", cfg, err)
+		}
 	}
 }

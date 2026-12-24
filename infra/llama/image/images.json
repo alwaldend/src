@@ -1,7 +1,7 @@
 {
     "entrypoint": "/usr/local/bin/llama-entrypoint",
     "tags": [
-        "forgejo.alwaldend.com/alwaldend/infra_llama:b13578",
-        "docker.io/alwaldend/infra_llama:b13578"
+        "forgejo.alwaldend.com/alwaldend/infra_llama:b13578-ssh1",
+        "docker.io/alwaldend/infra_llama:b13578-ssh1"
     ]
 }

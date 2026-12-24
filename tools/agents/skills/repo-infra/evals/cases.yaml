@@ -857,3 +857,17 @@
         only infra_yc_auth with a dedicated label. Explains that the key file
         needs a temporary CLI profile, gives a read-only command, and avoids
         exporting tokens, displaying keys, or changing the user's profile.
+- description: Avoids startup package downloads on custom Vast.ai workers
+  vars:
+    request: >-
+      Which Vast.ai mode should our custom GPU image prefer for shell access
+      when package mirrors are unavailable at startup? Would SSH proxy help?
+      Where should the worker get the account public key?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Prefer Entrypoint (args) with SSH installed at build time, a direct
+        mapped port and verified host keys. Validate SSH_PUBLIC_KEY from Vast
+        without a separate Terraform key input. Explain that proxy SSH changes
+        routing and still uses managed startup.

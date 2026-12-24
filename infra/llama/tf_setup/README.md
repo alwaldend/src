@@ -6,7 +6,7 @@ The [shared Vast.ai offer module](../../../projects/tf_modules/vastai_offer/READ
 selects one verified datacenter GPU with at least 47 GiB of VRAM and 100 GB of
 disk by default. Its default hourly ceiling is USD 1 including requested disk.
 This root rents the selected offer directly with `vastai_instance.llama`,
-requests SSH and HTTPS, and waits for both mappings. The
+uses Entrypoint mode and publishes TCP ports 22 and 7860. The
 [Ubuntu worker](../image/README.md) starts the selected GGUF
 at boot. `TF_VAR_context_size` controls tokens per slot and defaults to 262144.
 The default AtomicChat Qwen4 profile uses two slots, its F16 projector and
@@ -64,7 +64,10 @@ public key registered with [the Vast.ai account](../../vastai/tf/README.md).
 
 ## Rent and connect
 
-Publish the [worker](../image/README.md) before renting.
+Publish the [worker](../image/README.md) before renting. Use a release that
+supports `LLAMA_BOOT`. The previous SSH-mode worker cannot read this input.
+Vast.ai supplies the registered account key through `SSH_PUBLIC_KEY`.
+The worker requires one valid key. Its private key stays on the client.
 Terraform selects the Docker Hub tag in the worker release configuration.
 Use `TF_VAR_image` to select an alternative published release or digest in
 the same Docker Hub or Forgejo repository. Keep inputs stable for all
@@ -81,7 +84,8 @@ bazel run //infra/llama/tf_setup:tf.output
 ```
 
 Review the interactive plan. The provider waits up to ten minutes for the
-public IPv4 address, SSH coordinates and mapped HTTPS port. A timeout leaves
+public IPv4 address and mapped HTTPS port. Terraform also checks for the
+mapped SSH port before issuing a certificate. A timeout or missing port leaves
 the paid contract in state and blocks certificate issuance. Inspect the
 existing rental before retrying with the same inputs.
 
@@ -90,9 +94,8 @@ existing rental before retrying with the same inputs.
 Install the [Alwaldend CA](../../../data/ssl/alwaldend.com/README.md) on clients.
 Terraform requests a 24-hour server certificate with the public IP as its SAN.
 The private key is sensitive and retained in Vault-backed Terraform state.
-The deployment host needs OpenSSH, a registered identity, and a verified
-host key for the reported SSH host and port. The SSH address can differ from
-the public HTTPS address.
+The deployment host needs OpenSSH, the corresponding private key, and a
+verified host key for the rental public IP and mapped port for `22/tcp`.
 
 Verify the host key independently through the provider console and pin it in
 `~/.ssh/known_hosts` under `[host]:port` for a nonstandard port. OpenSSH
@@ -117,7 +120,7 @@ is under `/v1`. Traefik checks `/health` on loopback. Model loading can
 outlast the apply.
 After startup, use `/props`, `/v1/models` and `/lora-adapters` to inspect
 the active modalities, context and adapters.
-Inspect `/var/log/vast-service.log` over verified SSH if startup stalls.
+Inspect the instance logs in Vast.ai if startup stalls.
 
 For SSH forwarding, verify the instance's host key before running
 `ssh_forward_command`, then open the returned `local_url`.

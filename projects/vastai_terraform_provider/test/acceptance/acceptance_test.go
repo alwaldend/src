@@ -146,7 +146,7 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				runtype = "ssh"
 			}
 			if f.mode == "unknown-runtype" {
-				runtype = "args"
+				runtype = "unknown"
 			} else if f.mode == "missing-runtype" {
 				runtype = ""
 			}
@@ -576,6 +576,7 @@ func TestLaunchModes(t *testing.T) {
 		// imported is the deterministic supported mode selected without prior state.
 		imported string
 	}{
+		{"entrypoint", "args", "args", "args"},
 		{"ssh_default", "ssh", "ssh ssh_direc ssh_proxy", "ssh"},
 		{"ssh_direct", "ssh_direct", "ssh_direc ssh_proxy", "ssh_direct"},
 		{"ssh_proxy", "ssh_proxy", "ssh_direc ssh_proxy", "ssh_direct"},

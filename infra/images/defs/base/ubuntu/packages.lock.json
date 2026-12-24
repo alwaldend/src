@@ -58,24 +58,24 @@
         {
             "arch": "amd64",
             "dependencies": [],
-            "key": "libx11-6_2-1.8.7-1build1_amd64",
+            "key": "libx11-6_2-1.8.7-1ubuntu0.1_amd64",
             "name": "libx11-6",
-            "sha256": "397f84347476a3c5786b39f3ff6f0f82866eb3d8be6d2ad3efeadf019efe5b80",
+            "sha256": "9102f73477081a9a57994c80587ca9760341f644ed51bdfa46f2248083d418b3",
             "urls": [
-                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11-6_1.8.7-1build1_amd64.deb"
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11-6_1.8.7-1ubuntu0.1_amd64.deb"
             ],
-            "version": "2:1.8.7-1build1"
+            "version": "2:1.8.7-1ubuntu0.1"
         },
         {
             "arch": "amd64",
             "dependencies": [],
-            "key": "libx11-data_2-1.8.7-1build1_amd64",
+            "key": "libx11-data_2-1.8.7-1ubuntu0.1_amd64",
             "name": "libx11-data",
-            "sha256": "9ae01f7747e7f479394c697c55acf11d3baf139e8e54b7c4adfb55ef9c50de08",
+            "sha256": "5cb70f7a8e7178e0bae4fd49eee49feaed623d2d821caf6ea5862b66f9e9630b",
             "urls": [
-                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11-data_1.8.7-1build1_all.deb"
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libx11/libx11-data_1.8.7-1ubuntu0.1_all.deb"
             ],
-            "version": "2:1.8.7-1build1"
+            "version": "2:1.8.7-1ubuntu0.1"
         },
         {
             "arch": "amd64",
@@ -135,13 +135,13 @@
         {
             "arch": "amd64",
             "dependencies": [],
-            "key": "libxi6_2-1.8.1-1build1_amd64",
+            "key": "libxi6_2-1.8.1-1ubuntu0.2_amd64",
             "name": "libxi6",
-            "sha256": "0ea7acb5e8a8ce4d6653b30e03a319bfe136db7bfb5ee7cad34c2aa1272ea8d9",
+            "sha256": "5820219e0392a945ca61fb9ba9ed404ea513b95f7141fd540decc88269dae54a",
             "urls": [
-                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi6_1.8.1-1build1_amd64.deb"
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxi/libxi6_1.8.1-1ubuntu0.2_amd64.deb"
             ],
-            "version": "2:1.8.1-1build1"
+            "version": "2:1.8.1-1ubuntu0.2"
         },
         {
             "arch": "amd64",
@@ -157,13 +157,13 @@
         {
             "arch": "amd64",
             "dependencies": [],
-            "key": "libxrender1_1-0.9.10-1.1build1_amd64",
+            "key": "libxrender1_1-0.9.10-1.1ubuntu0.1_amd64",
             "name": "libxrender1",
-            "sha256": "d70bd831aebe8d4834b5dd2ed98df26dd6bd27f1042c47543bd7f66df1ae22ea",
+            "sha256": "6dfbda7f30bc5c77515622aed7b24e44e38a3c6a317d981894ab1eaafe55bd39",
             "urls": [
-                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxrender/libxrender1_0.9.10-1.1build1_amd64.deb"
+                "https://archive.ubuntu.com/ubuntu/pool/main/libx/libxrender/libxrender1_0.9.10-1.1ubuntu0.1_amd64.deb"
             ],
-            "version": "1:0.9.10-1.1build1"
+            "version": "1:0.9.10-1.1ubuntu0.1"
         },
         {
             "arch": "amd64",
@@ -179,24 +179,156 @@
         {
             "arch": "amd64",
             "dependencies": [],
-            "key": "libgomp1_14-20240412-0ubuntu1_amd64",
+            "key": "libgomp1_14.2.0-4ubuntu2_24.04.2_amd64",
             "name": "libgomp1",
-            "sha256": "cc2ca1193d2c11d7383bdb03dd333cc621d128237b82dafeb8d7f2bd8302f3dd",
+            "sha256": "cfbb598141bdb90dfb7a76bd15de5c8997d555a77bee979fb3c3081d945c27d4",
             "urls": [
-                "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14/libgomp1_14-20240412-0ubuntu1_amd64.deb"
+                "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14/libgomp1_14.2.0-4ubuntu2~24.04.2_amd64.deb"
             ],
-            "version": "14-20240412-0ubuntu1"
+            "version": "14.2.0-4ubuntu2~24.04.2"
         },
         {
             "arch": "amd64",
             "dependencies": [],
-            "key": "ca-certificates_20240203_amd64",
+            "key": "ca-certificates_20261130ubuntu0.24.04.1_amd64",
             "name": "ca-certificates",
-            "sha256": "641de77d8f142cfd62a1a6f964ba67b20754d3337c480efb529d086075a06c9a",
+            "sha256": "6feae1120bdccd6ed2c8895b965f83868e6d9bbe02ea95a37c1546ac86608364",
             "urls": [
-                "https://archive.ubuntu.com/ubuntu/pool/main/c/ca-certificates/ca-certificates_20240203_all.deb"
+                "https://archive.ubuntu.com/ubuntu/pool/main/c/ca-certificates/ca-certificates_20261130ubuntu0.24.04.1_all.deb"
             ],
-            "version": "20240203"
+            "version": "20261130ubuntu0.24.04.1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "openssh-server_1-9.6p1-3ubuntu13.20_amd64",
+            "name": "openssh-server",
+            "sha256": "5d0d5eb672ddc27601e2da4e8465c5736dc73375a21bc1cd1834fcb08fb155bf",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/o/openssh/openssh-server_9.6p1-3ubuntu13.20_amd64.deb"
+            ],
+            "version": "1:9.6p1-3ubuntu13.20"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "openssh-client_1-9.6p1-3ubuntu13.20_amd64",
+            "name": "openssh-client",
+            "sha256": "5fb4429e9eff60a5b4ddb68ccf0c46ee67066b445794ede5fe181e64c4a8b795",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/o/openssh/openssh-client_9.6p1-3ubuntu13.20_amd64.deb"
+            ],
+            "version": "1:9.6p1-3ubuntu13.20"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libwrap0_7.6.q-33_amd64",
+            "name": "libwrap0",
+            "sha256": "36118b862539868408ee056411d6e470068d14c46e5296b29bfb744770f5d2ce",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/t/tcp-wrappers/libwrap0_7.6.q-33_amd64.deb"
+            ],
+            "version": "7.6.q-33"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libgssapi-krb5-2_1.20.1-6ubuntu2.13_amd64",
+            "name": "libgssapi-krb5-2",
+            "sha256": "5bb38941ee96cc3436a763375dfe68110fe82e22c7224c90c022a1e91d3bd70b",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/k/krb5/libgssapi-krb5-2_1.20.1-6ubuntu2.13_amd64.deb"
+            ],
+            "version": "1.20.1-6ubuntu2.13"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libkrb5-3_1.20.1-6ubuntu2.13_amd64",
+            "name": "libkrb5-3",
+            "sha256": "cea3315c6ad2ccc23082884a023cf6163a37ff6181521754238d6af14d18ff38",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/k/krb5/libkrb5-3_1.20.1-6ubuntu2.13_amd64.deb"
+            ],
+            "version": "1.20.1-6ubuntu2.13"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libk5crypto3_1.20.1-6ubuntu2.13_amd64",
+            "name": "libk5crypto3",
+            "sha256": "2abb8d4aefdb50dae8a0015ee982622e175532ccb02ea25ac8b966b6aadb0f4e",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/k/krb5/libk5crypto3_1.20.1-6ubuntu2.13_amd64.deb"
+            ],
+            "version": "1.20.1-6ubuntu2.13"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libkrb5support0_1.20.1-6ubuntu2.13_amd64",
+            "name": "libkrb5support0",
+            "sha256": "1e5bf53c5190b1074fe447d8fa2a8f2fffb2e0b625d55faf8ea76e2fa99f005a",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/k/krb5/libkrb5support0_1.20.1-6ubuntu2.13_amd64.deb"
+            ],
+            "version": "1.20.1-6ubuntu2.13"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libkeyutils1_1.6.3-3build1_amd64",
+            "name": "libkeyutils1",
+            "sha256": "0679f198b0128179e46cdf956fb2022c23c758664c00bc8efa0382d509683a8a",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/k/keyutils/libkeyutils1_1.6.3-3build1_amd64.deb"
+            ],
+            "version": "1.6.3-3build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libedit2_3.1-20230828-1build1_amd64",
+            "name": "libedit2",
+            "sha256": "3afbc8ddf835049dd4d88275b9d13680e4c4cdd59e191cbd63424152cc08e00e",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libe/libedit/libedit2_3.1-20230828-1build1_amd64.deb"
+            ],
+            "version": "3.1-20230828-1build1"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libfido2-1_1.14.0-1build3_amd64",
+            "name": "libfido2-1",
+            "sha256": "1dfed970b870e3c949b983f2bcc28e33e1a1207c6cf5a60ee2cb226bb02b1da7",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libf/libfido2/libfido2-1_1.14.0-1build3_amd64.deb"
+            ],
+            "version": "1.14.0-1build3"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libcbor0.10_0.10.2-1.2ubuntu2_amd64",
+            "name": "libcbor0.10",
+            "sha256": "6ae45862612eb5d9918a005b882a67b722428cfde06d56bb651d3c04a47f4d2d",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libc/libcbor/libcbor0.10_0.10.2-1.2ubuntu2_amd64.deb"
+            ],
+            "version": "0.10.2-1.2ubuntu2"
+        },
+        {
+            "arch": "amd64",
+            "dependencies": [],
+            "key": "libmd0_1.1.0-2build1_amd64",
+            "name": "libmd0",
+            "sha256": "77f8cdbf03a43656bbf6604e18bd16834fc8bf2c949d4fbdf24ac297869b667a",
+            "urls": [
+                "https://archive.ubuntu.com/ubuntu/pool/main/libm/libmd/libmd0_1.1.0-2build1_amd64.deb"
+            ],
+            "version": "1.1.0-2build1"
         }
     ],
     "version": 1

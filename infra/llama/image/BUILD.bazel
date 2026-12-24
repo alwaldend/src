@@ -36,6 +36,7 @@ go_library(
         "main.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/infra/llama/image",
+    deps = ["@org_golang_x_crypto//ssh"],
 )
 
 go_binary(
@@ -97,8 +98,24 @@ cacerts(
 
 flatten(
     name = "runtime",
+    deduplicate = True,
     tags = ["manual"],
-    tars = ["@ubuntu_packages//libgomp1"],
+    tars = [
+        "@ubuntu_packages//libbsd0",
+        "@ubuntu_packages//libcbor0.10",
+        "@ubuntu_packages//libedit2",
+        "@ubuntu_packages//libfido2-1",
+        "@ubuntu_packages//libgomp1",
+        "@ubuntu_packages//libgssapi-krb5-2",
+        "@ubuntu_packages//libk5crypto3",
+        "@ubuntu_packages//libkeyutils1",
+        "@ubuntu_packages//libkrb5-3",
+        "@ubuntu_packages//libkrb5support0",
+        "@ubuntu_packages//libmd0",
+        "@ubuntu_packages//libwrap0",
+        "@ubuntu_packages//openssh-client",
+        "@ubuntu_packages//openssh-server",
+    ],
 )
 
 oci_image(

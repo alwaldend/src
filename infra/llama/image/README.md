@@ -8,10 +8,21 @@ model profiles. The image layers the [verified release](../../../third_party/com
 and its CUDA libraries and UI on the shared Ubuntu base. It contains no GGUF
 weights, adapter downloads, TLS private keys or rental credentials.
 
-Vast SSH mode overrides the OCI entrypoint. Terraform reads the same executable
-path from `images.json` and runs it through the startup hook. Arguments pass
-directly to `llama-server`. The optional `LLAMA_ASSETS` JSON array carries
-public download URLs, local paths and SHA-256 digests.
+Terraform selects Vast Entrypoint mode (`args`) and supplies `LLAMA_BOOT`
+as base64-encoded JSON. It contains the server argument array and optional
+companion download URLs, local paths and SHA-256 digests.
+Base64 preserves argument boundaries and provides no secrecy. Keep credentials
+out of this input. Without it, local runs pass arguments directly to
+`llama-server`.
+
+The worker reads the account key from [Vast.ai’s predefined
+`SSH_PUBLIC_KEY` variable](https://docs.vast.ai/guides/instances/docker-environment).
+Rental startup fails if the value is missing, malformed, contains key options
+or lists multiple keys. The worker starts OpenSSH on port 22 before downloading
+model files. It generates an Ed25519 host key on first start and prints the
+fingerprint to the instance log. Only the supplied public key grants root
+access. Local TCP forwarding is limited to the loopback model server.
+No startup package manager or Vast SSH hook is required.
 
 The OCI entrypoint uses `llama download` for the selected projector and adapter.
 It verifies each SHA-256 digest before installing or reusing the file.
@@ -32,4 +43,4 @@ repository exists. Both use the same build-derived digest. Run
 
 Run `bazel run //infra/llama/image:smoke` with Podman to check the
 packaged server, UI, trust bundle and worker refusal to run without CUDA.
-The smoke test disables networking and needs no GPU or rental credentials.
+The smoke test also logs in over loopback with a temporary key. It disables external networking and needs no GPU or rental credentials.
