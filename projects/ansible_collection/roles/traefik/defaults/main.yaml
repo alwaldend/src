@@ -20,6 +20,7 @@ traefik_dynamic_config_path: "{{ traefik_config_dir }}/traefik_dynamic.toml"
 traefik_dynamic_config_local_path: "files/traefik_dynamic.toml"
 traefik_service_path: "/lib/systemd/system/traefik.service"
 traefik_service_scope: system
+traefik_watchdog_seconds: 1
 traefik_bin_local_path: "{{ role_path }}/files/traefik"
 traefik_bin_path: /usr/bin/traefik
 traefik_vault_bin_local_path: "{{ role_path }}/files/vault"

@@ -101,7 +101,7 @@ The LAN instance is a Fedora guest on XCP-ng with its own Traefik configuration.
 DC1 DNS publishes `host1.dc1.ingress.alwaldend.com` at `192.168.10.67`. The guest
 allows SSH, HTTP and HTTPS from `192.168.1.0/24` and `192.168.10.0/24`. Its
 health endpoint is `https://host1.dc1.ingress.alwaldend.com/ping`. The systemd
-watchdog uses a separate HTTP ping listener on loopback because Traefik
+watchdog allows 30 seconds between heartbeats and uses a separate HTTP ping listener on loopback because Traefik
 checks the entry point without the LAN hostname or TLS. Clients use
 the Vault server CA to verify TLS. The site-local Nextcloud route at
 `cloud.alwaldend.com` accepts clients without a TLS client certificate. The

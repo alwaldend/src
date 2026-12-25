@@ -5,6 +5,7 @@ dc1_ingress_address: "{{ dc1_ingress_record.address }}"
 
 ssh_valid_principals: ["{{ dc1_ingress_hostname }}"]
 traefik_config_local_path: files/traefik_dc1.toml
+traefik_watchdog_seconds: 30
 traefik_dynamic_config_local_path: files/traefik_dc1_dynamic.toml
 
 traefik_acme_path: pki/ica_servers/roles/src_infra_ingress_dc1_pki_server/acme
