@@ -1,0 +1,40 @@
+- description: Distinguishes Helm chart ownership from release identity
+  vars:
+    request: >-
+      The metrics component owns a scrape-agent chart installed by the Flux
+      Terraform root. Where should it live, what should its Chart.yaml name
+      be, and how should Flux use it without renaming the existing release?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Places the chart at infra/metrics/charts/scrape-agent with the name
+        infra-metrics-charts-scrape-agent. Exposes the chart through an
+        owner-side Bazel target consumed by the Flux Terraform package.
+        Reads the version from Chart.yaml and preserves the release name
+        and namespace.
+- description: Shares helpers while keeping discovery permissions in ingress
+  vars:
+    request: >-
+      Two Traefik releases in one namespace each need reader accounts.
+      Where should their rules live and how can we share names and labels
+      without downloading dependencies during installation?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Keeps permissions in ingress and packages the shared default library
+        under charts/ with Bazel. Uses release-qualified account names and
+        verifies matching binding subjects for both releases offline.
+- description: Uses Helm naming overrides and existing accounts
+  vars:
+    request: >-
+      A worker chart will use the shared default helpers. How can I keep
+      the existing resource name and use an existing service account?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses fullnameOverride with alwaldend.v1.fullname for the resource.
+        Sets serviceAccount.create to false and serviceAccount.name to the
+        existing account. Passes the root to alwaldend.v1.serviceAccountName.

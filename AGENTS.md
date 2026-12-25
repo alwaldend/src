@@ -103,6 +103,7 @@ OpenSpec operations through the table in `al-openspec`.
 | Gazelle generation behavior or a language plugin                                  | `repo-gazelle-plugin`                                                                 |
 | Structure-aware search or rewrite by syntax shape                                 | `ast-grep`                                                                            |
 | `infra/**`, `host_bot`, AL configuration, tf/Ansible/DNS, deployment diagnostics  | `repo-infra`                                                                          |
+| Helm charts, templates, dependencies, packaging, and release integration          | `repo-helm`                                                                           |
 | Credentials, tokens, private keys, Vault policy, secret-bearing config            | `repo-secrets`                                                                        |
 | Repository secret scans and all-ref credential audits                             | `repo-secret-scan`                                                                    |
 | Workflow changes, reusable CI commands, or CI diagnostics                         | `repo-ci`                                                                             |
