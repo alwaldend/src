@@ -18,6 +18,7 @@ PROJECTS = [
     "comfyui_tools",
     "dotfiles",
     "graphenebook",
+    "helm_charts",
     "icon_generator",
     "inference_android",
     "infinitime",

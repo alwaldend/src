@@ -1,0 +1,41 @@
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+pkg_files(
+    name = "default_files",
+    srcs = glob(["charts/default/**"]),
+    strip_prefix = strip_prefix.from_pkg("charts/default"),
+)
+
+pkg_tar(
+    name = "default",
+    srcs = [":default_files"],
+    out = "default.tgz",
+    extension = "tar.gz",
+    package_dir = "projects-helm-charts-charts-default",
+    visibility = ["//:__subpackages__"],
+)
+
+sh_test(
+    name = "render_test",
+    srcs = ["test/render.sh"],
+    args = [
+        "$(rootpath //tools/helm)",
+        "$(rootpath :default)",
+    ],
+    data = [
+        ":default",
+        "//tools/helm",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects:__pkg__"],
+    deps = ["//projects/helm_charts/openspec:docs"],
+)

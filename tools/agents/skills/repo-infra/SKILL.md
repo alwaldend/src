@@ -137,6 +137,8 @@ through the authorized declarative workflow.
 
 ## Terraform
 
+For Helm charts and `helm_release` integration, follow `repo-helm`.
+
 Prefer the pinned provider's documented environment variables for credentials
 and endpoints, supplied through the existing injection flow and shared helpers.
 Avoid redundant Terraform variables and provider arguments when those native

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Repository Helm"
+  short_description: "Package, render and integrate repository Helm charts"
+  default_prompt: >-
+    Use $repo-helm to implement and test this chart with the repository Helm toolchain.
