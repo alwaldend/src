@@ -10,6 +10,14 @@ tags:
   - k8s
 ---
 
+All first-party Helm chart names start with `alwaldend-`. Component charts
+include their owner and chart basename. For example,
+`infra/flux/charts/flux-instance` becomes `alwaldend-infra-flux-flux-instance`.
+Omit internal directories unless needed to distinguish charts.
+
+Shared charts in `projects/helm_charts/charts/<chart>` use the Helm name
+`alwaldend-<chart>`. The default library is `alwaldend-default`.
+
 Build and test the helper library without a Kubernetes cluster.
 
 ```sh
@@ -42,8 +50,8 @@ Declare the library in the consuming chart's `Chart.yaml`.
 
 ```yaml
 dependencies:
-  - name: projects-helm-charts-charts-default
-    version: 0.2.0
+  - name: alwaldend-default
+    version: 0.3.0
 ```
 
 Package the output of `//projects/helm_charts:default` under

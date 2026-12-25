@@ -1,0 +1,7 @@
+apiVersion: v2
+name: alwaldend-infra-flux-operator-ingress
+description: Flux Operator UI ingress and Vault issuer configuration
+version: 0.5.0
+dependencies:
+  - name: alwaldend-default
+    version: 0.3.0

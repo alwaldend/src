@@ -97,3 +97,25 @@ and Kubernetes read-only permissions.
   authenticate to the Vault signing role for the Operator hostname
 - **AND** the token includes the Talos Kubernetes API audience for Vault's TokenReview request
 - **AND** Vault checks the Talos service account issuer
+
+### Requirement: External gateway discovery
+
+Flux SHALL allow both shared gateways to reach the private Kubernetes API
+and grant each a separate read-only identity scoped to external ingress.
+
+#### Scenario: Discovery stays isolated
+
+- **WHEN** a gateway authenticates with its discovery identity
+- **THEN** it may watch Ingresses, Services, EndpointSlices and Secrets in infra-ingress-traefik-discovery
+- **AND** the binding grants no writes or access to Flux workload Secrets
+
+### Requirement: Operator ingress identities
+
+The Operator ingress chart SHALL derive names from the Helm release and
+qualify cluster-scoped roles and bindings with the release namespace.
+
+#### Scenario: Install the Operator ingress
+
+- **WHEN** the Flux workload root renders its ingress release
+- **THEN** the Operator references the rendered CA ConfigMap and Issuer
+- **AND** Vault accepts the issuer audience and service account selected by the release

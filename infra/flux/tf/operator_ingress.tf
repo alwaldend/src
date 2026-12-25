@@ -37,16 +37,17 @@ resource "vault_kubernetes_auth_backend_config" "operator_issuer" {
 }
 
 resource "helm_release" "operator_ingress" {
-  name             = "flux-operator-ingress"
+  name             = local.operator_issuer.name
   namespace        = local.namespace
   create_namespace = true
-  chart            = "${path.module}/operator-ingress"
-  version          = yamldecode(file("${path.module}/operator-ingress/Chart.yaml")).version
+  chart            = "${path.module}/../operator-ingress.tgz"
+  version          = yamldecode(file("${path.module}/../charts/operator-ingress/Chart.yaml")).version
   atomic           = true
 
   values = [
     jsonencode(local.operator_issuer),
     yamlencode({
+      viewerGroup          = "${local.ui_prefix}${local.operator_issuer.usersGroup}"
       vaultURL             = local.vault_url
       vaultCA              = file(local.vault_ca_path)
       certManagerName      = helm_release.cert_manager.name

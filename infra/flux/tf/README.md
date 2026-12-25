@@ -39,6 +39,8 @@ when changing its template so Terraform plans a Helm upgrade.
 
 ## Operator ingress
 
+The workload root also installs the [shared gateways’ discovery chart](../../ingress/README.md#external-traefik-discovery).
+
 Open https://operator.flux.alwaldend.com and sign in with Vault OIDC.
 The Flux user group receives the Kubernetes `view` role.
 
@@ -71,5 +73,20 @@ backend certificate through Vault. Vault validates the token against the
 same Kubernetes endpoint and cluster CA as Helm. Talos uses the endpoint
 as both the token issuer and the Kubernetes API audience. Vault verifies the
 issuer and uses the API audience for its TokenReview request.
-Verify that the `flux-operator` issuer and `flux-operator-tls` certificate are
+
+### Replace the Operator ingress resources
+
+The shared Helm fullname helper returns `flux-operator-ingress` for the
+configured release because its name contains `operator-ingress`. The
+Issuer, ServiceAccount, CA ConfigMap, Role and RoleBinding share this
+name. Cluster-wide RBAC names also include the namespace and purpose.
+
+Apply the [AppRole root](../approle/README.md) before the workload root
+to update the bound account and issuer audience. Until both changes are
+applied, the old issuer cannot renew its certificate. The workload update
+replaces the CA ConfigMap before the Operator rolls out its new mount.
+Check the Operator rollout and confirm the certificate references the
+new issuer before treating the change as complete.
+
+Verify that the `flux-operator-ingress` issuer and `flux-operator-tls` certificate are
 ready in `flux-system` after applying the workload root.

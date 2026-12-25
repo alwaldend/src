@@ -5,12 +5,9 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
     "controllers.tf",
-    "flux-instance/Chart.yaml",
-    "flux-instance/templates/instance.yaml.tpl",
     "main.tf",
     "operator_ingress.tf",
-    "operator-ingress/Chart.yaml",
-    "operator-ingress/templates/resources.yaml.tpl",
+    "//infra/flux:charts",
     "//infra/flux:cluster",
     "//infra/flux:operator_issuer",
     "//infra/flux:ingress_access",
@@ -19,6 +16,7 @@ _CONFIG = [
     "//infra/images/defs/flux:images.json",
     "//infra/images/defs/flux_operator:images.json",
     "//infra/images/defs/traefik:images.json",
+    "//infra/ingress:traefik_discovery_chart",
     "//third_party/io_cert_manager_cert_manager:artifacts.json",
     "//third_party/io_controlplane_flux_operator:artifacts.json",
     "//third_party/io_traefik_traefik:artifacts.json",

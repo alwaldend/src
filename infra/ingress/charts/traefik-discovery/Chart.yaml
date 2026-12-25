@@ -1,0 +1,7 @@
+apiVersion: v2
+name: alwaldend-infra-ingress-traefik-discovery
+description: Read-only discovery for shared Traefik gateways
+version: 0.7.0
+dependencies:
+  - name: alwaldend-default
+    version: 0.3.0

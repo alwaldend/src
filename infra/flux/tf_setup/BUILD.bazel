@@ -9,10 +9,12 @@ _CONFIG = [
     "main.tf",
     "network.yaml.tftpl",
     "vault.tf",
-    "worker.yaml.tftpl",
+    "registry.yaml.tftpl",
     "//infra/dev/dns:dnsconfig",
     "//infra/flux:cluster",
     "//infra/flux/dns:dnsconfig",
+    "//infra/ingress/ansible:inventory",
+    "//infra/ingress/dns:dnsconfig",
     "//infra/vault/dns:dnsconfig",
     "//infra/victoria_metrics/dns:dnsconfig",
 ]

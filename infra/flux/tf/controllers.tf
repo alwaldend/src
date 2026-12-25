@@ -1,4 +1,6 @@
 locals {
+  ingress_path = "${path.module}/../../ingress"
+
   cert_manager  = jsondecode(file("${path.module}/../../../third_party/io_cert_manager_cert_manager/artifacts.json"))
   traefik       = jsondecode(file("${path.module}/../../../third_party/io_traefik_traefik/artifacts.json"))
   traefik_image = one(jsondecode(file("${path.module}/../../images/defs/traefik/images.json")).images)
@@ -71,4 +73,13 @@ resource "helm_release" "traefik" {
       }
     }
   })]
+}
+
+resource "helm_release" "external_ingress" {
+  name             = "discovery"
+  namespace        = "infra-ingress-traefik-discovery"
+  create_namespace = true
+  chart            = "${local.ingress_path}/traefik-discovery.tgz"
+  version          = yamldecode(file("${local.ingress_path}/charts/traefik-discovery/Chart.yaml")).version
+  atomic           = true
 }

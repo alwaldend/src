@@ -21,6 +21,20 @@ variables {
 
 run "provision" {
   assert {
+    condition = one([for patch in data.talos_machine_configuration.flux["controlplane1"].config_patches : (
+      yamldecode(patch).portSelector.protocol == "tcp" &&
+      yamldecode(patch).portSelector.ports == [6443] &&
+      toset(yamldecode(patch).ingress[*].subnet) == toset([
+        "10.10.0.1/32", "192.168.10.67/32", "10.244.0.0/16",
+        "${local.nodes.worker1.address}/32",
+        "${jsondecode(file("../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address}/32",
+        "${jsondecode(file("../../vault/dns/dnsconfig.json")).records.host1.A.address}/32",
+        "${jsondecode(file("../../victoria_metrics/dns/dnsconfig.json")).records.local.A.address}/32",
+      ])
+    ) if try(yamldecode(patch).name, "") == "kubernetes-api"])
+    error_message = "Only existing API clients and the two private gateway addresses may reach TCP 6443."
+  }
+  assert {
     condition     = length(xenorchestra_vm.flux) == 2 && local.nodes.controlplane1.machine_type == "controlplane" && local.nodes.worker1.machine_type == "worker"
     error_message = "Provisioning must preserve both Flux node roles."
   }

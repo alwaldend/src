@@ -7,7 +7,7 @@ This root provisions two Talos NoCloud VMs on XCP-ng through Xen Orchestra.
 `worker1.flux.alwaldend.com` joins as a schedulable worker. Both nodes use
 `https://flux.alwaldend.com:6443` as the cluster endpoint. Deploy the private
 node records through [Flux DNS](../dns/README.md) before provisioning.
-The worker's container runtime uses the Vault server CA to verify the
+Both nodes’ container runtimes use the Vault server CA to verify the
 Forgejo image registry.
 The VM template lookup and the Flux resource set specify the same Talos
 template label directly.
@@ -44,18 +44,26 @@ explicitly replaced.
 
 The node uses the DC1 resolver at `192.168.10.1` for private DNS, including
 the Vault OIDC issuer. Talos reads `ResolverConfig` from the generated
-machine configuration on first boot. Edits to the resolver take effect on
-the next explicitly provisioned replacement VM. The running guest keeps its
+machine configuration on first boot. Worker resolver edits take effect on
+the next explicitly provisioned replacement VM. The running worker keeps its
 current DNS settings.
 
 The Talos ingress rule restricts the Kubernetes API on TCP port `6443`.
 It permits node-local and pod traffic, the worker, the dev1 deployment host, Vault for
-TokenReview, and VictoriaMetrics for monitoring. The external clients are
+TokenReview, VictoriaMetrics for monitoring, and both shared Traefik gateways.
+The DC1 gateway uses its LAN record and the public gateway uses its WireGuard
+address from the ingress inventory. The external clients are
 allowed by individual host address. Kubernetes permits anonymous health
 requests to `/livez` and `/readyz` for the kubelet probes. Access to
 Kubernetes resources uses the configured credentials and authorization rules.
 At Kubernetes bootstrap, Talos installs the cluster role binding for the
 Flux deployment AppRole's Vault group.
+
+NoCloud data is a first-boot input. Terraform also submits the full generated
+control-plane configuration through the Talos API in `no_reboot` mode. Review
+any differences from the running configuration before applying. Stop if a VM
+replacement or reboot is required. Verify `https://flux.alwaldend.com:6443/readyz`
+from both gateways using the cluster CA.
 
 Before the first provisioning run, synchronize the AppRole's XO identity if
 needed, then reconcile the `src_infra_flux` resource set using the

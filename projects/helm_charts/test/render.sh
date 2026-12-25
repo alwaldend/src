@@ -16,8 +16,8 @@ name: consumer
 version: 1.0.0+build
 appVersion: "1.2.3"
 dependencies:
-  - name: projects-helm-charts-charts-default
-    version: 0.2.0
+  - name: alwaldend-default
+    version: 0.3.0
 YAML
 cat >"$chart/templates/example.yaml" <<'YAML'
 {{- range $helper := list "name" "fullname" "chart" "serviceAccountName" "labels" "selectorLabels" }}

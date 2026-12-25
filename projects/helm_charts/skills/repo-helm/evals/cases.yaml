@@ -9,7 +9,7 @@
       threshold: 1
       value: >-
         Places the chart at infra/metrics/charts/scrape-agent with the name
-        infra-metrics-charts-scrape-agent. Exposes the chart through an
+        alwaldend-infra-metrics-scrape-agent. Exposes the chart through an
         owner-side Bazel target consumed by the Flux Terraform package.
         Reads the version from Chart.yaml and preserves the release name
         and namespace.
@@ -38,3 +38,25 @@
         Uses fullnameOverride with alwaldend.v1.fullname for the resource.
         Sets serviceAccount.create to false and serviceAccount.name to the
         existing account. Passes the root to alwaldend.v1.serviceAccountName.
+- description: Names shared charts independently of the repository path
+  vars:
+    request: >-
+      I am adding projects/helm_charts/charts/worker. What name should the
+      chart, archive root and consumer dependency use?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses alwaldend-worker for all three and omits the repository path.
+- description: Keeps the complete chart basename and omits layout directories
+  vars:
+    request: >-
+      Flux owns a chart at infra/flux/charts/flux-instance. What should
+      the chart name be, and when would an internal directory belong in it?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses alwaldend-infra-flux-flux-instance. Retains the complete
+        flux-instance basename, omits charts and tf, and allows a justified
+        exception such as resolving a name collision.
