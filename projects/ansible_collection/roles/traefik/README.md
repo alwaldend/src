@@ -18,6 +18,9 @@ file watcher. Unchanged runs keep the process running; the unit has no SIGHUP
 reload action. Syntax validation does not prove route semantics or external
 issuer reachability.
 
+`traefik_watchdog_seconds` sets the systemd heartbeat deadline in seconds.
+It defaults to one second. Allow for scheduling delays on busy guests.
+
 Installation retains temporary backups. If staging or startup fails, available
 prior files are restored and a previously active service is restarted before
 the play reports failure. A first installation has no previous deployment to
