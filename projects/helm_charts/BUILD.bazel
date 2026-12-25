@@ -16,7 +16,7 @@ pkg_tar(
     srcs = [":default_files"],
     out = "default.tgz",
     extension = "tar.gz",
-    package_dir = "projects-helm-charts-charts-default",
+    package_dir = "alwaldend-default",
     visibility = ["//:__subpackages__"],
 )
 

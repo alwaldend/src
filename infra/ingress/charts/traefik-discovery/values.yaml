@@ -1,0 +1,5 @@
+nameOverride: discovery
+# Suffixes for the release-scoped gateway accounts.
+serviceAccounts:
+  - public
+  - dc1

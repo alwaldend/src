@@ -21,6 +21,7 @@ provider "helm" {
 
 locals {
   namespace       = local.operator_issuer.namespace
+  ui_prefix       = "flux-ui:"
   mirror_host     = "forgejo.alwaldend.com"
   mirror_owner    = "alwaldend"
   registry        = "${local.mirror_host}/${local.mirror_owner}"
@@ -59,7 +60,7 @@ resource "helm_release" "operator" {
     }]
     extraVolumes = [{
       name      = "vault-ca"
-      configMap = { name = "flux-operator-vault-ca" }
+      configMap = { name = helm_release.operator_ingress.name }
     }]
     web = {
       enabled = true
@@ -74,8 +75,8 @@ resource "helm_release" "operator" {
             clientID  = var.operator_oidc_client_id
             scopes    = ["openid", "user", "groups", "email"]
             impersonation = {
-              username = "'flux-ui:' + claims.sub"
-              groups   = "claims.groups.map(group, 'flux-ui:' + group)"
+              username = "'${local.ui_prefix}' + claims.sub"
+              groups   = "claims.groups.map(group, '${local.ui_prefix}' + group)"
             }
           }
         }
@@ -85,7 +86,7 @@ resource "helm_release" "operator" {
         className = "traefik"
         annotations = {
           "cert-manager.io/common-name"                      = local.operator_hostname
-          "cert-manager.io/issuer"                           = local.operator_issuer.name
+          "cert-manager.io/issuer"                           = helm_release.operator_ingress.name
           "cert-manager.io/duration"                         = "168h"
           "traefik.ingress.kubernetes.io/router.entrypoints" = "websecure"
         }
@@ -113,8 +114,8 @@ resource "helm_release" "operator" {
 resource "helm_release" "instance" {
   name      = "flux-instance"
   namespace = local.namespace
-  chart     = "${path.module}/flux-instance"
-  version   = yamldecode(file("${path.module}/flux-instance/Chart.yaml")).version
+  chart     = "${path.module}/../charts/flux-instance"
+  version   = yamldecode(file("${path.module}/../charts/flux-instance/Chart.yaml")).version
   atomic    = true
 
   values = [yamlencode({

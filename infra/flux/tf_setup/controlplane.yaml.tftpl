@@ -39,6 +39,8 @@ ingress:
   - subnet: ${dev_address}/32
   - subnet: ${vault_address}/32
   - subnet: ${metrics_address}/32
+  - subnet: ${lan_address}/32
+  - subnet: ${wg_address}/32
   - subnet: ${worker_address}/32
   - subnet: 10.244.0.0/16 # Talos IPv4 pod network
 ---

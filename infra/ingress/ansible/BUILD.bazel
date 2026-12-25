@@ -17,6 +17,7 @@ filegroup(
     name = "inventory",
     srcs = ["inventory.yaml"],
     visibility = [
+        "//infra/flux/tf_setup:__pkg__",
         "//infra/ingress:__subpackages__",
         "//infra/security:fleet_inventory_consumers",
         "//infra/victoria_metrics/ansible:__pkg__",

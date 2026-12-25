@@ -10,13 +10,21 @@ description: >-
 
 ## Choose the owner and names
 
+Prefix every first-party chart name with `alwaldend-`. Leave upstream names intact.
+Name shared charts in `projects/helm_charts/charts/<chart>` as
+`alwaldend-<chart>`. For example, the default library is `alwaldend-default`.
+Use the same name for the archive root and in consumer dependencies.
+
 Keep component-specific charts in `infra/<owner>/charts/<chart>`, even
-when a different Terraform root installs them. Put shared charts under
-`projects/helm_charts/charts/<chart>`. Derive the chart name from the full
-repository-relative directory path, replacing slashes and underscores
-with hyphens. For example, `infra/ingress/charts/traefik-discovery` becomes
-`infra-ingress-charts-traefik-discovery`. Keep the chart version in
-`Chart.yaml` and bump it for a changed release payload.
+when a different Terraform root installs them. Name them
+`alwaldend-infra-<owner>-<chart>`. Keep the full chart basename, even
+when it repeats the owner. For example, `infra/flux/charts/flux-instance`
+becomes `alwaldend-infra-flux-flux-instance`.
+
+Omit internal path segments such as `charts`, `tf` and `internal` unless they
+serve a purpose, such as distinguishing otherwise identical names. Document
+the reason for exceptions. Keep the chart version in `Chart.yaml` and bump
+it for a changed release payload.
 
 The installer chooses the namespace. Use `.Release.Namespace` for namespaced
 objects and ServiceAccount subjects. Use `alwaldend.v1.fullname` for singleton

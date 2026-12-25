@@ -90,8 +90,11 @@ data "talos_machine_configuration" "flux" {
       dev_address     = jsondecode(file("${path.module}/../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address
       vault_address   = jsondecode(file("${path.module}/../../vault/dns/dnsconfig.json")).records.host1.A.address
       metrics_address = jsondecode(file("${path.module}/../../victoria_metrics/dns/dnsconfig.json")).records.local.A.address
+      lan_address     = jsondecode(file("${path.module}/../../ingress/dns/dnsconfig.json")).records.host1_dc1.A.address
+      wg_address      = split("/", yamldecode(file("${path.module}/../../ingress/ansible/inventory.yaml")).ingress.hosts["host1.ingress.alwaldend.com"].wg_ip)[0]
       worker_address  = local.nodes.worker1.address
-      })) : [templatefile("${path.module}/worker.yaml.tftpl", {
+    })) : [],
+    [templatefile("${path.module}/registry.yaml.tftpl", {
       server_ca = local.server_ca
     })],
   )
@@ -142,9 +145,9 @@ resource "xenorchestra_vm" "flux" {
     size       = local.node_data_disk_gib * 1024 * 1024 * 1024
   }
 
-  # The template seeds new disks. Running nodes use the Talos upgrade API.
+  # Template and NoCloud data seed new disks. Never replace a VM to refresh them.
   lifecycle {
-    ignore_changes = [template]
+    ignore_changes = [template, cloud_config]
   }
 
   timeouts {
@@ -161,4 +164,15 @@ resource "talos_cluster" "flux" {
   lifecycle {
     replace_triggered_by = [xenorchestra_vm.flux["controlplane1"].id]
   }
+}
+
+# NoCloud seeds new VMs only. Reject changes that require a reboot.
+resource "talos_machine_configuration_apply" "controlplane" {
+  node                           = local.nodes.controlplane1.address
+  endpoint                       = local.nodes.controlplane1.hostname
+  client_configuration_wo        = talos_machine_secrets.flux.client_configuration
+  machine_configuration_input_wo = data.talos_machine_configuration.flux["controlplane1"].machine_configuration
+  apply_mode                     = "no_reboot"
+
+  depends_on = [talos_cluster.flux]
 }

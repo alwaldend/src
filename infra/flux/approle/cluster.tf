@@ -39,7 +39,7 @@ module "src_infra_flux_provider" {
 }
 
 resource "vault_identity_group" "src_infra_flux_users" {
-  name = "src_infra_flux_users"
+  name = local.operator_issuer.usersGroup
   type = "internal"
   member_group_ids = [
     data.vault_identity_group.shared["dev"].group_id,

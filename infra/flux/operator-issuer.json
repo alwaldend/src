@@ -1,7 +1,7 @@
 {
     "namespace": "flux-system",
-    "name": "flux-operator",
-    "serviceAccount": "flux-operator-issuer",
+    "name": "flux-operator-ingress",
+    "usersGroup": "src_infra_flux_users",
     "vaultAuth": "flux-kubernetes",
     "vaultPKI": "pki/ica_servers",
     "vaultRole": "src_infra_flux_operator"

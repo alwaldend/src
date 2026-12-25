@@ -15,6 +15,31 @@ The [Mermaid source](docs/architecture.mmd) is authoritative; Bazel renders its 
 
 [![Ingress architecture](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
+## External Traefik discovery
+
+Ingress owns the discovery chart in `charts/traefik-discovery`.
+The [Flux workload root](../flux/tf/README.md) installs it in the Flux cluster.
+
+Bazel packages the [shared Helm helpers](../../projects/helm_charts/README.md)
+inside `traefik-discovery.tgz`. The `discovery` release creates the
+`discovery-public` and `discovery-dc1` ServiceAccounts. Override
+`serviceAccounts` to replace the list of suffixes. The chart prefixes each
+suffix with the release's full name and binds both accounts to the
+`discovery` Role. Each account can
+get, list and watch Services, EndpointSlices, Ingresses and Secrets in the
+`infra-ingress-traefik-discovery` namespace.
+Keep unrelated Secrets out of this namespace. Neither account gets access
+to `flux-system`, cluster resources or status updates.
+
+These permissions prepare the gateways for Kubernetes discovery. The
+existing Operator route still uses the worker NodePort. No gateway token
+is issued here. When connecting the gateways, use separate short-lived
+tokens, restrict the Kubernetes Ingress provider to `infra-ingress-traefik-discovery`,
+set `disableClusterScopeResources=true` and leave status publishing off.
+Use an ingress class annotation instead of `spec.ingressClassName` in this
+mode. Routes and reachable service backends must be published in that
+namespace before switching traffic.
+
 ## Split DNS
 
 Both `operator.flux.alwaldend.com` and `cloud.alwaldend.com` alias

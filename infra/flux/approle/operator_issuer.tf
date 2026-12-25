@@ -45,7 +45,7 @@ resource "vault_policy" "operator_sign" {
 resource "vault_kubernetes_auth_backend_role" "operator_issuer" {
   backend                          = vault_auth_backend.operator_issuer.path
   role_name                        = local.operator_issuer.vaultRole
-  bound_service_account_names      = [local.operator_issuer.serviceAccount]
+  bound_service_account_names      = [local.operator_issuer.name]
   bound_service_account_namespaces = [local.operator_issuer.namespace]
   audience                         = "vault://${local.operator_issuer.namespace}/${local.operator_issuer.name}"
   token_policies                   = [vault_policy.operator_sign.name]

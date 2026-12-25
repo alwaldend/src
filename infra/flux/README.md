@@ -156,7 +156,7 @@ would send it to the remote API, where it would need its own Flux controller.
 Central controllers still fetch and render project charts. They share
 capacity, so a costly chart can delay reconciliation for other projects.
 
-[instance]: https://github.com/alwaldend/src/blob/master/infra/flux/tf/flux-instance/templates/instance.yaml.tpl
+[instance]: https://github.com/alwaldend/src/blob/master/infra/flux/charts/flux-instance/templates/instance.yaml.tpl
 [sync]: https://fluxoperator.dev/docs/instance/sync/
 [branch]: https://github.com/alwaldend/src/blob/master/infra/forgejo/tf/alwaldend_repos.tf
 [discovery]: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#service-account-issuer-discovery
