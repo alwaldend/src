@@ -176,9 +176,10 @@ and token operations, read [references/vault.md](references/vault.md).
 
 ## Diagnostics
 
-Prefer the owning component's packaged SSH target for remote inspection;
-discover its label and authentication before attempting direct host SSH.
-If none exists, follow the missing-target procedure in the diagnostics reference.
+Use the owning project's SSH target and its own authentication for remote
+inspection. For example, use `//infra/ingress:ssh` for ingress gateways.
+If the target is missing, follow the diagnostics procedure before adding one.
+Do not substitute the fleet maintenance identity.
 
 Read [references/diagnostics.md](references/diagnostics.md) for the read-only
 audit procedure and the evidence a finding must carry.

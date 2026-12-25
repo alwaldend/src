@@ -5,6 +5,7 @@ load("//infra:al_config.bzl", "infra_ansible_keys", "infra_xo_login", "infra_yc_
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/ssh:defs.bzl", "ssh_binary")
 load("//tools/vault:defs.bzl", "vault_binary_map")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
@@ -68,6 +69,55 @@ infra_ansible_keys(
         "backend": "ssh/clients/sign/admins",
         "ttl": 7200,
     },
+)
+
+al_inject(
+    name = "ssh_known_hosts",
+    labels = {"ansible": "1"},
+    res_env = {"INGRESS_SSH_KNOWN_HOSTS": {
+        "value": "{{ index .Last.Files 0 }}",
+        "deps": ["ingress_known_hosts"],
+    }},
+    res_file = {"ingress_known_hosts": {
+        "value": "@cert-authority *.ingress.alwaldend.com @AL_SSH_SERVER_CA@\n",
+    }},
+    substitutions = {"//data/ssh:ca_servers": "@AL_SSH_SERVER_CA@"},
+)
+
+al_config(
+    name = "ssh_config",
+    configs = [
+        ":ansible_keys",
+        ":auth",
+        ":ssh_known_hosts",
+        "//infra:al",
+    ],
+)
+
+ssh_binary(
+    name = "ssh",
+    args = [
+        "-F",
+        "/dev/null",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=10",
+        "-o",
+        "IdentityAgent=none",
+        "-o",
+        "IdentitiesOnly=yes",
+        "-o",
+        "IdentityFile=$${ANSIBLE_PRIVATE_KEY_FILE}",
+        "-o",
+        "UserKnownHostsFile=$${INGRESS_SSH_KNOWN_HOSTS}",
+        "-o",
+        "GlobalKnownHostsFile=/dev/null",
+        "-o",
+        "StrictHostKeyChecking=yes",
+    ],
+    configs = [":ssh_config"],
+    plugin_labels = {"ansible": "1"},
 )
 
 vault_tf_backend(

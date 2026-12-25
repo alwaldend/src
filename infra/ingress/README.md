@@ -85,6 +85,16 @@ The [Terraform setup root](tf_setup/README.md) provisions public and LAN
 ingress. The Ansible deployment uses one inventory with the `ingress` and
 `dc1_ingress` groups.
 
+## SSH diagnostics
+
+Use the ingress AppRole and the same Vault-signed SSH credentials as
+Ansible. The target verifies the gateway hostname against the SSH server CA.
+
+```sh
+bazel run //infra/ingress:ssh -- ansible@host1.dc1.ingress.alwaldend.com 'systemctl show traefik -p ActiveState -p Result -p NRestarts'
+bazel run //infra/ingress:ssh -- ansible@host1.ingress.alwaldend.com 'systemctl is-active traefik'
+```
+
 ## DC1 LAN ingress
 
 The LAN instance is a Fedora guest on XCP-ng with its own Traefik configuration.

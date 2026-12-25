@@ -6,7 +6,7 @@ desired state. It is read-only and never authorizes a repair.
 ## Establish the intended state
 
 Read the root `AGENTS.md`, the owning `README.md`, the component's
-`BUILD.bazel`, `BUILD.bazel`, and the relevant files under `ansible/`. Consult the owning component's README and Mermaid source under `docs/` when
+`BUILD.bazel`, and the relevant files under `ansible/`. Consult the owning component's README and Mermaid source under `docs/` when
 the topology matters; ownerless historical diagrams live in `infra/archive`.
 
 Treat the checked-in Terraform and Ansible as desired state. Do not infer
@@ -22,6 +22,19 @@ environment suffixes, such as `//infra/download:ssh.local`. XCP-ng provides
 `//infra/xcp_ng:ssh`. Inspect the actual target before running it: a target
 named `inspect` can include writable probes and is not inherently read-only.
 
+Some targets take a destination before the command. Check the project's
+inventory for the login and hostname. For example, the
+[ingress target](../../../../../infra/ingress/README.md#ssh-diagnostics)
+uses the ingress AppRole and the same Vault SSH signer as its Ansible runs.
+
+```sh
+bazel run //infra/ingress:ssh -- ansible@host1.dc1.ingress.alwaldend.com 'systemctl show traefik -p ActiveState -p Result -p NRestarts'
+```
+
+Use the hostname covered by the server certificate. The bare `//tools/ssh`
+client does not select project credentials. `//infra/security:ssh` uses
+a separate maintenance identity and is not a fallback for project access.
+
 Keep the wrapper's `configs`, which supply Vault references and plugin runtime
 files, aligned with its selected `plugin_labels` labels. Prefer
 `//tools/ssh:defs.bzl`'s `ssh_binary`
@@ -29,7 +42,7 @@ for direct SSH; password-authenticated targets may use `al_binary_run` with
 the established `sshpass` environment mechanism. Never put passwords in command
 arguments or print injected credentials. Preserve strict host-key verification.
 
-If a target is missing, adding one is a repository change requiring user
+If the project lacks a target, adding one is a repository change requiring user
 authority and an owner-local OpenSpec record. Reuse the component's existing
 authentication rather than creating a second credential path or modifying the
 host. Package and document the target before using it. Adding a target does
