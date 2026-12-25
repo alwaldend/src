@@ -24,6 +24,12 @@ filegroup(
     ],
 )
 
+filegroup(
+    name = "flux_pods",
+    srcs = ["files/flux-pods.json"],
+    visibility = ["//infra/ingress/tf_setup:__pkg__"],
+)
+
 al_ansible_package(
     name = "ansible",
     srcs = [

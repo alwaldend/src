@@ -13,6 +13,8 @@ _CONFIG = glob(
 ) + [
     "//infra/cloud_init:xen_linux",
     "//infra/cloud_init:cloud_init",
+    "//infra/flux/dns:dnsconfig",
+    "//infra/ingress/ansible:flux_pods",
     "//infra/ingress/ansible:inventory",
     "//infra/ingress/dns:dnsconfig",
 ]
@@ -31,8 +33,20 @@ al_terraform_package(
         "@terraform_provider_yandex_cloud_yandex//:provider",
     ],
     test_kwargs = {
-        "data": _CONFIG,
-        "validate": True,
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
     },
 )
 
