@@ -23,7 +23,6 @@ locals {
   dns_records         = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
   operator_hostname   = local.dns_records.operator.CNAME.name
   operator_issuer     = jsondecode(file("${path.module}/../operator-issuer.json"))
-  ingress_access      = jsondecode(file("${path.module}/../ingress-access.json"))
   vault_url           = "https://vault.alwaldend.com:8200"
   vault_ca_path       = "${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt"
 }
@@ -57,7 +56,7 @@ resource "helm_release" "operator_ingress" {
   ]
 
   depends_on = [
-    helm_release.traefik,
+    module.traefik,
     vault_kubernetes_auth_backend_config.operator_issuer,
   ]
 }

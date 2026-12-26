@@ -1,0 +1,43 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+filegroup(
+    name = "helm_metallb",
+    srcs = [
+        "main.tf",
+        "//projects/helm_charts:charts/metallb-l2/Chart.yaml",
+        "//projects/helm_charts:charts/privileged-namespace/Chart.yaml",
+        "//projects/helm_charts:metallb_l2",
+        "//projects/helm_charts:privileged_namespace",
+        "//third_party/io_metallb_metallb:artifacts.json",
+        "//third_party/io_metallb_metallb:values.yaml",
+    ],
+    visibility = ["//:__subpackages__"],
+)
+
+terraform_test_map(
+    name = "tf_tests",
+    args = {
+        "fmt": [
+            "--direct",
+            "fmt",
+            "-check",
+            "-recursive",
+        ],
+        "test": [
+            "test",
+            "-no-color",
+        ],
+        "validate": ["validate"],
+    },
+    data = [":helm_metallb"] + glob(["tests/*.tftest.hcl"]),
+    providers = ["@terraform_provider_hashicorp_helm//:provider"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/tf_modules:__pkg__"],
+)

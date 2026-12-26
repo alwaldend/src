@@ -1,0 +1,26 @@
+- name: Verify the public Flux route offline
+  hosts: ingress
+  connection: local
+  gather_facts: false
+  vars:
+    traefik_mtls_ca_path: /test/client-ca.crt
+    routes: "{{ lookup('ansible.builtin.template', 'files/traefik_dynamic.toml') }}"
+  tasks:
+    - name: Require client certificates and verify the Flux backend over HTTPS
+      ansible.builtin.assert:
+        that:
+          - flux_records.operator.dsp == ['global']
+          - flux_records.operator.CNAME.target == 'ingress.alwaldend.com.'
+          - flux_records.operator_dc1.dsp == ['dc1']
+          - flux_records.operator_dc1.CNAME.name == flux_records.operator.CNAME.name
+          - flux_records.operator_dc1.CNAME.target == flux_records.ingress.A.name ~ '.alwaldend.com.'
+          - >-
+            'clientAuthType = "RequireAndVerifyClientCert"' in routes
+          - >-
+            '[http.serversTransports.flux]\nserverName = "' ~ flux_records.operator.CNAME.name ~ '"' in routes
+          - >-
+            '[http.services.flux.loadBalancer]\nserversTransport = "flux"' in routes
+          - >-
+            '[[http.services.flux.loadBalancer.servers]]\nurl = "https://' ~ flux_records.controlplane1.A.address ~ ':443"' not in routes
+          - >-
+            '[[http.services.flux.loadBalancer.servers]]\nurl = "https://' ~ flux_records.ingress.A.address ~ ':443"' in routes

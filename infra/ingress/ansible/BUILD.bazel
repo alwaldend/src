@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("//tools/ansible/rules:al_ansible_package.bzl", "al_ansible_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -34,7 +35,6 @@ al_ansible_package(
     name = "ansible",
     srcs = [
         "inventory.yaml",
-        "//infra/flux:ingress_access",
         "//infra/flux/dns:dnsconfig",
         "//infra/grafana/dns:dnsconfig",
         "//infra/mlflow/dns:dnsconfig",
@@ -51,10 +51,20 @@ al_ansible_package(
         "ansible": "",
     },
     renames = {
-        "//infra/flux:ingress_access": "files/flux-access.json",
         "//infra/flux/dns:dnsconfig": "files/flux-dns.json",
         "//infra/grafana/dns:dnsconfig": "files/grafana-dns.json",
         "//infra/mlflow/dns:dnsconfig": "files/mlflow-dns.json",
         "//infra/nas/dns:dnsconfig": "files/nas-dns.json",
     },
+)
+
+native_test(
+    name = "flux_route_test",
+    size = "small",
+    src = ":ansible_bin",
+    args = [
+        "--inventory",
+        "inventory.yaml",
+        "playbook_flux_route_test.yaml",
+    ],
 )

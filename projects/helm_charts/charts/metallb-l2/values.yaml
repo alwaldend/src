@@ -1,0 +1,3 @@
+# Supply reserved CIDRs or address ranges and the namespaces allowed to request them.
+addresses: []
+namespaces: []

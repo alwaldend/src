@@ -10,9 +10,10 @@ public resources under `module.yc`.
 
 ## Flux pod routing
 
-Public Traefik reaches the single Flux node's HTTPS NodePort over the
-existing WireGuard LAN route. Leave direct pod routing unapplied until
-discovery, network policy and backend encryption are ready.
+Public Traefik reaches the Flux cluster's MetalLB address on TCP 443
+over the existing WireGuard LAN route. This path requires no pod routes.
+Leave direct pod routing unapplied until discovery, network policy and
+backend encryption are ready.
 
 The prepared Router1 route uses the control plane's LAN address from
 Flux DNS. Check the [allocation map](../ansible/files/flux-pods.json)

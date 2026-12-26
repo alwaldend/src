@@ -76,19 +76,19 @@ configured client CA file.
 
 ### Requirement: Route the Flux Operator through public ingress
 
-The public Traefik gateway SHALL be the sole shared Operator route, with
-verified upstream TLS and client certificate authentication.
+The public Traefik gateway SHALL require client certificates for public
+Operator traffic and verify upstream TLS. DC1 SHALL use direct HTTPS.
 
 #### Scenario: Render shared Traefik
 
 - **WHEN** the public route is rendered
-- **THEN** it requires a client certificate and connects to the single Flux control plane's HTTPS NodePort over WireGuard
+- **THEN** it requires a client certificate and connects over WireGuard to TCP 443 on the MetalLB address from the Flux ingress DNS record
 - **AND** it verifies the backend certificate against the Operator name
 
 #### Scenario: Connect through DC1
 
 - **WHEN** the Operator hostname is resolved
-- **THEN** the ingress name points to the public gateway in both views
+- **THEN** the global CNAME points to public ingress and the DC1 CNAME points to the private MetalLB address through the Flux ingress name
 
 #### Scenario: Prepare pod routing
 

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: alwaldend-metallb-l2
+description: MetalLB layer 2 address pool restricted to selected namespaces
+version: 0.1.0
+dependencies:
+  - name: alwaldend-default
+    version: 0.3.0

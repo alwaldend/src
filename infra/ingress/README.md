@@ -30,10 +30,13 @@ Ingresses and Secrets in `infra-ingress-traefik-discovery`. Keep unrelated
 Secrets out of this namespace. The binding grants no access to `flux-system`,
 cluster resources or status updates.
 
-The public gateway reaches the Flux control plane's HTTPS NodePort over
-WireGuard and verifies the certificate against `operator.flux.alwaldend.com`.
-Ansible reads the node address from [Flux DNS](../flux/dns/dnsconfig.json)
-and the port from [Flux ingress settings](../flux/ingress-access.json).
+The public gateway connects over WireGuard to the MetalLB address of
+the Flux cluster's Traefik Service on TCP 443. Ansible reads the address
+of `ingress.flux.alwaldend.com` from [Flux DNS](../flux/dns/dnsconfig.json).
+The gateway verifies the backend certificate against `operator.flux.alwaldend.com`.
+Before switching the route, verify that MetalLB advertises the address and
+the gateway can reach it over HTTPS with the Operator TLS name.
+
 Flux setup reads the gateway's WireGuard address from the ingress
 inventory for its private API firewall.
 
@@ -46,9 +49,11 @@ backends in that namespace before switching traffic.
 ## Split DNS
 
 Both views of `ingress.alwaldend.com` point to the public gateway.
-The Flux Operator uses this gateway and requires a client certificate
-even from DC1. Other services with dedicated DC1 records keep their own
-destinations.
+The [Flux Operator](../flux/README.md#operator-network-access) uses this
+gateway globally. In DC1 its alias points to `ingress.flux.alwaldend.com`.
+Browsers validate the Vault-issued server certificate directly on cluster
+Traefik. Only the public gateway requires a client certificate. Both paths
+use Vault login.
 
 [Nextcloud](../nas/truenas/README.md#nextcloud-https) uses direct HTTPS
 from DC1. Public clients reach the same app through Traefik, which requires

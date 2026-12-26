@@ -5,6 +5,7 @@ flowchart LR
         actor("DC1 client")
         local_services["Local services"]
         cloud["Nextcloud on TrueNAS<br/>cloud.alwaldend.com"]
+        flux["Cluster Traefik<br/>ingress.flux.alwaldend.com"]
     end
     actor_2("Public client")
     subgraph yandex_cloud["Yandex Cloud · yandex.cloud"]
@@ -16,7 +17,9 @@ flowchart LR
 
     router_mikrotik --> local_services
     actor -->|"Direct HTTPS"| cloud
+    actor -->|"Direct HTTPS"| flux
     actor_2 -->|"HTTPS + mTLS"| traefik
     traefik -->|"Verified HTTPS"| wireguard
     wireguard -->|"Tunnel"| router_mikrotik
     router_mikrotik -->|"TCP 443"| cloud
+    router_mikrotik -->|"TCP 443"| flux

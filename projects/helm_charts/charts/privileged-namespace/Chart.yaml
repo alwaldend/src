@@ -1,0 +1,7 @@
+apiVersion: v2
+name: alwaldend-privileged-namespace
+description: Dedicated workload namespace with privileged Pod Security enforcement
+version: 0.1.0
+dependencies:
+  - name: alwaldend-default
+    version: 0.3.0
