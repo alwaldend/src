@@ -50,7 +50,7 @@ module "secure1" {
   template         = data.xenorchestra_template.secure1.id
   resource_set     = data.xenorchestra_resource_set.dev.id
   cpus             = 8
-  memory_min_mib   = 16384
+  memory_min_mib   = 4096
   memory_max_mib   = 16384
   tags             = ["secure1", "src_infra_dev"]
 
