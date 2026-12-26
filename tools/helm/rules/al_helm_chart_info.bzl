@@ -1,8 +1,8 @@
 AlHelmChartInfo = provider(
     fields = {
         "source": "Chart sources (PackageFilegroupInfo, optional)",
-        "package": "Chart package (tgz file)",
-        "deps": "Chart deps (depset of AlHelmChartInfo)",
+        "package": "The chart's own .tgz file, or None for unpackaged targets",
+        "deps": "Direct chart dependency targets (depset of Target)",
         "files_info": "Chart file structure (PackageFilesInfo)",
     },
     doc = "Information about a helm chart",

@@ -23,6 +23,7 @@ al_bzl_library_map(
             ":al_helm_chart_info",
         ],
         "al_helm_chart": [
+            "@bazel_skylib//lib:paths",
             "@bazel_skylib//lib:shell",
             ":al_helm_chart_info",
             "@rules_pkg//pkg:bzl_srcs",

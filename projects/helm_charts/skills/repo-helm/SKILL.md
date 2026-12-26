@@ -3,7 +3,8 @@ name: repo-helm
 description: >-
   Author, package, render and integrate first-party Helm charts, shared
   templates and release-scoped Kubernetes RBAC in this repository. Use for
-  Chart.yaml, values, library dependencies and Terraform helm_release work.
+  Chart.yaml, values, Bazel Helm rules, library dependencies and Terraform
+  helm_release work.
 ---
 
 # Work with Helm charts
@@ -53,26 +54,32 @@ Do not place credentials in chart files or render live secrets for tests.
 
 ## Package and install
 
-Use the repository's pinned `//tools/helm` and follow `al-bazel` and
-`repo-bazel`. For a library dependency, declare its chart name and version
-in the parent Chart.yaml. Use `pkg_files` with
-`srcs = ["//projects/helm_charts:default"]` and `prefix = "charts"` to
-include the library archive in the consumer's `pkg_tar` target.
-Render the assembled archive offline. No dependency download or
-separate installation of the library is needed.
+Load the chart macros from `//tools/helm/rules:al_helm_chart.bzl` in the
+owner's BUILD file. Follow `al-bazel` and `repo-bazel`.
 
-Expose the complete chart through an owner-side Bazel target. Include it
-in both runtime and test data for the installing Terraform root. Point
-`helm_release.chart` at the packaged archive relative to `path.module`.
-For a dependency-free source chart, a filegroup containing the metadata,
-templates, defaults and schema also works. Point the release at the
-directory and read the version from Chart.yaml. For infrastructure
-operations follow `repo-infra`. Rendering does not authorize deployment.
+- Use `al_helm_chart_package` for libraries and packaged applications.
+  Set `chart_dir` to the package-relative directory and `chart_name` to
+  the name in Chart.yaml. The directory basename determines the archive
+  filename. For example, `charts/operator-ingress` produces `operator-ingress.tgz`.
+- Declare each dependency's name and version in Chart.yaml and pass its
+  packaged target in `deps`. For the default library use
+  `deps = ["//projects/helm_charts:default"]`. The macro uses `al_helm_chart`
+  to place `charts/default.tgz` inside the archive for offline use.
+- Use `al_helm_chart_source` when Terraform reads a dependency-free chart
+  directory directly. See both forms in `infra/flux/BUILD.bazel`.
+
+Include the chart target and its Chart.yaml in both runtime and test data
+for the installing Terraform root. The source target already includes
+Chart.yaml. Set `helm_release.chart` relative to `path.module` and read the
+version from Chart.yaml. Preserve existing archive and directory paths.
+For infrastructure operations follow `repo-infra`. Rendering does not
+authorize deployment.
 
 ## Validate
 
 Run `bazel test //projects/helm_charts:render_test` for shared charts.
-For consumers, lint and template the exact package using representative
-values, two release names in one namespace, defaults and invalid inputs.
+Use the pinned `//tools/helm` to lint and template the exact release input.
+Check representative values, two release names in one namespace, defaults
+and invalid inputs.
 Check generated references, permissions and dependency contents.
 Use absolute paths to workspace files when passing them to Bazel-run tools.

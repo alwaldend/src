@@ -1,5 +1,7 @@
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/helm/rules:al_helm_binary.bzl", "al_helm_binary")
+load("//tools/helm/rules:al_helm_chart.bzl", "al_helm_chart")
+load(":chart_test.bzl", "chart_dependencies_test")
 
 package(transitive_visibility = "//tools:transitive_consumers")
 
@@ -14,4 +16,14 @@ al_helm_binary(
 sh_test(
     name = "canonical_binary_test",
     srcs = [":version"],
+)
+
+al_helm_chart(
+    name = "dependencies",
+    deps = ["//projects/helm_charts:default"],
+)
+
+chart_dependencies_test(
+    name = "chart_dependencies_test",
+    target_under_test = ":dependencies",
 )
