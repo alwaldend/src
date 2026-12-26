@@ -31,6 +31,10 @@ type Options struct {
 	Partial bool
 	// Role selects the next local task.
 	Role string
+	// Next combines reviewer handoffs with local validation and ordered decisions.
+	Next bool
+	// Stage prepares a group of reviewed source previews.
+	Stage bool
 	// FullRead attests that the reviewer read the entire validated pair directly.
 	FullRead bool
 	// Request identifies the exact reviewed pair needing corrections.
@@ -89,6 +93,8 @@ type manifest struct {
 type workflow struct {
 	// excluded maps duplicate entry IDs to their retained originals.
 	excluded map[string]string
+	// fixOnly preserves the active translator range while applying corrections.
+	fixOnly bool
 
 	// Options supplies paths and language selection.
 	Options
@@ -116,7 +122,7 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	if !fs.ValidPath(o.Book) || o.Book == "." || !component.MatchString(o.From) || !component.MatchString(o.To) || strings.EqualFold(o.From, o.To) {
 		return fmt.Errorf("provide a relative book package and distinct source and target language tags")
 	}
-	if o.To == "ready" || o.To == "source" || o.To == "notes" {
+	if o.To == "ready" || o.To == "source" || o.To == "notes" || o.To == "brief" {
 		return fmt.Errorf("reserved translation filename")
 	}
 	if o.Work == "" {
@@ -154,6 +160,14 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 		return fmt.Errorf("unknown entry %q", o.Entry)
 	}
 	switch op {
+	case "prepare":
+		if o.Stage {
+			return w.stage(ctx)
+		}
+	case "readback":
+		return w.readback(ctx)
+	case "preview":
+		return w.preview(ctx)
 	case "advance":
 		return w.advance(ctx)
 	case "next":
@@ -212,6 +226,16 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 		return nil
 	}
 	if op == "review" {
+		if o.Next {
+			w.Role = "reviewer"
+			if err := w.next(ctx); err != nil {
+				return fmt.Errorf("coordinated review: %w", err)
+			}
+			return nil
+		}
+		if o.Checkpoint != "" || o.Wait != 0 {
+			return fmt.Errorf("review checkpoints and waiting require --next")
+		}
 		if err := w.reviewPair(); err != nil {
 			return fmt.Errorf("bilingual review: %w", err)
 		}

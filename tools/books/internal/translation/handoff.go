@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // submit binds readiness to a complete draft and its frozen source.
@@ -250,6 +252,11 @@ func (w *workflow) next(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("wait for %s: %w", w.Role, err)
 	}
+	if w.Next {
+		if err := w.resolveDecision(); err != nil {
+			return fmt.Errorf("review handoff: %w", err)
+		}
+	}
 	if len(w.Findings) > 0 && w.Checkpoint == "" {
 		return fmt.Errorf("findings require an inspected checkpoint")
 	}
@@ -357,7 +364,11 @@ func (w *workflow) nextTask() (bool, error) {
 			return true, nil
 		case "reviewer":
 			if err == nil {
-				ready, err := w.readerTask(id, raw, draft, pair, readAhead)
+				canDecide := pair.fingerprint != ""
+				if w.Next {
+					canDecide = submitted
+				}
+				ready, err := w.readerTask(id, raw, draft, !readAhead && canDecide)
 				if err != nil {
 					return false, fmt.Errorf("review %s: %w", id, err)
 				}
@@ -371,8 +382,8 @@ func (w *workflow) nextTask() (bool, error) {
 	return feedback, nil
 }
 
-// readerTask offers unread prose in any entry but only the first pending fingerprint.
-func (w *workflow) readerTask(id string, raw, draft []byte, pair validatedPair, readAhead bool) (bool, error) {
+// readerTask offers unread prose in any entry but only the first pending decision.
+func (w *workflow) readerTask(id string, raw, draft []byte, canDecide bool) (bool, error) {
 	w.Start = 1
 	_, err := os.Stat(w.local(id, "reader.checkpoint"))
 	if err != nil && !os.IsNotExist(err) {
@@ -385,15 +396,24 @@ func (w *workflow) readerTask(id string, raw, draft []byte, pair validatedPair, 
 			return false, err
 		}
 		prior, err := w.readCheckpoint(id, raw, doc.Title)
+		if w.Next && err == errStaleCheckpoint {
+			// A corrected title or source invalidates coverage, so show the first range again.
+			w.Resume = false
+			fmt.Fprintf(w.out, "Entry: %s\nStale checkpoint, reread from block 1\n", id)
+			return w.compareRange(id)
+		}
 		if err != nil {
 			return false, err
 		}
 		if slices.Equal(prior, blocks.Split(doc.body, -1)) {
-			if readAhead || pair.fingerprint == "" {
+			if !canDecide {
 				return false, nil
 			}
-			if _, open, err := w.corrections(id, pair.source, pair.target); err != nil || open {
+			if _, open, err := w.corrections(id, raw, draft); err != nil || open {
 				return false, err
+			}
+			if w.Next {
+				return true, w.reviewSubmission(id, raw, draft)
 			}
 			// A new glossary check can reopen findings on the same validated text.
 			if w.Entry == "" {
@@ -418,37 +438,52 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 		return fmt.Errorf("read source range: %w", err)
 	}
 	lines := blocks.Split(src.body, -1)
-	start := 0
-	fmt.Fprintf(w.out, "Entry: %s\nDraft: %s\n", id, w.local(id, w.To+".md"))
-	if len(draft) == 0 || w.At == "" {
-		if err := w.showNotes(); err != nil {
-			return err
-		}
-	}
+	var dst document
+	var done []string
 	if len(draft) > 0 {
-		dst, err := parse(draft)
+		dst, err = parse(draft)
 		if err != nil {
 			return fmt.Errorf("resume draft: %w", err)
 		}
-		done := blocks.Split(dst.body, -1)
-		start = len(done)
-		if start > len(lines) {
+		done = blocks.Split(dst.body, -1)
+		if len(done) > len(lines) {
 			return fmt.Errorf("draft exceeds source block count")
 		}
-		if start == len(lines) {
-			fmt.Fprintf(w.out, "Complete draft awaiting manual submit --entry %s\n", id)
+	}
+	start := len(done)
+	at := w.position(id, start+1, raw, draft)
+	if w.fixOnly {
+		// The receipt identifies the range already shown, even before its first append.
+		receipt, err := os.ReadFile(w.local(id, "drafting.start"))
+		if err == nil && strings.HasPrefix(string(receipt), at+"\n") {
+			fmt.Fprintf(w.out, "Range unchanged. Run next to redisplay.\nAdvance: %s\n", at)
 			return nil
 		}
-		if w.At == "" {
-			fmt.Fprintf(w.out, "Draft ending: %s\n%s\n", dst.Title, strings.Join(done[max(0, start-3):], "\n\n"))
+	}
+	fmt.Fprintf(w.out, "Entry: %s\nDraft: %s\n", id, w.local(id, w.To+".md"))
+	terms, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("read glossary: %w", err)
+	}
+	glossary := string(terms)
+	if start == 0 || w.At == "" {
+		if err := w.showContinuity(id, raw, glossary); err != nil {
+			return fmt.Errorf("continuity for %s: %w", id, err)
 		}
-	} else if err := w.endings(i); err != nil {
-		return err
+	}
+	if start == len(lines) {
+		fmt.Fprintf(w.out, "Complete draft awaiting manual submit --entry %s\n", id)
+		return nil
+	}
+	if start == 0 {
+		if err := w.endings(i); err != nil {
+			return fmt.Errorf("previous ending for %s: %w", id, err)
+		}
+	} else if w.At == "" {
+		fmt.Fprintf(w.out, "Draft ending: %s\n%s\n", dst.Title, strings.Join(done[max(0, start-3):], "\n\n"))
 	}
 	end := start + min(w.Limit, len(lines)-start)
-	if err := w.showTerms(src.Title + "\n" + strings.Join(lines[start:end], "\n")); err != nil {
-		return err
-	}
+	w.showTerms(glossary, src.Title+"\n"+strings.Join(lines[start:end], "\n"))
 	fmt.Fprintln(w.out, "Source:", src.Title)
 	if src.Author != "" {
 		fmt.Fprintln(w.out, "Author:", src.Author)
@@ -459,10 +494,79 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 	for j := start; j < end; j++ {
 		fmt.Fprintf(w.out, "[%d] %s\n", j+1, lines[j])
 	}
-	at := w.position(id, start+1, raw, draft)
 	fmt.Fprintf(w.out, "Blocks %d–%d of %d\nAdvance: %s\n", start+1, end, len(lines), at)
 	w.startDrafting(id, at)
 	return nil
+}
+
+// showContinuity combines book-wide voice, current relationships and source-specific advice.
+func (w *workflow) showContinuity(id string, raw []byte, glossary string) error {
+	w.showContext("Voice", glossaryVoice(glossary))
+	if err := w.showContextFile("Arc", filepath.Join(w.Work, "arc.md"), ""); err != nil {
+		return fmt.Errorf("read arc: %w", err)
+	}
+	if err := w.showNotes(); err != nil {
+		return fmt.Errorf("recent notes: %w", err)
+	}
+	if err := w.showContextFile("Brief", w.local(id, "brief.md"), w.sourceRecord(id, raw)+"\n\n"); err != nil {
+		return fmt.Errorf("read brief: %w", err)
+	}
+	return nil
+}
+
+// maxContextRunes limits each advisory excerpt, including wrapped paragraphs.
+const maxContextRunes = 1024
+
+// showContextFile reads an optional excerpt, checking any required source receipt first.
+func (w *workflow) showContextFile(label, path, receipt string) error {
+	file, err := os.Open(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("open %q: %w", path, err)
+	}
+	defer file.Close()
+	limit := int64(len(receipt) + maxContextRunes*utf8.UTFMax + 1)
+	data, err := io.ReadAll(io.LimitReader(file, limit))
+	if err != nil {
+		return fmt.Errorf("read %q: %w", path, err)
+	}
+	body, ok := strings.CutPrefix(string(data), receipt)
+	if !ok {
+		fmt.Fprintln(w.out, "Skipped brief. Check it against the current frozen source.")
+		return nil
+	}
+	w.showContext(label, body)
+	return nil
+}
+
+// showContext bounds each advisory excerpt without cutting a UTF-8 character.
+func (w *workflow) showContext(label, text string) {
+	excerpt := fmt.Sprintf("%.*s", maxContextRunes, text)
+	if strings.TrimSpace(excerpt) == "" {
+		return
+	}
+	if len(excerpt) < len(text) && strings.TrimSpace(text[len(excerpt):]) != "" {
+		excerpt += "…"
+	}
+	fmt.Fprintf(w.out, "%s: %s\n", label, strings.TrimSpace(excerpt))
+}
+
+// glossaryVoice reads the first prose paragraph before the terminology tables.
+func glossaryVoice(text string) string {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	if header, ok := strings.CutPrefix(text, "---\n"); ok {
+		_, text, _ = strings.Cut(header, "\n---\n")
+	}
+	text, _, _ = strings.Cut(text, "\n|")
+	for _, block := range blocks.Split(text, -1) {
+		p := strings.TrimSpace(block)
+		if p != "" && !strings.HasPrefix(p, "#") && !strings.HasPrefix(p, "|") {
+			return p
+		}
+	}
+	return ""
 }
 
 // showNotes keeps open questions visible even when their chapter summary has scrolled out.
@@ -488,15 +592,11 @@ func (w *workflow) showNotes() error {
 var usageAlias = regexp.MustCompile(`\p{Han}{2,}`)
 
 // showTerms includes usage aliases as context without making them validation rules.
-func (w *workflow) showTerms(text string) error {
-	terms, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("read glossary: %w", err)
-	}
+func (w *workflow) showTerms(glossary, text string) {
 	fmt.Fprintln(w.out, "Glossary:")
 	language, _, _ := strings.Cut(w.From, "-")
 	chinese := strings.EqualFold(language, "zh")
-	for _, row := range strings.Split(string(terms), "\n") {
+	for _, row := range strings.Split(glossary, "\n") {
 		cells := strings.Split(row, "|")
 		if len(cells) < 4 || cells[0] != "" {
 			continue
@@ -515,7 +615,6 @@ func (w *workflow) showTerms(text string) error {
 			}
 		}
 	}
-	return nil
 }
 
 // endings includes the previous entry and the preceding story after author notes.

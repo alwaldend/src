@@ -169,6 +169,30 @@ func (w *workflow) correction(old document) (document, error) {
 	return doc, nil
 }
 
+// previewStamp binds the proposed edit to the source pins and the operation that produced it.
+func (w *workflow) previewStamp(kind string, edit originalChange) string {
+	return kind + "\n" + w.base(edit.id) + digest(edit.data)
+}
+
+// verifyPreview checks the preview and its receipt before staging or publishing it.
+func (w *workflow) verifyPreview(kind, path string, edit originalChange) error {
+	prior, err := os.ReadFile(path + ".review")
+	if err != nil {
+		return fmt.Errorf("read preview receipt for %s, rerun %s: %w", edit.id, kind, err)
+	}
+	if string(prior) != w.previewStamp(kind, edit) {
+		return fmt.Errorf("stale preview for %s, rerun %s", edit.id, kind)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read preview for %s, rerun %s: %w", edit.id, kind, err)
+	}
+	if digest(data) != digest(edit.data) {
+		return fmt.Errorf("preview differs for %s, rerun %s", edit.id, kind)
+	}
+	return nil
+}
+
 // originals verifies every preview and its base before calling the project writer.
 func (w *workflow) originals(ctx context.Context, kind string, edits []originalChange) error {
 	if w.Accept != (w.Writer != "") {
@@ -176,22 +200,16 @@ func (w *workflow) originals(ctx context.Context, kind string, edits []originalC
 	}
 	for _, edit := range edits {
 		path := filepath.Join(w.Work, "originals", edit.id, w.From+".md")
-		stamp := kind + "\n" + w.base(edit.id) + digest(edit.data)
 		if w.Accept {
-			prior, err := os.ReadFile(path + ".review")
-			if err != nil || string(prior) != stamp {
-				return fmt.Errorf("missing or stale preview for %s, rerun %s", edit.id, kind)
-			}
-			data, err := os.ReadFile(path)
-			if err != nil || digest(data) != digest(edit.data) {
-				return fmt.Errorf("preview differs for %s, rerun %s", edit.id, kind)
+			if err := w.verifyPreview(kind, path, edit); err != nil {
+				return fmt.Errorf("verify %s preview: %w", kind, err)
 			}
 			continue
 		}
 		if err := save(path, edit.data); err != nil {
 			return fmt.Errorf("save preview: %w", err)
 		}
-		if err := save(path+".review", []byte(stamp)); err != nil {
+		if err := save(path+".review", []byte(w.previewStamp(kind, edit))); err != nil {
 			return fmt.Errorf("record preview: %w", err)
 		}
 		fmt.Fprintln(w.out, "Preview:", path)

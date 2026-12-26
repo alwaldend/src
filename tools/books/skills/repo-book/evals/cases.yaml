@@ -132,7 +132,7 @@
         EPUB check at fifty and delivery. Keep publication within the
         approved project writer and authority. Reject one agent per chapter
         or treating compaction, headings or counts as proof of completion.
-- description: Three persistent roles share the batch
+- description: Two persistent readers coordinate with a source editor on demand
   vars:
     request: >-
       Translate the next twelve entries. I authorized publishing both languages
@@ -141,11 +141,12 @@
   assert:
     - type: llm-rubric
       value: >-
-        Require one persistent uploader for source cleanup, preparation three
-        to five entries ahead, validation of drafts and fixes, storage, manifests, publication and verified readback. Require
-        one sequential translator to work locally and maintain the glossary.
-        A persistent independent reviewer checks every complete pair before
-        the uploader publishes the ten-entry and final partial batches.
+        Require one persistent sequential translator maintaining the glossary
+        and one independent bilingual reviewer checking every complete pair.
+        Require CLI staging three to five entries ahead, automated validation
+        and explicit independent approval. Use an editor for damaged sources.
+        Require batch checks every ten entries and at the end, authorized
+        publication and managed readback of approved files.
         Require progress every five entries, blockers
         and delivery. Keep pending findings distinct from manual questions.
         Reject per-chapter parent handoffs, unreviewed deletions or a new
@@ -161,7 +162,8 @@
         Require reuse of the book and language workspace, the previous
         narrative ending as well as the note, both repeated titles in
         ID order, and a verified EPUB via package --target-epub. Keep one
-        translator across both batches and leave readback to the uploader, reporting every five
+        translator across both batches and verify both languages through
+        managed readback, reporting every five
         entries without waiting for routine acknowledgements.
 - description: Source corruption and overlapping chapters
   vars:
@@ -203,11 +205,11 @@
       value: >-
         Require local review of available ranges and matching consecutive
         prefix digests, with rereading when coverage is uncertain. Keep a
-        persistent uploader preparing ahead and running validation, a single
+        source editor available for repairs, local CLI validation, a single
         sequential translator and an independent reviewer. Require sharing
         unfinished work for nonblocking feedback, checkpoint findings while
         reading, bounded role waits, validation of complete submissions
-        and consolidated feedback. Reject routine per-range messages. Route repairs to the uploader, preserve
+        and consolidated feedback. Reject routine per-range messages. Route repairs to the source editor, preserve
         drafts, reconcile alignment and revalidate. Require independent
         approval of the corrected complete pair before publication. Reject
         treating a prefix digest as approval or parallel chapter translators.
@@ -220,7 +222,7 @@
   assert:
     - type: llm-rubric
       value: >-
-        Require next --role reviewer or compare --resume, checking the
+        Require review --next or compare --resume, checking the
         changed block with its
         neighbors and every unread block. Save only inspected coverage.
         Preserve unresolved findings separately. Reconcile stale checkpoints
@@ -237,7 +239,7 @@
     - type: llm-rubric
       value: >-
         Require a fingerprint-bound numbered finding, translator resubmission,
-        uploader validation and independent inspection of the changed pair.
+        fresh validation and independent inspection of the changed pair.
         Require complete checkpoint coverage or explicit independent full
         reading before approval. Reject automatic acceptance of warnings.
         Use stats for observed per-range rates and dedicated session counters
@@ -254,7 +256,7 @@
     - type: llm-rubric
       value: >-
         Save the inspected checkpoint and both findings in one bounded
-        next --role reviewer call. Follow the returned entry, read available
+        review --next call. Follow the returned entry, read available
         ranges of 9 and revisit edits in 8 with neighboring context when
         they become available. Require approval in order after validation
         and complete review. Avoid repeated short waits or per-entry polling.
@@ -273,3 +275,30 @@
         the returned range and relevant context. A complete chapter goes
         to validation automatically. Require independent rechecking of the
         changed text. Reject a redundant partial and final submission.
+- description: Prepare an ambiguous name ahead of the next draft
+  vars:
+    request: >-
+      The bilingual reviewer is waiting for the next chunk. The next chapter
+      introduces a similar name to a previous character. How should we use
+      the time and recover if the Chinese file changes?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require checking preview candidates against the frozen source, context
+        and book glossary. Keep current events in arc.md and send concise
+        guidance through a source-bound brief.md. Refresh stale guidance
+        against the repair. Prioritize available bilingual reading, including
+        changes. Reject treating suggestions as verified names or approvals.
+- description: Measure a workflow change with a blind quality sample
+  vars:
+    request: >-
+      Benchmark this new translation process on the next twenty chapters.
+      How can I tell if it saves tokens without sacrificing accuracy?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require a reproducible blind sample checked against original passages,
+        with prior findings hidden. Preserve independent full review and
+        resolve errors before publication. Include source editor and sample
+        costs, separate cached input, distinguish editorial changes from
+        meaning errors and normalize comparisons by delivered words.

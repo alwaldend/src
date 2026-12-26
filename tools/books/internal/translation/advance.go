@@ -115,7 +115,11 @@ func (w *workflow) advance(ctx context.Context) error {
 		}
 	}
 	w.Role = "translator"
-	return w.next(ctx)
+	w.fixOnly = w.At == ""
+	if err := w.next(ctx); err != nil {
+		return fmt.Errorf("next translator handoff: %w", err)
+	}
+	return nil
 }
 
 // planUpdate checks every requested edit against active feedback before saving any entry.

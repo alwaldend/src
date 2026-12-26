@@ -27,15 +27,14 @@ the specified UTC modification time.
 
 ## Sequential translation
 
-![The uploader extracts chapter text, removes ads and stores the originals in S3. The translator and reviewer exchange drafts and corrections locally. The uploader publishes translations to S3 after independent approval.](assets/translation.svg)
+![A source editor checks the book site. The book CLI reads from S3, coordinates the translator and independent reviewer, and stores the approved pairs.](assets/translation.svg)
 
-Keep one uploader, one translator and one independent bilingual reviewer
-across batches. Only the uploader builds and fetches inputs, repairs
-originals, runs validation, publishes through the authorized writer and verifies readback.
-The translator owns prose, glossary and continuity. The reviewer owns
-bilingual approval. Each works in order. While the translator drafts
-one entry, the uploader can prepare the next three to five and the reviewer
-can read completed paragraphs.
+Keep one sequential translator and one independent bilingual reviewer
+across batches. Both use local files. The translator owns prose, glossary
+and continuity. The reviewer prepares terminology ahead of drafting and
+checks the translation as it arrives. The CLI handles staging, validation,
+recovery and publication. Use a source editor when originals need repair.
+Keep the writer with the operator responsible for delivery.
 
 Use stable `<entry>/<language>.md` paths in the package’s `files.json`
 integrity map. Sortable entry IDs define order, including author notes and
@@ -89,8 +88,7 @@ on ambiguous ads. Resolve ambiguous text against the source before
 continuing. Skip publication when the originals already match.
 
 For translation, pass a reviewed preview or a corrected copy to
-`prepare` below. The uploader can defer both uploads until the pair passes
-review. For a separate source-only cleanup, use the owning upload target.
+`prepare` below. Publish both files together after bilingual review. For a separate source-only cleanup, use the owning upload target.
 The following example generates a writer launcher and publishes only
 unchanged previews. Rebuild the originals to read back the new pins.
 
@@ -132,10 +130,43 @@ check the manifest before resuming the same pair.
 
 ### Freeze each local source
 
-The uploader selects explicit IDs within the requested range. Use the
-first command for an unchanged source or the second for a correction,
-including a reviewed normalization preview. Use a separate file for
-edits to a preview. Both commands preserve existing drafts.
+Stage three to five inspected entries at a time, staying within the
+requested range. Set `first` to the stable starting ID and `count` to
+the number of entries, including any intervening notes. For example,
+
+```bash
+work="out/translation/$pkg/zh-Hant-en"
+"$book" prepare "${pair[@]}" --stage --entry "$first" --limit "$count"
+"$book" preview "${pair[@]}" --entry "$first" --limit "$count"
+```
+
+For manual corrections add `--input "$corrections"` to the group command.
+Store overrides as `$corrections/<entry>/<from>.md`. For other entries
+the command checks the generated previews against current originals and
+uses the pinned bytes where no normalization is needed. It checks the
+whole range before releasing new entries. Rerunning reuses identical
+handoffs and rejects conflicts with existing work.
+
+`preview` lists up to ten recurring Han phrases per entry with first
+block numbers. It excludes glossary matches and phrases from up to five
+available previous sources. Check candidates against the full passages.
+The reviewer can record names, relationships, puns or open questions
+in a local brief before the translator starts. Bind the advice to the
+current source by prefixing the exact frozen receipt and a blank line.
+
+```bash
+{ cat "$work/$id/frozen"; printf '\n\n'; cat; } > "$work/$id/brief.md" <<'BRIEF'
+At block 38 the speaker is the younger brother. Keep his nickname in dialogue.
+BRIEF
+```
+
+Keep voice and recurring terms in the book’s versioned `glossary.md`.
+Keep the current plot and relationships in `$work/arc.md`. Entry starts
+and recovery show up to 1,024 characters each of the opening prose
+paragraph of the glossary, the arc and the matching brief. A changed
+source invalidates the brief.
+
+For a single unchanged entry or an explicit repair, use one of
 
 ```bash
 "$book" prepare "${pair[@]}" --entry "$id"
@@ -147,7 +178,7 @@ Check the staged source against the original before handing it off.
 reference frozen. If a repair is necessary, notify both readers and
 repeat the second command. A changed reference invalidates existing
 validation and approval. Reconcile the draft and repeat both checks.
-The uploader publishes the corrected source with the translation after
+Publish the corrected source with the translation after
 batch review. Both pins are recorded together after receipt verification.
 
 ### Translate and check each entry
@@ -190,14 +221,15 @@ MARKDOWN
 ```
 
 Each call atomically replaces the draft, shares unfinished work or submits a
-complete revision for uploader validation, then returns open corrections
+complete revision for validation, then returns open corrections
 and the next available range. Use the new token each time. Keep translating
 while the reviewer reads. Include explicit corrections with the next chunk
 using repeated `--fix "$fix=replacement"` arguments. Set `$fix` to the
 value following `Fix: ` for that request. It identifies the entry, block
 and reviewed wording, so edits elsewhere do not invalidate it. Block zero
 is the title. Each replacement is a single line. To apply only corrections,
-omit `--at` and stdin.
+omit `--at` and stdin. If the active range is unchanged, reuse the
+returned token and the text already displayed. Run `next` to redisplay it.
 
 ```bash
 "$book" advance "${pair[@]}" --fix "$fix=Little Yuan leaped ashore."
@@ -210,16 +242,32 @@ edits, published revisions or recovery of an unsubmitted complete draft,
 use `submit --entry "$id"` with the same pair. Add `--partial` only for
 unfinished drafts. Revisit later entries affected by a change.
 
-The uploader waits for a submission. This command checks one complete
-draft and stages it automatically only when there are no findings.
-Run again for the next handoff. Inspect reported issues before accepting.
-For a manual check use `validate` without `--accept`.
+### Check drafts while the translator works
+
+The independent reviewer can start as soon as the first chunk lands.
+Use one command per handoff. After reading all displayed text, pass the
+exact final `Through N` line as `$through`. Include corrections with
+repeated `--finding '18=Restore the missing negation'` arguments. Use
+zero for the title. Confirm only the last displayed prefix.
 
 ```bash
-"$book" next "${pair[@]}" --role uploader --wait 3m
-# Only after resolving the reported issues against the source
-"$book" validate "${pair[@]}" --entry "$id" --accept
+"$book" review "${pair[@]}" --next --wait 3m
+"$book" review "${pair[@]}" --next --entry "$id" --checkpoint "$through" --wait 3m
 ```
+
+Each call returns the next available task or waits up to the timeout.
+Follow the returned ID. Read ahead during earlier corrections. Recheck
+changed blocks with neighboring text, skipped findings and all unread
+blocks. The queue prioritizes earlier revisions. A checkpoint records the
+exact displayed wording, even if the draft changed while you read.
+Changing a flagged block retires that request. Reissue it if needed.
+A stale or damaged checkpoint can require rereading from the start.
+Resume after a timeout with the first command. Saved work persists.
+
+On a complete, submitted and fully inspected draft, the command runs
+validation and shows both sets of metadata, any findings with their
+aligned text, the final digest and a `Decision` token. Review them before
+using that token. A mismatch requires inspecting the current report.
 
 The first two glossary columns hold source and target forms. Separate
 parallel pairs with a comma and space, and approved alternatives with
@@ -234,101 +282,43 @@ flags for possible changes in negation, dialogue, named speakers and
 numbers, including common written quantities. These checks are heuristic.
 Check the full text for fidelity, voice, broken links and omissions.
 
-Acceptance stages `ready.md` for independent review. The translator
-can continue drafting in sequence while the same reviewer checks each
-entry. Both use the same book, language pair and workspace.
+### Decide on the complete pair
 
-### Compare a draft during translation
-
-Save complete paragraphs to the local draft using an atomic file
-replacement. The reviewer can start as soon as the first chunk lands.
-Try 100–150 blocks per handoff, fewer for dense passages. For a reviewer
-already behind, use larger ranges. The default `next` limit is 125 new
-blocks. The second call saves only the prefix the reviewer has read and
-returns the next available work across entries or waits for it. Supply the exact
-final `Through N` line as `$through`. Keep open questions in scratch.
+The reviewer compares every paragraph, heading and transition, including
+all corrections in context. Approve only the exact inspected pair in
+order. Use one of the following commands with the displayed decision.
+Both return the next available task. Omit `--wait` at the end.
 
 ```bash
-"$book" next "${pair[@]}" --role reviewer --wait 3m
-"$book" next "${pair[@]}" --role reviewer --entry "$id" --checkpoint "$through" --wait 3m
+"$book" review "${pair[@]}" --next --entry "$id" --request "$decision" \
+  --finding '18=Restore the missing negation' --wait 3m
+"$book" review "${pair[@]}" --next --entry "$id" --approve "$decision" --wait 3m
 ```
 
-Attach corrections to the checkpoint with repeated
-`--finding '18=Restore the missing negation'` arguments. Only inspected
-blocks are eligible. Use zero for the heading. After saving a checkpoint,
-use the returned entry ID for the next operation. While an earlier entry
-awaits changes or validation, the reviewer can read later drafts. Each
-handoff prioritizes earlier revisions and offers approvals in order.
-Use `--entry` without a checkpoint to inspect only that entry. A checkpoint
-on a published revision also stays on the named entry.
-Requests survive appends and unrelated edits. Changing the flagged text retires that request and the
-reviewer must inspect the revision before approving. Outstanding requests
-block approval even after a manual full read.
+An explicit approval acknowledges that exact report, stages `ready.md`
+and records bilingual approval. Changes to the staged original, translation,
+prior pins or current diagnostics invalidate the decision. A request
+blocks approval until corrected and rechecked. The CLI verifies the
+snapshot and coverage. It cannot verify the reader’s identity. The
+translator must never issue an approval.
 
-After a timeout or compaction, repeat the first call. For manual
-inspection use `compare --start 1 --limit 125` or `compare --resume`
-with the same pair and entry. To save without waiting, use
-`compare --checkpoint "$through"`.
+### Manual recovery and published revisions
 
-`next` retains one displayed prefix per entry in `reader.displayed`.
-Confirm only its last `Through N` line. The confirmed wording goes into
-`reader.checkpoint`. If the translator edits a block while you read,
-`next` saves the wording you saw, reports skipped findings on changed
-blocks and shows the edits for inspection. Reissue any still relevant
-findings against the revision. Manual `compare --checkpoint` requires
-the inspected prefix to match the current draft. After upgrading from
-a version without the displayed prefix, rerun `next` before confirming it.
+For a single entry use `compare --entry "$id" --start 1 --limit 125`
+or `compare --resume` and save a matching prefix with
+`compare --entry "$id" --checkpoint "$through"`. If coverage is uncertain,
+reread from block one. For manual staging use `validate --entry "$id"`,
+then add `--accept` after inspecting any findings. The separate
+`next --role uploader` and `next --role reviewer` commands remain available
+for split validation and reading. Keep the same pair and workspace.
 
-Resume shows changed blocks with their old and new wording, the aligned
-source and one neighboring block on each side when available. It also shows
-up to `--limit` unread blocks. Changes return immediately even with `--wait`.
-Widen the range with `--start` when needed for context. Save a new checkpoint
-only after reviewing the changes and all newly shown blocks. Displaying text
-does not advance coverage or grant approval.
-
-When the source, pins or title change, the draft shrinks below N, or the
-checkpoint is missing or damaged, reconcile against the saved text and
-recheck affected passages. If alignment or coverage is uncertain, restart
-at block 1. Manual ranges still print the starting prefix for comparison
-with the preceding range’s final digest.
-
-### Review the whole pair independently
-
-The reviewer uses the validated result of `next` or `review`, saves the
-printed fingerprint and compares every source block, heading and transition
-against the staged translation. Match the last `Through N` digest to
-the one printed by `review` for the complete text to reuse continuous
-coverage. Inspect metadata separately. If coverage is incomplete or
-differs, check the missing or changed text before approving. For corrections, send a single list with repeatable
-`--finding 'block=correction'` arguments. Use block zero for the title.
-The request blocks approval of this version. The translator submits
-the revised draft for another pass.
-
-```bash
-"$book" review "${pair[@]}" --entry "$id" --request "$fingerprint" --finding '18=Restore the missing negation'
-```
-
-Interrupt the next draft early only for consequential errors.
-After fixes the uploader repeats validation and the reviewer inspects the
-new pair, including all changes since the last complete read. Approve only
-the fingerprint the reviewer actually inspected.
-
-```bash
-"$book" review "${pair[@]}" --entry "$id"
-# After the independent reader has checked the complete pair and all fixes
-"$book" review "${pair[@]}" --entry "$id" --approve "$fingerprint"
-```
-
-Approval requires a matching checkpoint through the final block. Only
-after independently reading the entire validated pair directly may the
-reviewer add `--full-read` to attest that read. Both paths check the
-fingerprint and outstanding findings. Neither verifies who ran the command.
-
-Changing the staged original, translation or prior pins invalidates the
-approval. The CLI verifies the snapshot. The two participants are responsible
-for keeping the decisions independent. The translator must never issue
-the approval command. After compaction, use the pending entry IDs in
-`status` and the scratch notes to resume outstanding reviews.
+Use `review --entry "$id"` to get the staged pair’s fingerprint. The
+independent reviewer can request corrections with `--request "$fingerprint"`
+and numbered findings, or approve after full coverage with
+`--approve "$fingerprint"`. Only after independently reading the entire
+validated pair directly may the reviewer add `--full-read` to attest that
+read. Outstanding requests still block approval. Revalidate and recheck
+each revised pair.
 
 ### Measure local handoffs
 
@@ -342,7 +332,10 @@ minute. Timing runs from the latest display of the matching range to
 receipt of the translated text. It includes lookups, corrections written
 alongside the new text and model latency. Only new blocks count toward
 words. A correction alone adds no range. Missing timing data cannot
-establish a generation rate.
+establish a generation rate. Before restaging a repaired original, save
+the entry’s `stats` output if you need its initial drafting rates.
+Restaging changes the source receipt, so the current report omits
+timings that belong to the previous text.
 
 The report also gives UTC receipt times, elapsed intervals and the observed
 span for consecutive entries. Preparation can overlap earlier work. File
@@ -357,16 +350,20 @@ shared session. Keep session logs out of the repository and S3.
 
 ### Check and publish a batch
 
-After ten entries or a final partial batch,
+Every ten entries and at the end of the requested range,
 recheck the current glossary and repetitions across chapters. Inspect new
-findings before acknowledging the batch and publishing.
+findings before acknowledging the batch and publishing. For a benchmark,
+preselect passages across chapters for an additional independent check
+without prior feedback. Resolve any errors through the same review path.
+Set `first` and `count` to the full range being published.
 
 ```bash
 bazel run //tools/books/cmd/book -- validate "${pair[@]}" --batch
 bazel run //tools/books/cmd/book -- validate "${pair[@]}" --batch --accept
 bazel run //tools/books/cmd/book -- status "${pair[@]}" "${reading[@]}"
-bazel run //tools/books/cmd/book -- publish "${pair[@]}" --writer "$writer" --limit 10
-bazel build "//$pkg:english"
+bazel run //tools/books/cmd/book -- publish "${pair[@]}" --writer "$writer" --limit "$count"
+bazel build "//$pkg" "//$pkg:english"
+bazel run //tools/books/cmd/book -- readback "${pair[@]}" --entry "$first" --limit "$count"
 ```
 
 Five or more matching blocks from a chapter pair appear as one finding
@@ -376,9 +373,10 @@ every entry before the first upload. Changes to the glossary, pins
 or reviewed text require a fresh batch check. A partial upload can resume
 with the same reviewed content.
 
-Only the uploader publishes. Check the writer’s returned path and SHA-256
-integrity for each file before atomically updating the manifest for
-the entry. After an interruption, rebuild the pinned inputs and
+The CLI verifies writer receipts before updating the entry’s manifest
+pins. `readback` checks both rebuilt files against their pins, the exact
+local pair and its preparation, validation and bilingual receipts. Keep
+those receipts until readback succeeds. After an interruption, rebuild the pinned inputs and
 resume. Reconcile a remote success without a recorded pin through the
 managed reader before retrying. Use `publish --entry ID` for a reviewed
 revision. Previous objects remain available by content hash.

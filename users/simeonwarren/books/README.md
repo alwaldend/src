@@ -19,7 +19,7 @@ Read directories in numeric order to include author notes and repeated
 chapter titles. Each chapter can hold additional languages and assets.
 Build `//users/simeonwarren/books/corpse_retriever:epub` for the EPUB.
 
-The English archive covers the first 198 entries, through Chapter 188. Build
+The English archive covers the first 221 entries, through Chapter 208. Build
 `//users/simeonwarren/books/corpse_retriever:english` for the corresponding
 `<entry>/en.md` files or `//users/simeonwarren/books/corpse_retriever:epub_en`
 for the English EPUB. Both languages keep the source URL in YAML front
@@ -28,21 +28,24 @@ for names and recurring terms.
 
 Both reading editions omit entry 37, a second version of entry 36. They
 retain entry 38, the distinct story also titled “Chapter 37”, and the
-author’s notes at entries 30, 65, 70, 78, 95, 99, 136, 160, 170 and 191. The EPUBs contain 811 Chinese
-and 197 English entries. The full Markdown targets and bilingual ZIP preserve both versions.
+author’s notes at entries 30, 65, 70, 78, 95, 99, 136, 160, 170, 191, 203, 206
+and 214. The EPUBs contain 811 Chinese and 220 English entries. The
+full Markdown targets and bilingual ZIP preserve both versions.
 For [verification and packaging](../../../tools/books/README.md#verify-and-export)
 build `//users/simeonwarren/books/corpse_retriever:duplicates` and pass
 its `duplicates.json` with `--duplicates`.
 Use the same map with `book status` for the reading edition’s word count.
 The [translation workflow](../../../tools/books/README.md#sequential-translation)
-keeps one uploader, one sequential translator and one independent reviewer.
+uses one sequential translator and one independent reviewer. The book CLI
+handles staging, validation and publication. A source editor checks damaged passages.
 
 Entries 33–36 use [UU看書](https://uukanshu.cc/book/25060/) to repair
 scrambled paragraphs and names. The Chinese files retain the TWKAN link
 in `original_source` alongside the replacement `source`.
 
-Entries 55, 57, 61, 65, 68, 69 and 71–198 retain the TWKAN edition with
-local corrections to damaged passages. Entries 65, 70, 78, 95, 99, 136, 160, 170 and 191 carry
+Entries 55, 57, 61, 65, 68, 69 and 71–221 retain the TWKAN edition with
+local corrections to damaged passages. Entries 65, 70, 78, 95, 99, 136, 160, 170,
+191, 203, 206 and 214 carry
 `kind: author-note` so translation can resume from the preceding story.
 
 ## Book data

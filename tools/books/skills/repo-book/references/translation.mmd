@@ -1,7 +1,8 @@
 flowchart LR
-    uploader([Uploader]) -->|extracts text from| site[Book site]
-    uploader -->|reads from and writes to| bucket[(S3 bucket)]
-    uploader -->|stages text for| translator([Translator])
-    translator -->|submits drafts to| reviewer([Reviewer])
-    reviewer -->|suggests edits to| translator
-    reviewer -->|sends approval to| uploader
+    editor([Source editor]) -->|extracts text from| site[Book site]
+    editor -->|supplies checked originals| cli[Book CLI]
+    cli <-->|reads and publishes| bucket[(S3 bucket)]
+    cli -->|sources and briefs| translator([Translator])
+    translator -->|drafts and fixes| cli
+    cli -->|bilingual text and checks| reviewer([Reviewer])
+    reviewer -->|briefs, edits and approvals| cli

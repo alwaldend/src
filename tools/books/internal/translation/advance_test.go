@@ -57,6 +57,55 @@ func TestTranslatorWindow(t *testing.T) {
 	cursor(t, out)
 }
 
+// TestTranslatorContinuity checks the book, arc and frozen entry context on start and recovery.
+func TestTranslatorContinuity(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "---\ntitle: Style guide\n---\n\n## English\n\nUse dry humor\nand past tense.\n\n## People\n\n| 小遠 | Little Yuan | name |\n| 小林 | Lin | name |\n")
+	put(t, "out/test/arc.md", "The brothers are estranged.")
+	put(t, "out/test/notes.md", "- [ ] Who has the key?")
+	o.Role, o.Limit = "translator", 1
+	run(t, o, "prepare", "0037", false)
+	frozen, err := os.ReadFile("out/test/0037/frozen")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, "out/test/0037/brief.md", string(frozen)+"\n\n書 means books here.")
+	context := []string{"Use dry humor\nand past tense.", "brothers are estranged", "Who has the key?", "書 means books here."}
+	first := turn(t, o, "next")
+	o.At, o.Chunk = cursor(t, first), strings.NewReader("# Run\n\nLittle Yuan ran.")
+	second := turn(t, o, "advance")
+	o.At, o.Chunk = "", nil
+	resume := turn(t, o, "next")
+	for _, want := range context {
+		if !strings.Contains(first, want) || strings.Contains(second, want) || !strings.Contains(resume, want) {
+			t.Errorf("unexpected context %q on start, continuation or recovery:\n%s\n%s\n%s", want, first, second, resume)
+		}
+	}
+	if strings.Contains(first, "Style guide") || strings.Contains(first, "Lin") || !strings.Contains(first, "Little Yuan") ||
+		!strings.Contains(resume, "Draft ending: Run") || cursor(t, second) != cursor(t, resume) {
+		t.Fatalf("unexpected glossary or position:\n%s\n%s", first, resume)
+	}
+	o.Entry, o.Input = "0037", "repaired.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n小遠跑了。\n\n他有3封信。")
+	run(t, o, "prepare", "0037", false)
+	if got := turn(t, o, "next"); strings.Contains(got, "書 means books here.") || !strings.Contains(got, "他有3封信。") {
+		t.Fatalf("stale brief or source: %s", got)
+	}
+}
+
+// TestTranslatorContextLimit verifies that one long paragraph cannot flood the next handoff.
+func TestTranslatorContextLimit(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	o.Role = "translator"
+	first := strings.Repeat("船", 1024)
+	put(t, "out/test/arc.md", first+"distant history")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, first) || strings.Contains(got, "distant history") || !strings.Contains(got, "小遠跑了。") {
+		t.Fatalf("unbounded or incomplete context: %s", got)
+	}
+}
+
 // TestAdvance exercises a retry, an early correction and both automatic handoffs.
 func TestAdvance(t *testing.T) {
 	o := fixture(t)
@@ -161,7 +210,8 @@ func TestAdvanceCorrections(t *testing.T) {
 	run(t, o, "advance", "replacement", true)
 	o.Fixes = []string{replacement(t, turn(t, o, "next"), "0037:0", "Sprint")}
 	out := turn(t, o, "advance")
-	if !strings.Contains(out, "1=Use sprinted") || strings.Contains(out, "0=Retitle") {
+	if !strings.Contains(out, "1=Use sprinted") || strings.Contains(out, "0=Retitle") ||
+		!strings.Contains(out, "[2] 他有3本書。") || cursor(t, out) == next {
 		t.Fatal(out)
 	}
 	o.At, o.Fixes = next, nil
@@ -180,6 +230,50 @@ func TestAdvanceCorrections(t *testing.T) {
 		!strings.Contains(stats, "blocks=2-2 words=4 ") {
 		t.Fatalf("corrections or metadata counted as new prose: %s", stats)
 	}
+}
+
+// TestAdvanceUnchangedRange keeps feedback and timing while avoiding a repeated handoff.
+func TestAdvanceUnchangedRange(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		run(t, o, "prepare", id, false)
+	}
+	o.Entry, o.Role = "", "translator"
+	o.At = cursor(t, turn(t, o, "next"))
+	o.Chunk = strings.NewReader("# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	synctest.Test(t, func(t *testing.T) {
+		original := cursor(t, turn(t, o, "advance"))
+		reader := Options{Book: o.Book, From: o.From, To: o.To, Work: o.Work, Limit: 2, Role: "reviewer", Entry: "0037"}
+		reader.Checkpoint = lastThrough(t, turn(t, reader, "next"))
+		reader.Findings = []string{"1=Use sprinted", "2=Spell out three"}
+		run(t, reader, "next", "Requested", false)
+		o.At, o.Chunk = "", nil
+		out := turn(t, o, "next")
+		if cursor(t, out) != original {
+			t.Fatal(out)
+		}
+		time.Sleep(10 * time.Second)
+		o.Fixes = []string{replacement(t, out, "0037:1", "Little Yuan sprinted.")}
+		got := turn(t, o, "advance")
+		if !strings.Contains(got, "2=Spell out three") || strings.Contains(got, "1=Use sprinted") ||
+			strings.Contains(got, "[1] 小遠跑了。") || strings.Contains(got, "Ending 0037") || cursor(t, got) != original {
+			t.Fatalf("expected feedback without replay: %s", got)
+		}
+		time.Sleep(5 * time.Second)
+		o.Fixes, o.At, o.Chunk = nil, original, strings.NewReader("# Run\n\nLittle Yuan ran.")
+		partial := cursor(t, turn(t, o, "advance"))
+		o.Entry = "0038"
+		run(t, o, "stats", "blocks=1-1 words=3 elapsed=15s", false)
+		o.Entry, o.At, o.Chunk = "", "", nil
+		o.Fixes = []string{replacement(t, got, "0037:2", "He had three books.")}
+		if out := turn(t, o, "advance"); strings.Contains(out, "[2] 他有3本書。") || cursor(t, out) != partial {
+			t.Fatalf("replayed partial range: %s", out)
+		}
+		if out := turn(t, o, "next"); !strings.Contains(out, "[2] 他有3本書。") || cursor(t, out) != partial {
+			t.Fatalf("lost active range on recovery: %s", out)
+		}
+	})
 }
 
 // TestDraftingTime measures from delivery of each range through receipt of its last byte.
