@@ -454,7 +454,12 @@ echo 'integrity = "`+digest(b)+`",'
 // replaceSource updates the fixture and its matching source pin.
 func replaceSource(t *testing.T, id, text string) {
 	t.Helper()
-	key := id + "/zh-Hant.md"
+	replacePinned(t, id+"/zh-Hant.md", text)
+}
+
+// replacePinned gives the fixture a new materialized file and matching manifest.
+func replacePinned(t *testing.T, key, text string) {
+	t.Helper()
 	put(t, "bazel-bin/books/story/"+key, text)
 	raw, err := os.ReadFile("books/story/files.json")
 	if err != nil {
@@ -1051,6 +1056,96 @@ echo 'integrity = "'`+digest(other)+`'",'
 	if err != nil || readErr != nil || !bytes.Contains(data, []byte(digest(source))) {
 		t.Fatalf("missing source pin: %v %v", err, readErr)
 	}
+}
+
+// TestConcordance finds either language, merges overlapping context and marks
+// the searchable prefix of a partial draft without advancing the review.
+func TestConcordance(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n甲。\n\n船。\n\n大夫。\n\n他。\n\n有客。\n\n她。\n\n夜。")
+	replacePinned(t, "0037/en.md", "# Old\n\nOne.\n\nBoat.\n\nDoctor.\n\nHe.\n\nMr. Wu.\n\nShe.\n\nNight.")
+	o.Entry, o.Partial = "0038", true
+	turn(t, o, "prepare")
+	put(t, "out/test/0038/en.md", "# New\n\nMR. Wu ran.")
+	turn(t, o, "submit")
+	o.Entry, o.Limit, o.Terms = "0037", 2, []string{"大夫", "mr. wu", "MR. WU"}
+	pins := groupFile(t, "books/story/files.json")
+	want := `0037 (published)
+ [2] 船。
+     Boat.
+*[3] 大夫。
+     Doctor.
+ [4] 他。
+     He.
+*[5] 有客。
+     Mr. Wu.
+ [6] 她。
+     She.
+0038 (draft 1/2)
+*[1] 小遠跑了。
+     MR. Wu ran.
+Matches: 3 in 2 entries
+`
+	if got := turn(t, o, "concordance"); got != want {
+		t.Fatal(got)
+	}
+	o.Entry, o.Limit, o.Terms = "0038", 1, []string{"Mr.*Wu", "他有"}
+	run(t, o, "concordance", "0038 (draft 1/2)\nMatches: 0 in 1 entry", false)
+	if groupFile(t, "books/story/files.json") != pins {
+		t.Fatal("search changed pins")
+	}
+	for _, file := range []string{"reader.displayed", "reader.checkpoint", "review", "bilingual.review"} {
+		if _, err := os.Stat("out/test/0038/" + file); !os.IsNotExist(err) {
+			t.Fatalf("unexpected %s after search: %v", file, err)
+		}
+	}
+}
+
+// TestConcordanceRevision requires a current translation of the frozen source
+// even when a prior published pair or an older approval is still available.
+func TestConcordanceRevision(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit, o.Terms = "0037", 1, []string{"小遠"}
+	replacePinned(t, "0037/en.md", "# Run\n\nThe boy ran.\n\nHe had three books.")
+	turn(t, o, "prepare")
+	put(t, "out/test/0037/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	turn(t, o, "validate")
+	run(t, o, "concordance", "0037 (validated)\n*[1] 小遠跑了。\n     Little Yuan ran.", false)
+	key := approve(t, o, o.Entry)
+	run(t, o, "concordance", "0037 (approved)\n*[1] 小遠跑了。\n     Little Yuan ran.", false)
+	if groupFile(t, "out/test/0037/bilingual.review") != key {
+		t.Fatal("search changed approval")
+	}
+	put(t, "out/test/0037/en.md", "# Run\n\nLittle Yuan fled.\n\nHe had 3 books.")
+	run(t, o, "concordance", "submit", true)
+	turn(t, o, "submit")
+	run(t, o, "concordance", "0037 (draft 2/2)\n*[1] 小遠跑了。\n     Little Yuan fled.", false)
+	put(t, "out/test/0037/source.md", "# Stale\n\nChanged.")
+	run(t, o, "concordance", "changed reference", true)
+}
+
+// TestConcordanceBounds rejects implicit ranges, empty terms and untrusted pins.
+func TestConcordanceBounds(t *testing.T) {
+	o := fixture(t)
+	o.Limit, o.Terms = 1, []string{"absent"}
+	run(t, o, "concordance", "--entry", true)
+	o.Entry, o.Limit = "0037", 0
+	run(t, o, "concordance", "--limit", true)
+	o.Limit, o.Terms = 1, nil
+	run(t, o, "concordance", "--term", true)
+	o.Terms = []string{"absent", " "}
+	run(t, o, "concordance", "--term", true)
+	o.Terms = []string{"absent"}
+	o.Limit = 4
+	run(t, o, "concordance", "only 3 entries", true)
+	o.Limit = 1
+	replacePinned(t, "0037/en.md", "# Run\n\nLittle Yuan ran.")
+	run(t, o, "concordance", "block count", true)
+	put(t, "bazel-bin/books/story/0037/en.md", "stale")
+	run(t, o, "concordance", "digest mismatch", true)
+	put(t, "bazel-bin/books/story/0037/zh-Hant.md", "changed source")
+	run(t, o, "concordance", "zh-Hant.md", true)
 }
 
 // TestCompare checks a live draft without accepting a partial translation.

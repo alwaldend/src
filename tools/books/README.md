@@ -134,7 +134,17 @@ check the manifest before resuming the same pair.
 
 For damaged originals, compare each affected chapter in full against a
 second readable edition. Resolve isolated recognition errors in context
-and preserve genuine variants. Keep three to five verified entries ahead
+and preserve genuine variants. For each comparison, save the extracted
+paragraphs in ignored batch scratch with the entry ID, public URL and
+digest. Keep the alignment to the original preview, including gaps,
+joins and splits. For example, a comparison folder can contain
+`<entry>/text.txt` and `<entry>/alignment.tsv` mapping one-based ranges
+in the preview to ranges in the comparison. Mark missing sides explicitly.
+Keep repair locations and any extra sources with the handoff so another
+reader can check a disputed line even after the editor exits. Keep
+comparison files local.
+
+Keep three to five verified entries ahead
 of the translator, replenishing the buffer as drafts arrive. Stay within
 the requested range. Set `first` to the stable starting ID and `count` to
 the number of entries, including any intervening notes. For example,
@@ -222,10 +232,12 @@ blocks, matching glossary rows and an `Advance` token for the exact position.
 For Chinese sources, a name or phrase of two or more Han characters
 in the third (usage) column can also bring a row into view. These matches
 provide context. Only the source and target columns drive terminology checks.
-For Chinese sources, the translator can also see up to four examples of
+For Chinese sources, the translator can also see up to two examples of
 unlisted phrases from the last 24 entries. Examples use aligned paragraphs
 from verified pins or current local approvals. Check them against the
-glossary and the current scene.
+glossary and the current scene. Ordinary advances favor distinctive
+phrases and avoid repeating recent examples. Starting again with
+`next` can restore context after interruption.
 Use `--limit` to change the size of the **next** range. At chapter boundaries
 the command includes the previous ending, plus the preceding narrative ending
 after a note. Keep one summary per line in `notes.md`. The last three lines and
@@ -395,6 +407,33 @@ validated pair directly may the reviewer add `--full-read` to attest that
 read. Outstanding requests still block approval. Revalidate and recheck
 each revised pair.
 
+### Check a recurring decision
+
+Record a character's aliases, pronouns and any viewpoint exceptions in
+the glossary. When a decision changes, search the translated portion
+of the batch, including the entries already approved. For example,
+to check a character referred to both by name and by description, run
+
+```bash
+bazel run //tools/books/cmd/book -- concordance "${pair[@]}" \
+  --entry "$first" --limit "$translated" --term 元寶 --term 狼狗 --term Yuanbao
+```
+
+Set `translated` to the number of consecutive entries to inspect.
+Each `--term` is a case-insensitive literal alternative in either language.
+The search covers body paragraphs. It reads pinned text or the current
+shared draft and labels partial coverage. Share pending edits before
+searching. An entry without a translation cannot be searched. The command
+shows matching paragraphs with neighbors, so check the surrounding
+pronouns as well as direct mentions. Search more general aliases in a
+smaller range if needed. Distinguish other characters and dialogue from
+narration. Inspect earlier published uses before changing an established
+rendering.
+
+A search does not validate or approve text. Use the normal review queue
+to correct drafts, reopen affected approvals and recheck changed pairs.
+Use the published revision workflow for changes to published entries.
+
 ### Check a rolling blind sample
 
 For a benchmark, start a separate reader while translation is underway.
@@ -406,8 +445,11 @@ For a new batch starting at the first unpublished entry, pass the same
 workers finish when the current approvals and samples cover that range.
 Omit this option for a workflow without blind sampling. The worker
 boundary does not select or authorize a publication.
-Give the reader only the sample, relevant glossary entries and any original
-text needed to resolve context. Keep earlier decisions and metrics private.
+Give the reader only the sample, relevant glossary entries and the source
+context needed to interpret it. The CLI shows neighboring source paragraphs
+from the same approval without disclosing their translations. If more is
+needed, use `$work/<entry>/source.md` for that revision. The original under
+`bazel-bin` may still lack repairs. Keep earlier decisions and metrics private.
 
 ```bash
 samples=("${pair[@]}" --entry "$first" --limit "$count")
@@ -424,8 +466,9 @@ checks the whole range each time, so earlier revisions take priority.
 The story sample includes the first and last paragraphs and four distinct
 interior paragraphs, or the complete text for short entries and author
 notes. The book path and stable entry ID seed the selection. Only the
-original structure affects the positions. Each displayed revision stays
-in `$work/<entry>/samples/` for comparison.
+original structure affects the positions. Each retained excerpt stays
+in `$work/<entry>/samples/` for comparison. Source neighbors are display
+context only and do not increase the count of sampled pairs.
 
 For a problem in an unpublished sample, replace the confirmation with a
 finding for a displayed block. Use zero for a heading and repeat

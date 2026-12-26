@@ -30,6 +30,7 @@ func main() {
 		translationCommand("submit", "Hand off the completed draft or revision for validation"),
 		translationCommand("stats", "Report local handoff times and optional session counters"),
 		translationCommand("compare", "Show aligned blocks from a partial local draft without approving it"),
+		translationCommand("concordance", "Find aligned passages and their neighbors in either language"),
 		translationCommand("validate", "Check an aligned translation draft and acknowledge diagnostics"),
 		translationCommand("review", "Inspect or approve an exact pair after independent bilingual review"),
 		translationCommand("sample", "Check approved translations one blind sample at a time"),
