@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"os"
 	"slices"
@@ -182,7 +183,11 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 		if flag.pending() {
 			continue
 		}
-		data, err := w.excerpt(id, pair, key, nil)
+		var display *strings.Builder
+		if !w.matches(id, "sample.checked", key) {
+			display = new(strings.Builder)
+		}
+		data, err := w.excerpt(id, pair, key, display)
 		if err != nil {
 			return false, fmt.Errorf("prepare sample %s: %w", id, err)
 		}
@@ -192,11 +197,11 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 				return false, fmt.Errorf("retain sample %s: %w", id, err)
 			}
 		}
-		if w.matches(id, "sample.checked", key) {
+		if display == nil {
 			checked++
 			continue
 		}
-		if _, err := fmt.Fprint(w.out, data); err != nil {
+		if _, err := fmt.Fprint(w.out, display.String()); err != nil {
 			return false, fmt.Errorf("display sample %s: %w", id, err)
 		}
 		return true, nil
@@ -208,9 +213,9 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 	return false, nil
 }
 
-// excerpt gives the blind reader only the sample. A reviewer resolving
-// findings gets the relevant paired passages with one neighbor on each side.
-func (w *workflow) excerpt(id string, pair validatedPair, key string, findings []string) (string, error) {
+// excerpt returns the retained packet. Only the blind reader's display adds
+// source context. Reviewers resolving findings get paired neighbors as before.
+func (w *workflow) excerpt(id string, pair validatedPair, key string, display *strings.Builder, findings ...string) (string, error) {
 	src, err := parse(pair.source)
 	if err != nil {
 		return "", fmt.Errorf("parse source: %w", err)
@@ -223,12 +228,27 @@ func (w *workflow) excerpt(id string, pair validatedPair, key string, findings [
 	if len(a) != len(b) {
 		return "", fmt.Errorf("sample requires aligned blocks")
 	}
-	var out strings.Builder
-	fmt.Fprintf(&out, "Entry: %s\n%s: %s\n%s: %s\n", id, w.From, src.Title, w.To, dst.Title)
+	var packet strings.Builder
+	var out io.Writer = &packet
+	if display != nil {
+		out = io.MultiWriter(&packet, display)
+	}
+	fmt.Fprintf(out, "Entry: %s\n%s: %s\n%s: %s\n", id, w.From, src.Title, w.To, dst.Title)
 	label := "Sample"
 	if len(findings) == 0 {
-		for _, i := range sampleIndices(w.Book, id, src.isAuthorNote(), len(a)) {
-			fmt.Fprintf(&out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
+		shown := sampleIndices(w.Book, id, src.isAuthorNote(), len(a))
+		for n, i := range shown {
+			if display != nil && n > 0 {
+				// Show only the edges of each gap, once for a shared neighbor.
+				first, last := shown[n-1]+1, i-1
+				if first <= last {
+					fmt.Fprintf(display, "Source %d: %s\n", first+1, a[first])
+				}
+				if first < last {
+					fmt.Fprintf(display, "Source %d: %s\n", last+1, a[last])
+				}
+			}
+			fmt.Fprintf(out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
 		}
 	} else {
 		label = "Objection"
@@ -238,19 +258,19 @@ func (w *workflow) excerpt(id string, pair validatedPair, key string, findings [
 		}
 		show := make([]bool, len(a))
 		for _, issue := range issues {
-			fmt.Fprintln(&out, "Blind finding:", issue.Finding)
+			fmt.Fprintln(out, "Blind finding:", issue.Finding)
 			for i := max(0, issue.Block-2); i < min(len(a), issue.Block+1); i++ {
 				show[i] = true
 			}
 		}
 		for i, visible := range show {
 			if visible {
-				fmt.Fprintf(&out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
+				fmt.Fprintf(out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
 			}
 		}
 	}
-	fmt.Fprintf(&out, "%s: %s\n", label, key)
-	return out.String(), nil
+	fmt.Fprintf(out, "%s: %s\n", label, key)
+	return packet.String(), nil
 }
 
 // sampleIndices uses only the book, entry and original structure. The stable
@@ -294,7 +314,7 @@ func (f *blindObjection) pending() bool { return f != nil && f.Decision == "" }
 
 // showObjection supplies the reviewer with the current paired text and decision token.
 func (w *workflow) showObjection(id string, pair validatedPair, f *blindObjection) error {
-	data, err := w.excerpt(id, pair, f.Token, f.Findings)
+	data, err := w.excerpt(id, pair, f.Token, nil, f.Findings...)
 	if err != nil {
 		return fmt.Errorf("prepare blind findings: %w", err)
 	}

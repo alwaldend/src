@@ -229,13 +229,64 @@ func TestBlindSample(t *testing.T) {
 	if err != nil || len(files) != 1 {
 		t.Fatal(files, err)
 	}
+	packet := groupFile(t, files[0])
 	put(t, files[0], "damaged")
 	run(t, o, "sample", "Samples checked: 1/1", false)
-	if groupFile(t, files[0]) != out {
+	if groupFile(t, files[0]) != packet {
 		t.Fatal("lost the original checked sample")
 	}
 	o.Limit = 4
 	run(t, o, "sample", "only 3", true)
+}
+
+// TestBlindSourceContext keeps repairs visible without extending the retained sample.
+func TestBlindSourceContext(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	o.Input = "repair.md"
+	put(t, o.Input, strings.ReplaceAll(groupFile(t, "out/test/0037/source.md"), "顏色", "色彩"))
+	turn(t, o, "prepare")
+	o.Input, o.Accept = "", true
+	turn(t, o, "validate")
+	o.Accept = false
+	approve(t, o, o.Entry)
+	out := turn(t, o, "sample")
+	const passages = `Entry: 0037
+zh-Hant: 色
+en: Colors
+[1] 色彩 red。
+    Color red.
+[2] 色彩 gold。
+    Color gold.
+Source 3: 色彩 blue。
+Source 6: 色彩 white。
+[7] 色彩 black。
+    Color black.
+Source 8: 色彩 green。
+[9] 色彩 pink。
+    Color pink.
+[10] 色彩 orange。
+    Color orange.
+Source 11: 色彩 grey。
+[12] 色彩 brown。
+    Color brown.
+`
+	token := sampleToken(t, out)
+	if out != passages+"Sample: "+token+"\n" {
+		t.Fatal(out)
+	}
+	path := "out/test/0037/" + sampleFile(token)
+	packet := groupFile(t, path)
+	if packet != regexp.MustCompile(`(?m)^Source [0-9]+: .*\n`).ReplaceAllString(out, "") {
+		t.Fatalf("changed retained sample: %s", packet)
+	}
+	flag := o
+	flag.Request, flag.Findings = token, []string{"8=Check the context"}
+	run(t, flag, "sample", "outside the sample", true)
+	o.Checked = token
+	put(t, path, out)
+	run(t, o, "sample", "missing or changed sample", true)
+	put(t, path, packet)
+	run(t, o, "sample", "Samples checked: 1/1", false)
 }
 
 // TestSampleReadAhead skips a withdrawn approval and includes complete legacy author notes.
@@ -271,7 +322,7 @@ func TestSampleRevision(t *testing.T) {
 	o := sampleDraft(t, "0037", "author-note")
 	key := approve(t, o, o.Entry)
 	out := turn(t, o, "sample")
-	if strings.Count(out, "Color ") != 12 {
+	if strings.Count(out, "Color ") != 12 || strings.Contains(out, "Source ") {
 		t.Fatalf("shortened author note: %s", out)
 	}
 	check := o

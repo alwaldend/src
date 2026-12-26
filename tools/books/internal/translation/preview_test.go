@@ -6,6 +6,111 @@ import (
 	"testing"
 )
 
+// TestTranslatorHistoryDistinctive keeps conversational fragments from
+// displacing complete names and idioms, even in otherwise short examples.
+func TestTranslatorHistoryDistinctive(t *testing.T) {
+	o := fixture(t)
+	common := []string{"怎麼", "為什麼", "甚至可以", "給自己", "怎么", "为什么", "给自己"}
+	all := append(common, "梁家姐妹", "畫蛇添足")
+	replaceSource(t, "0037", "# Old\n\n"+strings.Join(all, "。\n\n")+"。")
+	replaceSource(t, "0038", "# New\n\n"+strings.Repeat(strings.Join(common, "，")+"。\n\n", 3)+"梁家姐妹，畫蛇添足。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nHow?\n\nWhy?\n\nYou could even.\n\nFor yourself.\n\nHow?\n\nWhy?\n\nFor yourself.\n\nThe Liang sisters.\n\nGilding the lily.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if strings.Count(got, " → ") != 2 || !strings.Contains(got, "梁家姐妹 (0037 #8) 梁家姐妹。 → The Liang sisters.") ||
+		!strings.Contains(got, "畫蛇添足 (0037 #9) 畫蛇添足。 → Gilding the lily.") {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryFragments rejects clipped prose even when a nearby
+// translated name is capitalized. Keep the whole idiom before the particle 地.
+func TestTranslatorHistoryFragments(t *testing.T) {
+	o := fixture(t)
+	lines := []string{
+		"情不自禁地咽了口水。", "小遠從床頭櫃拿水。", "邊咀嚼邊笑。", "這次結束後。",
+		"還能繼續走。", "上一浪中，", "走到少年面前。", "潤生喜歡讀書。",
+	}
+	replaceSource(t, "0037", "# Old\n\n"+strings.Join(lines, "\n\n"))
+	replaceSource(t, "0038", "# New\n\n情不自禁地咽了口茶。\n\n從床頭櫃拿書，邊咀嚼邊說。\n\n這次結束後，還能繼續跑。\n\n上一浪中，站在少年面前。\n\n潤生喜歡吃飯。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nHe swallowed involuntarily.\n\nLittle Yuan fetched water from the nightstand.\n\nHe laughed as he chewed.\n\nAfter this round.\n\nHe could keep going.\n\nIn the last wave,\n\nHe approached the boy.\n\nRunsheng loved reading.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if strings.Count(got, " → ") != 1 || !strings.Contains(got, "情不自禁 (0037 #1)") {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryBudget keeps the two strongest precedents when a
+// passage also contains more incidental matches.
+func TestTranslatorHistoryBudget(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n廚房門口。\n\n梁家姐妹。\n\n畫蛇添足。\n\n轉身離開。")
+	replaceSource(t, "0038", "# New\n\n廚房門口，梁家姐妹，畫蛇添足，轉身離開。\n\n梁家姐妹，畫蛇添足。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nAt the kitchen door.\n\nThe Liang sisters.\n\nGilding the lily.\n\nTurned and left.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if strings.Count(got, " → ") != 2 || !strings.Contains(got, " → The Liang sisters.") || !strings.Contains(got, " → Gilding the lily.") {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryAdvance suppresses the same bilingual pair even when a
+// different term matches, through a chapter boundary. Recovery starts afresh.
+func TestTranslatorHistoryAdvance(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n梁家姐妹去了夢幻谷。\n\n青蓮寺。")
+	replaceSource(t, "0038", "# New\n\n梁家姐妹。\n\n夢幻谷，青蓮寺。")
+	replaceSource(t, "0065", "# Later\n\n梁家姐妹。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nThe Liang sisters went to Dream Valley.\n\nLotus Temple.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Accept = false
+	for _, id := range []string{"0038", "0065"} {
+		o.Entry = id
+		turn(t, o, "prepare")
+	}
+	o.Entry, o.Role, o.Limit = "", "translator", 1
+	first := turn(t, o, "next")
+	if !strings.Contains(first, " → The Liang sisters went to Dream Valley.") {
+		t.Fatal(first)
+	}
+	o.At, o.Chunk = cursor(t, first), strings.NewReader("# New\n\nThe Liang sisters.")
+	second := turn(t, o, "advance")
+	if strings.Contains(second, "Dream Valley") || !strings.Contains(second, " → Lotus Temple.") {
+		t.Error(second)
+	}
+	o.At, o.Chunk = cursor(t, second), strings.NewReader("Dream Valley, Lotus Temple.")
+	third := turn(t, o, "advance")
+	if strings.Contains(third, "Earlier usage") || !strings.Contains(third, "Entry: 0065") {
+		t.Error(third)
+	}
+	o.At, o.Chunk = "", nil
+	for range 2 {
+		resumed := turn(t, o, "next")
+		if !strings.Contains(resumed, " → The Liang sisters went to Dream Valley.") || cursor(t, resumed) != cursor(t, third) {
+			t.Fatal(resumed)
+		}
+	}
+}
+
 // TestTranslatorHistory checks the next range against current bilingual approvals.
 func TestTranslatorHistory(t *testing.T) {
 	o := fixture(t)
@@ -61,7 +166,7 @@ func TestTranslatorHistoryPins(t *testing.T) {
 	put(t, o.Work+"/0038/en.md", "# Journey\n\nDay one.")
 	got := turn(t, o, "next")
 	if !strings.Contains(got, "Lotus Temple.") || strings.Contains(got, "Old name.") ||
-		!strings.Contains(got, "|小遠|Little Yuan|") || strings.Count(got, "0037") != 4 {
+		!strings.Contains(got, "|小遠|Little Yuan|") || strings.Count(got, "0037") != 2 {
 		t.Fatal(got)
 	}
 	put(t, path, target+" changed")
@@ -75,21 +180,21 @@ func TestTranslatorHistoryPins(t *testing.T) {
 	}
 }
 
-// TestTranslatorHistoryShortName keeps a repeated two-character city name
-// even when its rendering is a single word at the start of a sentence.
+// TestTranslatorHistoryShortName keeps repeated two-character city names
+// even when their renderings are single words at the start of a sentence.
 func TestTranslatorHistoryShortName(t *testing.T) {
 	o := fixture(t)
-	replaceSource(t, "0037", "# Old\n\n廣州。")
-	replaceSource(t, "0038", "# New\n\n去廣州。\n\n廣州很遠。")
+	replaceSource(t, "0037", "# Old\n\n廣州。\n\n台中。")
+	replaceSource(t, "0038", "# New\n\n去廣州，去台中。\n\n廣州和台中很遠。")
 	o.Entry, o.Accept = "0037", true
 	turn(t, o, "prepare")
-	put(t, o.Work+"/0037/en.md", "# Old\n\nGuangzhou.")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nGuangzhou.\n\nTaichung.")
 	turn(t, o, "validate")
 	approve(t, o, o.Entry)
 	o.Entry, o.Role, o.Accept = "0038", "translator", false
 	turn(t, o, "prepare")
 	got := turn(t, o, "next")
-	if !strings.Contains(got, "廣州。 → Guangzhou.") {
+	if !strings.Contains(got, "廣州。 → Guangzhou.") || !strings.Contains(got, "台中。 → Taichung.") {
 		t.Fatal(got)
 	}
 	sample := o

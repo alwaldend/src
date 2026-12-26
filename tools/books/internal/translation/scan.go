@@ -1,8 +1,10 @@
 package translation
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"regexp"
 	"sort"
 	"strconv"
@@ -10,6 +12,137 @@ import (
 	"unicode"
 	"unicode/utf8"
 )
+
+// concordance searches only the requested entries, without recording a reading.
+func (w *workflow) concordance(ctx context.Context) error {
+	ids, err := w.entryGroup()
+	if err != nil {
+		return fmt.Errorf("select entries: %w", err)
+	}
+	if len(w.Terms) == 0 {
+		return fmt.Errorf("specify at least one --term")
+	}
+	terms := make([]string, len(w.Terms))
+	for i, term := range w.Terms {
+		if strings.TrimSpace(term) == "" {
+			return fmt.Errorf("--term cannot be blank")
+		}
+		terms[i] = strings.ToLower(term)
+	}
+	total := 0
+	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("search %s: %w", id, err)
+		}
+		n, err := w.searchEntry(id, terms)
+		if err != nil {
+			return fmt.Errorf("search %s: %w", id, err)
+		}
+		total += n
+	}
+	if err := w.checkPins(); err != nil {
+		return fmt.Errorf("verify concordance pins: %w", err)
+	}
+	unit := "entries"
+	if len(ids) == 1 {
+		unit = "entry"
+	}
+	if _, err := fmt.Fprintf(w.out, "Matches: %d in %d %s\n", total, len(ids), unit); err != nil {
+		return fmt.Errorf("write match count: %w", err)
+	}
+	return nil
+}
+
+// searchText prefers a revision staged against current pins. A completed
+// publication leaves receipts under the previous pins, so use the rebuilt
+// files then. A shared draft must still belong to this exact frozen source.
+func (w *workflow) searchText(id string) ([]byte, []byte, string, error) {
+	if w.pin(id, w.To) != "" && !w.matches(id, "base", w.base(id)) {
+		source, err := w.readPinned(id, w.From)
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("read published original: %w", err)
+		}
+		target, err := w.readPinned(id, w.To)
+		if err != nil {
+			return nil, nil, "", fmt.Errorf("read published translation: %w", err)
+		}
+		return source, target, "published", nil
+	}
+	source, err := w.stagedSource(id)
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("read frozen original: %w", err)
+	}
+	pair := w.pair(id)
+	if bytes.Equal(pair.source, source) && pair.target != nil {
+		if w.approved(id, pair) {
+			return source, pair.target, "approved", nil
+		}
+		return source, pair.target, "validated", nil
+	}
+	draft, err := os.ReadFile(w.local(id, w.To+".md"))
+	if err != nil {
+		return nil, nil, "", fmt.Errorf("read draft: %w", err)
+	}
+	key := w.findingKey(id, draft, source)
+	if !w.matches(id, "submission", key) && !w.matches(id, "chunk", key) {
+		return nil, nil, "", fmt.Errorf("submit the current draft against this source first")
+	}
+	return source, draft, "draft", nil
+}
+
+// searchEntry counts matching blocks once and prints each with at most one
+// aligned neighbor on either side. An unfinished draft always reports coverage.
+func (w *workflow) searchEntry(id string, terms []string) (int, error) {
+	raw, data, state, err := w.searchText(id)
+	if err != nil {
+		return 0, fmt.Errorf("load pair: %w", err)
+	}
+	src, err := parse(raw)
+	if err != nil {
+		return 0, fmt.Errorf("parse original: %w", err)
+	}
+	dst, err := parse(data)
+	if err != nil {
+		return 0, fmt.Errorf("parse translation: %w", err)
+	}
+	a, b := blocks.Split(src.body, -1), blocks.Split(dst.body, -1)
+	if len(b) > len(a) || len(b) < len(a) && state != "draft" {
+		return 0, fmt.Errorf("block count mismatch: source %d, translation %d", len(a), len(b))
+	}
+	if state == "draft" {
+		state = fmt.Sprintf("draft %d/%d", len(b), len(a))
+	}
+	hits := make([]bool, len(b))
+	count := 0
+	for i := range b {
+		source, target := strings.ToLower(a[i]), strings.ToLower(b[i])
+		for _, term := range terms {
+			if strings.Contains(source, term) || strings.Contains(target, term) {
+				hits[i] = true
+				count++
+				break
+			}
+		}
+	}
+	if count == 0 && len(b) == len(a) {
+		return 0, nil
+	}
+	if _, err := fmt.Fprintf(w.out, "%s (%s)\n", id, state); err != nil {
+		return 0, fmt.Errorf("write entry: %w", err)
+	}
+	for i, hit := range hits {
+		mark := " "
+		if hit {
+			mark = "*"
+		} else if (i == 0 || !hits[i-1]) && (i+1 == len(hits) || !hits[i+1]) {
+			continue
+		}
+		if _, err := fmt.Fprintf(w.out, "%s[%d] %s\n     %s\n", mark, i+1, a[i], b[i]); err != nil {
+			return 0, fmt.Errorf("write block %d: %w", i+1, err)
+		}
+	}
+	return count, nil
+}
 
 // ranges formats sorted block positions compactly without hiding gaps.
 func ranges(indices []int) string {

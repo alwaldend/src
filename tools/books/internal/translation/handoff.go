@@ -540,7 +540,7 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 	}
 	end := start + min(w.Limit, len(lines)-start)
 	unlisted := w.showTerms(glossary, src.Title+"\n"+strings.Join(lines[start:end], "\n"))
-	w.showHistory(i, unlisted, glossary)
+	w.showHistory(i, unlisted, glossary, at)
 	fmt.Fprintln(w.out, "Source:", src.Title)
 	if src.Author != "" {
 		fmt.Fprintln(w.out, "Author:", src.Author)

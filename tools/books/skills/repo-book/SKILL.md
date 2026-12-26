@@ -159,7 +159,12 @@ for flags, recovery and examples.
   Keep deliberate overrides separate from generated previews. For a
   damaged edition, compare each affected chapter in full against a second
   readable text before release, even when the scan is quiet. Distinguish
-  edition variants from damage. Flag missing evidence and unresolved
+  edition variants from damage. Save the extracted comparison text, URL,
+  digest and paragraph alignment in ignored batch scratch. Map joins,
+  splits and missing passages, and identify the repaired blocks in the
+  handoff. Verify that another reader can reproduce a repair from those
+  files without the editor's session. Keep this evidence out of Git and S3.
+  Flag missing evidence and unresolved
   passages for the operator before handing off that entry.
 - **Parent.** Release the first verified entries promptly. Refill a rolling
   buffer of three to five verified entries as the translator consumes them
@@ -175,7 +180,13 @@ for flags, recovery and examples.
   `normalize --accept` for source-only
   publication. Keep paired repairs together through publication.
 - **Both readers.** Keep durable terminology, relationships and voice in
-  the book glossary. Keep current events and unresolved references in
+  the book glossary. Record pronouns alongside aliases and the specific
+  identity or viewpoint they apply to. When a decision changes, use
+  `book concordance` with the name and its variants across the current
+  batch, including earlier approved entries. Read surrounding sentences
+  for pronouns. Distinguish different referents before requesting fixes.
+  Check relevant earlier publications and report out-of-scope issues.
+  Keep current events and unresolved references in
   scratch `arc.md`, one summary per entry and open `- [ ]` questions in
   `notes.md`, and range-specific advice in the entry’s `brief.md`. Exchange
   text and findings through the CLI. Reserve messages for exceptions and
@@ -198,7 +209,9 @@ for flags, recovery and examples.
   or open questions. Prioritize available bilingual work.
 - **Translator.** Start or recover with `book next --role translator --wait 3m`.
   Use the supplied glossary, earlier bilingual examples and endings first.
-  Batch additional lookups for unresolved terms. Translate in order,
+  Batch additional lookups for unresolved terms. Prefer a single bounded
+  concordance search with repeated `--term` flags for missing examples.
+  Translate in order,
   including repeated headings and author notes. Keep one paragraph per
   source block. Send Markdown on stdin to `book advance --at TOKEN`, using
   the latest `Advance` token. Include a localized title and optional author
@@ -239,7 +252,11 @@ for flags, recovery and examples.
 - **Blind reader for benchmarks.** Start a fresh reader when drafting starts.
   Run `book sample --entry FIRST --limit COUNT --wait 3m` for the full batch.
   Compare each returned sample immediately, without earlier findings or
-  performance data. Pass `--checked TOKEN` only after verifying the sample.
+  performance data. Use the accompanying source neighbors. For more
+  context consult only that entry's frozen `source.md` and relevant
+  glossary terms. A published original may predate local repairs.
+  Never open other target passages or reviewer notes. Pass
+  `--checked TOKEN` only after verifying the sample.
   For a problem, use `--flag TOKEN --finding 'BLOCK=problem'` instead of
   confirming. Continue with the returned sample. Recheck after a dismissal
   or a new approval. Escalate unresolved disagreements to the operator.
@@ -253,7 +270,9 @@ for flags, recovery and examples.
   `book validate --batch`. Check overlap ranges against both originals,
   voice, terminology, relationships and continuity. Keep both pins and
   exclude only confirmed duplicate stories from reading order. Revisit
-  earlier chapters affected by glossary changes. Inspect new findings
+  earlier chapters affected by glossary changes. Confirm that each
+  recurring correction was checked across the batch and that any
+  revisions were independently reread. Inspect new findings
   before `book validate --batch --accept`. After any late fix require fresh
   independent approval and repeat batch validation. For a benchmark verify
   `Samples checked: COUNT/COUNT` for the current pairs before uploading.

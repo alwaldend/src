@@ -50,6 +50,8 @@ type Options struct {
 	Reopen bool
 	// Findings contains numbered correction requests.
 	Findings []string
+	// Terms lists literal expressions to locate in either language.
+	Terms []string
 	// Sessions lists dedicated role logs for optional local statistics.
 	Sessions []string
 	// StartTime begins an optional RFC 3339 measurement window.
@@ -64,7 +66,7 @@ type Options struct {
 	To string
 	// Work isolates one language pair's drafts and review state.
 	Work string
-	// Entry selects a single stable ID, including an intentional revision.
+	// Entry selects a stable ID for one operation or the start of a range.
 	Entry string
 	// ThroughEntry ends a coordinated batch after blind checks through this ID.
 	ThroughEntry string
@@ -230,6 +232,11 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 		return w.readback(ctx)
 	case "preview":
 		return w.preview(ctx)
+	case "concordance":
+		if err := w.concordance(ctx); err != nil {
+			return fmt.Errorf("search translations: %w", err)
+		}
+		return nil
 	case "advance":
 		return w.advance(ctx)
 	case "next":

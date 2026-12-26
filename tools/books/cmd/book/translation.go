@@ -36,7 +36,11 @@ func translationCommand(op, description string) *cobra.Command {
 	flags.StringVar(&o.From, "from", "", "source language tag")
 	flags.StringVar(&o.To, "to", "", "target language tag")
 	flags.StringVar(&o.Work, "work", "", "scratch directory for this book and language pair")
-	if op != "status" && op != "package" && op != "verify" && op != "advance" {
+	if op == "concordance" {
+		flags.StringVar(&o.Entry, "entry", "", "first entry ID in the search range")
+		flags.IntVar(&o.Limit, "limit", 0, "required number of consecutive entries starting at --entry")
+		flags.StringArrayVar(&o.Terms, "term", nil, "literal text in either language (case-insensitive, repeat for alternatives)")
+	} else if op != "status" && op != "package" && op != "verify" && op != "advance" {
 		flags.StringVar(&o.Entry, "entry", "", "explicit entry ID for review or revision")
 	}
 	if op == "stats" {

@@ -117,6 +117,8 @@ type phrase struct {
 	last int
 	// count is the number of paragraphs containing the phrase.
 	count int
+	// whole marks an independent expression in the requested translation range.
+	whole bool
 }
 
 // eachPhrase enumerates the same Han sequences for previews and prior usage.
@@ -197,17 +199,46 @@ type usageExample struct {
 // properName finds capitalized words away from the start of a sentence.
 var properName = regexp.MustCompile(`\p{L} (\p{Lu}\p{Ll}+)`)
 
+// commonUsage splits conversational phrases before counting, so their
+// substrings and overlaps with adjacent words cannot become examples.
+var commonUsage = regexp.MustCompile(`[為为]?什[麼么]|怎[麼么]|甚至|可以|自己|因[為为]|所以|已[經经]|知道|[應应][該该]|可能|[覺觉]得|[開开]始|[然之][後后]|[時时]候|[起出下上回過过][來来]|一下`)
+
+// usageTerms marks expressions bounded by punctuation or structural particles.
+// Keep idioms intact even when they contain a negation.
+func usageTerms(unlisted, glossary string) map[string]phrase {
+	unlisted = commonUsage.ReplaceAllString(unlisted, " ")
+	terms := phraseCounts(strings.Split(unlisted, "\n"))
+	eachPhrase(glossary, func(text string) { delete(terms, text) })
+	for _, span := range usageAlias.FindAllString(unlisted, -1) {
+		for _, word := range strings.FieldsFunc(span, func(r rune) bool { return strings.ContainsRune("的地了著着", r) }) {
+			if term, ok := terms[word]; ok {
+				term.whole = true
+				terms[word] = term
+			}
+		}
+	}
+	for text, term := range terms {
+		size := utf8.RuneCountInString(text)
+		if strings.ContainsAny(text, "的了著着這这那個个是在有我你他她它們们就也與与和把") ||
+			strings.Contains(text, "不") && (!term.whole || size != 4) ||
+			size > 2 && (strings.ContainsAny(text, "還还能從从邊边") || strings.HasSuffix(text, "中") || strings.HasSuffix(text, "面前")) {
+			delete(terms, text)
+		}
+	}
+	return terms
+}
+
 // collectUsage finds compact aligned examples. Prefer passages containing
 // an unfamiliar name over those mentioning only characters already listed.
-func collectUsage(best map[string]usageExample, terms map[string]phrase, id, glossary string, src, dst document) {
+func collectUsage(best map[string]usageExample, terms map[string]phrase, frequency map[string]int, id, glossary string, src, dst document) {
 	a, b := blocks.Split(src.body, -1), blocks.Split(dst.body, -1)
 	if len(a) != len(b) {
 		return
 	}
+	seen := make(map[string]bool)
 	for k, line := range a {
-		if utf8.RuneCountInString(line)+utf8.RuneCountInString(b[k]) > 200 {
-			continue
-		}
+		length := utf8.RuneCountInString(line)
+		compact := length+utf8.RuneCountInString(b[k]) <= 200
 		nameScore := 0
 		for _, match := range properName.FindAllStringSubmatch(b[k], -1) {
 			nameScore = 1
@@ -221,13 +252,30 @@ func collectUsage(best map[string]usageExample, terms map[string]phrase, id, glo
 			if !ok {
 				return
 			}
+			if !seen[text] {
+				seen[text] = true
+				frequency[text]++
+			}
+			if !compact {
+				return
+			}
 			size := utf8.RuneCountInString(text)
 			// A two-character match in a long sentence rarely identifies
 			// which name in the translation corresponds to it.
-			if size == 2 && (nameScore == 0 && term.count < 2 || utf8.RuneCountInString(line) > 10) {
+			standalone := strings.Trim(line, "「」『』，。！？、…") == text
+			if size == 2 && (length > 10 || nameScore == 0 && (!standalone || term.count < 2)) {
 				return
 			}
-			score := size + min(term.count, 3) + nameScore
+			// An unrelated name elsewhere in a sentence is weak evidence.
+			// Retain compact names at the edges of a short source passage.
+			likelyName := nameScore == 2 && length <= 12 && (strings.HasPrefix(line, text) || strings.HasSuffix(strings.TrimRight(line, "。！？」"), text))
+			if term.count == 1 && !term.whole && !standalone && !likelyName {
+				return
+			}
+			score := 2*size + min(term.count, 2) + nameScore
+			if term.whole || standalone {
+				score += 2
+			}
 			old := best[text]
 			if old.score > score || old.score == score && len(old.target) <= len(b[k]) {
 				return
@@ -237,43 +285,60 @@ func collectUsage(best map[string]usageExample, terms map[string]phrase, id, glo
 	}
 }
 
-// showHistory offers compact precedents for unlisted Chinese terms. Keep
-// entire pairs so a truncated passage cannot hide the actual rendering.
-func (w *workflow) showHistory(i int, unlisted, glossary string) {
+// earlierUsage ranks precedents for unlisted Chinese terms. Broadly shared
+// expressions carry less information than those specific to a few entries.
+func (w *workflow) earlierUsage(i int, unlisted, glossary string) []usageExample {
 	if i == 0 || !usageAlias.MatchString(unlisted) {
-		return
+		return nil
 	}
-	terms := phraseCounts(strings.Split(unlisted, "\n"))
-	// Suppress fragments of longer glossary entries and common prose.
-	eachPhrase(glossary, func(text string) { delete(terms, text) })
-	for text := range terms {
-		if strings.ContainsAny(text, "的了著着這这那個个是在有我你他她它們们就不也與与和把") {
-			delete(terms, text)
-		}
-	}
+	terms := usageTerms(unlisted, glossary)
 	if len(terms) == 0 {
-		return
+		return nil
 	}
 	best := make(map[string]usageExample)
+	frequency := make(map[string]int)
 	for j := i - 1; j >= max(0, i-historyEntries); j-- {
 		src, dst, ok := w.earlierTranslation(w.ids[j])
 		if ok {
-			collectUsage(best, terms, w.ids[j], glossary, src, dst)
+			collectUsage(best, terms, frequency, w.ids[j], glossary, src, dst)
 		}
 	}
 	ranked := make([]usageExample, 0, len(best))
 	for _, example := range best {
+		example.score -= min(frequency[example.term.text]-1, 4)
 		ranked = append(ranked, example)
 	}
 	slices.SortFunc(ranked, func(a, b usageExample) int {
 		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.term.first, b.term.first),
 			cmp.Compare(b.id, a.id), cmp.Compare(a.block, b.block), cmp.Compare(a.term.text, b.term.text))
 	})
+	return ranked
+}
+
+// showHistory offers complete bilingual paragraphs once per sequence of
+// advances. Only a matching input cursor can inherit the optional receipt.
+// A fresh next after a restart or compaction always restores the best examples.
+func (w *workflow) showHistory(i int, unlisted, glossary, at string) {
+	const maxExamples = 2
+	const maxRecent = 256
+	path := filepath.Join(w.Work, "earlier-usage")
+	var recent []string
+	if w.At != "" {
+		if data, err := os.ReadFile(path); err == nil {
+			if keys, ok := strings.CutPrefix(string(data), w.At+"\n"); ok {
+				recent = strings.Fields(keys)
+			}
+		}
+	}
 	var shown []usageExample
-	for _, item := range ranked {
+	for _, item := range w.earlierUsage(i, unlisted, glossary) {
 		if slices.ContainsFunc(shown, func(old usageExample) bool {
 			return strings.Contains(old.source, item.term.text) || strings.Contains(item.source, old.term.text)
 		}) {
+			continue
+		}
+		key := digest([]byte(item.source + "\x00" + item.target))
+		if slices.Contains(recent, key) {
 			continue
 		}
 		if len(shown) == 0 {
@@ -281,8 +346,15 @@ func (w *workflow) showHistory(i int, unlisted, glossary string) {
 		}
 		fmt.Fprintf(w.out, "  %s (%s #%d) %s → %s\n", item.term.text, item.id, item.block, item.source, item.target)
 		shown = append(shown, item)
-		if len(shown) == 4 {
+		recent = append(recent, key)
+		if len(shown) == maxExamples {
 			break
+		}
+	}
+	if len(recent) > 0 {
+		recent = recent[max(0, len(recent)-maxRecent):]
+		if err := save(path, []byte(at+"\n"+strings.Join(recent, "\n"))); err != nil {
+			fmt.Fprintln(w.out, "Earlier examples may repeat:", err)
 		}
 	}
 }
