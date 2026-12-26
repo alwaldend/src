@@ -145,7 +145,7 @@ unchanged for an OS patch.
 ## Rebuild nodes
 
 To rebuild only the control plane with the existing cluster identity, request
-`-replace='xenorchestra_vm.flux["controlplane1"]'`. This destroys its etcd
+`-replace='module.flux["controlplane1"].xenorchestra_vm.this'`. This destroys its etcd
 disk and all Kubernetes state on it. To rebuild both nodes with the existing
 cluster identity, pass the same flag for `worker1` in the same apply. Reconcile
 the [workload root](../tf/README.md) once both nodes are Ready.
@@ -157,8 +157,8 @@ the new credentials. Terraform updates the client credentials in Vault.
 ```sh
 bazel run //infra/flux/tf_setup:tf_setup.apply -- \
   -replace=talos_machine_secrets.flux \
-  '-replace=xenorchestra_vm.flux["controlplane1"]' \
-  '-replace=xenorchestra_vm.flux["worker1"]'
+  '-replace=module.flux["controlplane1"].xenorchestra_vm.this' \
+  '-replace=module.flux["worker1"].xenorchestra_vm.this'
 ```
 
 Run the [read-only upgrade check](#upgrade-talos-in-place) to verify the

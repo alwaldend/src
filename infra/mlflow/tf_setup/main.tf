@@ -33,16 +33,15 @@ locals {
   ]))
 }
 
-resource "xenorchestra_vm" "mlflow" {
+module "mlflow" {
+  source = "../../../projects/tf_modules/xenorchestra_vm"
+
   name_label       = local.hostname
   name_description = "MLflow guest managed by infra/mlflow"
   template         = data.xenorchestra_template.guest.id
   resource_set     = data.xenorchestra_resource_set.guest.id
-  cpus             = 2
-  memory_max       = 4 * 1024 * 1024 * 1024
-  memory_min       = 4 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = 4096
+  memory_max_mib   = 4096
   tags             = ["mlflow", "src_infra_mlflow"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -68,31 +67,17 @@ resource "xenorchestra_vm" "mlflow" {
     }]
   })
 
-  network {
-    network_id       = data.xenorchestra_network.guest.id
-    mac_address      = local.mac
-    expected_ip_cidr = "${local.guest_address}/32"
-  }
+  network_id       = data.xenorchestra_network.guest.id
+  mac_address      = local.mac
+  expected_ip_cidr = "${local.guest_address}/32"
 
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${local.hostname} boot"
-    size       = 60 * 1024 * 1024 * 1024
-  }
-
-  # The template boot disk occupies xvda. Keep data disks in Xen device order.
-  dynamic "disk" {
-    for_each = local.data_disks
-    content {
-      sr_id      = data.xenorchestra_sr.guest.id
-      name_label = "${local.hostname} ${disk.value.name}"
-      size       = disk.value.size_gib * 1024 * 1024 * 1024
-    }
-  }
-
-  timeouts {
-    create = "20m"
-  }
+  sr_id              = data.xenorchestra_sr.guest.id
+  boot_disk_size_gib = 60
+  # Preserve Xen device order from storage.json.
+  data_disks = [for disk in local.data_disks : {
+    name_label = "${local.hostname} ${disk.name}"
+    size_gib   = disk.size_gib
+  }]
 }
 
 output "guest_address" {

@@ -9,6 +9,7 @@ _CONFIG = glob(
     "//infra/cloud_init:xen_linux",
     "//infra/mlflow/dns:dnsconfig",
     "//infra/mlflow:storage",
+    "//projects/tf_modules/xenorchestra_vm",
 ]
 
 al_terraform_package(

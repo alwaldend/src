@@ -118,3 +118,57 @@ run "custom_floor" {
     error_message = "Use the requested dynamic floor and power policy."
   }
 }
+
+run "first_boot" {
+  module {
+    source = "./first_boot"
+  }
+  variables {
+    cloud_config = "initial seed"
+  }
+  assert {
+    condition     = output.cloud_config == "initial seed"
+    error_message = "Expose the persisted bootstrap configuration to the trusted caller."
+  }
+}
+
+run "keep_bootstrap_identity" {
+  command = plan
+  module {
+    source = "./first_boot"
+  }
+  variables {
+    cloud_config = "new ephemeral seed"
+  }
+  assert {
+    condition     = output.cloud_config == "initial seed"
+    error_message = "A fresh injector value must not rotate the guest identity."
+  }
+}
+
+run "existing_boot_disk" {
+  command = plan
+  variables {
+    boot_disk_size_gib = 5122 / 1024
+  }
+  assert {
+    condition     = one(xenorchestra_vm.this.disk).size == 5370806272
+    error_message = "Keep the exact capacity of a 5122 MiB boot disk."
+  }
+}
+
+run "fractional_boot_mib" {
+  command = plan
+  variables {
+    boot_disk_size_gib = 5122.5 / 1024
+  }
+  expect_failures = [var.boot_disk_size_gib]
+}
+
+run "zero_boot_disk" {
+  command = plan
+  variables {
+    boot_disk_size_gib = 0
+  }
+  expect_failures = [var.boot_disk_size_gib]
+}

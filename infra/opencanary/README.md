@@ -5,7 +5,7 @@ description: Network honeypot on XCP-ng with protocol decoys and SMB auditing
 ---
 
 One Fedora VM on XCP-ng runs Thinkst OpenCanary natively under systemd.
-Terraform provisions the guest through Xen Orchestra. The
+Terraform provisions the guest through Xen Orchestra with 1–2 GiB of dynamic RAM. The
 [OpenCanary Ansible role](../../projects/ansible_collection/roles/opencanary/README.md)
 installs the service and its optional read-only Samba decoy.
 

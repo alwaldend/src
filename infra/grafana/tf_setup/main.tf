@@ -32,16 +32,15 @@ locals {
   ]))
 }
 
-resource "xenorchestra_vm" "grafana" {
+module "grafana" {
+  source = "../../../projects/tf_modules/xenorchestra_vm"
+
   name_label       = local.hostname
   name_description = "Grafana guest managed by infra/grafana"
   template         = data.xenorchestra_template.guest.id
   resource_set     = data.xenorchestra_resource_set.guest.id
-  cpus             = 2
-  memory_max       = 4 * 1024 * 1024 * 1024
-  memory_min       = 4 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = 1024
+  memory_max_mib   = 4096
   tags             = ["grafana", "src_infra_grafana"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -67,21 +66,12 @@ resource "xenorchestra_vm" "grafana" {
     }]
   })
 
-  network {
-    network_id       = data.xenorchestra_network.guest.id
-    mac_address      = local.mac
-    expected_ip_cidr = "${local.guest_address}/32"
-  }
+  network_id       = data.xenorchestra_network.guest.id
+  mac_address      = local.mac
+  expected_ip_cidr = "${local.guest_address}/32"
 
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${local.hostname} boot and data"
-    size       = 20 * 1024 * 1024 * 1024
-  }
-
-  timeouts {
-    create = "20m"
-  }
+  sr_id                = data.xenorchestra_sr.guest.id
+  boot_disk_name_label = "${local.hostname} boot and data"
 }
 
 output "guest_address" {

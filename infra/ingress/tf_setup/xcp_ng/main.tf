@@ -42,16 +42,14 @@ locals {
   ]))
 }
 
-resource "xenorchestra_vm" "host1" {
+module "host1" {
+  source = "../../../../projects/tf_modules/xenorchestra_vm"
+
   name_label       = var.record.name
   name_description = "DC1 ingress managed by infra/ingress"
   template         = data.xenorchestra_template.lan.id
   resource_set     = data.xenorchestra_resource_set.lan.id
-  cpus             = 2
-  memory_max       = 2 * 1024 * 1024 * 1024
-  memory_min       = 2 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_max_mib   = 2048
   tags             = ["ingress", "src_infra_ingress"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -77,19 +75,11 @@ resource "xenorchestra_vm" "host1" {
     }]
   })
 
-  network {
-    network_id       = data.xenorchestra_network.lan.id
-    mac_address      = local.mac
-    expected_ip_cidr = "${var.record.address}/32"
-  }
+  network_id       = data.xenorchestra_network.lan.id
+  mac_address      = local.mac
+  expected_ip_cidr = "${var.record.address}/32"
 
-  disk {
-    sr_id      = data.xenorchestra_sr.lan.id
-    name_label = "${var.record.name} boot and data"
-    size       = 20 * 1024 * 1024 * 1024
-  }
-
-  timeouts {
-    create = "20m"
-  }
+  sr_id                = data.xenorchestra_sr.lan.id
+  boot_disk_name_label = "${var.record.name} boot and data"
+  boot_disk_size_gib   = 5122 / 1024 # Preserve the existing 5122 MiB boot disk.
 }

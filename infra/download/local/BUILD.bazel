@@ -11,6 +11,7 @@ _DATA = glob([
     "//infra/download/dns:dnsconfig",
     "//infra/cloud_init:xen_linux",
     "//infra/xcp_ng/cmd/xo_login",
+    "//projects/tf_modules/xenorchestra_vm",
 ]
 
 _PROVIDERS = ["@terraform_provider_vatesfr_xenorchestra//:provider"]
@@ -24,6 +25,22 @@ al_terraform_package(
         "xoa_login": "1",
     },
     providers = _PROVIDERS,
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+        },
+        "data": [path for path in _DATA if path != "backend.tf"],
+        "validate": True,
+    },
 )
 
 # Offline init/validate entry point: no AL plugins, backend, or credentials.

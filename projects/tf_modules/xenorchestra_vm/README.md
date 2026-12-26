@@ -42,7 +42,24 @@ does not guarantee immediate savings. Changing the maximum can restart the VM.
 
 ## Adoption
 
+Set `boot_disk_size_gib` to match the existing disk in whole MiB. For example,
+use `5122 / 1024` for a 5122 MiB boot disk.
+
 Map existing resources to `module.guest.xenorchestra_vm.this` with Terraform
 `moved` blocks. Preserve instance keys, storage, network identity and any
 lifecycle protections. Check for replacement or disk removal in the owning
 root's plan before an authorized apply.
+
+## Lifecycle variants
+
+Terraform requires literal lifecycle rules. Append one of these directories
+to the module source path for guests that need an additional safeguard.
+Each directory links to the same module and overrides only its lifecycle.
+The Bazel dependency stays the same.
+
+- `first_boot` ignores later cloud configuration changes and exposes the
+  persisted `cloud_config` as a sensitive output for bootstrap identity.
+- `seeded` ignores later template and cloud configuration changes and returns
+  the original `template`. Use this for guests updated through their own API.
+- `protected` sets `prevent_destroy` to block replacement and deletion while
+  the resource remains in configuration. Keep the module call in place.

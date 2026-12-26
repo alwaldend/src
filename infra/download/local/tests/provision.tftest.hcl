@@ -16,5 +16,9 @@ mock_provider "xenorchestra" {
 # Exercise cloud-init, canonical DNS inputs, disks and the provider schema as
 # one graph, without XO authentication or any live provider operation.
 run "local_provisioning_graph" {
+  assert {
+    condition     = module.download.disks[0].size == 21474836480 && module.download.disks[1].size == 107374182400
+    error_message = "Keep the 20 GiB boot disk before the 100 GiB content disk."
+  }
   command = plan
 }

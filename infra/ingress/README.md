@@ -98,6 +98,7 @@ bazel run //infra/ingress:ssh -- ansible@host1.ingress.alwaldend.com 'systemctl 
 ## DC1 LAN ingress
 
 The LAN instance is a Fedora guest on XCP-ng with its own Traefik configuration.
+Terraform sets a dynamic memory range of 1–2 GiB for this guest.
 DC1 DNS publishes `host1.dc1.ingress.alwaldend.com` at `192.168.10.67`. The guest
 allows SSH, HTTP and HTTPS from `192.168.1.0/24` and `192.168.10.0/24`. Its
 health endpoint is `https://host1.dc1.ingress.alwaldend.com/ping`. The systemd

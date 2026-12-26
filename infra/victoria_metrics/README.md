@@ -11,7 +11,7 @@ description: Single-node metrics storage and scraping for DC1 services
 Bazel renders the [Mermaid source](docs/architecture.mmd) in light and dark themes.
 
 One Fedora VM on XCP-ng runs VictoriaMetrics single-node under systemd.
-The guest starts with 2 vCPUs, 4 GiB RAM, and a persistent 40 GiB boot and
+The guest has 2 vCPUs, 1–4 GiB of dynamic RAM, and a persistent 40 GiB boot and
 data disk. The database lives at `/var/lib/victoria-metrics`. Retention is
 30 days, with an ingestion cutoff when free disk space falls below 5 GiB.
 Bazel verifies the release archive and packages the executable for Ansible.

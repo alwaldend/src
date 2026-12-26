@@ -100,18 +100,16 @@ data "talos_machine_configuration" "flux" {
   )
 }
 
-resource "xenorchestra_vm" "flux" {
+module "flux" {
+  source   = "../../../projects/tf_modules/xenorchestra_vm/seeded"
   for_each = local.nodes
 
   name_label       = each.value.hostname
   name_description = "Flux Talos ${each.value.machine_type} guest managed by infra/flux"
   template         = data.xenorchestra_template.guest.id
   resource_set     = data.xenorchestra_resource_set.guest.id
-  cpus             = 2
-  memory_max       = 4 * 1024 * 1024 * 1024
-  memory_min       = 4 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = 4096
+  memory_max_mib   = 4096
   tags             = ["flux", "src_infra_flux"]
 
   cloud_config = data.talos_machine_configuration.flux[each.key].machine_configuration
@@ -121,38 +119,20 @@ resource "xenorchestra_vm" "flux" {
     mac     = each.value.mac
   })
 
-  network {
-    network_id       = data.xenorchestra_network.guest.id
-    mac_address      = each.value.mac
-    expected_ip_cidr = "${each.value.address}/32"
-  }
+  network_id       = data.xenorchestra_network.guest.id
+  mac_address      = each.value.mac
+  expected_ip_cidr = "${each.value.address}/32"
 
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${each.value.hostname} boot"
-    size       = 20 * 1024 * 1024 * 1024
-  }
+  sr_id = data.xenorchestra_sr.guest.id
+  data_disks = [
+    { name_label = "${each.value.hostname} Talos data", size_gib = local.talos_data_disk_gib },
+    { name_label = "${each.value.hostname} Kubernetes node data", size_gib = local.node_data_disk_gib },
+  ]
+}
 
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${each.value.hostname} Talos data"
-    size       = local.talos_data_disk_gib * 1024 * 1024 * 1024
-  }
-
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${each.value.hostname} Kubernetes node data"
-    size       = local.node_data_disk_gib * 1024 * 1024 * 1024
-  }
-
-  # Template and NoCloud data seed new disks. Never replace a VM to refresh them.
-  lifecycle {
-    ignore_changes = [template, cloud_config]
-  }
-
-  timeouts {
-    create = "20m"
-  }
+# Track the module output through a managed resource for replace_triggered_by.
+resource "terraform_data" "controlplane_id" {
+  input = module.flux["controlplane1"].id
 }
 
 resource "talos_cluster" "flux" {
@@ -162,7 +142,7 @@ resource "talos_cluster" "flux" {
   kubernetes_version      = data.talos_machine_configuration.flux["controlplane1"].kubernetes_version
 
   lifecycle {
-    replace_triggered_by = [xenorchestra_vm.flux["controlplane1"].id]
+    replace_triggered_by = [terraform_data.controlplane_id]
   }
 }
 

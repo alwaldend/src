@@ -35,7 +35,7 @@ run "provision" {
     error_message = "Only existing API clients and the two private gateway addresses may reach TCP 6443."
   }
   assert {
-    condition     = length(xenorchestra_vm.flux) == 2 && local.nodes.controlplane1.machine_type == "controlplane" && local.nodes.worker1.machine_type == "worker"
+    condition     = length(module.flux) == 2 && local.nodes.controlplane1.machine_type == "controlplane" && local.nodes.worker1.machine_type == "worker"
     error_message = "Provisioning must preserve both Flux node roles."
   }
   assert {
@@ -60,7 +60,7 @@ run "provision" {
     values = { id = "00000000-0000-4000-8000-000000000001" }
   }
   assert {
-    condition     = alltrue([for vm in xenorchestra_vm.flux : vm.template == data.xenorchestra_template.guest.id])
+    condition     = alltrue([for vm in module.flux : vm.template == data.xenorchestra_template.guest.id])
     error_message = "New nodes must clone the selected template."
   }
 }
@@ -72,7 +72,29 @@ run "advance_template" {
     values = { id = "00000000-0000-4000-8000-000000000002" }
   }
   assert {
-    condition     = alltrue([for vm in xenorchestra_vm.flux : vm.template == "00000000-0000-4000-8000-000000000001"])
+    condition     = alltrue([for vm in module.flux : vm.template == "00000000-0000-4000-8000-000000000001"])
     error_message = "Changing the template must preserve both existing VMs."
+  }
+}
+
+run "replace_worker" {
+  command = apply
+  plan_options {
+    replace = [module.flux["worker1"].xenorchestra_vm.this]
+  }
+  assert {
+    condition     = talos_cluster.flux.id == run.provision.cluster_id
+    error_message = "Replacing only the worker must preserve the cluster."
+  }
+}
+
+run "replace_controlplane" {
+  command = apply
+  plan_options {
+    replace = [module.flux["controlplane1"].xenorchestra_vm.this]
+  }
+  assert {
+    condition     = talos_cluster.flux.id != run.provision.cluster_id
+    error_message = "A new control plane must trigger cluster bootstrap."
   }
 }

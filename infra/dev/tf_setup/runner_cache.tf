@@ -1,6 +1,6 @@
 locals {
   runner_cache_disk = one([
-    for disk in xenorchestra_vm.secure1.disk : disk
+    for disk in module.secure1.disks : disk
     if disk.name_label == "${local.hostname} cache"
   ])
 }

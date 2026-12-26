@@ -12,7 +12,7 @@ Bazel renders the [Mermaid source](docs/architecture.mmd) in light and dark them
 
 One Fedora VM in DC1 runs Grafana from the Fedora package under systemd.
 Terraform provisions the XCP-ng guest through Xen Orchestra with two
-vCPUs, 4 GiB of RAM, and a persistent 20 GiB disk. Grafana stores its
+vCPUs, 1–4 GiB of dynamic RAM, and a persistent 20 GiB disk. Grafana stores its
 SQLite database at `/var/lib/grafana/grafana.db`. Ansible configures the
 guest, installs Grafana through the `alwaldend.main.grafana` role, and sets
 up Traefik. VictoriaMetrics scrapes Grafana's native HTTPS metrics endpoint

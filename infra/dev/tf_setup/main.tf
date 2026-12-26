@@ -42,16 +42,16 @@ data "xenorchestra_sr" "secure1" { name_label = "Local storage" }
 data "xenorchestra_sr" "runner_cache" { name_label = "Runner cache" }
 data "xenorchestra_network" "secure1" { name_label = "Pool-wide network 1" }
 
-resource "xenorchestra_vm" "secure1" {
+module "secure1" {
+  source = "../../../projects/tf_modules/xenorchestra_vm/first_boot"
+
   name_label       = local.hostname
   name_description = "Secure host managed by infra/dev"
   template         = data.xenorchestra_template.secure1.id
   resource_set     = data.xenorchestra_resource_set.dev.id
   cpus             = 8
-  memory_max       = 16 * 1024 * 1024 * 1024
-  memory_min       = 16 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = 16384
+  memory_max_mib   = 16384
   tags             = ["secure1", "src_infra_dev"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -74,32 +74,22 @@ resource "xenorchestra_vm" "secure1" {
       }]
     }]
   })
-  network {
-    network_id  = data.xenorchestra_network.secure1.id
-    mac_address = local.mac
-  }
-  disk {
-    sr_id      = data.xenorchestra_sr.secure1.id
-    name_label = "${local.hostname} boot"
-    size       = 500 * 1024 * 1024 * 1024
-  }
-  disk {
-    sr_id      = data.xenorchestra_sr.runner_cache.id
-    name_label = "${local.hostname} cache"
-    size       = 800 * 1024 * 1024 * 1024
-  }
-  lifecycle {
-    # Cloud-init and its initial host key are consumed only at creation.
-    ignore_changes = [cloud_config]
-  }
-  timeouts { create = "20m" }
+
+  network_id  = data.xenorchestra_network.secure1.id
+  mac_address = local.mac
+
+  sr_id              = data.xenorchestra_sr.secure1.id
+  boot_disk_size_gib = 500
+  data_disks = [
+    { name_label = "${local.hostname} cache", size_gib = 800, sr_id = data.xenorchestra_sr.runner_cache.id },
+  ]
 }
 
-output "id" { value = xenorchestra_vm.secure1.id }
+output "id" { value = module.secure1.id }
 output "address" { value = local.secure1.address }
 output "hostname" { value = local.hostname }
 
 output "ssh_host_public_key" {
   description = "Public bootstrap identity from the created VM's persisted cloud-init configuration."
-  value       = nonsensitive(yamldecode(xenorchestra_vm.secure1.cloud_config).ssh_keys.ed25519_public)
+  value       = nonsensitive(yamldecode(module.secure1.cloud_config).ssh_keys.ed25519_public)
 }
