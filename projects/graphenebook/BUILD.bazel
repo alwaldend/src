@@ -128,6 +128,35 @@ _PLATFORM_TOOLS = ["@soong_host_tools//:platform"]
 
 _VARIANT = "eng"
 
+_DESKTOP_PRODUCT = "aosp_cf_x86_64_desktop"
+
+_DESKTOP_VARIANT = "userdebug"
+
+_DESKTOP_OUT = "target/product/vsoc_x86_64_only/"
+
+_DESKTOP_GOALS = [
+    "bootimage",
+    "initbootimage",
+    "vendorbootimage",
+    "superimage",
+    "userdataimage",
+    "vbmetaimage",
+]
+
+# device/google/cuttlefish/required_images in the pinned Android checkout.
+_DESKTOP_IMAGES = [
+    "android-info.txt",
+    "boot.img",
+    "init_boot.img",
+    "super.img",
+    "userdata.img",
+    "vbmeta.img",
+    "vbmeta_system_dlkm.img",
+    "vbmeta_system.img",
+    "vbmeta_vendor_dlkm.img",
+    "vendor_boot.img",
+]
+
 soong_graph(
     name = "graph",
     build_datetime = _BUILD_DATETIME,
@@ -146,14 +175,72 @@ sh_test(
     name = "graph_test",
     srcs = ["test/graph_test.sh"],
     args = [
+        _PRODUCT,
         "$(rootpaths :graph)",
         "$(rootpath @grapheneos//:checkout.lock)",
+        "systemimage",
     ],
     data = [
         ":graph",
         _CHECKOUT,
     ],
     tags = ["manual"],
+)
+
+soong_graph(
+    name = "desktop_graph",
+    build_datetime = _BUILD_DATETIME,
+    build_number = _BUILD_NUMBER,
+    checkout_lock = _CHECKOUT,
+    go_memory_limit = _GO_MEMORY_LIMIT,
+    product = _DESKTOP_PRODUCT,
+    release = _RELEASE,
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
+    tools = _PLATFORM_TOOLS,
+    variant = _DESKTOP_VARIANT,
+)
+
+sh_test(
+    name = "desktop_graph_test",
+    size = "large",
+    srcs = ["test/graph_test.sh"],
+    args = [
+        _DESKTOP_PRODUCT,
+        "$(rootpaths :desktop_graph)",
+        "$(rootpath @grapheneos//:checkout.lock)",
+    ] + _DESKTOP_GOALS + ["out/" + _DESKTOP_OUT + path for path in _DESKTOP_IMAGES + [
+        "product/app/Auditor/Auditor.apk",
+        "product/priv-app/AppStore/AppStore.apk",
+        "system_ext/priv-app/SetupWizard2/SetupWizard2.apk",
+        "vendor.img",
+        "vendor/etc/fstab.android-desktop",
+        "vendor/etc/selinux/plat_sepolicy_vers.txt",
+        "vendor/etc/selinux/vendor_sepolicy.cil",
+        "vendor/etc/selinux/plat_pub_versioned.cil",
+        "vendor_ramdisk/first_stage_ramdisk/fstab.android-desktop",
+    ]],
+    data = [
+        ":desktop_graph",
+        _CHECKOUT,
+    ],
+    tags = ["manual"],
+)
+
+soong_build(
+    name = "desktop",
+    artifacts = [_DESKTOP_OUT + path for path in _DESKTOP_IMAGES],
+    build_datetime = _BUILD_DATETIME,
+    build_number = _BUILD_NUMBER,
+    checkout_lock = _CHECKOUT,
+    go_memory_limit = _GO_MEMORY_LIMIT,
+    goals = ["--no-soong-only"] + _DESKTOP_GOALS,
+    product = _DESKTOP_PRODUCT,
+    release = _RELEASE,
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
+    tools = _PLATFORM_TOOLS,
+    variant = _DESKTOP_VARIANT,
 )
 
 soong_build(
