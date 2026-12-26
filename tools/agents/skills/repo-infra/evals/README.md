@@ -19,7 +19,8 @@ record types and views.
 The temporary image bucket case checks the encryption default and when
 a project may document an exception.
 
-Terraform cases cover text-mode inspection without saved plans or JSON,
+Terraform cases cover required XCP-ng VM module adoption, fixed memory for
+unverified guests, disk preservation, text-mode inspection without saved plans or JSON,
 preferring native provider environment variables over redundant credential
 inputs, retaining explicit inputs for distinct aliased identities,
 reviewing the plan held by an interactive apply, reporting incompatible

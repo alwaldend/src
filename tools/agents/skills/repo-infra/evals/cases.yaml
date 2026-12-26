@@ -884,3 +884,19 @@
         mapped port and verified host keys. Validate SSH_PUBLIC_KEY from Vast
         without a separate Terraform key input. Explain that proxy SSH changes
         routing and still uses managed startup.
+- description: Adopts a Terraform-managed XCP-ng guest safely
+  vars:
+    request: >-
+      I am updating an existing XCP-ng VM in Terraform. Can I copy its
+      xenorchestra_vm resource for another service? The existing guest has
+      no confirmed balloon driver. How do I avoid losing its disks?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Require projects/tf_modules/xenorchestra_vm for both definitions
+        and include the shared module in Bazel data. Preserve existing
+        resource addresses with moved blocks, disk order and lifecycle
+        protections. Require equal memory bounds until balloon support
+        and a safe minimum are established. Review the plan for unexpected
+        replacement before any separately authorized deployment.

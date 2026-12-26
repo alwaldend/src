@@ -1,0 +1,38 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+filegroup(
+    name = "xenorchestra_vm",
+    srcs = ["main.tf"],
+    visibility = ["//infra:__subpackages__"],
+)
+
+terraform_test_map(
+    name = "tf_tests",
+    args = {
+        "fmt": [
+            "--direct",
+            "fmt",
+            "-check",
+            "-recursive",
+        ],
+        "test": [
+            "test",
+            "-no-color",
+        ],
+        "validate": ["validate"],
+    },
+    data = [
+        "vm.tftest.hcl",
+        ":xenorchestra_vm",
+    ],
+    providers = ["@terraform_provider_vatesfr_xenorchestra//:provider"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/tf_modules:__pkg__"],
+)
