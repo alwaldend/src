@@ -158,29 +158,54 @@ Limit preparation to the requested range. Use `--entry` for a specific
 handoff or revision. Without a wait the command returns immediately.
 A timeout leaves saved progress intact. Restart after a pin change.
 
-The translator gets the frozen source, matching glossary rows, notes,
-any existing draft and the last three blocks of the previous translation.
-After an author note the previous narrative ending is included too.
-Consult the full glossary for aliases, style and indirect references.
-Preserve existing work. Write a localized H1 or YAML title, optional
-localized author and one blank-line-separated block per source block.
-The CLI carries the source URL into metadata.
+Start or resume with `next`. The translator gets up to 125 numbered source
+blocks, matching glossary rows and an `Advance` token for the exact position.
+Use `--limit` to change the size of the **next** range. At chapter boundaries
+the command includes the previous ending, plus the preceding narrative ending
+after a note. Keep one summary per line in `notes.md`. The last three lines and
+all open questions are shown at a new entry or on recovery. Consult the full
+notes and glossary for indirect references.
 
 ```bash
 "$book" next "${pair[@]}" --role translator --wait 3m
-# After each atomic range, pick up corrections without waiting
-"$book" submit "${pair[@]}" --entry "$id" --partial
-# After completing the draft or revising a complete entry
-"$book" submit "${pair[@]}" --entry "$id"
 ```
 
-Each submission returns open corrections for this entry and earlier
-unpublished drafts. Handle them between chunks and continue immediately
-when there are none. Use `--partial` after edits to an unfinished chapter.
-Only a complete submission requests validation. It binds the frozen
-source, pins and exact draft. Continue to
-the next entry during validation. An earlier correction request takes
-priority on the next call. Revisit later entries affected by a change.
+Pass the value following `Advance: ` as `$at`. Send just the new paragraphs on
+stdin, separated by blank lines without the block numbers. Include a localized
+H1 or YAML title and optional author on the first chunk only. Validation
+carries over provenance and entry kind. For example, a two-block opening
+could use
+
+```bash
+"$book" advance "${pair[@]}" --at "$at" <<'MARKDOWN'
+# The Crossing
+
+The boat came ashore.
+
+Little Yuan jumped out.
+MARKDOWN
+```
+
+Each call atomically replaces the draft, shares unfinished work or submits a
+complete revision for uploader validation, then returns open corrections
+and the next available range. Use the new token each time. Keep translating
+while the reviewer reads. Include explicit corrections with the next chunk
+using repeated `--fix "$fix=replacement"` arguments. Set `$fix` to the
+value following `Fix: ` for that request. It identifies the entry, block
+and reviewed wording, so edits elsewhere do not invalidate it. Block zero
+is the title. Each replacement is a single line. To apply only corrections,
+omit `--at` and stdin.
+
+```bash
+"$book" advance "${pair[@]}" --fix "$fix=Little Yuan leaped ashore."
+```
+
+If work runs out, use `next` with a bounded wait. After interruption or a
+stale token, run `next` to check saved progress. Each file is replaced
+independently. Reconcile any source repair before continuing. For manual
+edits, published revisions or recovery of an unsubmitted complete draft,
+use `submit --entry "$id"` with the same pair. Add `--partial` only for
+unfinished drafts. Revisit later entries affected by a change.
 
 The uploader waits for a submission. This command checks one complete
 draft and stages it automatically only when there are no findings.
@@ -236,11 +261,14 @@ inspection use `compare --start 1 --limit 125` or `compare --resume`
 with the same pair and entry. To save without waiting, use
 `compare --checkpoint "$through"`.
 
-The checkpoint saves the inspected English prefix in the entry’s local
-`reader.checkpoint`. The digest covers the entire frozen source, translated
-title and first N draft blocks. An append during review is safe. If those
-inputs changed before saving, the command rejects the stale digest and
-preserves the prior checkpoint.
+`next` retains one displayed prefix per entry in `reader.displayed`.
+Confirm only its last `Through N` line. The confirmed wording goes into
+`reader.checkpoint`. If the translator edits a block while you read,
+`next` saves the wording you saw, reports skipped findings on changed
+blocks and shows the edits for inspection. Reissue any still relevant
+findings against the revision. Manual `compare --checkpoint` requires
+the inspected prefix to match the current draft. After upgrading from
+a version without the displayed prefix, rerun `next` before confirming it.
 
 Resume shows changed blocks with their old and new wording, the aligned
 source and one neighboring block on each side when available. It also shows

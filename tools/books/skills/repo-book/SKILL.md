@@ -124,8 +124,9 @@ shared `glossary.md` in source control alongside the book’s BUILD file.
 Keep it out of S3 and the edition’s chapter list. Record the language pair,
 voice, names, preferred terms and context for ambiguous choices. For example,
 use “Le Col” for “The Pass” as a place name and “passage” for a crossing.
-Read the glossary before each chapter, add reviewed decisions and revisit
-earlier chapters when a term changes.
+Read the glossary for voice and conventions at startup. Use the matching
+rows returned with each range, add reviewed decisions and revisit earlier
+chapters when a term changes.
 
 ### Continue a long translation
 
@@ -170,24 +171,26 @@ writer receipts and build logs out of the other agents’ contexts.
   It validates the current draft and stages clean pairs. Resolve reported
   findings before `validate --entry ID --accept`. Use `--hints` when needed.
   Send only unresolved questions. Revalidate edits in either language.
-- **Translator.** Use `book next --role translator --wait 3m` for corrections
-  or the source, relevant glossary rows, notes and previous endings.
-  Consult the full glossary for indirect references. Update it in Git,
-  using `/` for aliases. Translate repeated headings and author notes.
-  Save complete ranges atomically with one block per source block.
-  Try 100–150 blocks initially, fewer for dense passages and more if
-  review falls behind. After each chunk, run `book submit --entry ID --partial`
-  to collect numbered corrections, including those for earlier entries.
-  Apply them between chunks. Never wait for feedback to keep drafting.
-  Run `book submit --entry ID` for each complete
-  draft or revision. Continue in sequence unless continuity is at risk.
+- **Translator.** Start or recover with `book next --role translator --wait 3m`.
+  Use the returned source range, glossary, recent notes and previous endings.
+  Look up missing context only as needed. Translate repeated headings and notes.
+  Send the next Markdown chunk on stdin to `book advance --at TOKEN` in one
+  call, using its latest `Advance` token. Include a localized title and optional
+  author only at the start. Keep one paragraph per source block. Try 125 blocks,
+  fewer for dense passages. Apply reviewed corrections in that same call with
+  repeated `--fix 'TOKEN=replacement'` arguments using each returned `Fix`
+  token for the exact wording requested. For fixes alone omit
+  `--at` and stdin. The command shares partial work, submits complete drafts
+  and returns open findings with the next range. Continue immediately.
+  Reserve manual `submit` for separately edited drafts and recovery.
 - **Reviewer.** Start or resume with `book next --role reviewer --wait 3m`.
   After reading every block through N, add `--entry ID --checkpoint`
   with the exact last `Through N` line to save and wait in one call.
   Include repeated `--finding 'block=correction'` arguments as needed.
   Keep reading available ranges while earlier edits are in progress.
   Keep unresolved blocks and continuity questions in scratch. Check
-  changes with neighbors and all unread text before advancing. Follow
+  changes with neighbors and all unread text before advancing. If an edit
+  races your checkpoint, reassess skipped findings on the revision. Follow
   the README for stale reads. For a validated pair send one
   `book review --entry ID --request FINGERPRINT` with repeated
   `--finding 'block=correction'` arguments. Interrupt only for consequential

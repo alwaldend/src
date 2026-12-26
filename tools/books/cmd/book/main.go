@@ -24,6 +24,7 @@ func main() {
 		translationCommand("package", "Export pinned translations as Markdown and a bilingual ZIP"),
 		translationCommand("prepare", "Stage the next pinned source and show continuity paths"),
 		translationCommand("next", "Wait for local work for one sequential translation role"),
+		translationCommand("advance", "Apply corrections, save a Markdown chunk and return the next translator range"),
 		translationCommand("submit", "Hand off the completed draft or revision for validation"),
 		translationCommand("stats", "Report local handoff times and optional session counters"),
 		translationCommand("compare", "Show aligned blocks from a partial local draft without approving it"),

@@ -1206,3 +1206,99 @@ func TestChunkFeedback(t *testing.T) {
 	o.Role = "translator"
 	run(t, o, "next", "No work", false)
 }
+
+// lastThrough extracts the final range shown after any saved checkpoint.
+func lastThrough(t *testing.T, output string) string {
+	t.Helper()
+	output = strings.TrimSpace(output)
+	line := output[strings.LastIndexByte(output, '\n')+1:]
+	if !strings.HasPrefix(line, "Through ") {
+		t.Fatalf("no final range in %s", output)
+	}
+	return line
+}
+
+// TestConcurrentCheckpoint requires a fresh read of edits made during a full-range review.
+func TestConcurrentCheckpoint(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Start = "0037", "reviewer", 1
+	replaceSource(t, o.Entry, "# T\n\n甲\n\n乙\n\n丙\n\n丁")
+	run(t, o, "prepare", "0037", false)
+	const file = "out/test/0037/en.md"
+	const draft = "# Story\n\nOne\n\nTwo\n\nThree\n\nFour"
+	put(t, file, draft)
+	o.Checkpoint = lastThrough(t, turn(t, o, "next"))
+	put(t, file, strings.Replace(draft, "Two", "Second", 1))
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	run(t, o, "compare", "mismatch", true)
+	o.Findings = []string{"2=stale correction"}
+	out := turn(t, o, "next")
+	for _, want := range []string{"Skipped", "[1]", "Changed [2]", "Before: Two", "After: Second", "[3]", "Through 4:"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "[4]") {
+		t.Fatal(out)
+	}
+	o.Findings = nil
+	run(t, o, "next", "checkpoint", true)
+	o.Checkpoint = lastThrough(t, out)
+	approval := o
+	approval.Checkpoint = ""
+	_, fp, _ := strings.Cut(turn(t, approval, "review"), "Fingerprint: ")
+	approval.Approve = strings.TrimSpace(fp)
+	run(t, approval, "review", "checkpoint", true)
+	run(t, o, "next", "Fingerprint:", false)
+	run(t, approval, "review", "Approved", false)
+}
+
+// TestConcurrentFindings preserves earlier requests and only records unchanged inspected wording.
+func TestConcurrentFindings(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Limit = "0037", "reviewer", 1
+	replaceSource(t, o.Entry, "# T\n\n甲\n\n乙\n\n丙\n\n丁")
+	run(t, o, "prepare", "0037", false)
+	const file = "out/test/0037/en.md"
+	const draft = "# Story\n\nOne\n\nTwo\n\nThree"
+	put(t, file, draft)
+	o.Checkpoint = lastThrough(t, turn(t, o, "next"))
+	o.Findings, o.Limit = []string{"1=first request"}, 2
+	o.Checkpoint = lastThrough(t, turn(t, o, "next"))
+	o.Findings = []string{"2=stale request", "3=third request"}
+	put(t, file, strings.Replace(draft, "Story", "New title", 1))
+	run(t, o, "next", "checkpoint", true)
+	put(t, file, strings.Replace(draft, "Two", "Second", 1)+"\n\nFour")
+	run(t, o, "next", "[4]", false)
+	o.Checkpoint, o.Findings, o.Partial = "", nil, true
+	out := turn(t, o, "submit")
+	if !strings.Contains(out, "first request") || !strings.Contains(out, "third request") || strings.Contains(out, "stale request") {
+		t.Fatal(out)
+	}
+}
+
+// TestConcurrentSource rejects unshown ranges, removals and a restaged reference.
+func TestConcurrentSource(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Start, o.Limit = "0037", "reviewer", 1, 1
+	run(t, o, "prepare", "0037", false)
+	const file = "out/test/0037/en.md"
+	const draft = "# Story\n\nOne\n\nTwo"
+	put(t, file, draft)
+	manual := lastThrough(t, turn(t, o, "compare"))
+	o.Limit = 2
+	displayed := lastThrough(t, turn(t, o, "next"))
+	o.Checkpoint = manual
+	run(t, o, "next", "checkpoint", true)
+	o.Checkpoint = displayed
+	put(t, file, "# Story\n\nOne")
+	run(t, o, "next", "shorter", true)
+	put(t, file, draft)
+	o.Input = "repair.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n小遠跑了！\n\n他有3本書。")
+	run(t, o, "prepare", "0037", false)
+	run(t, o, "next", "checkpoint", true)
+	o.Checkpoint = ""
+	run(t, o, "next", "[1]", false)
+}

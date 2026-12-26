@@ -19,6 +19,9 @@ func translationCommand(op, description string) *cobra.Command {
 					return fmt.Errorf("enter workspace: %w", err)
 				}
 			}
+			if op == "advance" && o.At != "" {
+				o.Chunk = cmd.InOrStdin()
+			}
 			if err := translation.Run(cmd.Context(), cmd.OutOrStdout(), op, o); err != nil {
 				return fmt.Errorf("%s translations: %w", op, err)
 			}
@@ -30,7 +33,7 @@ func translationCommand(op, description string) *cobra.Command {
 	flags.StringVar(&o.From, "from", "", "source language tag")
 	flags.StringVar(&o.To, "to", "", "target language tag")
 	flags.StringVar(&o.Work, "work", "", "scratch directory for this book and language pair")
-	if op != "status" && op != "package" && op != "verify" {
+	if op != "status" && op != "package" && op != "verify" && op != "advance" {
 		flags.StringVar(&o.Entry, "entry", "", "explicit entry ID for review or revision")
 	}
 	if op == "stats" {
@@ -40,11 +43,17 @@ func translationCommand(op, description string) *cobra.Command {
 	if op == "submit" {
 		flags.BoolVar(&o.Partial, "partial", false, "share a draft chunk and pick up corrections without requesting validation")
 	}
+	if op == "advance" {
+		flags.StringVar(&o.At, "at", "", "Advance token for the Markdown chunk on stdin")
+		flags.StringArrayVar(&o.Fixes, "fix", nil, "TOKEN=replacement for a returned Fix token (repeatable)")
+	}
+	if op == "next" || op == "advance" {
+		flags.IntVar(&o.Limit, "limit", 125, "maximum new blocks to display")
+	}
 	if op == "next" {
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for the inspected checkpoint (repeatable)")
 		flags.StringVar(&o.Role, "role", "", "translator, reviewer or uploader")
 		flags.DurationVar(&o.Wait, "wait", 0, "wait up to this duration for work")
-		flags.IntVar(&o.Limit, "limit", 125, "maximum unread blocks per comparison")
 		flags.StringVar(&o.Checkpoint, "checkpoint", "", "save inspected Through line for --entry before waiting")
 	}
 	if op == "compare" {

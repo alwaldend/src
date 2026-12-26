@@ -129,6 +129,13 @@ _hou_ when the dialect itself is the point, as in chapters 16 and 127.
 | 言家謝           | Speech Xie                                                         | The other house of Xie, written 謝 with the speech radical.                                     |
 | 熊善             | Xiong Shan                                                         | A self-taught man of the backwoods from Changsha.                                               |
 | 梨花             | Lihua                                                              | Xiong Shan’s wife. She carries their baby on the river.                                         |
+| 解順安           | Xie Shun’an                                                        | Blind descendant of the Ox-and-Knife Xies of Old Tianmen.                                       |
+| 解順清           | Xie Shunqing                                                       | Xie Shun’an’s sister, raised in Tianjin as Zhang Shunqing.                                      |
+| 王公公           | His Excellency Wang / young Wang                                   | The younger eunuch who introduces Tan Wenbin to his godfather.                                  |
+| 周成             | Zhou Cheng                                                         | Older of the two lion dancers from Cangzhou.                                                    |
+| 周鋒             | Zhou Feng                                                          | Zhou Cheng’s younger brother.                                                                   |
+| 伯奇             | Boqi                                                               | Eater of nightmares in bird form. His image spirit appears in the fog.                          |
+| 虞家             | house of Yu                                                        | A house of Dragon Kings in Luoyang known for rearing beasts and breeding demons.                |
 
 ## Places
 
@@ -137,21 +144,23 @@ Shinan for 石南鎮. 西亭 is Xiting and 九圩港 is Jiuweigang.
 Use Haihe University for 海河大學. 白家鎮 is Baijia Town, 史家橋 is Shijia Bridge
 and 崇明島 is Chongming Island.
 
-| Source         | English                                     | Usage                                                                             |
-| -------------- | ------------------------------------------- | --------------------------------------------------------------------------------- |
-| 將軍山, 將軍廟 | General Mountain, Temple of the General     | Near Jinling.                                                                     |
-| 民安鎮         | Min’an                                      | Town near Huangshan, home to Xue Liangliang’s family.                             |
-| 正門村         | Zhengmen Village                            | Southwest of Min’an.                                                              |
-| 金陵審計       | Jinling Audit College                       | The exploration club’s college, also Zhou Yunyun’s.                               |
-| 六院           | Sixth Hospital                              | Where Zhou Yunyun recovers.                                                       |
-| 石桌村         | Shizhuo Village                             | Named for the stone table at the entrance.                                        |
-| 石桌趙, 九江趙 | the Zhaos of Shizhuo, the Zhaos of Jiujiang | The branch and main house, respectively.                                          |
-| 萍聚照相館     | Pingju Photo Studio                         | At the crossroads on Zhengyang Street.                                            |
-| 江湖炒菜       | Jianghu Stir-Fries                          | Fourth Uncle’s restaurant.                                                        |
-| 張家界         | Zhangjiajie                                 | The former Dayong. Use the modern name throughout, as in the note to Chapter 137. |
-| 梅嶺鎮         | Meiling Town                                | In Zhangjiajie.                                                                   |
-| 桃花村         | Taohua Village                              | In Meiling Town.                                                                  |
-| 飲馬湖         | Horse Watering Lake                         | Behind Taohua Village. Also called Horse Watering Pool in the historical account. |
+| Source         | English                                     | Usage                                                                                     |
+| -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 將軍山, 將軍廟 | General Mountain, Temple of the General     | Near Jinling.                                                                             |
+| 民安鎮         | Min’an                                      | Town near Huangshan, home to Xue Liangliang’s family.                                     |
+| 正門村         | Zhengmen Village                            | Southwest of Min’an.                                                                      |
+| 金陵審計       | Jinling Audit College                       | The exploration club’s college, also Zhou Yunyun’s.                                       |
+| 六院           | Sixth Hospital                              | Where Zhou Yunyun recovers.                                                               |
+| 石桌村         | Shizhuo Village                             | Named for the stone table at the entrance.                                                |
+| 石桌趙, 九江趙 | the Zhaos of Shizhuo, the Zhaos of Jiujiang | The branch and main house, respectively.                                                  |
+| 萍聚照相館     | Pingju Photo Studio                         | At the crossroads on Zhengyang Street.                                                    |
+| 江湖炒菜       | Jianghu Stir-Fries                          | Fourth Uncle’s restaurant.                                                                |
+| 張家界         | Zhangjiajie                                 | The former Dayong. Use the modern name throughout, as in the note to Chapter 137.         |
+| 梅嶺鎮         | Meiling Town                                | In Zhangjiajie.                                                                           |
+| 桃花村         | Taohua Village                              | In Meiling Town.                                                                          |
+| 飲馬湖         | Horse Watering Lake                         | Behind Taohua Village. Also called Horse Watering Pool in the historical account.         |
+| 羅心島遊樂園   | Luoxin Island Amusement Park                | Where the clues supplied by the hidden hand converge.                                     |
+| 松香樓         | Songxiang House                             | The Ma family’s restaurant on the Qinhuai, once the private kitchens of the house of Liu. |
 
 ## River lore and rites
 
@@ -275,6 +284,14 @@ and 崇明島 is Chongming Island.
 | 辰州符                 | Chenzhou talisman                                                                               | Xiong Shan learned these after killing his captor.                                                           |
 | 龍眼鎖門陣             | Dragon Eyes Bar the Gate                                                                        | Qin family formation guarding forbidden places.                                                              |
 | 幻世沙                 | Sands of Illusion                                                                               | A natural miasma that magnifies emotions.                                                                    |
+| 生死印                 | Seal of Life and Death                                                                          | Binds the Xie ancestor to the general.                                                                       |
+| 氣門                   | qi gates                                                                                        | Runsheng has sixteen. Opening all at once temporarily incapacitates him.                                     |
+| 《地藏王菩薩經》       | _The Sutra of Ksitigarbha Bodhisattva_                                                          | Fuller title of 《地藏菩薩經》.                                                                              |
+| 點獅魂                 | kindle the lion’s soul                                                                          | A lion dancer becoming one with the lion.                                                                    |
+| 《邪書》               | _Evil Book_                                                                                     | The book taken from the Maos, capable of responding in writing.                                              |
+| 夢鬼                   | dream ghost                                                                                     | River revenant that appears in dreams.                                                                       |
+| 形神                   | image spirit                                                                                    | An independent spirit formed by worship of a figure.                                                         |
+| 鎮邪鎖                 | Evil-Binding Chains                                                                             | A restraint of the house of Liu drawing on the local configuration of wind and water.                        |
 
 ## Everyday objects and titles
 

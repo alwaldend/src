@@ -5,6 +5,7 @@ package(transitive_visibility = "//tools:transitive_consumers")
 go_library(
     name = "translation",
     srcs = [
+        "advance.go",
         "doc.go",
         "findings.go",
         "handoff.go",
@@ -27,6 +28,9 @@ go_library(
 
 go_test(
     name = "translation_test",
-    srcs = ["translation_test.go"],
+    srcs = [
+        "advance_test.go",
+        "translation_test.go",
+    ],
     embed = [":translation"],
 )
