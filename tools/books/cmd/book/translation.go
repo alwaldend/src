@@ -40,6 +40,12 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.StringArrayVar(&o.Sessions, "session", nil, "role=path to a dedicated Codex session JSONL (repeatable)")
 		flags.IntVar(&o.Limit, "limit", 10, "number of entries starting at --entry")
 	}
+	if op == "prepare" {
+		flags.BoolVar(&o.Stage, "stage", false, "prepare a reviewed group from --entry, with optional --input directory of corrections")
+	}
+	if op == "prepare" || op == "readback" || op == "preview" {
+		flags.IntVar(&o.Limit, "limit", 1, "number of consecutive entries starting at --entry")
+	}
 	if op == "submit" {
 		flags.BoolVar(&o.Partial, "partial", false, "share a draft chunk and pick up corrections without requesting validation")
 	}
@@ -47,12 +53,14 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.StringVar(&o.At, "at", "", "Advance token for the Markdown chunk on stdin")
 		flags.StringArrayVar(&o.Fixes, "fix", nil, "TOKEN=replacement for a returned Fix token (repeatable)")
 	}
-	if op == "next" || op == "advance" {
+	if op == "next" || op == "advance" || op == "review" {
 		flags.IntVar(&o.Limit, "limit", 125, "maximum new blocks to display")
 	}
 	if op == "next" {
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for the inspected checkpoint (repeatable)")
 		flags.StringVar(&o.Role, "role", "", "translator, reviewer or uploader")
+	}
+	if op == "next" || op == "review" {
 		flags.DurationVar(&o.Wait, "wait", 0, "wait up to this duration for work")
 		flags.StringVar(&o.Checkpoint, "checkpoint", "", "save inspected Through line for --entry before waiting")
 	}
@@ -69,10 +77,11 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.BoolVar(&o.Accept, "accept", false, "acknowledge diagnostics and stage the draft for bilingual review")
 	}
 	if op == "review" {
+		flags.BoolVar(&o.Next, "next", false, "check submitted text locally and return the next independent review task")
 		flags.BoolVar(&o.FullRead, "full-read", false, "attest an independent full read instead of checkpoint coverage")
-		flags.StringVar(&o.Request, "request", "", "fingerprint requiring corrections")
+		flags.StringVar(&o.Request, "request", "", "fingerprint or coordinated decision requiring corrections")
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for --request, zero for heading (repeatable)")
-		flags.StringVar(&o.Approve, "approve", "", "fingerprint of the complete pair checked by the independent reviewer")
+		flags.StringVar(&o.Approve, "approve", "", "fingerprint or coordinated decision checked by the independent reviewer")
 	}
 	if op == "verify" {
 		flags.StringVar(&o.SourceEPUB, "source-epub", "", "original EPUB path")

@@ -132,125 +132,102 @@ chapters when a term changes.
 
 ### Continue a long translation
 
-With delegation authorized, keep one persistent uploader, one persistent
-translator and one independent bilingual reviewer for the book. Reuse
-all three across batches, fixes and compaction. Each works in entry order.
-Overlap their work without splitting translation across agents. The parent
-handles setup, exceptional decisions and delivery. Keep routine progress
-to five-entry checkpoints without waiting for acknowledgement.
+With delegation authorized, keep one sequential translator and one independent
+bilingual reviewer across entries, fixes and compaction. Both work in the
+same local workspace. Start a source editor when originals need checking
+or repair. The [actor diagram](references/translation.mmd) shows the
+handoffs. Use the [book commands](../../README.md#sequential-translation)
+for flags, recovery and examples.
 
-See the [agent responsibilities](references/translation.mmd) for who extracts,
-translates, reviews and publishes each chapter.
-
-Use the [book commands](../../README.md#sequential-translation) from the
-repository root with one package, language pair and workspace. The uploader
-builds the local CLI once. Keep storage credentials, fetch diagnostics,
-writer receipts and build logs out of the other agents’ contexts.
-
-- On startup or recovery, use `book status` with the reading duplicate map.
-  Resume prepared sources, unfinished drafts, outstanding findings and
-  approvals by ID. Reuse the workspace and preserve previous work. Keep
-  brief continuity notes and open questions in `notes.md`. Exchange IDs,
-  block ranges and actionable findings directly. Use local files to track
-  routine progress. Avoid repeated polling and per-entry parent handoffs.
-- Let `next --wait` block inside a single tool call. Give the outer call
-  slightly longer than the CLI timeout. In Codex, for a three-minute wait,
+- **Parent.** Build the CLI and pinned inputs once. Use `book status`
+  with the reading duplicate map to resume. Keep credentials, writer
+  receipts and build logs out of the readers’ contexts. Use
+  `book normalize --limit N` to scan the requested range. Count author
+  notes separately when the request specifies numbered chapters.
+- **Source editor.** Inspect the previews against the originals. Check
+  missing and scrambled passages, isolated digits, stray Latin fragments,
+  substitutions, ads, punctuation and overlaps. Check damage against
+  surrounding entries and a readable witness. Preserve uncertain text and
+  record the question. Never invent dialogue or a pause. Mark notes with
+  `kind: author-note`. Preserve both URLs for a replacement edition. Record
+  block numbers, witness URLs for restorations and any contextual repairs.
+  Keep deliberate overrides separate from generated previews. If a
+  chapter has frequent recognition errors, check the whole chapter
+  against a second text before release. Scattered errors can escape
+  the scan, and source changes require a fresh read.
+- **Parent.** Release the first inspected entries promptly and keep three
+  to five ahead using `book prepare --stage --entry FIRST --limit N`.
+  Pass `--input DIR` for overrides. Check the staged diff and freeze each
+  reference. For later damage, pause the affected entry, alert both readers,
+  save initial range timings for benchmarks, restage explicitly with
+  `prepare --entry ID --input PATH`, preserve drafts
+  and reconcile alignment. Refresh briefs, validation and independent
+  review. Use standalone `replace` or `normalize --accept` for source-only
+  publication. Keep paired repairs together through publication.
+- **Both readers.** Keep durable terminology, relationships and voice in
+  the book glossary. Keep current events and unresolved references in
+  scratch `arc.md`, one summary per entry and open `- [ ]` questions in
+  `notes.md`, and range-specific advice in the entry’s `brief.md`. Exchange
+  text and findings through the CLI. Reserve messages for exceptions and
+  milestones. Let `--wait 3m` block inside a single tool call. In Codex,
   use `// @exec: {"yield_time_ms": 190000}` and await any returned shell
-  session with `write_stdin` inside that same call. Reuse this helper for
-  checkpoints. Resume with plain `next` after a timeout.
-- **Uploader.** Build the pinned inputs and preview the requested range
-  with `book normalize --limit N`. Inspect the scan for missing or
-  scrambled paragraphs, isolated digits, Latin fragments, substitutions,
-  ads, punctuation and overlapping chapters. Verify suspect passages
-  against a readable witness and surrounding entries. Never invent
-  dialogue or a pause. Preserve uncertain text and record the question.
-  Mark notes with `kind: author-note`. Keep both URLs for a replacement
-  edition. Record a durable source reference and block number for restored
-  dialogue, and identify any contextual repairs. Prepare the first clean
-  source immediately, then keep three to five entries ahead within the
-  requested range. Use explicit IDs with
-  `book prepare --entry ID`, adding `--input PATH` for the reviewed
-  normalization preview or corrected original. Inspect the staged diff.
-  Freeze the source before handoff. Leave original and translation
-  publication together until approval. Use standalone `replace` or
-  `normalize --accept` for a source-only publication.
-  Use `book next --role uploader --wait 3m` for each submission.
-  It validates the current draft and stages clean pairs. Resolve reported
-  findings before `validate --entry ID --accept`. Use `--hints` when needed.
-  Acceptance summarizes an unchanged report. Inspect any fresh diagnostics
-  before continuing.
-  Send only unresolved questions. Revalidate edits in either language.
+  session with `write_stdin` inside that call. Resume saved work after
+  timeout or compaction.
+- **Reviewer before drafting.** Use `book preview --entry FIRST --limit N`
+  while waiting. Check likely new names, titles, idioms, relationships,
+  speaker ambiguity and suspicious text in context. The short list is a
+  heuristic. Write a concise source-bound brief only for useful decisions
+  or open questions. Prioritize available bilingual work.
 - **Translator.** Start or recover with `book next --role translator --wait 3m`.
-  Use the returned source range, glossary, recent notes and previous endings.
-  Translate repeated headings and notes.
-  Send the next Markdown chunk on stdin to `book advance --at TOKEN` in one
-  call, using its latest `Advance` token. Include a localized title and optional
-  author only at the start. Keep one paragraph per source block. Try 125 blocks,
-  fewer for dense passages. Apply reviewed corrections in that same call with
-  repeated `--fix 'TOKEN=replacement'` arguments using each returned `Fix`
-  token for the exact wording requested. For fixes alone omit
-  `--at` and stdin. The command shares partial work, submits complete drafts
-  and returns open findings with the next range. Continue immediately.
+  Check the relevant glossary, context and endings. Translate in order,
+  including repeated headings and author notes. Keep one paragraph per
+  source block. Send Markdown on stdin to `book advance --at TOKEN`, using
+  the latest `Advance` token. Include a localized title and optional author
+  only at the start. Try 125 blocks, fewer for dense passages. Bundle
+  corrections with the next range using repeated `--fix 'TOKEN=replacement'`
+  arguments from the returned `Fix` tokens. For corrections alone omit
+  `--at` and stdin. Reuse an unchanged range. Continue drafting immediately.
   Reserve manual `submit` for separately edited drafts and recovery.
-- **Reviewer.** Start or resume with `book next --role reviewer --wait 3m`.
-  After reading every block through N, add `--entry ID --checkpoint`
-  with the exact last `Through N` line to save and wait in one call.
-  Include repeated `--finding 'block=correction'` arguments as needed.
-  Follow the returned entry ID, which can change after any checkpoint.
-  Read ahead while earlier edits are in progress. Revisit earlier
-  revisions as soon as the command returns them. Approve in order.
-  Keep unresolved blocks and continuity questions in scratch. Check
-  changes with neighbors and all unread text before advancing. If an edit
-  races your checkpoint, reassess skipped findings on the revision. Follow
-  the README for stale reads. For a validated pair send one
-  `book review --entry ID --request FINGERPRINT` with repeated
-  `--finding 'block=correction'` arguments. Interrupt only for consequential
-  errors.
-  Check every heading, paragraph and transition, including omissions,
-  additions, speaker, tone, names, idioms, negation, numbers and links.
-  At `book review --entry ID`, reconcile all reviewed text with the
-  validated pair. After translator fixes and revalidation, recheck every
-  change in context. Reread if coverage is uncertain. Only the reviewer
-  may run `book review --entry ID --approve FINGERPRINT` using the exact
-  inspected fingerprint and matching complete checkpoint. Use
-  `--full-read` only to attest a complete independent read of that
-  validated pair. Never automate this decision. If independent
+- **Reviewer during drafting.** Start or recover with `book review --next --wait 3m`.
+  Read every heading, paragraph and transition for omissions, additions,
+  speaker, tone, names, idioms, negation, numbers and links. Attach the
+  exact last `Through N` line via `--entry ID --checkpoint` and repeated
+  `--finding 'block=correction'` arguments as needed. Use zero for the
+  title. Follow the returned entry, read ahead and revisit changed blocks
+  with neighbors. Reassess skipped findings on concurrent edits. Reread
+  when coverage is uncertain. After a complete checkpoint, inspect the
+  validated metadata and every diagnostic. With the same `review --next`
+  command and `--entry ID`, use `--request DECISION` with findings or
+  `--approve DECISION` for the exact inspected pair in order. Only the
+  independent reviewer may approve. Never automate the decision.
+  Recheck every revision, including published pairs. If independent
   review is unavailable, preserve the drafts and report the blocker.
-- **Parent.** Measure batches with `book stats --entry FIRST --limit N`.
-  Compare observed drafting rates by range. Record translator start
-  and explicit pauses separately. For batch throughput use that start
-  through the last bilingual approval, subtracting pauses. The CLI's
-  observed span can include earlier preparation.
-  Review and upload can overlap drafting. Include dedicated role sessions
-  when available. Report missing usage and separate cached input.
-- Route later source issues to the uploader. Pause that entry, restage
-  explicitly with `prepare --entry ID --input PATH`, preserve the draft,
-  reconcile changed alignments, revalidate and obtain fresh approval.
-  Apply the same review to revisions of published pairs.
-- **Uploader only.** Own the project writer, manifest, publication,
-  managed readback and packaging. Resolve language findings with the
-  translator and reviewer before accepting batch diagnostics.
-- Every ten entries and at the end of a partial batch, use
-  `book validate --batch`. Check repeated passages, character relationships,
-  voice, terminology and narrative continuity across boundaries. Revisit
-  earlier chapters affected by glossary changes. Inspect grouped overlap ranges against both originals.
-  Keep both pins and record only confirmed duplicate stories in the
-  package’s reading order. A repeated title is insufficient. Counts cannot establish
-  fidelity. Resolve new findings with `book validate --batch --accept` after
-  review. Recheck the batch after glossary or draft changes. Require
-  approval of every current pair before the first upload. Publish only when authorized, using
-  `book publish` with the approved writer and verifying the resulting
-  pins through the managed reader. For individual pins use section 2.
-- Every fifty entries and at delivery, rebuild and inspect the EPUB.
-  Run `book verify` on both built archives.
-  For filtered books use the generated `--duplicates` map when verifying
-  and packaging. Verify all pairs remain in the ZIP. Avoid
-  rebuilding the whole book per chapter.
-- Report progress every five completed entries, on blockers and at delivery.
-  Use `book status` for translated and published counts, next ID, words,
-  pending findings and separate manual questions. At delivery use
-  `book package --target-epub PATH` for the verified reader copies, then check the edition
-  as below. Keep notes and glossary out of the chapter list and S3.
+- **Parent at delivery.** Every ten entries and at the end, run
+  `book validate --batch`. Check overlap ranges against both originals,
+  voice, terminology, relationships and continuity. Keep both pins and
+  exclude only confirmed duplicate stories from reading order. Revisit
+  earlier chapters affected by glossary changes. Inspect new findings
+  before `book validate --batch --accept`. Recheck after changes. For a
+  workflow benchmark, preselect a reproducible sample across chapters and
+  have a fresh reader compare it without earlier findings or performance
+  data. Resolve material issues through the normal revision path. Sampling
+  supplements full bilingual review.
+- Require approval of every current pair before the first upload. Publish
+  only when authorized through `book publish` and the owning writer, then
+  rebuild both languages and run `book readback --entry FIRST --limit N`.
+  For individual pins use section 2. Every fifty entries and at delivery,
+  rebuild and inspect both EPUBs with `book verify`. Pass the generated
+  `--duplicates` map when applicable. Run `book package --target-epub PATH`
+  and verify all pairs remain in the ZIP. Keep notes and glossary out of
+  the chapter list and S3.
+- Report progress every five entries, blockers and delivery. Use
+  `book status` for counts, next ID, findings and separate manual questions.
+  Use `book stats --entry FIRST --limit N` for observed range rates. Measure
+  batch speed from translator start through last approval less explicit
+  pauses. Separate preparation and delivery. Count dedicated readers,
+  source editing and any blind assessment, disclosing missing counters,
+  cached input and significant stalls. Distinguish fidelity corrections,
+  terminology and stylistic edits.
 
 ## 4. Verify stored Markdown and any requested build targets
 

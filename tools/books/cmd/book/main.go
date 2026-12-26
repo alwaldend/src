@@ -23,6 +23,8 @@ func main() {
 		translationCommand("verify", "Check EPUBs against pinned Markdown in reading order"),
 		translationCommand("package", "Export pinned translations as Markdown and a bilingual ZIP"),
 		translationCommand("prepare", "Stage the next pinned source and show continuity paths"),
+		translationCommand("preview", "Find recurring terms in staged sources for advance review"),
+		translationCommand("readback", "Verify a published range against the approved local pairs"),
 		translationCommand("next", "Wait for local work for one sequential translation role"),
 		translationCommand("advance", "Apply corrections, save a Markdown chunk and return the next translator range"),
 		translationCommand("submit", "Hand off the completed draft or revision for validation"),

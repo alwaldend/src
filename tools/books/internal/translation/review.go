@@ -2,6 +2,7 @@ package translation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -100,20 +101,21 @@ func (d document) markdown() []byte {
 
 // prepare materializes a verified reference and leaves existing drafts intact.
 func (w *workflow) prepare(id string) error {
-	data, err := w.readPinned(id, w.From)
+	pinned, err := w.readPinned(id, w.From)
 	if err != nil {
 		return fmt.Errorf("load original: %w", err)
 	}
-	src, err := parse(data)
+	src, err := parse(pinned)
 	if err != nil {
 		return fmt.Errorf("parse original: %w", err)
 	}
+	staged := pinned
 	if w.Input == "" {
-		clean, err := normalizeOriginal(data)
+		clean, err := normalizeOriginal(pinned)
 		if err != nil {
 			return fmt.Errorf("check original: %w", err)
 		}
-		if digest(clean) != digest(data) {
+		if digest(clean) != digest(pinned) {
 			return fmt.Errorf("run normalize and inspect the preview before preparing %s", id)
 		}
 		if prev, err := os.ReadFile(w.local(id, "source.md")); err == nil && w.matches(id, "correction", w.base(id)+digest(prev)) {
@@ -127,6 +129,7 @@ func (w *workflow) prepare(id string) error {
 		if err != nil {
 			return fmt.Errorf("check paired correction: %w", err)
 		}
+		staged = src.markdown()
 	}
 	for _, issue := range sourceIssues(src) {
 		fmt.Fprintln(w.out, id, issue)
@@ -138,7 +141,7 @@ func (w *workflow) prepare(id string) error {
 		prior, baseErr := os.ReadFile(w.local(id, "base"))
 		parts := strings.Split(string(prior), "\n")
 		samePair := baseErr == nil && len(parts) == 7 && parts[0] == w.Book && parts[1] == id && parts[2] == w.From && parts[4] == w.To
-		sameSource := samePair && (parts[3] == w.pin(id, w.From) || w.matches(id, "source.md", string(data)))
+		sameSource := samePair && (parts[3] == w.pin(id, w.From) || w.matches(id, "source.md", string(pinned)))
 		prev, srcErr := os.ReadFile(w.local(id, "source.md"))
 		oldReview := string(prior) + digest(draft) + "\n" + digest(published)
 		previous := w.validationRecord(id, string(prior), draft, published, prev)
@@ -148,20 +151,8 @@ func (w *workflow) prepare(id string) error {
 			return fmt.Errorf("stale workspace %s, preserve the draft and prepare in fresh scratch", dir)
 		}
 	}
-	if err := save(w.local(id, "base"), []byte(w.base(id))); err != nil {
-		return fmt.Errorf("record source: %w", err)
-	}
-	staged := src.markdown()
-	if w.Input != "" {
-		if err := save(w.local(id, "correction"), []byte(w.base(id)+digest(staged))); err != nil {
-			return fmt.Errorf("stage correction: %w", err)
-		}
-	}
-	if err := save(w.local(id, "source.md"), staged); err != nil {
-		return fmt.Errorf("stage original: %w", err)
-	}
-	if err := save(w.local(id, "frozen"), []byte(w.sourceRecord(id, staged))); err != nil {
-		return fmt.Errorf("freeze source: %w", err)
+	if err := w.freezeSource(id, staged, w.Input != ""); err != nil {
+		return fmt.Errorf("prepare handoff: %w", err)
 	}
 	draft := w.local(id, w.To+".md")
 	if _, err := os.Stat(draft); os.IsNotExist(err) && w.pin(id, w.To) != "" {
@@ -258,8 +249,21 @@ func unexpectedHeading(source, target string) bool {
 	return strings.HasPrefix(target, "# ") && !strings.HasPrefix(source, "# ")
 }
 
+// assessment holds the parsed pair, publication metadata and exact validation findings.
+type assessment struct {
+	// src retains the frozen original's metadata and text.
+	src document
+	// dst includes the provenance and kind used when staging the translation.
+	dst document
+	// issues lists actionable diagnostics in block order.
+	issues []string
+	// aligned gives the coordinated reviewer one excerpt per flagged block.
+	aligned []string
+}
+
 // inspect checks aligned prose and reports ambiguous differences for human review.
-func (w *workflow) inspect(src, dst document, issues *[]string) error {
+func (w *workflow) inspect(result *assessment) error {
+	src, dst := result.src, result.dst
 	if promotion(src.Title) || promotion(dst.Title) {
 		return fmt.Errorf("possible site promotion in heading")
 	}
@@ -306,9 +310,10 @@ func (w *workflow) inspect(src, dst document, issues *[]string) error {
 		if english && strings.ContainsFunc(line, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
 			return fmt.Errorf("block %d: untranslated Chinese", i+1)
 		}
+		start := len(result.issues)
 		warn := func(msg string) {
 			item := fmt.Sprintf("Review block %d: %s", i+1, msg)
-			*issues = append(*issues, item)
+			result.issues = append(result.issues, item)
 		}
 		if strings.EqualFold(strings.Split(w.From, "-")[0], "zh") &&
 			(latinFragment.MatchString(a[i]) || isolated.MatchString(a[i]) && strings.Trim(line, "“”\"… .") == "") {
@@ -324,8 +329,10 @@ func (w *workflow) inspect(src, dst document, issues *[]string) error {
 		if j, ok := seen[line]; ok && a[j] != a[i] && len(strings.Fields(line)) >= 6 {
 			warn(fmt.Sprintf("repeats block %d", j+1))
 		}
+		if w.Next && len(result.issues) > start {
+			result.aligned = append(result.aligned, fmt.Sprintf("[%d] %s\n    %s", i+1, a[i], line))
+		}
 		seen[line] = i
-
 	}
 	return nil
 }
@@ -446,6 +453,9 @@ func (w *workflow) readCheckpoint(id string, source []byte, title string) ([]str
 	return w.readPrefix(id, "reader.checkpoint", source, title, "")
 }
 
+// errStaleCheckpoint requires a fresh read before confirming the revised text.
+var errStaleCheckpoint = errors.New("stale reader checkpoint, reconcile the source and title or reread from block 1")
+
 // readPrefix verifies the pins, source, title and saved wording against the Through line.
 func (w *workflow) readPrefix(id, name string, source []byte, title, expected string) ([]string, error) {
 	data, err := os.ReadFile(w.local(id, name))
@@ -459,7 +469,7 @@ func (w *workflow) readPrefix(id, name string, source []byte, title, expected st
 		return nil, fmt.Errorf("checkpoint mismatch, confirm the last range shown by next")
 	}
 	if !valid || !found || through(source, title, lines) != key {
-		return nil, fmt.Errorf("stale reader checkpoint, reconcile the source and title or reread from block 1")
+		return nil, errStaleCheckpoint
 	}
 	return lines, nil
 }
@@ -594,33 +604,43 @@ func (w *workflow) validate(id string) error {
 	return w.validateSubmission(id, "")
 }
 
+// assess runs the same structural and terminology checks for manual and coordinated review.
+func (w *workflow) assess(raw, draft []byte) (assessment, error) {
+	src, err := parse(raw)
+	if err != nil {
+		return assessment{}, fmt.Errorf("parse staged source: %w", err)
+	}
+	dst, err := parse(draft)
+	if err != nil {
+		return assessment{}, fmt.Errorf("parse draft: %w", err)
+	}
+	if dst.Source != "" && dst.Source != src.Source {
+		return assessment{}, fmt.Errorf("incorrect source URL")
+	}
+	dst.Source = src.Source
+	dst.Kind = src.Kind
+	result := assessment{src: src, dst: dst}
+	if err := w.inspect(&result); err != nil {
+		return assessment{}, fmt.Errorf("check translation: %w", err)
+	}
+	return result, nil
+}
+
 // validateSubmission checks the same snapshot that the translator submitted.
 func (w *workflow) validateSubmission(id, submission string) error {
 	raw, err := w.stagedSource(id)
 	if err != nil {
 		return err
 	}
-	src, err := parse(raw)
-	if err != nil {
-		return fmt.Errorf("parse staged source: %w", err)
-	}
 	draft, err := os.ReadFile(w.local(id, w.To+".md"))
 	if err != nil {
 		return fmt.Errorf("read draft: %w", err)
 	}
-	dst, err := parse(draft)
+	result, err := w.assess(raw, draft)
 	if err != nil {
-		return fmt.Errorf("parse draft: %w", err)
+		return fmt.Errorf("validate %s: %w", id, err)
 	}
-	if dst.Source != "" && dst.Source != src.Source {
-		return fmt.Errorf("incorrect source URL")
-	}
-	dst.Source = src.Source
-	dst.Kind = src.Kind
-	var issues []string
-	if err := w.inspect(src, dst, &issues); err != nil {
-		return fmt.Errorf("check translation: %w", err)
-	}
+	dst, issues := result.dst, result.issues
 	fmt.Fprintf(w.out, "Entry %s: %d blocks, %d words\n", id, len(blocks.Split(dst.body, -1)), len(strings.Fields(dst.body)))
 	if submission != "" {
 		if submission != w.findingKey(id, draft, raw) {
@@ -633,12 +653,21 @@ func (w *workflow) validateSubmission(id, submission string) error {
 	}
 	if w.Accept && !w.Batch {
 		data := dst.markdown()
-		if err := save(w.local(id, "ready.md"), data); err != nil {
-			return fmt.Errorf("save validated Markdown: %w", err)
+		record := w.validationRecord(id, w.base(id), draft, data, raw)
+		if err := w.saveValidation(id, data, record); err != nil {
+			return fmt.Errorf("stage %s: %w", id, err)
 		}
-		if err := save(w.local(id, "review"), []byte(w.validationRecord(id, w.base(id), draft, data, raw))); err != nil {
-			return fmt.Errorf("save review: %w", err)
-		}
+	}
+	return nil
+}
+
+// saveValidation stages the exact checked translation and its validation receipt.
+func (w *workflow) saveValidation(id string, data []byte, record string) error {
+	if err := save(w.local(id, "ready.md"), data); err != nil {
+		return fmt.Errorf("save validated Markdown: %w", err)
+	}
+	if err := save(w.local(id, "review"), []byte(record)); err != nil {
+		return fmt.Errorf("save review: %w", err)
 	}
 	return nil
 }

@@ -41,7 +41,7 @@ _hou_ when the dialect itself is the point, as in chapters 16 and 127.
 | 柳玉梅                 | Liu Yumei                                                          | Grandma Liu for 柳奶奶. Distinguish her from Granny Liu (劉嬤嬤).                                                                     |
 | 秦力                   | Uncle Qin                                                          | Use Li for 力侯. His full name and his daughter’s are identical in unmarked pinyin.                                                   |
 | 秦璃                   | Qin Li                                                             | Keep both syllables even for 阿璃.                                                                                                    |
-| 陸山                   | Lu Shan                                                            | Grandpa Shan for 山爺爺 and 山大爺.                                                                                                   |
+| 陸山, 山爺爺, 山大爺   | Lu Shan, Grandpa Shan, Grandpa Shan                                | Runsheng’s grandfather.                                                                                                               |
 | 陸潤生                 | Lu Runsheng                                                        | Lu Shan’s adopted son. He calls him Grandpa.                                                                                          |
 | 魏正道                 | Wei Zhengdao                                                       | Keep the link with the pun on 正道.                                                                                                   |
 | 李老神仙               | Old Immortal Li                                                    | An honorific for Li Sanjiang.                                                                                                         |
@@ -154,6 +154,9 @@ _hou_ when the dialect itself is the point, as in chapters 16 and 127.
 | 山女                   | Shannü                                                             | Holy maiden of Miao country. A gu practitioner traveling with Zhao Yi.                                                                |
 | 虞妙妙                 | Yu Miaomiao                                                        | A girl from the house of Yu in Luoyang. Her name sounds like a cat meowing.                                                           |
 | 阿元                   | Ah Yuan                                                            | Yu Miaomiao’s tall bearded companion.                                                                                                 |
+| 木王爺                 | Prince Mu                                                          | The weasel at the little temple who guided Pangjin-ge.                                                                                |
+| 虞藏生                 | Yu Cangsheng                                                       | Ancestor and teacher of beast mastery possessing Ah Yuan.                                                                             |
+| 甄少安, 徐真容         | Zhen Shaoan, Xu Zhenrong                                           | Teachers of formations and Nuo opera puppetry respectively at the Tower of Ascension.                                                 |
 
 ## Places
 
@@ -185,6 +188,7 @@ and 崇明島 is Chongming Island.
 | 白家鎮         | Baijia Town                                 | Under the Yangtze. Home of Lady Bai.                                                      |
 | 三新村         | Sanxin Village                              | The Wu family’s village near Siyuan.                                                      |
 | 木王府         | Prince Mu’s Mansion                         | Lijiang. Mu here means wood, distinct from 沐.                                            |
+| 登仙樓         | Tower of Ascension                          | Inscription on the arch beyond the black water.                                           |
 
 ## River lore and rites
 
@@ -322,6 +326,13 @@ and 崇明島 is Chongming Island.
 | 銅錢劍                 | coin sword / sword of copper coins                                                              | Zhao Wuyang’s weapon can also be worn as a bracelet. The patina strengthens spells.                          |
 | 屍蠱派                 | Corpse Gu school                                                                                | A lineage in the Miao lands, with no central base. Its members collect unusual corpses.                      |
 | 命蠱                   | life gu                                                                                         | The spider performing the work of Zhao Yi’s heart.                                                           |
+| 秘境                   | secret site                                                                                     | The nine secret sites on the bamboo slips.                                                                   |
+| 儺戲傀儡術             | Nuo opera puppetry                                                                              | Also 儺戲傀術. The hands above the bronze coffin work masked puppets.                                        |
+| 《趙氏問心術》         | _The Zhao Family’s Art of Questioning the Heart_                                                | The fundamental text of the Zhaos of Jiujiang.                                                               |
+| 寶鼎辟邪劍             | Precious Ding Sword for Warding Off Evil                                                        | Zhao Wuyang’s coin sword.                                                                                    |
+| 飛升鐘                 | Bell of Ascension                                                                               | The great bell on the twelfth floor of the Tower of Ascension.                                               |
+| 天命人                 | Chosen One                                                                                      | In the tower murals each Chosen One is joined by an inhabitant of the tower.                                 |
+| 無字書                 | wordless book                                                                                   | The scholar’s book from the eleventh floor.                                                                  |
 
 ## Everyday objects and titles
 

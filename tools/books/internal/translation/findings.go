@@ -290,7 +290,7 @@ func (w *workflow) report(id, kind string, draft, source []byte, issues []string
 	acknowledged := w.matches(id, kind+".accepted", record)
 	if w.Accept && len(issues) > 0 && w.matches(id, kind+".pending", record) {
 		fmt.Fprintf(w.out, "Unchanged %s findings: %d\n", kind, len(issues))
-	} else if !acknowledged {
+	} else if !acknowledged || w.Next {
 		for _, issue := range issues {
 			fmt.Fprintln(w.out, issue)
 		}
