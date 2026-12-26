@@ -21,6 +21,12 @@ import (
 
 // Options selects an edition, its local review area and optional project writer.
 type Options struct {
+	// At binds an incoming Markdown range to the source and draft the translator saw.
+	At string
+	// Chunk supplies Markdown from the command input when At is set.
+	Chunk io.Reader
+	// Fixes supplies explicit replacements for outstanding reviewer findings.
+	Fixes []string
 	// Partial shares progress without handing off a complete draft.
 	Partial bool
 	// Role selects the next local task.
@@ -148,6 +154,8 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 		return fmt.Errorf("unknown entry %q", o.Entry)
 	}
 	switch op {
+	case "advance":
+		return w.advance(ctx)
 	case "next":
 		return w.next(ctx)
 	case "submit":
@@ -245,6 +253,18 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 
 // pin looks up a single language within a stable directory.
 func (w *workflow) pin(id, lang string) string { return w.pins.Integrity[id+"/"+lang+".md"] }
+
+// checkPins guards local handoffs after an input read or wait.
+func (w *workflow) checkPins() error {
+	current, err := os.ReadFile(filepath.Join(w.Book, "files.json"))
+	if err != nil {
+		return fmt.Errorf("reread book pins: %w", err)
+	}
+	if !bytes.Equal(current, w.original) {
+		return fmt.Errorf("book pins changed, restart the handoff")
+	}
+	return nil
+}
 
 // local locates temporary artifacts without touching the source package.
 func (w *workflow) local(id, name string) string { return filepath.Join(w.Work, id, name) }

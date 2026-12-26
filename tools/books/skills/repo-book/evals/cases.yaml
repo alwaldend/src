@@ -204,8 +204,8 @@
         Require local review of available ranges and matching consecutive
         prefix digests, with rereading when coverage is uncertain. Keep a
         persistent uploader preparing ahead and running validation, a single
-        sequential translator and an independent reviewer. Require partial
-        submission for nonblocking feedback, checkpoint findings while
+        sequential translator and an independent reviewer. Require sharing
+        unfinished work for nonblocking feedback, checkpoint findings while
         reading, bounded role waits, validation of complete submissions
         and consolidated feedback. Reject routine per-range messages. Route repairs to the uploader, preserve
         drafts, reconcile alignment and revalidate. Require independent
@@ -241,3 +241,18 @@
         reading before approval. Reject automatic acceptance of warnings.
         Use stats with dedicated session counters when available and
         distinguish elapsed time from active work.
+- description: Combine a translation chunk with an earlier correction
+  vars:
+    request: >-
+      I have the next 125 paragraphs ready, and the reviewer wants a change
+      to paragraph 9 of the previous chapter. How can I keep translating
+      without pausing for validation or repeatedly reading the whole book?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Use the current Advance token and one advance command with the new
+        Markdown on stdin and --fix with the returned Fix token for the
+        prior entry. Reuse
+        the returned range and relevant context. A complete chapter goes
+        to validation automatically. Require independent rechecking of the
+        changed text. Reject a redundant partial and final submission.

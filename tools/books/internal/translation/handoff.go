@@ -1,7 +1,6 @@
 package translation
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -36,7 +35,15 @@ func (w *workflow) submit() error {
 		return err
 	}
 	total, n := len(blocks.Split(src.body, -1)), len(blocks.Split(dst.body, -1))
-	if w.Partial {
+	if err := w.share(id, raw, draft, n, total, w.Partial); err != nil {
+		return err
+	}
+	return w.pickup(id)
+}
+
+// share binds manual submissions and automatic range updates to the same receipts.
+func (w *workflow) share(id string, raw, draft []byte, n, total int, partial bool) error {
+	if partial {
 		if n > total {
 			return fmt.Errorf("draft exceeds source block count")
 		}
@@ -44,7 +51,7 @@ func (w *workflow) submit() error {
 			return fmt.Errorf("share chunk: %w", err)
 		}
 		fmt.Fprintf(w.out, "Shared %s through block %d of %d\n", id, n, total)
-		return w.pickup(id)
+		return nil
 	}
 	if total != n {
 		return fmt.Errorf("submit requires all aligned blocks")
@@ -61,7 +68,7 @@ func (w *workflow) submit() error {
 		}
 	}
 	fmt.Fprintln(w.out, "Submitted", id)
-	return w.pickup(id)
+	return nil
 }
 
 // covered compares the actual validated body with the last explicitly inspected prefix.
@@ -171,11 +178,26 @@ func (w *workflow) corrections(id string, source, draft []byte) (string, bool, e
 	if err != nil {
 		return "", false, err
 	}
+	if len(edits) == 0 {
+		return "", false, nil
+	}
+	src, err := parse(source)
+	if err != nil {
+		return "", false, fmt.Errorf("read correction context: %w", err)
+	}
+	a, b := blocks.Split(src.body, -1), blocks.Split(doc.body, -1)
 	var list []string
 	for _, e := range edits {
-		list = append(list, e.Finding)
+		if e.Block > len(a) {
+			return "", false, fmt.Errorf("correction exceeds source block count")
+		}
+		from, to := src.Title, doc.Title
+		if e.Block > 0 {
+			from, to = a[e.Block-1], b[e.Block-1]
+		}
+		list = append(list, fmt.Sprintf("%s\n    %s: %s\n    %s: %s\nFix: %s", e.Finding, w.From, from, w.To, to, w.fixToken(id, source, e)))
 	}
-	return strings.Join(list, "\n"), len(list) > 0, nil
+	return strings.Join(list, "\n"), true, nil
 }
 
 // pickup lets a translator handle earlier feedback between writes without waiting.
@@ -250,8 +272,8 @@ func (w *workflow) next(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return fmt.Errorf("wait for %s: %w", w.Role, err)
 		}
-		if current, err := os.ReadFile(filepath.Join(w.Book, "files.json")); err != nil || !bytes.Equal(current, w.original) {
-			return fmt.Errorf("book pins changed, restart next")
+		if err := w.checkPins(); err != nil {
+			return err
 		}
 		ready, err := w.nextTask()
 		if err != nil || ready {
@@ -271,12 +293,13 @@ func (w *workflow) next(ctx context.Context) error {
 
 // nextTask preserves entry order while letting each role advance independently.
 func (w *workflow) nextTask() (bool, error) {
+	feedback := false
 	for i, id := range w.ids {
 		if w.Entry != "" && w.Entry != id || w.Entry == "" && w.pin(id, w.To) != "" {
 			continue
 		}
 		if _, err := os.Stat(w.local(id, "frozen")); os.IsNotExist(err) {
-			return false, nil
+			return feedback, nil
 		} else if err != nil {
 			return false, fmt.Errorf("check staged source: %w", err)
 		}
@@ -300,9 +323,11 @@ func (w *workflow) nextTask() (bool, error) {
 		switch w.Role {
 		case "translator":
 			if len(draft) > 0 {
-				if open, err := w.showCorrections(id, raw, draft); err != nil || open {
-					return open, err
+				open, err := w.showCorrections(id, raw, draft)
+				if err != nil {
+					return false, err
 				}
+				feedback = feedback || open
 			}
 			if submitted || pair.fingerprint != "" {
 				continue
@@ -328,7 +353,7 @@ func (w *workflow) nextTask() (bool, error) {
 			return w.readerTask(id, raw, draft, pair)
 		}
 	}
-	return false, nil
+	return feedback, nil
 }
 
 // readerTask returns unread prose or the validated fingerprint, never automatic approval.
@@ -364,15 +389,80 @@ func (w *workflow) readerTask(id string, raw, draft []byte, pair validatedPair) 
 	return w.compareRange(id)
 }
 
-// translatorInput combines the frozen original, matching glossary rows and continuity.
+// translatorInput shows only the next source range and enough context to resume it.
 func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 	id := w.ids[i]
+	src, err := parse(raw)
+	if err != nil {
+		return fmt.Errorf("read source range: %w", err)
+	}
+	lines := blocks.Split(src.body, -1)
+	start := 0
 	fmt.Fprintf(w.out, "Entry: %s\nDraft: %s\n", id, w.local(id, w.To+".md"))
-	notes, err := os.ReadFile(filepath.Join(w.Work, "notes.md"))
+	if len(draft) == 0 || w.At == "" {
+		if err := w.showNotes(); err != nil {
+			return err
+		}
+	}
+	if len(draft) > 0 {
+		dst, err := parse(draft)
+		if err != nil {
+			return fmt.Errorf("resume draft: %w", err)
+		}
+		done := blocks.Split(dst.body, -1)
+		start = len(done)
+		if start > len(lines) {
+			return fmt.Errorf("draft exceeds source block count")
+		}
+		if start == len(lines) {
+			fmt.Fprintf(w.out, "Complete draft awaiting manual submit --entry %s\n", id)
+			return nil
+		}
+		if w.At == "" {
+			fmt.Fprintf(w.out, "Draft ending: %s\n%s\n", dst.Title, strings.Join(done[max(0, start-3):], "\n\n"))
+		}
+	} else if err := w.endings(i); err != nil {
+		return err
+	}
+	end := start + min(w.Limit, len(lines)-start)
+	if err := w.showTerms(src.Title + "\n" + strings.Join(lines[start:end], "\n")); err != nil {
+		return err
+	}
+	fmt.Fprintln(w.out, "Source:", src.Title)
+	if src.Author != "" {
+		fmt.Fprintln(w.out, "Author:", src.Author)
+	}
+	if src.Kind != "" {
+		fmt.Fprintln(w.out, "Kind:", src.Kind)
+	}
+	for j := start; j < end; j++ {
+		fmt.Fprintf(w.out, "[%d] %s\n", j+1, lines[j])
+	}
+	fmt.Fprintf(w.out, "Blocks %d–%d of %d\nAdvance: %s\n", start+1, end, len(lines), w.position(id, start+1, raw, draft))
+	return nil
+}
+
+// showNotes keeps open questions visible even when their chapter summary has scrolled out.
+func (w *workflow) showNotes() error {
+	path := filepath.Join(w.Work, "notes.md")
+	notes, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("read notes: %w", err)
 	}
-	fmt.Fprintf(w.out, "Notes:\n%s\n", notes)
+	lines := strings.FieldsFunc(string(notes), func(r rune) bool { return r == '\n' || r == '\r' })
+	if len(lines) > 0 {
+		fmt.Fprintln(w.out, "Notes:", path)
+		for i, line := range lines {
+			if i >= len(lines)-3 || strings.HasPrefix(strings.TrimSpace(line), "- [ ] ") {
+				fmt.Fprintln(w.out, line)
+			}
+		}
+	}
+	return nil
+}
+
+// showTerms matches source aliases and drops table padding from the model input.
+func (w *workflow) showTerms(text string) error {
 	terms, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("read glossary: %w", err)
@@ -384,18 +474,14 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 			continue
 		}
 		for _, term := range strings.Split(strings.TrimSpace(cells[1]), ", ") {
-			if term != "" && bytes.Contains(raw, []byte(term)) {
-				fmt.Fprintln(w.out, row)
+			if term != "" && strings.Contains(text, term) {
+				for i := range cells {
+					cells[i] = strings.TrimSpace(cells[i])
+				}
+				fmt.Fprintln(w.out, strings.Join(cells, "|"))
 				break
 			}
 		}
-	}
-	if err := w.endings(i); err != nil {
-		return err
-	}
-	fmt.Fprintf(w.out, "Source:\n%s\n", raw)
-	if len(draft) > 0 {
-		fmt.Fprintf(w.out, "Existing draft, preserve before continuing:\n%s\n", draft)
 	}
 	return nil
 }

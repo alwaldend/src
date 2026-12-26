@@ -19,7 +19,7 @@ Read directories in numeric order to include author notes and repeated
 chapter titles. Each chapter can hold additional languages and assets.
 Build `//users/simeonwarren/books/corpse_retriever:epub` for the EPUB.
 
-The English archive covers the first 150 entries, through Chapter 143. Build
+The English archive covers the first 172 entries, through Chapter 163. Build
 `//users/simeonwarren/books/corpse_retriever:english` for the corresponding
 `<entry>/en.md` files or `//users/simeonwarren/books/corpse_retriever:epub_en`
 for the English EPUB. Both languages keep the source URL in YAML front
@@ -28,8 +28,8 @@ for names and recurring terms.
 
 Both reading editions omit entry 37, a second version of entry 36. They
 retain entry 38, the distinct story also titled “Chapter 37”, and the
-author’s notes at entries 30, 65, 70, 78, 95, 99 and 136. The EPUBs contain 811 Chinese
-and 149 English entries. The full Markdown targets and bilingual ZIP preserve both versions.
+author’s notes at entries 30, 65, 70, 78, 95, 99, 136, 160 and 170. The EPUBs contain 811 Chinese
+and 171 English entries. The full Markdown targets and bilingual ZIP preserve both versions.
 For [verification and packaging](../../../tools/books/README.md#verify-and-export)
 build `//users/simeonwarren/books/corpse_retriever:duplicates` and pass
 its `duplicates.json` with `--duplicates`.
@@ -41,8 +41,8 @@ Entries 33–36 use [UU看書](https://uukanshu.cc/book/25060/) to repair
 scrambled paragraphs and names. The Chinese files retain the TWKAN link
 in `original_source` alongside the replacement `source`.
 
-Entries 55, 57, 61, 65, 68, 69 and 71–150 retain the TWKAN edition with
-local corrections to damaged passages. Entries 65, 70, 78, 95, 99 and 136 carry
+Entries 55, 57, 61, 65, 68, 69 and 71–172 retain the TWKAN edition with
+local corrections to damaged passages. Entries 65, 70, 78, 95, 99, 136, 160 and 170 carry
 `kind: author-note` so translation can resume from the preceding story.
 
 ## Book data

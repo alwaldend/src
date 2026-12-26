@@ -253,6 +253,11 @@ func fold(line string) string {
 	}, norm.NFKD.String(line))
 }
 
+// unexpectedHeading detects an extra H1 while preserving repeated headings in the source.
+func unexpectedHeading(source, target string) bool {
+	return strings.HasPrefix(target, "# ") && !strings.HasPrefix(source, "# ")
+}
+
 // inspect checks aligned prose and reports ambiguous differences for human review.
 func (w *workflow) inspect(src, dst document, issues *[]string) error {
 	if promotion(src.Title) || promotion(dst.Title) {
@@ -289,7 +294,7 @@ func (w *workflow) inspect(src, dst document, issues *[]string) error {
 		return fmt.Errorf("untranslated Chinese heading")
 	}
 	for i, line := range b {
-		if strings.HasPrefix(line, "# ") && !strings.HasPrefix(a[i], "# ") {
+		if unexpectedHeading(a[i], line) {
 			return fmt.Errorf("block %d: unexpected heading", i+1)
 		}
 		if _, target, ok := strings.Cut(line, "]("); ok && !strings.Contains(target, ")") {
@@ -374,39 +379,85 @@ func through(source []byte, title string, lines []string) string {
 	return fmt.Sprintf("Through %d: %s", len(lines), digest([]byte(key)))
 }
 
-// checkpoint saves only the inspected prefix, even if the translator has appended more.
+// checkpoint saves only the inspected wording. A concurrent edit remains visible on resume.
 func (w *workflow) checkpoint(id string, source []byte, title string, lines []string) error {
-	count, _, _ := strings.Cut(strings.TrimPrefix(w.Checkpoint, "Through "), ": ")
-	n, err := strconv.Atoi(count)
-	if err != nil || n < 1 || n > len(lines) || through(source, title, lines[:n]) != w.Checkpoint {
-		return fmt.Errorf("checkpoint mismatch, recheck the draft against the frozen source")
+	var inspected []string
+	if w.Role == "reviewer" {
+		shown, err := w.readPrefix(id, "reader.displayed", source, title, w.Checkpoint)
+		if err != nil {
+			return err
+		}
+		if len(shown) > len(lines) {
+			return fmt.Errorf("draft shorter than displayed checkpoint, reconcile the removed blocks")
+		}
+		inspected = shown
+	} else {
+		count, _, _ := strings.Cut(strings.TrimPrefix(w.Checkpoint, "Through "), ": ")
+		n, err := strconv.Atoi(count)
+		if err != nil || n < 1 || n > len(lines) || through(source, title, lines[:n]) != w.Checkpoint {
+			return fmt.Errorf("checkpoint mismatch, recheck the draft against the frozen source")
+		}
+		inspected = lines[:n]
 	}
 	if len(w.Findings) > 0 {
 		if w.approved(id, w.pair(id)) {
 			return fmt.Errorf("cannot request edits on an approved pair")
 		}
-		if err := w.recordEdits(id, source, title, lines[:n]); err != nil {
-			return err
+		// Check new requests against the inspected range, but merge existing ones
+		// against the entire current draft so a shorter range cannot retire them.
+		var current []string
+		for _, item := range w.Findings {
+			index, _, _ := strings.Cut(item, "=")
+			n, err := strconv.Atoi(index)
+			if err != nil || n < 0 || n > len(inspected) {
+				return fmt.Errorf("expected a finding for blocks 0 to %d", len(inspected))
+			}
+			if n > 0 && inspected[n-1] != lines[n-1] {
+				fmt.Fprintf(w.out, "Skipped finding for changed block %d, recheck the revision\n", n)
+				continue
+			}
+			current = append(current, item)
+		}
+		if len(current) > 0 {
+			w.Findings = current
+			if err := w.recordEdits(id, source, title, lines); err != nil {
+				return err
+			}
 		}
 	}
-	record := w.base(id) + w.Checkpoint + "\n" + strings.Join(lines[:n], "\n\n")
-	if err := save(w.local(id, "reader.checkpoint"), []byte(record)); err != nil {
-		return fmt.Errorf("save reader checkpoint: %w", err)
+	if err := w.savePrefix(id, "reader.checkpoint", w.Checkpoint, inspected); err != nil {
+		return err
 	}
 	fmt.Fprintln(w.out, "Saved", w.Checkpoint)
 	return nil
 }
 
-// readCheckpoint verifies the original Through line against the saved text.
-// The current title, source and pins must still match before reusing coverage.
+// savePrefix keeps the last display separate from explicitly confirmed coverage.
+func (w *workflow) savePrefix(id, name, key string, lines []string) error {
+	record := w.base(id) + key + "\n" + strings.Join(lines, "\n\n")
+	if err := save(w.local(id, name), []byte(record)); err != nil {
+		return fmt.Errorf("save %s: %w", name, err)
+	}
+	return nil
+}
+
+// readCheckpoint returns only confirmed coverage, never the latest display.
 func (w *workflow) readCheckpoint(id string, source []byte, title string) ([]string, error) {
-	data, err := os.ReadFile(w.local(id, "reader.checkpoint"))
+	return w.readPrefix(id, "reader.checkpoint", source, title, "")
+}
+
+// readPrefix verifies the pins, source, title and saved wording against the Through line.
+func (w *workflow) readPrefix(id, name string, source []byte, title, expected string) ([]string, error) {
+	data, err := os.ReadFile(w.local(id, name))
 	if err != nil {
-		return nil, fmt.Errorf("load reader checkpoint: %w", err)
+		return nil, fmt.Errorf("load reader checkpoint %s: %w", name, err)
 	}
 	body, valid := strings.CutPrefix(string(data), w.base(id))
 	key, text, found := strings.Cut(body, "\n")
 	lines := strings.Split(text, "\n\n")
+	if expected != "" && key != expected {
+		return nil, fmt.Errorf("checkpoint mismatch, confirm the last range shown by next")
+	}
 	if !valid || !found || through(source, title, lines) != key {
 		return nil, fmt.Errorf("stale reader checkpoint, reconcile the source and title or reread from block 1")
 	}
@@ -415,6 +466,8 @@ func (w *workflow) readCheckpoint(id string, source []byte, title string) ([]str
 
 // compare reads one draft snapshot. Only full validation can create a review record.
 func (w *workflow) compare(ctx context.Context, id string) error {
+	// Manual ranges neither consume nor replace the display from next.
+	w.Role = ""
 	if (w.Resume || w.Checkpoint != "") && w.Start != 1 {
 		return fmt.Errorf("use --start only for a manual range")
 	}
@@ -507,7 +560,13 @@ func (w *workflow) compareRange(id string) (bool, error) {
 		fmt.Fprintf(w.out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
 	}
 	if end > start || changed {
-		fmt.Fprintln(w.out, through(raw, dst.Title, b[:end]))
+		key := through(raw, dst.Title, b[:end])
+		if w.Role == "reviewer" {
+			if err := w.savePrefix(id, "reader.displayed", key, b[:end]); err != nil {
+				return false, err
+			}
+		}
+		fmt.Fprintln(w.out, key)
 	}
 	return true, nil
 }
