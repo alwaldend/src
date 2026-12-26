@@ -2,7 +2,7 @@
 
 ## Purpose
 
-GrapheneBook developers can produce the generic x86-64 system and boot images from the locked checkout.
+GrapheneBook developers can produce generic and Cuttlefish desktop x86-64 images from the locked checkout.
 
 ## Requirements
 
@@ -31,3 +31,15 @@ development boot image independently of the system image build.
 - **WHEN** a developer builds the boot target on Linux x86-64
 - **THEN** unpacking boot.img recovers the pinned emulator kernel byte for byte
 - **AND** the image carries no ramdisk
+
+### Requirement: Desktop virtual device images
+
+GrapheneBook SHALL offer a separate Linux x86-64 build of the locked
+`aosp_cf_x86_64_desktop-trunk_staging-userdebug` product.
+
+#### Scenario: Request desktop images
+
+- **WHEN** a developer builds the desktop target
+- **THEN** the driver selects the Cuttlefish desktop configuration
+- **AND** Bazel declares the device metadata, boot, dynamic partition, user data and verified boot images for that product
+- **AND** the existing generic system and standalone kernel targets remain independent

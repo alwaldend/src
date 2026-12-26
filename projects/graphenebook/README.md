@@ -7,8 +7,9 @@ tags:
   - android
 ---
 
-GrapheneBook builds separate x86-64 Android system and boot images from
-pinned GrapheneOS sources. A bootable desktop disk is still pending.
+GrapheneBook targets the x86-64 Cuttlefish desktop and provides separate
+generic Android system and kernel builds from pinned GrapheneOS sources.
+Physical desktop hardware and installation media are still pending.
 
 ## Update the source lock
 
@@ -92,7 +93,57 @@ Android discovers plugins in the complete checkout, including sources
 inside nested Bazel packages. Check the plugin inputs and the release's
 Go workspace when updating the source lock.
 
-## Generate the Android product graph
+## Build the Cuttlefish desktop
+
+The desktop targets select `aosp_cf_x86_64_desktop-trunk_staging-userdebug`.
+Start with the graph test on Linux x86-64. It builds the host tools and
+generates the combined Soong and Kati graph without compiling the images.
+
+```sh
+bazel test //projects/graphenebook:desktop_graph_test
+```
+
+The test checks the image goals and output files, GrapheneOS apps, vendor
+SELinux policy and the desktop fstab in both the vendor image and first-stage
+ramdisk. Run `bazel build //projects/graphenebook:desktop_graph`
+to inspect the graph under `bazel-bin/projects/graphenebook/desktop_graph/out/`.
+The upstream product allows missing dependencies, so a successful graph
+check does not guarantee a completed build or boot.
+
+To compile the images, use an existing local directory with space for
+a separate Android build. Reuse its absolute path across restarts.
+
+```sh
+bazel build \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:desktop
+```
+
+The desktop build runs its own graph generation. Bazel publishes the files
+listed in Android's `device/google/cuttlefish/required_images` under
+`bazel-bin/projects/graphenebook/desktop/target/product/vsoc_x86_64_only/`.
+`super.img` contains the system and vendor partitions. The remaining files
+provide boot and ramdisk images, verified boot metadata, user data and
+`android-info.txt`. These guest images require a Cuttlefish host environment.
+
+### Missing `desktop_init_dev_config` during boot
+
+Early in each boot, Android's `init` tries to start the one-shot
+`init_dev_config` service before `apexd-bootstrap` activates core Android
+modules (APEX packages). The helper can set device-specific properties
+and select which APEX packages to activate.
+
+The pinned desktop product sets `ro.vendor.init_dev_config.path` to
+`/vendor/bin/desktop_init_dev_config`, but the image build plan has no
+step to install it. If the file is absent, `init` logs
+`Cannot find '/vendor/bin/desktop_init_dev_config'` and continues to the
+next command. Whether the desktop can finish booting without those settings
+remains unverified. When testing the guest, check the boot log for subsequent
+APEX activation failures.
+
+## Generate the generic Android product graph
 
 ```sh
 bazel build //projects/graphenebook:graph
