@@ -1,0 +1,38 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+filegroup(
+    name = "helm_traefik",
+    srcs = [
+        "main.tf",
+        "//third_party/io_traefik_traefik:artifacts.json",
+    ],
+    visibility = ["//:__subpackages__"],
+)
+
+terraform_test_map(
+    name = "tf_tests",
+    args = {
+        "fmt": [
+            "--direct",
+            "fmt",
+            "-check",
+            "-recursive",
+        ],
+        "test": [
+            "test",
+            "-no-color",
+        ],
+        "validate": ["validate"],
+    },
+    data = [":helm_traefik"] + glob(["tests/*.tftest.hcl"]),
+    providers = ["@terraform_provider_hashicorp_helm//:provider"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//projects/tf_modules:__pkg__"],
+)

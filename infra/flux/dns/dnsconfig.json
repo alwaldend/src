@@ -14,12 +14,26 @@
             },
             "dsp": ["all"]
         },
+        "ingress": {
+            "A": {
+                "name": "ingress.flux",
+                "address": "192.168.10.65"
+            },
+            "dsp": ["dc1"]
+        },
         "operator": {
             "CNAME": {
                 "name": "operator.flux.alwaldend.com",
                 "target": "ingress.alwaldend.com."
             },
-            "dsp": ["all"]
+            "dsp": ["global"]
+        },
+        "operator_dc1": {
+            "CNAME": {
+                "name": "operator.flux.alwaldend.com",
+                "target": "ingress.flux.alwaldend.com."
+            },
+            "dsp": ["dc1"]
         },
         "openid": {
             "CNAME": {

@@ -5,7 +5,7 @@ package(transitive_visibility = "//third_party:transitive_consumers")
 
 exports_files(
     ["artifacts.json"],
-    visibility = ["//infra/flux/tf:__pkg__"],
+    visibility = ["//projects/tf_modules/helm_traefik:__pkg__"],
 )
 
 third_party_artifact_mirror(inventory = "artifacts.json")

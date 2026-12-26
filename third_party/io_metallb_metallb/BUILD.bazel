@@ -3,6 +3,14 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//third_party:transitive_consumers")
 
+exports_files(
+    [
+        "artifacts.json",
+        "values.yaml",
+    ],
+    visibility = ["//projects/tf_modules/helm_metallb:__pkg__"],
+)
+
 third_party_artifact_mirror(inventory = "artifacts.json")
 
 docs_filegroup(

@@ -24,6 +24,56 @@ sh_test(
     ],
 )
 
+al_helm_chart_package(
+    name = "privileged_namespace",
+    chart_dir = "charts/privileged-namespace",
+    chart_name = "alwaldend-privileged-namespace",
+    visibility = ["//:__subpackages__"],
+    deps = [":default"],
+)
+
+sh_test(
+    name = "privileged_namespace_test",
+    srcs = ["test/privileged_namespace.sh"],
+    args = [
+        "$(rootpath //tools/helm)",
+        "$(rootpath :privileged_namespace)",
+    ],
+    data = [
+        ":privileged_namespace",
+        "//tools/helm",
+    ],
+)
+
+al_helm_chart_package(
+    name = "metallb_l2",
+    chart_dir = "charts/metallb-l2",
+    chart_name = "alwaldend-metallb-l2",
+    visibility = ["//:__subpackages__"],
+    deps = [":default"],
+)
+
+exports_files(
+    [
+        "charts/metallb-l2/Chart.yaml",
+        "charts/privileged-namespace/Chart.yaml",
+    ],
+    visibility = ["//:__subpackages__"],
+)
+
+sh_test(
+    name = "metallb_l2_test",
+    srcs = ["test/metallb_l2.sh"],
+    args = [
+        "$(rootpath //tools/helm)",
+        "$(rootpath :metallb_l2)",
+    ],
+    data = [
+        ":metallb_l2",
+        "//tools/helm",
+    ],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],

@@ -18,8 +18,11 @@ The node holds the only etcd member. Back it up before replacing the VM.
 
 ## Provisioning order
 
-1. Reconcile the [AppRole](../approle/README.md) and [DNS](../dns/README.md)
-   roots first. Verify the API name resolves to the control-plane address.
+1. Reconcile the [AppRole](../approle/README.md) root. For a fresh cluster,
+   reconcile [DNS](../dns/README.md) before setup. Verify the API name
+   resolves to the control-plane address. When upgrading with working
+   API DNS, defer DNS changes until the
+   [Operator cutover](../tf/README.md#cut-over-the-operator-url).
 2. From dev1, check the `src_infra_flux` Xen Orchestra resource set has the
    template, local storage and DC1 network. Review the setup plan and
    confirm only the single expected VM and its cluster resources.
@@ -34,6 +37,6 @@ The node holds the only etcd member. Back it up before replacing the VM.
    The API trusts the Vault OIDC issuer and binds `vault:src_infra_flux_admins`
    to `cluster-admin`. The API firewall allows the node, pods, dev1, Vault,
    VictoriaMetrics and the public gateway's private WireGuard address.
-4. Install the [workloads](../tf/README.md) and verify the backend
-   certificate before updating [public ingress](../../ingress/README.md).
-   The gateway uses verified HTTPS on the node's port 30443.
+4. Install the [workloads](../tf/README.md#metallb-and-traefik).
+   Verify the MetalLB announcement and backend TLS on TCP 443 before
+   updating [public ingress](../../ingress/README.md).

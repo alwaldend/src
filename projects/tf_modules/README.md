@@ -26,6 +26,9 @@ and optional standard SMB exports.
 
 The [Talos cluster module](talos_cluster_xcpng/README.md) provisions XCP-ng
 guests through Xen Orchestra and bootstraps Kubernetes with Talos.
+The [MetalLB module](helm_metallb/README.md) installs a layer 2 address
+pool. The [Traefik module](helm_traefik/README.md) requests a dedicated
+address from that pool for HTTPS ingress.
 
 ## Links
 

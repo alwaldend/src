@@ -16,7 +16,8 @@ Each Terraform root has separate state.
 2. [DNS](dns/README.md) publishes the node, API and Operator records.
 3. [Cluster setup](tf_setup/README.md) provisions the VM, bootstraps
    Kubernetes and publishes the cluster CA in Vault.
-4. [Workloads](tf/README.md) installs the controllers and FluxInstance.
+4. [Workloads](tf/README.md) installs MetalLB, Traefik, cert-manager, the
+   Flux Operator and FluxInstance.
 
 ## Architecture
 
@@ -31,15 +32,21 @@ the named action.
 
 ## Operator network access
 
-When deployed, [Flux Status](https://operator.flux.alwaldend.com) uses
-[public ingress](../ingress/README.md#split-dns) from both DNS views.
-Traefik requires a trusted client certificate and verifies the backend
-certificate against `operator.flux.alwaldend.com`.
+[Flux Status](https://operator.flux.alwaldend.com) uses the same URL
+inside and outside DC1. [Split DNS](../ingress/README.md#split-dns) sends
+DC1 browsers directly to cluster Traefik over HTTPS. MetalLB announces
+its address on the LAN. DC1 browsers must trust the Vault CA that signs
+the certificate for `operator.flux.alwaldend.com`.
+
+Public browsers connect to the public gateway with a client certificate.
+The gateway connects to the same MetalLB address over WireGuard and
+verifies the certificate against the Operator hostname.
 
 [![Public and DC1 browser routes to the Flux Operator and Vault](docs/assets/network-access.svg)](docs/assets/network-access.svg)
 
-The public browser presents a client certificate for both Flux on port 443
-and Vault on port 8200. DC1 browsers connect directly to Vault. After login,
+Both routes use Vault login. Public browsers also present a client certificate
+for Vault on port 8200. DC1 browsers connect directly to both services
+without a client certificate. After login,
 Vault redirects the browser to `https://operator.flux.alwaldend.com/oauth2/callback`.
 The Operator exchanges the authorization code with Vault.
 

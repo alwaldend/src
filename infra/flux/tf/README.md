@@ -7,9 +7,8 @@ image, then applies the FluxInstance after the operator is ready. The instance
 uses the distribution embedded in the operator and pulls controller images
 from Forgejo. The chart and images support anonymous reads.
 
-The workload root also installs cert-manager with its CRDs and Traefik on
-the single Talos node. Both pull their pinned charts
-and images from Forgejo. Publish the
+The workload root also installs cert-manager, MetalLB and Traefik on the
+single Talos node. Publish the
 [Helm charts](../../../third_party/README.md#mirror-release-artifacts) and
 [OCI images](../../images/README.md#oci-images) separately before applying
 the workload root. The image inventories also supply the Flux CLI version
@@ -33,6 +32,42 @@ Terraform orders these releases. FluxInstance reconciliation continues
 after the Helm release completes. Bump the local instance chart version
 when changing its template so Terraform plans a Helm upgrade.
 
+## MetalLB and Traefik
+
+The DC1 A record for `ingress.flux.alwaldend.com` in the
+[Flux DNS inventory](../dns/README.md) supplies the address for the
+MetalLB pool, Traefik Service and public gateway. Before deploying, confirm
+that the address is unused on the LAN and outside DHCP. DNS alone cannot
+reserve an address on the network.
+
+The [MetalLB module](../../../projects/tf_modules/helm_metallb/README.md)
+owns the first three releases. The
+[Traefik module](../../../projects/tf_modules/helm_traefik/README.md)
+waits for the pool before requesting the ingress address. Flux supplies
+the Helm provider, mirrored image pins, single-node setting and DC1 address.
+
+1. `metallb-namespace` stores its release in `kube-system`. The
+   [privileged namespace chart](../../../projects/helm_charts/README.md#privileged-namespace)
+   creates `metallb-system` for MetalLB's host-networked speaker. Keep
+   writes restricted to administrators. Helm retains this namespace on
+   uninstall and requires matching ownership for an existing namespace.
+2. `metallb` installs the [mirrored chart](../../../third_party/io_metallb_metallb/README.md)
+   and CRDs. The controller and speaker use digest-pinned Forgejo images
+   with both FRR modes disabled.
+3. `ingress` installs the [layer 2 chart](../../../projects/helm_charts/README.md#metallb-layer-2).
+   Its `IPAddressPool` contains one `/32` with automatic allocation disabled.
+   Only the `traefik` namespace can request it. The `L2Advertisement`
+   selects only that pool.
+4. `traefik` runs a non-root Deployment under normal Pod Security.
+   Its LoadBalancer Service explicitly requests the address and forwards
+   TCP 443 to HTTPS on 8443. NodePort allocation is disabled.
+
+The single Talos control plane carries the load balancer exclusion label.
+This cluster sets [`speaker.ignoreExcludeLB`](https://metallb.io/troubleshooting/#metallb-is-not-advertising-my-service-from-my-control-plane-nodes-or-from-my-single-node-cluster)
+so the speaker can announce the IP via ARP. Speaker gossip is disabled
+on this one node. Revisit node selection and memberlist before adding nodes.
+The address is unavailable while the VM is down.
+
 ## Operator ingress
 
 The workload root also installs the [public gateway’s discovery chart](../../ingress/README.md#external-traefik-discovery).
@@ -40,20 +75,36 @@ The workload root also installs the [public gateway’s discovery chart](../../i
 Open https://operator.flux.alwaldend.com and sign in with Vault OIDC.
 The Flux user group receives the Kubernetes `view` role.
 
-Public Traefik verifies the cluster's certificate against the Operator
-hostname over HTTPS on NodePort 30443. All browsers, including DC1 clients,
-must present a trusted client certificate to the public gateway.
+In DC1 the Operator CNAME points to `ingress.flux.alwaldend.com`.
+Browsers connect directly to cluster Traefik on TCP 443 and validate
+the Vault-issued server certificate for `operator.flux.alwaldend.com`.
+Cluster Traefik does not require a browser client certificate.
+
+Globally the alias points to `ingress.alwaldend.com`. Public Traefik
+requires a trusted client certificate and verifies the cluster's server
+certificate against the Operator hostname over WireGuard.
 
 ### Cut over the Operator URL
 
-1. Check that the public gateway can reach the control plane over WireGuard and
-   verify its TLS certificate using the Operator hostname.
-2. Publish the Operator alias. Check that both DNS views resolve the
-   ingress name to the public address. Keep TCP 80 reachable for HTTP-01.
-3. Deploy the public route. Verify the Let's Encrypt certificate and
-   check that connections without a client certificate fail.
-4. Keep the Vault callback and UI base URL in sync. Test login from
-   both views.
+On a fresh installation the DNS root already published the Operator
+aliases alongside the API name. The UI remains unavailable until the
+workloads and TLS certificate are ready. When upgrading with working API
+DNS, the workload root reads the new address from the repository, so
+you can test it before publishing the DC1 alias.
+
+1. Confirm that the Traefik Service has the expected address and MetalLB
+   reports a layer 2 announcement. Verify HTTPS from the public gateway over
+   WireGuard using that address and the Operator hostname for TLS. For an
+   upgrade, check that the Service has no remaining NodePort allocation.
+2. From DC1, override the Operator hostname locally to the MetalLB address
+   for a test request. Verify HTTPS with the Vault CA and no client
+   certificate.
+3. On upgrade, apply the DNS root now. Verify both DNS answers. Deploy
+   the public route and keep public TCP 80 reachable for HTTP-01. Verify
+   the Let's Encrypt certificate and check that public connections
+   without a client certificate fail.
+4. Test Vault login from each view. Both must return to
+   `https://operator.flux.alwaldend.com/oauth2/callback`.
 
 The [Flux AppRole root](../approle/README.md) supplies the Vault OIDC client.
 cert-manager uses a short-lived Flux service account token to renew the
