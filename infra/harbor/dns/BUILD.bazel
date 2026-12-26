@@ -1,5 +1,6 @@
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
@@ -7,6 +8,20 @@ infra_terraform_dns(
     name = "tf",
     configs = ["//infra/harbor:dns_al"],
     dc1 = True,
+    validate = True,
+)
+
+terraform_test_map(
+    name = "cluster",
+    args = {"dns": [
+        "test",
+        "-no-color",
+    ]},
+    data = [
+        "tests/cluster.tftest.hcl",
+        ":dnsconfig",
+        "//projects/tf_modules/dns_records/normalize",
+    ],
 )
 
 docs_filegroup(
