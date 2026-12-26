@@ -17,6 +17,20 @@ modules with their owning stage, and reuse existing modules before extracting
 shared behavior. A module should express a useful boundary, not merely wrap
 each resource individually.
 
+## XCP-ng virtual machines
+
+Use [projects/tf_modules/xenorchestra_vm](../../../../../projects/tf_modules/xenorchestra_vm/README.md)
+for new and migrated VMs. Extend the module for missing behavior. Include
+`//projects/tf_modules/xenorchestra_vm` in both runtime and test data. Keep
+provider configuration, resource-set selection and guest bootstrap in the root.
+
+Check balloon driver support and peak demand. A guest must tolerate its
+minimum even during migration. Set `memory_min_mib` equal to `memory_max_mib`
+when support or a safe floor is uncertain. Preserve existing maximums unless
+resizing is intended. For adoption, map each address with `moved` blocks,
+retain disk order and lifecycle guards, and check the plan for unexpected
+replacement or deletion. Follow the migration cleanup procedure below.
+
 ## Package conventions
 
 Terraform packages declare `.tf` files and configuration inputs in `data`,

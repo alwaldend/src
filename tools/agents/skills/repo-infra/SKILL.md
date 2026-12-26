@@ -139,6 +139,12 @@ through the authorized declarative workflow.
 
 For Helm charts and `helm_release` integration, follow `repo-helm`.
 
+For XCP-ng VMs in Terraform, use the shared
+[`xenorchestra_vm` module](../../../../projects/tf_modules/xenorchestra_vm/README.md).
+Do not declare raw `xenorchestra_vm` resources in infrastructure roots.
+Check guest balloon support and the workload's safe minimum before enabling
+dynamic memory. Use fixed RAM if either is unknown.
+
 Prefer the pinned provider's documented environment variables for credentials
 and endpoints, supplied through the existing injection flow and shared helpers.
 Avoid redundant Terraform variables and provider arguments when those native
