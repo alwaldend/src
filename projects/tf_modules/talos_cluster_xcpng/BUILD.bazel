@@ -4,8 +4,15 @@ load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
 package(transitive_visibility = "//projects:transitive_consumers")
 
 filegroup(
+    name = "flux_issuer",
+    srcs = ["flux.json"],
+    visibility = ["//infra/harbor/approle:__pkg__"],
+)
+
+filegroup(
     name = "talos_cluster_xcpng",
     srcs = [
+        ":flux_issuer",
         "//data/ssl/alwaldend.com:ica_servers",
         "//projects/tf_modules/xenorchestra_vm",
     ] + glob([
@@ -42,7 +49,10 @@ terraform_test_map(
 
 docs_filegroup(
     name = "docs",
-    srcs = ["README.md"] + _EXAMPLES,
+    srcs = [
+        "README.md",
+        ":flux_issuer",
+    ] + _EXAMPLES,
     preserve_paths = True,
     visibility = ["//projects/tf_modules:__pkg__"],
 )

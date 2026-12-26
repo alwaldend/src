@@ -53,6 +53,8 @@ module "cluster" {
   cluster_endpoint = local.endpoint
   bootstrap_node   = "controlplane1"
   single_node      = true
+  flux_disabled    = true
+  kubernetes_api   = local.kubernetes_api
   vault            = { path = var.talos_config_path }
 
   xcpng = {
@@ -67,11 +69,6 @@ module "cluster" {
   }
   nodes = { controlplane1 = local.node }
   patches = {
-    controlplane = [
-      file("${path.module}/config/reset-authentication.yaml"),
-      yamlencode(local.authentication),
-      yamlencode(local.api_rule),
-      file("${path.module}/config/administrators.yaml"),
-    ]
+    controlplane = [file("${path.module}/config/administrators.yaml")]
   }
 }

@@ -1,6 +1,16 @@
 # Generate the real Talos configuration locally. Intercept every remote operation.
 mock_provider "xenorchestra" {}
-mock_provider "vault" {}
+mock_provider "vault" {
+  mock_data "vault_kv_secret_v2" {
+    defaults = {
+      data = {
+        issuer        = "https://flux.example.org:6443"
+        address       = "192.0.2.60"
+        kubernetes_ca = "test-flux-ca"
+      }
+    }
+  }
+}
 
 override_resource {
   target = module.cluster.talos_cluster.this
@@ -34,23 +44,18 @@ run "bootstrap" {
 
   assert {
     condition = (
-      local.api_rule.portSelector.protocol == "tcp" &&
-      local.api_rule.portSelector.ports == [6443] &&
-      toset(local.api_rule.ingress[*].subnet) == toset([
+      module.cluster.flux_username == "flux:system:serviceaccount:harbor:harbor-deployer" &&
+      toset(local.kubernetes_api.allowed_subnets) == toset([
         "${local.node.address}/32", "10.244.0.0/16",
         "${jsondecode(file("../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address}/32",
-        "${jsondecode(file("../../flux/dns/dnsconfig.json")).records.controlplane1.A.address}/32",
       ])
     )
-    error_message = "Permit only the Harbor node, its pods, dev1 and the Flux node on the Kubernetes API port."
+    error_message = "Only add the Harbor node, its pods and dev1 to the module's Flux allowlist."
   }
 
   assert {
     condition = (
-      one(local.authentication.configuration.jwt).issuer.url == var.oidc_issuer &&
-      one(one(local.authentication.configuration.jwt).issuer.audiences) == var.oidc_client_id &&
-      one(local.authentication.configuration.jwt).issuer.certificateAuthority == file("../../../data/ssl/alwaldend.com/pki_ca_servers.crt") &&
-      one(local.authentication.configuration.jwt).claimMappings.groups.prefix == "vault:" &&
+      local.kubernetes_api.vault_oidc == { issuer = var.oidc_issuer, audience = var.oidc_client_id } &&
       yamldecode(yamldecode(file("config/administrators.yaml")).manifest).roleRef.name == "cluster-admin" &&
       one(yamldecode(yamldecode(file("config/administrators.yaml")).manifest).subjects).name == "vault:src_infra_harbor_admins"
     )

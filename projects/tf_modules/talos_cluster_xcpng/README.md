@@ -13,9 +13,7 @@ with Xen guest tools, and the Xen Orchestra resource set.
 
 From a root at `infra/<project>/tf_setup`, replace the example labels and
 addresses with the project's inventory. Provide a stable endpoint that
-resolves to the control plane or a load balancer before first boot. Copy
-[firewall.yaml](examples/firewall.yaml) into that root's `config/` directory,
-adapt it to the cluster and include it in the root's Bazel data.
+resolves to the control plane or a load balancer before first boot.
 
 ```hcl
 module "cluster" {
@@ -35,8 +33,8 @@ module "cluster" {
     gateway       = "192.0.2.1"
     prefix_length = 25
   }
-  patches = {
-    controlplane = [file("${path.module}/config/firewall.yaml")]
+  kubernetes_api = {
+    allowed_subnets = ["192.0.2.10/32", "192.0.2.11/32", "10.244.0.0/16", "198.51.100.10/32"]
   }
   nodes = {
     alpha = { machine_type = "controlplane", address = "192.0.2.10" }
@@ -44,6 +42,23 @@ module "cluster" {
   }
 }
 ```
+
+## Flux authentication
+
+`flux_disabled` defaults to `false`. Terraform reads the Flux issuer,
+public Kubernetes CA and source address from the [public issuer record](flux.json). Grant the setup identity
+read access to that exact KV v2 data path. Configure Flux discovery before
+applying a managed cluster. Set `flux_disabled = true` on Flux itself
+and on independent clusters to skip this dependency entirely.
+
+The cluster name supplies the JWT audience and the namespace on Flux.
+For `lab`, the only accepted Flux subject is
+`system:serviceaccount:lab:lab-deployer`. The `flux_username` output
+gives the prefixed Kubernetes user for a separate RoleBinding. The module
+grants no deployment rights. Set `kubernetes_api.vault_oidc` with
+`issuer` and `audience` to retain Vault login alongside Flux.
+Only the issuer cluster needs `kubernetes_api.issuer_discovery` and a
+corresponding discovery role binding.
 
 ## Single-node cluster
 
@@ -96,11 +111,14 @@ contain several YAML documents. Use separate list entries to patch the same
 document twice. For example, add `patches = [file("${path.module}/config/beta.yaml")]`
 inside `beta` to override a worker setting on that node.
 
-The caller owns API firewall policy. Ensure every node can resolve
-the endpoint during bootstrap. The example allows TCP 6443 from the two
+Use `kubernetes_api.allowed_subnets` to manage the API firewall. The module
+adds the Flux node to a nonempty allowlist unless Flux trust is disabled.
+Ensure every node can resolve the endpoint during bootstrap. The example allows TCP 6443 from the two
 nodes, the pod subnet and a deployment host. Update the rule when adding
 nodes or clients. The module supplies no Kubernetes API allowlist if you
-omit it. The runner also needs Talos API access to each node on TCP 50000.
+omit it. If you supply a custom [firewall patch](examples/firewall.yaml),
+include any required Flux address yourself. The runner also needs Talos API
+access to each node on TCP 50000.
 
 ## Node storage
 

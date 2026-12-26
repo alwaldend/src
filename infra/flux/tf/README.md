@@ -32,6 +32,21 @@ Terraform orders these releases. FluxInstance reconciliation continues
 after the Helm release completes. Bump the local instance chart version
 when changing its template so Terraform plans a Helm upgrade.
 
+## Remote deployment identities
+
+The [target list](../deployment-targets.json) adds the registered control
+planes to the API firewall. While this list is nonempty, the chart grants
+anonymous reads of the two [discovery endpoints](../tf_setup/README.md#service-account-discovery). The FluxInstance release
+creates one namespace and one ServiceAccount per target on the Flux cluster.
+For Harbor the subject is `system:serviceaccount:harbor:harbor-deployer`.
+The account has token automount disabled and receives no local role bindings.
+Only platform administrators should have write access to this namespace.
+Helm keeps the namespace on removal to preserve any other resources in it.
+
+The FluxInstance enables `ObjectLevelWorkloadIdentity` on helm-controller
+so it can request a token for the account named by the remote connection
+ConfigMap. The receiving cluster controls authorization separately.
+
 ## MetalLB and Traefik
 
 The DC1 A record for `ingress.flux.alwaldend.com` in the

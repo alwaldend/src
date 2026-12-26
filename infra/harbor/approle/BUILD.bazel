@@ -24,6 +24,7 @@ _CONFIG = [
     "main.tf",
     "variables.tf",
     "//infra/vault/tf:dns_access",
+    "//projects/tf_modules/talos_cluster_xcpng:flux_issuer",
     "//projects/tf_modules/vault_approle",
     "//projects/tf_modules/vault_oidc_provider",
     "//projects/tf_modules/vault_pki_server",
@@ -40,7 +41,19 @@ al_terraform_package(
     },
     providers = ["@terraform_provider_hashicorp_vault//:provider"],
     test_kwargs = {
-        "data": _CONFIG,
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+        },
+        "data": _CONFIG + ["tests/flux_issuer.tftest.hcl"],
         "validate": True,
     },
 )

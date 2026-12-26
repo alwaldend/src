@@ -114,6 +114,7 @@ data "talos_machine_configuration" "node" {
       name       = "forgejo.alwaldend.com"
       ca         = file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt")
     })] : [],
+    each.value.machine_type == "controlplane" ? local.api_patches : [],
     var.patches.common,
     var.patches[each.value.machine_type],
     each.value.patches,

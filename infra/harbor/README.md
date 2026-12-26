@@ -24,5 +24,7 @@ will reconcile Harbor through a remote `HelmRelease`. Its target will be
 Harbor namespace. Flux will own chart installation and upgrades. Terraform
 will handle infrastructure only.
 
-The registry release and persistent storage are still pending. Clients
+The [cluster setup](tf_setup/README.md#flux-access) authenticates the
+Harbor deployer. Namespace permissions, the registry release and persistent
+storage are still pending. Clients
 will use `https://harbor.alwaldend.com`.

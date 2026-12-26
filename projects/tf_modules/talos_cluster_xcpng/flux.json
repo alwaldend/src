@@ -1,0 +1,4 @@
+{
+    "mount": "secrets",
+    "name": "alwaldend.com/vault1/approles/src_infra_flux/kubernetes-issuer"
+}

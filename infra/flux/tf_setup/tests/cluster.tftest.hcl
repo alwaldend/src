@@ -32,27 +32,39 @@ run "bootstrap" {
 
   assert {
     condition = (
-      local.api_rule.portSelector.protocol == "tcp" &&
-      local.api_rule.portSelector.ports == [6443] &&
-      toset(local.api_rule.ingress[*].subnet) == toset([
-        "192.168.10.60/32", "10.244.0.0/16", "10.10.0.1/32",
+      toset(local.kubernetes_api.allowed_subnets) == toset([
+        "192.168.10.51/32", "192.168.10.60/32", "10.244.0.0/16", "10.10.0.1/32",
         "${jsondecode(file("../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address}/32",
         "${jsondecode(file("../../vault/dns/dnsconfig.json")).records.host1.A.address}/32",
         "${jsondecode(file("../../victoria_metrics/dns/dnsconfig.json")).records.local.A.address}/32",
       ])
     )
-    error_message = "Restrict the API to the node, pods, deployment host, Vault, metrics and the public gateway's WireGuard address."
+    error_message = "Restrict the API to the node, pods, deployment host, Harbor node, Vault, metrics and the public gateway's WireGuard address."
   }
 
   assert {
     condition = (
-      one(local.authentication.configuration.jwt).issuer.url == var.oidc_issuer &&
-      one(one(local.authentication.configuration.jwt).issuer.audiences) == var.oidc_client_id &&
-      one(local.authentication.configuration.jwt).issuer.certificateAuthority == file("../../../data/ssl/alwaldend.com/pki_ca_servers.crt") &&
-      one(local.authentication.configuration.jwt).claimMappings.groups.prefix == "vault:" &&
+      local.kubernetes_api.vault_oidc == { issuer = var.oidc_issuer, audience = var.oidc_client_id } &&
       yamldecode(yamldecode(file("config/administrators.yaml")).manifest).roleRef.name == "cluster-admin" &&
       one(yamldecode(yamldecode(file("config/administrators.yaml")).manifest).subjects).name == "vault:src_infra_flux_admins"
     )
     error_message = "Trust only the configured Vault issuer and bind its Flux administrators to cluster-admin."
+  }
+
+  assert {
+    condition     = module.cluster.flux_username == null && local.kubernetes_api.issuer_discovery
+    error_message = "Flux must expose discovery without trusting its own issuer as an external identity provider."
+  }
+  assert {
+    condition = (
+      vault_kv_secret_v2.flux_issuer.name != var.talos_config_path &&
+      jsondecode(vault_kv_secret_v2.flux_issuer.data_json) == {
+        issuer        = local.endpoint
+        address       = local.node.address
+        kubernetes_ca = module.cluster.kubernetes_ca
+      } &&
+      startswith(module.cluster.kubernetes_ca, "-----BEGIN CERTIFICATE-----")
+    )
+    error_message = "Publish only Flux's public issuer details outside its Talos credentials."
   }
 }

@@ -45,3 +45,15 @@ delivery SHALL remain separate from this Terraform root.
 - **WHEN** Kubernetes accepts administrative requests
 - **THEN** the API firewall admits only the node, its pod network, dev1 and the Flux node
 - **AND** the Vault administrator binding grants cluster administration to the Harbor administrators group
+
+### Requirement: Authenticate the Flux deployer
+
+Harbor SHALL use the shared Talos module's default Flux trust alongside Vault
+administrator authentication.
+
+#### Scenario: Prepare Harbor for reconciliation
+
+- **WHEN** Harbor setup reads the Flux issuer
+- **THEN** the Harbor AppRole has read access only to the separate public issuer record in Flux's Vault subtree
+- **AND** the Harbor audience and Harbor deployment account are required
+- **AND** this trust grants no workload or administrator role to Flux

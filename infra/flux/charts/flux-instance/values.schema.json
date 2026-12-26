@@ -1,0 +1,16 @@
+{
+    "$schema": "https://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+        "deploymentTargets": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "type": "string",
+                "maxLength": 54,
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "not": { "pattern": "^(default$|kube-)" }
+            }
+        }
+    }
+}

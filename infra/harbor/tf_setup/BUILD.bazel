@@ -5,12 +5,9 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
     "config/administrators.yaml",
-    "config/reset-authentication.yaml",
     "main.tf",
     "patches.tf",
-    "//data/ssl/alwaldend.com:ica_servers",
     "//infra/dev/dns:dnsconfig",
-    "//infra/flux/dns:dnsconfig",
     "//infra/harbor/dns:dnsconfig",
     "//projects/tf_modules/talos_cluster_xcpng",
 ]
