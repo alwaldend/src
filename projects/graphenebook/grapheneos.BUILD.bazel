@@ -1,0 +1,6 @@
+# Match device/generic/goldfish/board/kernel/x86_64.mk in the locked checkout.
+filegroup(
+    name = "kernel_x86_64",
+    srcs = ["checkout/kernel/prebuilts/6.18/x86_64/kernel-6.18"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)

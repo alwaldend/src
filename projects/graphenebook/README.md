@@ -7,8 +7,8 @@ tags:
   - android
 ---
 
-GrapheneBook pins the GrapheneOS sources for a planned desktop image.
-Hardware selection and a bootable image are still pending.
+GrapheneBook builds separate x86-64 Android system and boot images from
+pinned GrapheneOS sources. A bootable desktop disk is still pending.
 
 ## Update the source lock
 
@@ -142,3 +142,27 @@ or boot the image.
 The pinned generic product disables `vendor.img`. These development
 images use Android test keys and require a compatible boot and vendor
 environment. A standalone desktop disk image is still pending.
+
+## Build the x86-64 boot image
+
+On Linux x86-64, build the kernel partition independently of Soong.
+
+```sh
+bazel build //projects/graphenebook:boot
+bazel test //projects/graphenebook:boot_test
+```
+
+The boot target uses Android's `mkbootimg` to package the 6.18 kernel
+selected by the locked Goldfish emulator configuration. Bazel tracks the
+prebuilt and packaging tools directly. The first fetch still requires the
+Repo checkout. Building the boot image does not compile Android or the kernel.
+
+The unsigned version 4 image is at `bazel-bin/projects/graphenebook/boot.img`.
+The test uses Android's `unpack_bootimg` and compares the extracted kernel
+byte for byte with the prebuilt. To extract it for QEMU, run
+`bazel build //projects/graphenebook:unpack_boot` and pass
+`bazel-bin/projects/graphenebook/unpacked/kernel` to `-kernel`.
+
+The boot partition contains no ramdisk. Booting the system image also
+requires first-stage Android init, matching storage modules, a partition
+map and a compatible vendor environment.
