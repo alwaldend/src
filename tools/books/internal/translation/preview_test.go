@@ -1,9 +1,40 @@
 package translation
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
+
+// TestPreviewContinuity starts an independent reader without advancing the translator.
+func TestPreviewContinuity(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had three books.")
+	turn(t, o, "submit")
+	o.Entry = "0038"
+	turn(t, o, "prepare")
+	put(t, o.Book+"/glossary.md", "Use past tense.\n\n| 小遠 | Little Yuan | name |\n| 小李 | Little Li | name |")
+	put(t, o.Work+"/notes.md", "Old plot\n- [ ] Which river?\nDay 1\nDay 2\nDay 3\n")
+	put(t, o.Work+"/arc.md", "He is on the bridge.")
+	if strings.Contains(turn(t, o, "preview"), "Little Yuan") {
+		t.Fatal("routine previews repeated opening context")
+	}
+	o.Continuity = true
+	out := turn(t, o, "preview")
+	for _, want := range []string{"Use past tense.", "小遠", "Which river?", "Day 3", "on the bridge", "Ending 0037", "He had three books."} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %s from %s", want, out)
+		}
+	}
+	if strings.Contains(out, "Old plot") || strings.Contains(out, "Little Li") {
+		t.Fatal(out)
+	}
+	if _, err := os.Stat(o.Work + "/0038/drafting.start"); !os.IsNotExist(err) {
+		t.Fatal("reviewer started the drafting clock")
+	}
+}
 
 // TestPreview checks that the reviewer can spot recurring new terms before a draft exists.
 func TestPreview(t *testing.T) {

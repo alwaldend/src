@@ -68,6 +68,10 @@ type Options struct {
 	Wait time.Duration
 	// Checkpoint is the exact Through line inspected by the reader.
 	Checkpoint string
+	// Checked identifies a displayed blind sample the reader has verified.
+	Checked string
+	// Continuity includes the opening context for a new reviewer's first preview.
+	Continuity bool
 	// Resume compares edits and new blocks with the last saved prefix.
 	Resume bool
 	// Hints includes optional language diagnostics.
@@ -205,6 +209,8 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 		return w.submit()
 	case "stats":
 		return w.stats()
+	case "sample":
+		return w.sample(ctx)
 	}
 	if op == "scan" {
 		return w.scan(ctx)
@@ -407,7 +413,8 @@ func (w *workflow) reviewPair() error {
 	}
 	// A new batch finding can be the reason to reopen a current approval.
 	// Inspection and withdrawal must not acknowledge it or admit a stale pair.
-	inspectApproved := w.Approve == "" && w.approved(id, pair)
+	alreadyApproved := w.approved(id, pair)
+	inspectApproved := w.Approve == "" && alreadyApproved
 	if n, stale := w.pending(id); stale || n != 0 && !inspectApproved {
 		return fmt.Errorf("%s has pending findings or missing validation", id)
 	}
@@ -440,8 +447,44 @@ func (w *workflow) reviewPair() error {
 	if err := save(w.local(id, "bilingual.review"), []byte(key)); err != nil {
 		return fmt.Errorf("record approval for %s: %w", id, err)
 	}
+	w.recordFirstApproval(id, alreadyApproved)
 	fmt.Fprintln(w.out, "Approved", id)
 	return nil
+}
+
+// retainApprovalHistory recognizes an older approval before its validation
+// record disappears, including when a manual edit has changed the draft.
+func (w *workflow) retainApprovalHistory(id string) {
+	record, err := os.ReadFile(w.local(id, "review"))
+	if err == nil && bytes.HasPrefix(record, []byte(w.base(id))) && w.matches(id, "bilingual.review", digest(record)) {
+		w.recordFirstApproval(id, true)
+	}
+}
+
+// recordFirstApproval retains the first successful save across withdrawals and
+// repairs. If a legacy approval already exists, its first save is unknown.
+// This optional timing receipt never authorizes publication.
+func (w *workflow) recordFirstApproval(id string, alreadyApproved bool) {
+	base := w.base(id)
+	path := w.local(id, "first.approval")
+	if prior, err := os.ReadFile(path); err == nil && bytes.HasPrefix(prior, []byte(base)) {
+		return
+	} else if err != nil && !os.IsNotExist(err) {
+		fmt.Fprintln(w.out, "First approval time unavailable:", err)
+		return
+	}
+	stamp := "unavailable"
+	if !alreadyApproved {
+		info, err := os.Stat(w.local(id, "bilingual.review"))
+		if err != nil {
+			fmt.Fprintln(w.out, "First approval time unavailable:", err)
+			return
+		}
+		stamp = info.ModTime().UTC().Format(time.RFC3339Nano)
+	}
+	if err := save(path, []byte(base+stamp)); err != nil {
+		fmt.Fprintln(w.out, "First approval time unavailable:", err)
+	}
 }
 
 // progress derives the next gap from pins and verified local reviews.

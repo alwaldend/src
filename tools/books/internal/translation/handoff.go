@@ -176,6 +176,7 @@ func (w *workflow) recordEdits(id string, source []byte, title string, lines []s
 		if w.pair(id).fingerprint != w.Request || !w.matches(id, "bilingual.review", w.Request) {
 			return fmt.Errorf("stale fingerprint for %s", id)
 		}
+		w.recordFirstApproval(id, true)
 		if err := os.Remove(w.local(id, "bilingual.review")); err != nil {
 			return fmt.Errorf("withdraw approval for %s: %w", id, err)
 		}
@@ -294,6 +295,11 @@ func (w *workflow) next(ctx context.Context) error {
 		w.Checkpoint = ""
 		w.Findings = nil
 	}
+	return w.waitForTask(ctx, w.nextTask)
+}
+
+// waitForTask observes one book snapshot until work arrives or the bounded wait ends.
+func (w *workflow) waitForTask(ctx context.Context, task func() (bool, error)) error {
 	if w.Wait > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, w.Wait)
@@ -306,7 +312,7 @@ func (w *workflow) next(ctx context.Context) error {
 		if err := w.checkPins(); err != nil {
 			return err
 		}
-		ready, err := w.nextTask()
+		ready, err := task()
 		if err != nil || ready {
 			return err
 		}
@@ -444,6 +450,9 @@ func (w *workflow) readerTask(id string, raw, draft []byte, canDecide bool) (boo
 	fmt.Fprintln(w.out, "Entry:", id)
 	return w.compareRange(id)
 }
+
+// DefaultRange is the number of new paragraphs in a standard reader handoff.
+const DefaultRange = 125
 
 // translatorInput shows only the next source range and enough context to resume it.
 func (w *workflow) translatorInput(i int, raw, draft []byte) error {
@@ -663,7 +672,7 @@ func (w *workflow) endings(i int) error {
 		if err != nil {
 			return err
 		}
-		story := src.Kind != "author-note" && (src.Kind != "" || !authorNote.MatchString(src.Title))
+		story := !src.isAuthorNote()
 		if j == i-1 || story {
 			lines := blocks.Split(dst.body, -1)
 			fmt.Fprintf(w.out, "Ending %s: %s\n%s\n", id, dst.Title, strings.Join(lines[max(0, len(lines)-3):], "\n\n"))

@@ -54,6 +54,7 @@ func (w *workflow) stageRepair(id string, staged, frozen []byte) error {
 		_, err := w.readCheckpoint(id, prior, dst.Title)
 		confirmed = err == nil
 	}
+	w.retainApprovalHistory(id)
 	// A full reread cancels incremental coverage even for identical bytes.
 	// Retire the repair marker last so an interrupted cancellation is retryable.
 	retire := []string{"reader.displayed", "submission", "review", "bilingual.review"}

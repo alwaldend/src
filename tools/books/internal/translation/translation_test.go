@@ -1215,29 +1215,112 @@ func TestRepairScope(t *testing.T) {
 	}
 }
 
-// TestSessionWindow counts cumulative deltas only within the selected batch.
+// TestSessionWindow labels legacy deltas and requires a baseline within the same log.
 func TestSessionWindow(t *testing.T) {
 	o := fixture(t)
 	put(t, "usage.jsonl", `{"timestamp":"2026-01-01T00:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":50,"output_tokens":10}}}}
 {"timestamp":"2026-01-01T00:00:02Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":150,"cached_input_tokens":90,"output_tokens":20}}}}
 {"timestamp":"2026-01-01T00:00:04Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":500,"cached_input_tokens":400,"output_tokens":200}}}}`)
-	start := time.Date(2026, 1, 1, 0, 0, 1, 0, time.UTC)
-	got, ok, err := usage("usage.jsonl", start, start.Add(2*time.Second))
-	if err != nil || !ok || got.Input != 50 || got.Cached != 40 || got.Output != 10 {
-		t.Fatal(got, ok, err)
-	}
 	o.Entry, o.Limit = "0037", 1
 	run(t, o, "prepare", "0037", false)
 	o.Sessions = []string{"coordinator=usage.jsonl"}
 	o.StartTime = "2026-01-01T00:00:01Z"
 	run(t, o, "stats", "--start-time and --end-time", true)
+	o.EndTime = "2026-01-01T00:00:03Z"
+	run(t, o, "stats", "coordinator input=50 cached=40 uncached=10 output=10 total=60 source=legacy-cumulative", false)
 	o.EndTime = "2026-01-01T00:00:05Z"
 	run(t, o, "stats", "Selected span: 4s", false)
 	run(t, o, "stats", "coordinator input=400 cached=350 uncached=50 output=190 total=590", false)
+	o.StartTime = "2026-01-01T00:00:00Z"
+	run(t, o, "stats", "coordinator tokens unavailable", false)
 	o.StartTime = "2026-01-01T00:00:06Z"
 	run(t, o, "stats", "after", true)
 	o.StartTime = "yesterday"
 	run(t, o, "stats", "--start-time", true)
+}
+
+// TestSessionRequests counts each local response in the inclusive window once.
+func TestSessionRequests(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	run(t, o, "prepare", "0037", false)
+	o.Sessions = []string{"translator=usage.jsonl"}
+	o.StartTime, o.EndTime = "2026-01-01T00:00:01Z", "2026-01-01T00:00:03Z"
+	const first = `{"timestamp":"2026-01-01T00:00:01Z","type":"token_usage_record","payload":{"thread_id":"local","response_id":"first","usage":{"input_tokens":100,"cached_input_tokens":80,"output_tokens":30,"reasoning_output_tokens":10}}}`
+	const compact = `{"type":"compacted","payload":{"compaction_response_id":"summary"}}`
+	rows := []string{
+		`{"type":"session_meta","payload":{"id":"local","subagent_history_start_ordinal":2}}`,
+		`{"type":"session_meta","payload":{"id":"parent"}}`,
+		strings.Replace(first, "first", "inherited", 1),
+		strings.NewReplacer("local", "parent", "first", "foreign").Replace(first),
+		`{"timestamp":"2026-01-01T00:00:01Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":2000,"cached_input_tokens":500,"output_tokens":900}}}}`,
+		first, first,
+		`{"timestamp":"2026-01-01T00:00:03Z","type":"token_usage_record","payload":{"thread_id":"local","response_id":"summary","usage":{"input_tokens":50,"cached_input_tokens":10,"output_tokens":5}}}`,
+		compact, compact,
+		`{"timestamp":"2026-01-01T00:00:04Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":2500,"cached_input_tokens":600,"output_tokens":950}}}}`,
+		strings.Replace(first, "01Z", "04Z", 1),
+		strings.NewReplacer("01Z", "06Z", "first", "later").Replace(first),
+	}
+	put(t, "usage.jsonl", strings.Join(rows, "\n"))
+	run(t, o, "stats", "translator input=150 cached=90 uncached=60 output=35 total=185 source=token_usage_record requests=2 compactions=1", false)
+	// A repeated response and a cumulative increase cannot establish a new request.
+	o.StartTime, o.EndTime = "2026-01-01T00:00:04Z", "2026-01-01T00:00:05Z"
+	run(t, o, "stats", "translator tokens unavailable source=token_usage_record requests=0", false)
+}
+
+// TestSessionEvidence rejects ambiguous costs instead of falling back to valid cumulative totals.
+func TestSessionEvidence(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	run(t, o, "prepare", "0037", false)
+	o.Sessions = []string{"reviewer=usage.jsonl"}
+	o.StartTime, o.EndTime = "2026-01-01T00:00:01Z", "2026-01-01T00:00:03Z"
+	const meta = `{"type":"session_meta","payload":{"id":"local"}}
+`
+	const totals = `{"timestamp":"2026-01-01T00:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":0,"cached_input_tokens":0,"output_tokens":0}}}}
+{"timestamp":"2026-01-01T00:00:02Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":500,"cached_input_tokens":400,"output_tokens":200}}}}
+`
+	const row = `{"timestamp":"2026-01-01T00:00:02Z","type":"token_usage_record","payload":{"thread_id":"local","response_id":"reply","usage":{"input_tokens":10,"cached_input_tokens":0,"output_tokens":2}}}`
+	const measured = "reviewer input=10 cached=0 uncached=10 output=2 total=12 source=token_usage_record requests=1"
+	put(t, "usage.jsonl", meta+row)
+	run(t, o, "stats", measured, false)
+	for name, data := range map[string]string{
+		"missing metadata": totals + row,
+		"no thread":        meta + totals + strings.Replace(row, "local", "", 1),
+		"no response":      meta + totals + strings.Replace(row, "reply", "", 1),
+		"no timestamp":     meta + totals + strings.Replace(row, "timestamp", "missing", 1),
+		"missing count":    meta + totals + strings.Replace(row, "input_tokens", "missing", 1),
+		"negative":         meta + totals + strings.Replace(row, `"output_tokens":2`, `"output_tokens":-1`, 1),
+		"invalid cache":    meta + totals + strings.Replace(row, `"cached_input_tokens":0`, `"cached_input_tokens":20`, 1),
+		"overflow":         meta + totals + strings.Replace(row, ":10", ":9223372036854775807", 1),
+		"conflict":         meta + totals + row + "\n" + strings.Replace(row, ":10", ":11", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			put(t, "usage.jsonl", data)
+			run(t, o, "stats", "request", true)
+		})
+	}
+	put(t, "usage.jsonl", meta+totals+row)
+	run(t, o, "stats", measured, false)
+	if err := os.Link("usage.jsonl", "alias.jsonl"); err != nil {
+		t.Fatal(err)
+	}
+	o.Sessions = append(o.Sessions, "other=alias.jsonl")
+	run(t, o, "stats", "duplicate session", true)
+	o.Sessions[1] = "other=other.jsonl"
+	put(t, "other.jsonl", meta+totals)
+	run(t, o, "stats", "duplicate session", true)
+	put(t, "other.jsonl", strings.ReplaceAll(meta+row, "local", "other"))
+	run(t, o, "stats", "conflicting request", true)
+	baseline, _, _ := strings.Cut(totals, "\n")
+	reset := strings.Replace(baseline, "00Z", "03Z", 1) + "\n"
+	o.Sessions = o.Sessions[:1]
+	put(t, "usage.jsonl", meta+totals+strings.Replace(row, "local", "foreign", 1))
+	run(t, o, "stats", "total=700 source=legacy-cumulative", false)
+	put(t, "usage.jsonl", meta+totals+reset)
+	run(t, o, "stats", "session counters reset", true)
+	put(t, "usage.jsonl", meta+totals+reset+strings.Replace(row, "02Z", "03Z", 1))
+	run(t, o, "stats", measured, false)
 }
 
 // TestNextInOrder covers continuity before validation, approval and duplicate work.

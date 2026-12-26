@@ -49,6 +49,15 @@ func (w *workflow) preview(ctx context.Context) error {
 			return fmt.Errorf("parse %s: %w", id, err)
 		}
 		lines := blocks.Split(src.body, -1)
+		if w.Continuity && id == w.Entry {
+			if err := w.showContinuity(id, raw, string(glossary)); err != nil {
+				return fmt.Errorf("preview context for %s: %w", id, err)
+			}
+			if err := w.endings(start); err != nil {
+				return fmt.Errorf("preview ending before %s: %w", id, err)
+			}
+			w.showTerms(string(glossary), src.Title+"\n"+strings.Join(lines[:min(len(lines), DefaultRange)], "\n"))
+		}
 		fmt.Fprintf(w.out, "%s %s (blocks: %d)\n", id, src.Title, len(lines))
 		known := string(glossary) + "\n" + strings.Join(recent, "\n")
 		for _, term := range recurringTerms(lines, known) {

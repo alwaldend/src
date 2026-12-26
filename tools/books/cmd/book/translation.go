@@ -46,8 +46,15 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.BoolVar(&o.Stage, "stage", false, "prepare a reviewed group from --entry, with optional --input directory of corrections")
 		flags.BoolVar(&o.LocalRepair, "local-repair", false, "preserve verified reading for an aligned, local correction supplied with --entry and --input")
 	}
-	if op == "prepare" || op == "readback" || op == "preview" {
+	if op == "preview" {
+		flags.BoolVar(&o.Continuity, "context", false, "include continuity and opening glossary matches for the first entry")
+	}
+	if op == "prepare" || op == "readback" || op == "preview" || op == "sample" {
 		flags.IntVar(&o.Limit, "limit", 1, "number of consecutive entries starting at --entry")
+	}
+	if op == "sample" {
+		flags.StringVar(&o.Checked, "checked", "", "confirm a verified Sample token before requesting the next pair")
+		flags.DurationVar(&o.Wait, "wait", 0, "wait up to this duration for the next approved sample")
 	}
 	if op == "submit" {
 		flags.BoolVar(&o.Partial, "partial", false, "share a draft chunk and pick up corrections without requesting validation")
@@ -57,7 +64,7 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.StringArrayVar(&o.Fixes, "fix", nil, "TOKEN=replacement for a returned Fix token (repeatable)")
 	}
 	if op == "next" || op == "advance" || op == "review" {
-		flags.IntVar(&o.Limit, "limit", 125, "maximum new blocks to display")
+		flags.IntVar(&o.Limit, "limit", translation.DefaultRange, "maximum new blocks to display")
 	}
 	if op == "next" {
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for the inspected checkpoint (repeatable)")

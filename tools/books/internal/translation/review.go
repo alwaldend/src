@@ -192,7 +192,7 @@ func (w *workflow) prepare(id string) error {
 			if err != nil {
 				break
 			}
-			if doc.Kind != "author-note" && (doc.Kind != "" || !authorNote.MatchString(doc.Title)) {
+			if !doc.isAuthorNote() {
 				if j < i-1 {
 					fmt.Fprintln(w.out, "Previous narrative:", w.translationPath(w.ids[j]))
 				}
@@ -206,6 +206,11 @@ func (w *workflow) prepare(id string) error {
 
 // authorNote recognizes explicit headings only. Unfamiliar titles remain in sequence.
 var authorNote = regexp.MustCompile("(?i)^(?:上架感言|作者的話|作者的话|作者有話說|作者有话说|(?:a )?(?:note from the author|author['’]s note))([！!。.:： —-]|$)")
+
+// isAuthorNote honors explicit metadata and recognizes older heading-only notes.
+func (d document) isAuthorNote() bool {
+	return d.Kind == "author-note" || d.Kind == "" && authorNote.MatchString(d.Title)
+}
 
 // translationPath locates the local handoff for a prepared predecessor,
 // even if the translator has not yet finished writing it.
@@ -690,6 +695,7 @@ func (w *workflow) validateSubmission(id, submission string) error {
 
 // saveValidation stages the exact checked translation and its validation receipt.
 func (w *workflow) saveValidation(id string, data []byte, record string) error {
+	w.retainApprovalHistory(id)
 	if err := save(w.local(id, "ready.md"), data); err != nil {
 		return fmt.Errorf("save validated Markdown: %w", err)
 	}
