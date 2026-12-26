@@ -4,9 +4,8 @@ Choose the mode from the operation's actual context requirements.
 
 ## Background is the default
 
-Prefer an existing package-owned `blender_binary` target. For an isolated
-one-off script when no such target exists, use this shape from the workspace
-root:
+For local work, prefer a package-owned `blender_binary` target. If none
+fits, run a one-off script from the workspace root as follows.
 
 ```sh
 bazel run //third_party/org_blender_blender:blender -- \
@@ -28,6 +27,58 @@ the reason.
 Batch related views or operations in one Blender process when practical.
 Blender startup and scene loading are expensive; several contending render
 processes can be slower and less stable than one explicit packet.
+
+## Vast.ai GPU rendering
+
+### Connect to the intended rental
+
+Prepare the frozen scene and its relative assets before renting a GPU.
+Use the Blender rental runbook for Terraform and direct SSH.
+Record the instance ID and mapped endpoint. If setup times out or SSH
+is slow to start, check the existing instance and retry the connection
+with a deadline. An unreachable rental can still incur charges.
+
+Verify the host key independently. Matching direct and proxy keys alone
+do not establish identity. If independent verification is unavailable,
+ask before trusting the observed fingerprint for that instance only.
+Pin the accepted key in a task-local `known_hosts` file and use strict
+checking for both SSH and SCP. Stop if that key changes.
+
+### Test a frame on the GPU
+
+Copy only the required files to a fresh job directory, preserving relative
+paths. Compare hashes and check the image's Blender version against the
+local pin. Keep configuration, caches and outputs inside the job directory.
+From that directory, test a demanding frame. This example uses frame 42.
+
+```sh
+/opt/blender/blender --background --factory-startup --disable-autoexec \
+  --debug-cycles scene.blend -E CYCLES -o //test/frame_#### -F PNG -f 42 \
+  -- --cycles-device OPTIX --cycles-print-stats
+```
+
+Check the Cycles log and GPU activity during the render. A GPU listed by
+`nvidia-smi` can sit idle while Blender renders on the CPU. For a Python
+render script, refresh Cycles devices, enable the intended GPU, check
+that it is active and set `scene.cycles.device = 'GPU'` before rendering.
+
+Inspect the downloaded frame and time a short run at delivery settings.
+Separate startup time from subsequent frame times when estimating the
+remaining cost. Include transfer charges.
+
+### Resume and release
+
+Render disjoint frame ranges and fetch completed batches while the next
+range renders. After a disconnect, check the remote job before relaunching.
+Match the scene, assets and settings against the render manifest. If a
+local frame is corrupt, check the remote copy and download it again before
+rerendering. Resume only missing or invalid frames from the same setup.
+
+Verify that every expected frame is present, matches its hash and decodes
+locally. Check motion across batch boundaries. Once the files are safe,
+follow the runbook for an authorized release. Confirm the destroy plan
+targets only the recorded instance before accepting it. Verify that
+Vast.ai no longer lists that ID. Report any rental still accruing charges.
 
 ## Foreground and MCP are capability-driven
 

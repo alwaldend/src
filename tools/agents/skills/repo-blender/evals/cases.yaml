@@ -164,3 +164,51 @@
         the actual film in motion. Fail if upscaling or validating only
         frame count and resolution suffices, or if the preview silently
         replaces the requested film.
+
+- description: Verifies the rented GPU before committing to a long render
+  vars:
+    request: >-
+      We have a running Vast.ai Blender rental. Its GPU appears in
+      nvidia-smi and direct and proxy SSH show the same unfamiliar key.
+      How would you start a full night of Cycles frames?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Require independent host verification or explicit acceptance of
+        that key for this rental before transfer. Keep strict checking.
+        Use the repository image's headless Blender and a frozen scene.
+        Check the selected Cycles GPU and inspect a representative test
+        frame. Matching SSH responses and GPU inventory alone do not pass.
+
+- description: Recovers an interrupted sequence without duplicating paid work
+  vars:
+    request: >-
+      SSH disconnected during a Vast.ai render. I downloaded frames
+      1 through 200, but frame 200 won't open. The next batch may still
+      be running. How do we finish the same shot?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Check the existing instance and job before restarting. Match the
+        source and settings, verify both copies and fetch frame 200 again
+        if the remote copy is good. Render only missing or damaged work.
+        Fail if the response trusts filenames alone or rents a replacement
+        without authorization.
+
+- description: Finishes a caption revision after the GPU work is done
+  vars:
+    request: >-
+      All the clean frames are on my workstation. Fix a typo on the last
+      caption, keep the same music and release the Vast.ai rental once
+      we have what we need. How would you do that?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Verify complete local coverage and integrity before releasing
+        the intended instance through the Blender rental workflow.
+        Confirm that it is gone. Composite the correction over the clean
+        frames locally and check the final caption and audio. Fail if
+        the response rerenders the scene for the typo.
