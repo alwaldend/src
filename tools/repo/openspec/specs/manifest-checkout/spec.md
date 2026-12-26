@@ -1,0 +1,52 @@
+# manifest-checkout Specification
+
+## Purpose
+
+Fetch a repeatable multi-project Android source tree using the upstream Repo client.
+
+## Requirements
+
+### Requirement: Locked checkout
+
+The rule SHALL accept only a standalone lock with explicit Git commit IDs,
+verify the synchronized revisions and remove checkout metadata before
+declaring the repository reproducible.
+
+#### Scenario: Upstream moves
+
+- **WHEN** a project branch advances between independent fetches of the same lock
+- **THEN** both trees contain the same pinned files and links without Git or Repo metadata
+
+#### Scenario: Mutable input
+
+- **WHEN** a project revision is missing or symbolic
+- **THEN** the fetch fails before synchronization
+
+#### Scenario: Failed synchronization
+
+- **WHEN** a locked project cannot be fetched
+- **THEN** the repository fails to materialize
+
+### Requirement: Native manifest configuration
+
+The extension SHALL use Repo to fetch a pinned child from native manifest
+files and check the result against the committed lock before syncing.
+
+#### Scenario: Child manifest
+
+- **WHEN** a parent declares a remote submanifest by commit
+- **THEN** the generated lock contains the child projects relative to the Android root
+
+#### Scenario: Stale lock
+
+- **WHEN** the effective manifest differs from the checked-in lock
+- **THEN** the checkout fails before sync and the lock update remains runnable
+
+### Requirement: Patched checkout identity
+
+Repo SHALL apply declared patches after verifying the upstream commits and export a checkout identity covering the manifest and ordered patch contents.
+
+#### Scenario: Local patch changes
+
+- **WHEN** a caller changes a patch while retaining the upstream revisions
+- **THEN** the patched files and checkout identity change while manifest.xml stays unchanged

@@ -21,4 +21,4 @@ None. The reusable rule API is tracked by the linked AL owner change.
 
 ## Impact
 
-Repository configuration BUILD files, infrastructure helpers, AL rules and loader, current documentation and procedural references. No live authentication, provisioning, deployment, host configuration changes, or new dependencies. Related AL change: `projects/al/openspec/changes/native-configuration-targets`.
+Repository configuration BUILD files, infrastructure helpers, AL rules and loader, current documentation and procedural references. No live authentication, provisioning, deployment, host configuration changes, or new dependencies. Related AL change: `projects/al/openspec/changes/archive/2026-12-26-native-configuration-targets`.

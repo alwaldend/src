@@ -38,7 +38,7 @@ for global and local records without administrative provider credentials.
 Checked-in declarations SHALL contain secret references only. Download
 certificate automation SHALL receive role-scoped EAB access for internal Vault
 HTTP-01 certificates. The role SHALL permit only `alwaldend.com`,
-`download.alwaldend.com`, and `www.alwaldend.com`, without subdomain or client
+`download.alwaldend.com`, `fdroid.alwaldend.com`, and `www.alwaldend.com`, without subdomain or client
 certificate permissions. Public Let's Encrypt HTTP-01 SHALL require no DNS
 challenge credential. Adding this
 identity SHALL NOT broaden unrelated identities' policies.

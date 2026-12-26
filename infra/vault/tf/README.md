@@ -24,7 +24,7 @@ configuration retains the generated password. Vault cannot return userpass
 passwords for drift detection; out-of-band changes require managed rotation.
 Sensitive state remains in the existing Vault backend. Do not export it or
 enable debug logging. KV removal soft-deletes the entry and retains versions.
-The [deployment verification](../openspec/changes/add-simeonwarrenbot-userpass/verification.md)
+The [deployment verification](../openspec/changes/archive/2026-12-26-add-simeonwarrenbot-userpass/verification.md)
 records the authorized apply and live access checks.
 
 ## Public certificate snapshots
@@ -85,6 +85,6 @@ when this exact-path policy takes precedence over the namespace wildcard. It doe
 The legacy personal image-generation grant was removed through a reviewed
 scoped apply on 2026-11-10. The replacement role and delivery grant were then
 deployed under the user's credential-only authorization; no rental was created.
-The [component receipt](../../image_gen/openspec/changes/add-imagegen-rental/design.md#credential-only-deployment)
+The [component receipt](../../image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#credential-only-deployment)
 records the operation. The existing personal user role and its browser access are independent
 and remain unchanged.

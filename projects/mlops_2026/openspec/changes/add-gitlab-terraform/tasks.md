@@ -19,3 +19,9 @@ of the initial key. The follow-up GitLab plan found no changes.
 - [x] 1.9 Move publication to Forgejo setup and consume its public-only record.
 - [ ] 1.10 Run the authorized Forgejo publication and MLOps read-grant cutover.
 - [x] 1.11 Replace the bot key snapshot with a direct Vault entity read.
+
+## Pending acceptance
+
+Task 1.10 remains open. The AppRole guide still requires publication of the
+public signing key before the read grant. Confirm authorized cutover and
+record the receipt.

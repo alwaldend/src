@@ -6,7 +6,7 @@ Its Lua adapter has restricted libraries and cancellation, but runs inside the w
 process. API request-window pacing exists; durable billing limits do not.
 
 The baseline safety contract remains in
-[profile-cleanup](../add-x-profile-cleaner/specs/profile-cleanup/spec.md). Hosted
+[profile-cleanup](../archive/2026-12-26-add-x-profile-cleaner/specs/profile-cleanup/spec.md). Hosted
 behavior is additive: the operator CLI and private loopback workflow remain usable.
 
 ## Goals / Non-Goals

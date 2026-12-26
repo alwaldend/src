@@ -558,7 +558,7 @@ Yandex host as awaiting configuration.
 The generated launcher was inspected for local-to-Yandex direction, required
 mountpoints, temporary client certificate and host trust references, and the
 existing administrator/content-account boundary. The release owner's
-[isolated acceptance](../../../../../projects/al/openspec/changes/sync-published-content/evidence.md)
+[isolated acceptance](../../../../../projects/al/openspec/changes/archive/2026-12-26-sync-published-content/evidence.md)
 records source-authoritative replacement and deletion tests. This task adds
 the command without running it against either deployment. The empty public
 store and public apex routing have not been changed by this implementation.
@@ -578,7 +578,7 @@ fourteen live HTTP/HTTPS checks passed, including exact path/query preservation
 and trusted Git/download certificates. Content remains unchanged and no
 production synchronization was run.
 
-See the [DNS acceptance](../../../../forgejo/openspec/changes/redirect-public-git/evidence.md)
+See the [DNS acceptance](../../../../forgejo/openspec/changes/archive/2026-12-26-redirect-public-git/evidence.md)
 and [dependency update PR #203](https://github.com/alwaldend/src/pull/203)
 for ownership, checksums, certificate dates, and private evidence locations.
 
@@ -645,7 +645,7 @@ and passed afterward. A final link-only retry restored the selected local
 archive directory to 0755; trusted direct local HTTPS returned the same
 archive range as Yandex. The public repeat sync preview was unchanged for
 both content trees. Final root routing, DNS, and certificates are verified in
-[the DNS activation record](../../../../dns/openspec/changes/activate-public-download-site/evidence.md).
+[the DNS activation record](../../../../dns/openspec/changes/archive/2026-12-26-activate-public-download-site/evidence.md).
 
 The two live-only fixture gaps were private login-directory traversal and
 remote umask inheritance for rsync --files-from. Their stable evidence names
@@ -737,6 +737,6 @@ that mounted extracted releases are refused before selection or deletion.
 The operations diagram now describes complete project upload promotion and
 rollback by extracting a retained archive; the DNS runbook describes the
 completed public CNAME cutover. Rendered labels were inspected. The release
-owner's [review evidence](../../../../../projects/al/openspec/changes/sync-published-content/evidence.md#rebase-and-cleanup-review-2026-11-01)
+owner's [review evidence](../../../../../projects/al/openspec/changes/archive/2026-12-26-sync-published-content/evidence.md#rebase-and-cleanup-review-2026-11-01)
 records the focused acceptance. Delivery receipts bind final checks to the
 rebased candidate; no new deployment, content publication or DNS write occurred.

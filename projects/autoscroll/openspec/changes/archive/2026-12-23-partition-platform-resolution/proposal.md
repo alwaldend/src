@@ -17,7 +17,7 @@ platform distinction in package resolution markers without a custom importer.
 
 No new application behavior. This component record implements the shared
 `python-lock-platform-reachability` contract in
-`infra/src/openspec/changes/repair-site-dependency-loading`.
+`infra/src/openspec/changes/archive/2026-12-26-repair-site-dependency-loading`.
 
 ## Impact
 

@@ -136,6 +136,6 @@ contents directly. There is no backup, receipt, or automatic rollback.
 - Checklist: [configuration](../verification/commands.md#inspect-configuration).
 
 Configuration source revision in `alwaldend/src` after the
-[declarative configuration migration](../../../openspec/changes/native-configuration-targets/proposal.md)
+[declarative configuration migration](../../../openspec/changes/archive/2026-12-26-native-configuration-targets/proposal.md)
 is `d0ab69ec85dd9ad324c3a07d86c4bce8adbce72f`. The earlier C1 observations
 retain their [original executable and source identities](../verification/commands.md#fixture-conventions).

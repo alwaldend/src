@@ -3,13 +3,13 @@
 ## Purpose
 
 Run skill evaluations and offline configuration validation using a pinned
-Promptfoo CLI in Bazel. This source baseline was observed on 2026-09-08 at
+Promptfoo CLI in Bazel. The original source baseline was observed on 2026-09-08 at
 revision `550d7e79b1f5fdbc2b6017b75178471d6914082f`. The bundled real CLI is
 intended for glibc-based Linux x86-64; Bazel currently constrains OS and CPU
 without expressing a libc constraint.
 
 Sources: [project description](../../../README.md),
-[module dependencies](../../../MODULE.bazel),
+[module dependencies](../../../release.MODULE.bazel),
 [CLI declaration](../../../BUILD.bazel),
 [runner](../../../promptfoo/internal/promptfoo_test.bzl),
 and [workspace staging](../../../promptfoo/internal/workspace.bzl).
@@ -70,3 +70,13 @@ platform packages needed by its supported real CLI.
 
 - **WHEN** the module's npm extension translates the checked-in lock
 - **THEN** `no_optional` is enabled and `run_lifecycle_hooks` is disabled.
+
+### Requirement: Select reusable evaluation configuration and cases
+
+Promptfoo evaluation and offline validation targets SHALL accept a named
+profile from a shared configuration and a separate case file.
+
+#### Scenario: Two targets use the same profile with different case files
+
+- **WHEN** both targets select the same shared profile and different case files
+- **THEN** each invocation loads the common settings and its own cases

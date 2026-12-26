@@ -13,7 +13,7 @@ one hour. The `ssh_molecule_sign_smoke` policy permits signing through this
 role. [The test AppRole](approle.tf) assigns that policy to `src_tools_molecule`
 and grants `global_admins` access to bootstrap it.
 
-The former AppRole backend was retired after the [state transfer](../openspec/changes/add-molecule-ssh-ca/tasks.md#2-consolidate-the-issuer-and-approle).
+The former AppRole backend was retired after the [state transfer](../openspec/changes/archive/2026-12-26-add-molecule-ssh-ca/tasks.md#2-consolidate-the-issuer-and-approle).
 
 After deployment, the seed ISO can use the CA public key from
 `ssh/molecule/public_key` as its build input. The test generates its own keypair

@@ -123,23 +123,21 @@ projects are discoverable by their declared statuses, languages, and tags.
 
 ### Requirement: Own the shared landing presentation in the main site
 
-The main site SHALL own the presentation the project landings use, including
-the shared canvas and accent styles and the landing page rules. A separate
-reusable landing project SHALL NOT be required for the main site to render
-landings, and each shared style SHALL have exactly one owner. The site SHALL
-use the theme's taxonomy and term layouts rather than a site-local copy.
+The main site SHALL own landing page layouts and rules. Landing pages SHALL
+use the shared canvas, accent styles and controls from `internal/assets/web`
+through the site's stylesheet package. A separate landing project SHALL NOT
+be required to render the site. The site SHALL use the theme's taxonomy and
+term layouts.
 
 #### Scenario: Render a landing page after the reusable project is removed
 
-- **WHEN** the site is built after the reusable landing project is removed
-- **THEN** the landing pages still render with the shared canvas, accent, and
-  landing page rules
+- **WHEN** the main site renders a landing page without the former landing project
+- **THEN** the page uses the site shell and the shared canvas, accent and control styles
 
 #### Scenario: Locate the owner of a shared style
 
-- **WHEN** a shared canvas or accent style is changed
-- **THEN** it is changed once in the main site's own tree rather than in a
-  second location
+- **WHEN** a shared canvas or accent style changes
+- **THEN** the shared assets package supplies the change to the site without a duplicate landing-specific definition
 
 ### Requirement: Retire per-project DNS ownership
 
@@ -159,3 +157,44 @@ retain their existing owner, and Vault configuration SHALL NOT change.
 
 - **WHEN** the DNS declaration lint runs after retirement
 - **THEN** it passes with no landing hostname declared by any source
+
+### Requirement: Order projects by explicit creation date
+
+Every project landing page MUST declare its project creation date in the `date`
+front matter field. The `/projects/` index SHALL list projects from newest to
+oldest by that date. Rebuilding or editing a page SHALL NOT change its creation
+date unless an author explicitly corrects the field.
+
+#### Scenario: Browse projects of different ages
+
+- **WHEN** the project index contains landings with different creation dates
+- **THEN** each newer project appears above every older project
+
+#### Scenario: Author a project landing page
+
+- **WHEN** an author follows the repository Hugo skill to add a landing
+- **THEN** the instructions require a manually maintained creation `date`
+- **AND** no Git history or filesystem timestamp is needed during rendering
+
+### Requirement: Visible creation dates and project links
+
+The site SHALL show the same creation date for each published project or
+infrastructure entry on the homepage, its index, landing page and documentation.
+Project landing pages SHALL link to the source directory and documentation.
+
+#### Scenario: Follow a project
+
+- **WHEN** a visitor follows a project from its index to its landing and docs
+- **THEN** each view shows the homepage creation date
+- **AND** the landing links to that project's source directory and docs
+
+#### Scenario: Follow infrastructure
+
+- **WHEN** a visitor opens an Infra entry from the homepage or index
+- **THEN** its documentation shows the same date and links to its source
+
+#### Scenario: Read documentation without a landing
+
+- **WHEN** a project has documentation but no landing
+- **THEN** its docs index entry and documentation page show the README creation date
+- **AND** a published landing takes precedence once present

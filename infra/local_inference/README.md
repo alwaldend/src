@@ -13,10 +13,10 @@ deployed state or service health. Deployment requires separate authorization.
 - `tf_setup/` owns the retained encrypted storage, rotating KMS key, network
   and Yandex child DNS zone. Its stage-local AL configuration selects only
   Yandex credentials and the provisioning state backend. Its
-  [change record](openspec/changes/extract-local-inference-provisioning/)
+  [change record](openspec/changes/archive/2026-12-26-extract-local-inference-provisioning/)
   records provisioning source acceptance and allocation outcomes.
 - `dns/` owns the public Cloudflare delegation and CNAME with independent
-  state and DNS-only credentials. Its [change record](openspec/changes/separate-dns-terraform-root/)
+  state and DNS-only credentials. Its [change record](openspec/changes/archive/2026-12-26-separate-dns-terraform-root/)
   records verified DNS ownership.
 - `ansible/` installs checksum-pinned Codex, llama.cpp, and the approved
   CUDA 12.8 runtime; stages a checksum-verified model; and configures

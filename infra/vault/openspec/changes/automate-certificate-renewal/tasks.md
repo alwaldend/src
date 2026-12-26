@@ -20,3 +20,8 @@ work; this planning request authorizes no scheduler, renewal, or deployment.
       candidate; save a repeatable sanitized report proving replacement expiry,
       preserved usable material on failure, emitted expiry warnings, and normal
       TLS verification after recovery, then update the operator procedure.
+
+## Pending acceptance
+
+Explicitly deferred. Establish an isolated renewal, failure alerting and
+expired-TLS recovery exercise before implementing the scheduler.

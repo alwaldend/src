@@ -35,3 +35,9 @@
 ## 6. Traefik binary
 
 - [x] 6.1 Update the Linux AMD64 binary from 3.8.0 to 3.8.3, retaining historical archives. The one-time release age exception covers this security release only. Keep the configured seven-day floor unchanged.
+
+## Pending acceptance
+
+Seven tasks remain open. Finish uv and pnpm lock and age-policy tests,
+cross-owner batch recovery, Bazel selection checks and the remaining manager
+inventory.

@@ -10,5 +10,5 @@
 - [x] 1.8 Verify name-keyed root maps, retained group namespaces and explicit injection override precedence across repository configurations and plugin consumers.
 
 Source acceptance is maintained in
-projects/al/openspec/changes/builtin-resource-injection/verification.md.
+projects/al/openspec/changes/archive/2026-12-26-builtin-resource-injection/verification.md.
 Publication and review status belongs to task-local al-delivery receipts.

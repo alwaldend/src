@@ -19,4 +19,4 @@ update with `skip_specs: true`.
 
 The AL delivery skill, its existing eval suite and documentation. The related
 repository-policy change is `infra/src/openspec/changes/archive/2026-12-23-prefer-configured-pr-forge`;
-host installation is `infra/dev/openspec/changes/install-forgejo-cli`.
+host installation is `infra/dev/openspec/changes/archive/2026-12-26-install-forgejo-cli`.

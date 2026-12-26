@@ -105,7 +105,7 @@ completed without the reported dtype error. This establishes execution for the
 selected runtime; reference fidelity and scene adherence still depend on inputs
 and guidance settings. The original WCT paths produced softer images in this
 check than the adapter path. Deployment evidence belongs to the
-[owning infrastructure record](../../infra/image_gen/openspec/changes/add-imagegen-rental/design.md#replacement-gpu-acceptance).
+[owning infrastructure record](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#replacement-gpu-acceptance).
 
 For FLUX.2 dev 32B, use `txt2img-flux2-dev` without a reference,
 `ref-flux2-dev` with one image, or `ref-multi-flux2-dev`
@@ -128,7 +128,7 @@ composition; the style path guides style from fresh noise and does not promise
 character identity. The archived `*-chroma` workflows retain their Flash
 defaults as archived examples.
 
-The [full Chroma GPU acceptance](../../infra/image_gen/openspec/changes/add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
+The [full Chroma GPU acceptance](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
 verifies execution and ordered outputs, with significant visual limits: img2img
 can preserve the source too strongly, the style guide can blur detail, and comic
 wording can elicit extra panels and lettering. Start with native text-to-image;
@@ -298,7 +298,7 @@ workflows without replacing the running rental or changing its startup command.
 
 These are editable examples, not guarantees of exact edits, layout or reference
 fidelity. Actual GPU execution and its limitations belong to the
-[deployment record](../../infra/image_gen/openspec/changes/add-moss-image-examples/design.md).
+[deployment record](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-moss-image-examples/design.md).
 
 ### MOSS storyboards
 
@@ -327,7 +327,7 @@ the same Apps with the `-moss-image` suffix and defaults to SFT.
   across panels and change the action to agree with the skeleton.
 
 Start with the pose App for large changes in stance. In the
-[station trial](openspec/changes/add-moss-reference-storyboards/design.md),
+[station trial](openspec/changes/archive/2026-12-26-add-moss-reference-storyboards/design.md),
 the references alone did not preserve the traveler's outfit. Inspect
 faces, hands, props and background geometry before reusing a panel.
 
@@ -585,7 +585,7 @@ bazel run //infra/image_gen:comfy -- workflow save \
 
 The [node contract](nodes/image_sequence/README.md) describes partial runs,
 interruption and drift limits. Offline checks verify transitions and saved media.
-The [live acceptance](openspec/changes/add-noobai-image-sequence/acceptance.md)
+The [live acceptance](openspec/changes/archive/2026-12-26-add-noobai-image-sequence/acceptance.md)
 records the completed two-scene GPU run and its remaining pose/identity limits.
 
 ### Reference and scene-composer versions
@@ -766,7 +766,7 @@ changed the plush top. No finished frame or GIF passed visual acceptance. Avoid
 large flat placeholders in guides; repairing anatomy and rebuilding vacated
 background may require separate, independently inspected edits.
 
-A later [photographic-guide trial](openspec/changes/add-parallel-evaluations/design.md#photographic-pose-guides-and-visible-motion)
+A later [photographic-guide trial](openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#photographic-pose-guides-and-visible-motion)
 uses image-editor-prepared background/hand layers and FFmpeg to construct target
 poses, then refines every selected pose with Qwen and interpolates with RIFE.
 Increasing the guide's hand travel from 14 to 154 pixels makes the movement
@@ -799,7 +799,7 @@ introduced a dark smear; geometry-only conditioning lost the pose, and a white
 sketch produced a doubled hand. None of the four outputs passed finished-frame
 acceptance. This remains an experimental guide workflow; no usable petting GIF
 was obtained. Subsequent input review found conflicting head contours in the
-scene sketch. In the [corrected-guide GPU trial](openspec/changes/add-parallel-evaluations/design.md#retained-gpu-trial),
+scene sketch. In the [corrected-guide GPU trial](openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#retained-gpu-trial),
 the sketch-only default reconstructs a clear hand gap and a coherent scene.
 Adding the original photo restores its appearance but introduces unwanted crown
 folds. These results demonstrate useful guidance, not a finished petting animation.

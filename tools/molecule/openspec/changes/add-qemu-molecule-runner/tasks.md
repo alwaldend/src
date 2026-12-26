@@ -45,3 +45,9 @@
       commit and publish through al-delivery. Archive only after runner
       acceptance passes and verify consumer links point to the stable spec or
       archived change.
+
+## Pending acceptance
+
+Nine tasks remain open. Run and retain complete guest acceptance including
+concurrent isolation, failure and cancellation teardown, then verify linked
+collection consumers.

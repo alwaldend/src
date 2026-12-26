@@ -14,7 +14,7 @@ them in place. Temporary import inputs and backend access targets have been
 removed. Both previous states are empty and their access identities have been retired.
 Secure1 now uses 192.168.10.102; its VM is owned by the separate tf_setup root.
 
-The [rollout record](../openspec/changes/consolidate-development-hosts/deployment.md)
+The [rollout record](../openspec/changes/archive/2026-12-26-consolidate-development-hosts/deployment.md)
 contains the sanitized handoff evidence. Rollback requires freezing writers
 and reconciling state ownership through the [shared procedure](../../dns/README.md#migration-and-recovery);
 reverting source alone does not restore the previous ownership.

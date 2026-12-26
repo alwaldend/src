@@ -18,3 +18,9 @@ work; this planning request authorizes no runtime or production-code change.
 - [ ] 2.2 Run repeated special-file rejection, containment/replacement, normal
       read, and stop/reload scenarios against the exact candidate; preserve a
       result artifact proving prompt errors and completed resource cleanup.
+
+## Pending acceptance
+
+bindPath still opens a file before stat without O_NONBLOCK. Implement the
+deferred FIFO guard and confirm the MCP process remains responsive in an
+end-to-end test.

@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Describe the repository's main Hugo and Docsy documentation website and its
-packaged build, local preview, and explicit GitHub Pages deployment behavior.
+Describe the main Hugo and Docsy site, local preview, production publication
+through the static site guest, and the separate Pages fallback.
 
 Sources: [project README](../../../README.md),
 [site targets](../../../BUILD.bazel), and
 [Hugo dependencies](../../../include.MODULE.bazel).
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
 observed 2026-09-08. This specification describes source behavior, not a live
 deployment observation.
 
@@ -69,24 +69,28 @@ anchors.
 
 ### Requirement: Separate preview and publication
 
-`site_serve` SHALL serve built content on `127.0.0.1:1313`. The deployment
-archive SHALL contain the apex `CNAME`, and the explicit deployment workflow
-SHALL write `.nojekyll` and push changed output to the configured Pages branch.
-Building or previewing the site SHALL NOT itself publish it. The rendered site
-SHALL consume the shared canvas styles provided by the reusable site shell
-rather than restating them.
+`site_serve` SHALL serve built content on `127.0.0.1:1313`. Building or
+previewing the site SHALL NOT publish it. Production publication SHALL use
+the release render and the static site publisher for `alwaldend.com`.
+The separate Pages fallback SHALL include the apex CNAME in its archive,
+write `.nojekyll` and push changed output to its configured Pages branch.
+The rendered site SHALL use the shared canvas stylesheet.
 
 #### Scenario: Preview a local candidate
 
 - **WHEN** the local `site_serve` target runs
-- **THEN** the rendered site is available on the loopback preview address without
-  executing the deployment target
+- **THEN** the rendered site is available on the loopback preview address without executing a deployment target
+
+#### Scenario: Publish the production site
+
+- **WHEN** the release directory is published for the apex through the static site publisher
+- **THEN** the static site guest serves the selected release after verifying its index
+- **AND** the staging and Pages copies remain independent
 
 #### Scenario: Render the shared canvas
 
 - **WHEN** the apex site is built
-- **THEN** the shared canvas style file is a declared input of its assets package
-  and the rendered pages use the shared background and foreground palette
+- **THEN** its assets package declares the shared canvas styles and the rendered pages use the common background and foreground palette
 
 ### Requirement: Shared minimalist monochrome presentation
 
@@ -124,21 +128,22 @@ Project landing pages SHALL display their title.
 
 ### Requirement: Homepage navigation panel
 
-The homepage SHALL display a bordered panel with space below the site header,
-linking to GitHub, GitLab, Blog, Docs, and the project index in that order.
-Individual project links SHALL follow in title order as permanently visible,
-indented rows without a submenu or disclosure control. Each row SHALL display
-its destination to the right of its title on desktop and below it on narrow
-screens. Internal destinations SHALL follow the site's configured navigation
-and generated project pages.
+The homepage SHALL display one bordered panel below the site header with
+four sections titled Site, External, Projects, and Infra. The sections SHALL
+form a two-column grid when space permits and stack in one column on narrower
+screens. Site and the shared header SHALL list Projects, Infra, Blog, and Docs
+in that order. External SHALL link to the Alwaldend
+namespace pages on GitHub, GitLab, Docker Hub, and Hugging Face. Projects and
+Infra SHALL link to their respective indexes and list their entries by creation
+date, newest first. All four sections SHALL use the same link row styling.
+Each row SHALL display its destination beside the title on desktop and below
+it on small screens.
 
 #### Scenario: Browse projects from the homepage
 
 - **WHEN** a visitor opens the homepage
-- **THEN** the panel offers both the project index link and all individual
-  project links without requiring expansion
-- **AND** each destination is visible alongside its title on desktop, while
-  narrow screens keep the title and destination within the viewport
+- **THEN** the four sections display every link without requiring expansion
+- **AND** the link titles and destinations fit within the viewport
 
 ### Requirement: Documentation titles and hierarchy
 
@@ -179,10 +184,16 @@ inside their containers. In-page TOC links SHALL reach visible headings.
 Documentation Mermaid images published through Markdown and the SVG shortcode
 SHALL use the site's shared light/dark palette and follow the selected color
 mode, including system preference. They SHALL use clean, rounded nodes and
-containers, smoothly curved connectors, embedded sans-serif typography, and the
+containers, smoothly curved connectors, embedded monospace typography, and the
 native Dagre layout. Edge labels and container titles SHALL use rounded,
 bordered caption plates styled through Mermaid input configuration. Actor
-nodes MAY use ordinary text labels.
+nodes MAY use ordinary text labels. Normal flowchart, state, class, and entity
+relationship connectors SHALL have greater visual weight than thin node
+outlines. Edge captions and sequence lifelines SHALL remain visually
+subordinate to the content and messages they annotate. Mindmap branches and
+labels SHALL remain clearly distinguishable from their backgrounds in both
+modes. Thick, invisible, dashed, and marker-based relationship semantics SHALL
+be preserved.
 The documentation pipeline SHALL publish the renderer's SVG output without
 custom SVG post-processing. Mode changes SHALL preserve geometry, fonts, and
 alternative text. Blog diagrams SHALL retain their existing publication files
@@ -230,3 +241,119 @@ and original presentation.
 - **THEN** node and rank gaps keep the overall diagram compact
 - **AND** parent and child title plates have visible separation
 - **AND** connectors use smooth bends without SVG post-processing
+
+#### Scenario: Trace relationships at documentation width
+
+- **WHEN** the representative gallery is displayed at 728px image width
+- **THEN** normal graph connectors retain at least one CSS pixel of stroke
+- **AND** thick edges remain stronger, invisible edges remain invisible, and
+  dashed relationships and their markers remain distinct
+
+#### Scenario: Read sequence and mindmap hierarchy
+
+- **WHEN** a sequence or mindmap is rendered in either color mode
+- **THEN** sequence guides remain visible and lighter than message strokes
+- **AND** mindmap branches contrast with the canvas and root labels contrast
+  with their node surface
+
+#### Scenario: Use monospace without a host font
+
+- **WHEN** a current site diagram is opened without external fonts
+- **THEN** its embedded labels retain equal glyph advances and their measured geometry
+
+#### Scenario: Enlarge a documentation diagram
+
+- **WHEN** a reader activates a paired diagram with a pointer or keyboard
+- **THEN** the viewer shows the current color variant at its native size
+- **AND** the reader can scroll the drawing and return focus with Escape
+- **AND** images linked to other destinations retain those links
+
+### Requirement: Saved Mermaid color schemes
+
+The project SHALL retain the Cobalt drafting, Warm editorial, Teal surfaces,
+and Violet technical light/dark color schemes as named reusable definitions.
+Saving these alternatives SHALL preserve the active neutral site palette.
+
+#### Scenario: Save an alternative without activating it
+
+- **WHEN** the saved color schemes are made available for future use
+- **THEN** each retains its previously proposed light and dark colors
+- **AND** ordinary site renders continue using the shared neutral palette
+
+### Requirement: Shared header monogram
+
+The site SHALL display its canonical S8 monogram beside the site name in the
+shared header, with a visible appearance in light and dark themes.
+
+#### Scenario: Read a page with the header logo enabled
+
+- **WHEN** a visitor opens the homepage, projects index, or project documentation index
+- **THEN** the shared header displays the S8 monogram beside the site name
+- **AND** the icon remains visible in light and dark themes
+
+### Requirement: Infrastructure creation dates
+
+Each top-level infrastructure project SHALL declare its creation date in
+the date field of its README front matter. The homepage and infrastructure
+index SHALL order entries from newest to oldest using that date.
+
+#### Scenario: Edit existing infrastructure documentation
+
+- **WHEN** an author revises an infrastructure README without changing its creation date
+- **THEN** the entry retains its place relative to projects with other creation dates
+
+### Requirement: Search field icon spacing
+
+The site SHALL reserve space inside offline search fields for the search
+icon. Placeholder and entered text SHALL have a visible gap from the icon,
+including while the field has focus.
+
+#### Scenario: Enter a search query
+
+- **WHEN** a visitor focuses the search field and types
+- **THEN** the icon and query text remain visually separated
+- **AND** the placeholder and query text start at the same position
+
+### Requirement: Browser tab icon contrast
+
+The site SHALL publish the canonical S8 artwork from `//internal/assets:monogram`
+in charcoal on a rounded white tile. The same artwork SHALL appear for both
+browser color preferences. The URL SHALL be fingerprinted from the icon
+contents. The header logo SHALL retain its transparent background and
+adaptive foreground.
+
+#### Scenario: Build pages with the selected artwork
+
+- **WHEN** the site is built
+- **THEN** the homepage, blog, documentation and project pages reference the same fingerprinted SVG favicon
+- **AND** the icon uses the centered S8 geometry and the favicon variant of the shared artwork
+
+#### Scenario: Display the favicon in the mobile tab strip
+
+- **WHEN** the browser displays the favicon at 16 by 16 pixels on a light or dark tab
+- **THEN** the S8 silhouette and the gaps in its spiral remain distinguishable
+
+### Requirement: Site content index for agents
+
+The site SHALL publish a plain-text Markdown index at `/llms.txt` using the
+current home page, main menu, and top-level documentation sections. HTML pages
+SHALL advertise the index through Docsy's discovery link.
+
+#### Scenario: Discover the published site index
+
+- **WHEN** a reader requests `/llms.txt` from the site root
+- **THEN** the index lists the homepage, main navigation, and documentation links
+- **AND** each link uses the current build's site URL
+
+### Requirement: Infrastructure index
+
+The site SHALL link to `/infra/` from its shared header and the homepage
+Infra section. The index SHALL use the Projects index presentation and list
+the published infrastructure documentation sections by creation date, newest
+first, with links to those sections.
+
+#### Scenario: Browse infrastructure
+
+- **WHEN** a visitor selects Infra in the header
+- **THEN** the Infra index opens
+- **AND** selecting an entry opens its published documentation

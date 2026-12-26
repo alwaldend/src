@@ -26,7 +26,7 @@ values never enter the planner.
 
 ## Mandatory safety rules
 
-The maintained [safety requirements](openspec/changes/add-x-profile-cleaner/specs/profile-cleanup/spec.md)
+The maintained [safety requirements](openspec/specs/profile-cleanup/spec.md)
 are hard constraints:
 
 - **Planning never mutates the X profile**, even for forced deletions. It only

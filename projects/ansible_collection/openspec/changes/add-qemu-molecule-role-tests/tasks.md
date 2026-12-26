@@ -61,3 +61,9 @@
       and archive this change only after implementation acceptance is complete.
       Verify publication receipts, retained evidence links, and cross-change links
       after either change is archived.
+
+## Pending acceptance
+
+All 14 tasks remain open. The collection lacks the proposed host, Traefik and
+Forgejo guest scenarios. Complete the linked Molecule smoke test and role
+suite.

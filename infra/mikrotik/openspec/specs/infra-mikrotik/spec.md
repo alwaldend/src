@@ -7,7 +7,7 @@ the dc1 routers. This package is a documentation and record-input owner: its
 BUILD file declares no router deployment executable. Export contents are
 historical source evidence, not a verification of current device configuration.
 
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
 Observation date: 2026-09-08. Sources are linked in full; no excerpts are used.
 
 Sources: [export workflow](../../../README.md),
@@ -69,3 +69,13 @@ switch, and bare-metal records SHALL be assigned to the `dc1` destination view.
 - **WHEN** the DNS owner consumes `//infra/mikrotik:dnsconfig`
 - **THEN** router1 IPv4 and IPv6 records and the declared switch and bare-metal
   IPv4 records are available for the dc1 view
+
+### Requirement: Synchronize Router1 and provide LAN time
+
+A scoped Terraform root SHALL configure Router1 to synchronize with external NTP sources and serve synchronized time to existing LAN clients. The server SHALL NOT advertise its unsynchronized local clock as valid time.
+
+#### Scenario: Verify Router1 after applying the NTP configuration
+
+- **WHEN** Router1 acquires a valid upstream NTP source
+- **THEN** Router1 serves usable NTP replies over the existing wired LAN access
+- **AND** the Terraform root owns only Router1 NTP resources

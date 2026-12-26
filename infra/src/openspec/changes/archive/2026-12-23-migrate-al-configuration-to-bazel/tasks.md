@@ -12,7 +12,7 @@
 
 ## 3. Dictionary authoring follow-up
 
-- [x] 3.1 Implement and migrate named configuration dictionaries, args payloads and dictionary resource graphs; verify output and runtime behavior. The injector contract is owned by projects/al/openspec/changes/native-configuration-targets.
+- [x] 3.1 Implement and migrate named configuration dictionaries, args payloads and dictionary resource graphs; verify output and runtime behavior. The injector contract is owned by projects/al/openspec/changes/archive/2026-12-26-native-configuration-targets.
 - [x] 3.2 Remove redundant wrapper plugin dependencies in favor of inherited configuration runfiles; preserve all generated configurations and verify affected command consumers. AL's change record owns the cleanup fixture and acceptance evidence.
 
 ## 4. Reusable Terraform integration and namespaced APIs

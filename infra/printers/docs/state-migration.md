@@ -2,7 +2,7 @@
 
 Completed on 2026-11-07. The existing DNS records and firewall rule are now
 owned by the printers project, with unchanged live identities and matches.
-The [deployment receipt](../openspec/changes/move-printer1-infrastructure/deployment.md)
+The [deployment receipt](../openspec/changes/archive/2026-12-26-move-printer1-infrastructure/deployment.md)
 records the operations and verification evidence. No printer record or
 firewall rule was destroyed or recreated.
 

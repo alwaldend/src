@@ -6,12 +6,12 @@ Describe Yandex Cloud ingress provisioning, the RouterOS WireGuard connection,
 and the Ansible-managed Traefik configuration. The baseline covers checked-in
 desired state, not a live routing or availability observation.
 
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
 Observation date: 2026-09-08. Sources are linked in full; no excerpts are used.
 
 Sources: [component contract](../../../README.md),
-[VM resources](../../../tf/vms.tf),
-[WireGuard resources](../../../tf/wireguard.tf),
+[VM resources](../../../tf_setup/yc/vms.tf),
+[WireGuard resources](../../../tf_setup/yc/wireguard.tf),
 [deployment playbook](../../../ansible/playbook_deploy.yaml),
 [Traefik entry points](../../../ansible/files/traefik.toml), and
 [Traefik routes](../../../ansible/files/traefik_dynamic.toml).
@@ -87,3 +87,28 @@ Shared ingress SHALL direct the ingress name to the local gateway in DC1 and the
 
 - **WHEN** a LAN client connects on 443 to the Operator hostname
 - **THEN** DC1 Traefik serves a Vault-issued certificate and verifies the worker certificate against the Operator hostname
+
+### Requirement: Private Prometheus metrics
+
+Ingress SHALL serve Traefik metrics on a dedicated port whose incoming
+firewall rule is restricted to the VictoriaMetrics guest.
+
+#### Scenario: Scrape an active ingress host
+
+- **WHEN** VictoriaMetrics requests metrics through the ingress WireGuard address
+- **THEN** Traefik responds with Prometheus metrics.
+
+### Requirement: Authenticated ingress probe
+
+Public ingress SHALL request a certificate for the exact ingress domain and
+require a verified client certificate on every path.
+
+#### Scenario: Probe an arbitrary path
+
+- **WHEN** an authenticated client requests any path on the ingress hostname
+- **THEN** Traefik returns HTTP 418 with no body without contacting an upstream
+
+#### Scenario: Omit the client certificate
+
+- **WHEN** a client connects without a client certificate
+- **THEN** Traefik rejects the connection before returning an HTTP response

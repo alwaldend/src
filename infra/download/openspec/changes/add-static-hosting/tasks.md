@@ -166,7 +166,7 @@ comparison criteria retained above.
 ## 10. Shared-role security fixes
 
 - [x] 10.1 List explicit deletions of inherited SSH and mDNS rules, including multicast destinations, after declaring management access; document rule retirement, storage, and maintenance behavior.
-- [x] 10.2 Reference the shared [deployment-hardening change](../../../../../projects/ansible_collection/openspec/changes/harden-download-deployment/proposal.md) for implementation and isolated acceptance. Existing live rollout tasks remain open.
+- [x] 10.2 Reference the shared [deployment-hardening change](../../../../../projects/ansible_collection/openspec/changes/archive/2026-12-26-harden-download-deployment/proposal.md) for implementation and isolated acceptance. Existing live rollout tasks remain open.
 
 ## 11. Deployment diagram layout
 
@@ -338,3 +338,8 @@ targets; no live infrastructure operation is part of this documentation change.
 - [x] Show publication, extraction and activation in the website release diagram.
 
 - [x] Document the retained Download fallback after the production switch to Nanos.
+
+## Pending acceptance
+
+Eight tasks remain open. Reconcile browser, reboot and renewal evidence and
+replace obsolete apex routing with the Nanos cutover before closure.

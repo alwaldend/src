@@ -95,7 +95,7 @@ multicast destinations. Other rules remain. Retiring an allow requires an
 explicit deletion entry; removing its declaration alone does not revoke it.
 
 Shared role behavior and the isolated security-fix evidence are recorded in
-[deployment hardening](../../projects/ansible_collection/openspec/changes/harden-download-deployment/evidence.md).
+[deployment hardening](../../projects/ansible_collection/openspec/changes/archive/2026-12-26-harden-download-deployment/evidence.md).
 The canonical package-update role owns native automatic updates and reboot
 detection. Immediate and automatic reboots are disabled by default; set
 `update_all_packages_reboot_enabled: true` only for an explicitly approved
@@ -108,7 +108,7 @@ records the completed download-only deployment after moving to `ru-central1-a`,
 trusted public HTTPS, and firewall/service persistence across reboot. The
 [website rollout](openspec/changes/add-static-hosting/evidence.md#versioned-site-publication-and-mirror-2026-10-26)
 records publication and mirroring of version 2026.44.0. Public apex/www routing
-is enabled; the [DNS owner](../dns/openspec/changes/activate-public-download-site/evidence.md)
+is enabled; the [DNS owner](../dns/openspec/changes/archive/2026-12-26-activate-public-download-site/evidence.md)
 records the completed cutover and trusted HTTPS checks.
 
 Use `ssh.local` or `ssh.yandex` for operator access through the shared

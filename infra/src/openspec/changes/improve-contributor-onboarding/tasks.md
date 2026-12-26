@@ -18,3 +18,9 @@ work; this planning request authorizes no shared or live host configuration chan
 - [ ] 2.2 Execute the documented smoke workflow on the exact candidate in the
       isolated supported environments; save a repeatable report with host,
       revision, commands, TLS verification outcome, and representative output.
+
+## Pending acceptance
+
+Four onboarding tasks remain deferred and tools/bazelrc/project.bazelrc
+hardcodes a Fedora Java truststore. Move trust to host settings and verify
+clean and custom-trust builds.

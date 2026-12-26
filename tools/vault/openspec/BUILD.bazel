@@ -24,6 +24,7 @@ docs_filegroup(
         ],
         allow_empty = True,
     ),
+    preserve_paths = True,
     visibility = ["//tools/vault:__pkg__"],
 )
 

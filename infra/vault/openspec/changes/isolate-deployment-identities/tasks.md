@@ -19,3 +19,8 @@ work; this planning request authorizes no implementation or deployment.
       certificate lifetime/extensions and retirement of broad grants; save a
       repeatable non-secret report showing permitted access and denied lateral
       access, then document the separately authorized rollout/recovery sequence.
+
+## Pending acceptance
+
+Explicitly deferred. Shared SSH signing still permits the ansible principal.
+Establish the host access matrix and verify cross-component denials.

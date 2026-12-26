@@ -18,7 +18,7 @@ policy through [Vault Terraform](../../vault/tf/README.md#vast-team-token-delive
 Then run [team credential setup](../../vastai/alwaldend/README.md) to generate
 and store a fresh key in this component's namespace. The component credentials
 are deployed; the previous Flux rental and its Base replacement were destroyed at the operator's request. These remain operator instructions. The
-[acceptance record](../openspec/changes/add-imagegen-rental/design.md#requested-flux2-dev-32b-replacement)
+[acceptance record](../openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#requested-flux2-dev-32b-replacement)
 owns the observed rental and workflow results.
 The [module](../../../projects/tf_modules/vastai_instance_imagegen_comfyui/README.md) uses
 the direct Vast ComfyUI/CUDA 12.9 image tag declared in [deployment settings](../deployment.json),
@@ -213,7 +213,7 @@ not guarantees of style isolation or character preservation. Their sampler
 starts at 30 RES 2M/beta57 steps, CFG 6.5 and full denoise; its controls differ
 from the native KSampler graphs. All seven Juggernaut workflows completed with
 neutral fixtures on the selected runtime; see the
-[GPU acceptance record](../openspec/changes/add-imagegen-rental/design.md#replacement-gpu-acceptance).
+[GPU acceptance record](../openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#replacement-gpu-acceptance).
 Execution does not guarantee reference fidelity or scene adherence. The adapter
 workflows give more direct character/style conditioning; lower adapter weight
 when references overpower the requested scene.
@@ -328,7 +328,7 @@ See
 for inputs and sampling defaults. The existing ComfyUI v0.44.0 runtime provides
 their native nodes. The examples omit optional prompt enhancement and automatic
 MoGe depth estimation. GPU acceptance is recorded separately in the
-[MOSS deployment record](../openspec/changes/add-moss-image-examples/design.md).
+[MOSS deployment record](../openspec/changes/archive/2026-12-26-add-moss-image-examples/design.md).
 
 ### Other profiles
 
@@ -403,4 +403,4 @@ Qwen rental were subsequently deployed under separate user authorizations.
 The Base replacement was created and then destroyed at the operator's request, retaining component credentials. Base GPU workflow acceptance was superseded by that release. Connection coordinates
 come from the owning Terraform outputs. Implementation,
 teardown and acceptance evidence is recorded in the
-[owning change](../openspec/changes/add-imagegen-rental/design.md).
+[owning change](../openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md).

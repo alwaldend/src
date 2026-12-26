@@ -86,3 +86,8 @@
 - [ ] 5.5 After source implementation is explicitly requested and complete,
       validate and deliver the task-owned implementation through repository delivery;
       record any outstanding operational acceptance without claiming deployment.
+
+## Pending acceptance
+
+Nexus has only planning and validation scaffolding. Select compatible versions
+and deployment inputs before implementing the guest and repositories.

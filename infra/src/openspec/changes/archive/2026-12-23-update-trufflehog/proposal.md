@@ -13,7 +13,7 @@ scan; the publisher's latest stable release observed on 2026-10-31 is 3.99.7.
 - Mark both Git-history tests `external` so undeclared Git changes cannot be
   hidden by Bazel's local test-result cache.
 - Replace the temporary path exclusions with commit-and-line finding suppression
-  through `projects/rules_trufflehog/openspec/changes/commit-finding-allowlist`.
+  through `projects/rules_trufflehog/openspec/changes/archive/2026-12-26-commit-finding-allowlist`.
 - Share the verified Go build-action sandbox fix in `tools/bazelrc/project.bazelrc`
   while preserving `no-sandbox` on test execution. The user explicitly approved
   including this supporting validation fix in the same pull request.
@@ -34,7 +34,7 @@ records the absence of a repository requirement change.
 `projects/rules_trufflehog/third_party/com_github_trufflesecurity_trufflehog/binary_toolchain.json`
 owns the pin and its module supplies the default scanner toolchain.
 `tools/trufflehog` owns the repository scan targets and policy. The companion procedure is
-recorded in `tools/agents/openspec/changes/repository-secret-scan`.
+recorded in `tools/agents/openspec/changes/archive/2026-12-26-repository-secret-scan`.
 `tools/bazelrc` owns the shared execution-policy setting and its documentation.
 
 Acceptance requires publisher-checksum verification, version 3.99.7 from the

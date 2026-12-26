@@ -7,7 +7,7 @@ and packaged recovery entry points. This baseline concerns checked-in desired
 state and supported wrapper structure; it does not establish live unsealed
 state, successful backups, quorum, or certificate freshness.
 
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
 Observation date: 2026-09-08. Sources are linked in full; no excerpts are used.
 
 Sources: [operator documentation](../../../README.md),
@@ -149,3 +149,30 @@ validation restored. The procedure SHALL NOT persist insecure TLS defaults.
   issuance within that command
 - **AND** a failed bootstrap login prevents proceeding to renewal
 - **AND** success is established separately with normal TLS verification
+
+### Requirement: Repair bare-metal Vault time synchronization independently
+
+The packaged Vault Ansible workflow SHALL offer an entry point for Chrony configuration, activation, and synchronization checks on bare-metal hosts that verifies Vault process continuity.
+
+#### Scenario: Repair the running Vault host's time synchronization
+
+- **WHEN** an operator applies the NTP play to the bare-metal Vault host
+- **THEN** Chrony synchronizes using an available time source
+- **AND** the play does not reload, restart, or otherwise operate on the Vault service
+
+### Requirement: LAN ingress enrollment
+
+The standalone ingress AppRole root SHALL allow ACME enrollment for
+the declared ingress host, Flux operator and Nextcloud hostnames.
+The server role SHALL disable subdomain matching and client certificates.
+
+#### Scenario: Configure LAN ingress certificate enrollment
+
+- **WHEN** the ingress AppRole obtains enrollment through its dedicated role
+- **THEN** permitted names are drawn from the ingress, Flux and NAS DNS declarations
+- **AND** the role does not grant enrollment for unrelated names
+
+#### Scenario: Manage ingress enrollment independently
+
+- **WHEN** the shared Vault root reconciles memberships
+- **THEN** it resolves the independently managed ingress entity and group by name

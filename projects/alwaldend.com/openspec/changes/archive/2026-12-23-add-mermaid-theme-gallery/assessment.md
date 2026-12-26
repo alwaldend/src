@@ -6,7 +6,7 @@ Assessed on 2026-10-28 from base revision
 The shared preset, palette, and renderer were unchanged at that baseline. The
 alternatives below were rendered separately under ignored
 `out/mermaid-readability/`. The approved combination is implemented in the
-follow-on [readability change](../../improve-mermaid-theme-readability/proposal.md).
+follow-on [readability change](../2026-12-26-improve-mermaid-theme-readability/proposal.md).
 
 ## Findings
 

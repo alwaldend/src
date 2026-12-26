@@ -22,3 +22,23 @@ cache. Updating source SHALL NOT change an installed executable automatically.
 
 - **WHEN** a caller invokes `al tool`
 - **THEN** AL reports usage failure without inspecting a tool cache.
+
+### Requirement: Explicit standalone tool installation
+
+Repository tools formerly cached by AL SHALL expose ordinary local build and
+explicit installation targets. Installation SHALL copy a standalone executable
+atomically to the user's local binary directory, with an explicit directory
+override for isolated use. A failed source read SHALL preserve the previous
+installation. No private executable cache, download target or selection flag
+SHALL be required.
+
+#### Scenario: Install and replace a tool
+
+- **WHEN** the install target runs successfully
+- **THEN** the destination contains the current executable with mode 0755 and
+  can run independently of Bazel outputs.
+
+#### Scenario: Failed update
+
+- **WHEN** a source executable cannot be read
+- **THEN** installation fails and the previous installed executable remains.

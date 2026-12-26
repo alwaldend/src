@@ -33,7 +33,7 @@ other AppRole states are outside this project. Follow the
 Formatting and offline provider validation use `:tf_tests.fmt_test` and
 `:tf_tests.validate_test`.
 
-The [authorized rollout](../../../dev/openspec/changes/mount-runner-cache/deployment.md)
+The [authorized rollout](../../../dev/openspec/changes/archive/2026-12-26-mount-runner-cache/deployment.md)
 created this namespace/cache and its ACLs/shares in this independent state. Its
 subsequent plan has no changes. If an earlier shared-state revision was applied
 elsewhere, reconcile its ownership before applying either root; preserve existing data.

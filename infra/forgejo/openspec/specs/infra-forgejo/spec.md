@@ -9,7 +9,7 @@ implementation stages of this owner. This baseline records source guarantees
 and prerequisites; it does not verify live service health or restore earlier
 Forgejo data.
 
-Baseline revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
+Original baseline revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
 Observed: 2026-09-08. Sources: [owner README](../../../README.md),
 [BUILD](../../../BUILD.bazel), and the implementation links below.
 
@@ -36,22 +36,30 @@ Sources: [setup contract](../../../tf_setup/README.md),
 
 ### Requirement: Canonical service routing with legacy hostname support
 
-Forgejo SHALL configure `https://git.alwaldend.com/` as its canonical root
-URL, bind its HTTP service to loopback port 3000, and enable the built-in
-SSH service on port 3005. Traefik SHALL route the canonical hostname, the
-inventory hostname, and `forgejo.alwaldend.com` to that HTTP service with
-the Vault certificate resolver.
+Forgejo SHALL configure `https://forgejo.alwaldend.com/` as its canonical
+root URL and `forgejo.alwaldend.com` as its HTTP and SSH domain. It SHALL
+bind HTTP to loopback port 3000 and enable built-in SSH on port 3005.
+Traefik SHALL route the canonical and inventory hostnames to that service
+with the Vault certificate resolver. Local `git.alwaldend.com` HTTP requests
+SHALL redirect to the canonical HTTPS URL, preserving paths and queries.
+Both local hostnames SHALL retain certificate coverage. Public Git routing
+and the split-view DNS records SHALL remain unchanged.
 
 Sources: [service variables](../../../ansible/group_vars/all.yaml),
 [Forgejo configuration](../../../ansible/files/forgejo.ini), and
 [Traefik routing](../../../ansible/files/traefik_dynamic.toml).
 
+#### Scenario: Follow a local Git link
+
+- **WHEN** a local client requests `https://git.alwaldend.com/alwaldend/src?tab=readme`
+- **THEN** it receives a permanent redirect to `https://forgejo.alwaldend.com/alwaldend/src?tab=readme`
+- **AND** the canonical request reaches Forgejo without another hostname redirect
+
 #### Scenario: Inspect support for existing Forgejo clients
 
-- **WHEN** the Traefik routing template is rendered with the owner's variables
-- **THEN** the canonical and legacy hostnames resolve to the same configured
-  loopback service
-- **AND** generated Forgejo URLs use the canonical Git hostname
+- **WHEN** the deployment renders Forgejo configuration
+- **THEN** its root URL and HTTP and SSH domains use `forgejo.alwaldend.com`
+- **AND** the inventory hostname still routes to the loopback HTTP service
 
 ### Requirement: Guarded Vault OIDC bootstrap
 
@@ -122,3 +130,24 @@ records the source migration and pending verification.
   access without a default-branch push or merge bypass
 - **AND** an overlapping administrator grant for that developer fails
   validation
+
+### Requirement: Attribute signed pull request merges to the merging account
+
+Forgejo SHALL use the collaborator trust model by default and sign pull
+request merges with the instance SSH signing key.
+
+#### Scenario: Merge a pull request in a repository that inherits the default
+
+- **WHEN** a user merges a pull request and Forgejo creates a merge commit
+- **THEN** the commit records the merging account as its Git committer
+- **AND** the commit carries a signature from the instance SSH signing key
+
+### Requirement: Verify existing package writers
+
+Forgejo SHALL resolve each package writer against its Vault login identity before granting access.
+
+#### Scenario: Grant package access to a service account
+
+- **WHEN** an existing package writer is targeted
+- **THEN** the grant requires the configured OIDC source and matching Vault entity
+- **AND** unrelated user provisioning is excluded

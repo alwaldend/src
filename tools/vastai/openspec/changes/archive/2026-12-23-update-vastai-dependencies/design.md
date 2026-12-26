@@ -25,7 +25,7 @@ Record any compatibility failure before changing the chosen dependency versions.
 The restricted sandbox cannot access the host GitHub credential store. With
 host credential-store access, the API inventory confirms 54 Vast.ai alerts
 among 63 open alerts. The coordinated follow-up in
-`infra/src/openspec/changes/resolve-dependabot-alerts` owns the other manifests.
+`infra/src/openspec/changes/archive/2026-12-26-resolve-dependabot-alerts` owns the other manifests.
 Raw metadata and command logs belong in ignored `out/dependabot-vastai/`.
 
 ## Verification

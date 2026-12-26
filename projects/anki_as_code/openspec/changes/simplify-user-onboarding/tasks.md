@@ -15,3 +15,8 @@ documentation work; this planning request authorizes no product edits.
 - [ ] 2.2 Execute the documented quickstart against the exact candidate using
       the disposable collection; save its repeatable result artifact and record
       the tested host/engine, successful output inspection, and link-check result.
+
+## Pending acceptance
+
+Onboarding was deferred. Move the quickstart ahead of the optional engine
+details and verify the steps on a disposable collection.

@@ -33,7 +33,7 @@ VM provisioning only attaches the
 and private ACLs. Terraform publishes disk metadata to Vault for automatic
 Ansible injection and UUID mounting. The worker requires the mount; action-cache
 GC is 700 GiB and Bazel working state remains local. The
-[rollout record](openspec/changes/mount-runner-cache/deployment.md) records the
+[rollout record](openspec/changes/archive/2026-12-26-mount-runner-cache/deployment.md) records the
 live mount, worker and repeated-action cache verification.
 
 The runner reuses the API-issued identity owned by
@@ -55,7 +55,7 @@ Both cases of `NO_PROXY` bypass localhost, `alwaldend.com` and its subdomains;
 private CIDR entries also apply to clients that support them. The proxy is
 scoped to jobs; the runner daemon continues contacting the local forge directly.
 Ansible installs `zip` for Android test archive creation. The
-[2026-11-17 rollout](openspec/changes/configure-runner-proxy/deployment.md)
+[2026-11-17 rollout](openspec/changes/archive/2026-12-26-configure-runner-proxy/deployment.md)
 records the authorized deployment, a no-change rerun, successful upstream
 requests and checksum-verified Bazel download, and direct local-forge access.
 
@@ -91,7 +91,7 @@ Provision this identity through Vault Terraform before deploying.
 
 [One DNS root](dns/README.md) consumes the complete `dnsconfig.json` and uses
 the `src_infra_dev/tf_backend/dns` backend. The authorized handoff adopted all
-12 existing records without recreation; the [rollout record](openspec/changes/consolidate-development-hosts/deployment.md)
+12 existing records without recreation; the [rollout record](openspec/changes/archive/2026-12-26-consolidate-development-hosts/deployment.md)
 records the state boundaries and rollout results.
 DNS, Vault and host deployment remain separately authorized operations.
 

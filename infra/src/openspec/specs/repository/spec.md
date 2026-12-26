@@ -4,7 +4,7 @@
 
 Define how the alwaldend/src monorepo evolves its shared structure, build
 system and development workflows. Component behavior is specified in each
-owner's local OpenSpec workspace. This baseline was inspected at source revision
+owner's local OpenSpec workspace. The original baseline was inspected at source revision
 `550d7e79b1f5fdbc2b6017b75178471d6914082f` on 2026-09-08 and incorporates the
 OpenSpec migration delivered with this specification. Changes in `infra/src`
 record repository evolution; they do not collect unrelated component work or claim
@@ -14,7 +14,7 @@ Sources: [repository map](../../../../../README.md), [agent policy](../../../../
 [root build](../../../../../BUILD.bazel), [project boundary](../../../../../projects/README.md),
 [infrastructure boundary](../../../../README.md),
 [tool boundary](../../../../../tools/README.md), [OpenSpec workflow](../../README.md),
-[workspace procedure](../../../../../tools/agents/skills/al-workspace/SKILL.md),
+[workspace procedure](../../../../../projects/al/skills/al-workspace/SKILL.md),
 and [goal migration record](../../migration.md).
 
 ## Requirements
@@ -285,25 +285,25 @@ discoverable `repo-ci` skill SHALL document this rule and link owning sources.
 ### Requirement: Shared repository CI entry point
 
 Every repository CI workflow SHALL use the local `tools/ci/action` action
-after checkout. The action SHALL launch `bazel run --config=ci //tools/ci`
-without a shell and propagate its failure.
-The entry point SHALL build and test all normal targets in the root and nested
-Bazel workspaces, continuing to attempt both phases and remaining workspaces
-after a failure and returning failure if any command fails. It SHALL discover
-nested workspace boundaries from the root `.bazelignore` and `MODULE.bazel`
-files. Runner infrastructure acceptance probes SHALL NOT be part of normal CI.
+after checkout. The action SHALL build a launcher with
+`bazel run --config=ci --script_path=… //tools/ci`, execute it without a shell,
+and propagate failure. The entry point SHALL run the build, test and semantic
+lint phases from the root Bazel workspace against normal `//...` targets.
+Runner infrastructure acceptance probes SHALL run separately.
 
 #### Scenario: Run normal CI
 
-- **WHEN** a repository CI workflow runs
-- **THEN** the shared command builds and tests each workspace with the CI profile
-- **AND** normal Bazel exclusions for manual and incompatible targets apply
+- **WHEN** the action runs repository CI
+- **THEN** the shared command builds, tests and lints the root with the CI profile
+- **AND** Bazel applies its normal exclusions for manual and incompatible targets
+- **AND** ignored directories are never launched as independent workspaces
 
 #### Scenario: One build fails
 
-- **WHEN** one workspace's build phase fails
-- **THEN** its test phase and the remaining workspaces are still attempted
-- **AND** the entry point reports failure
+- **WHEN** the build phase fails
+- **THEN** the command still attempts the test and lint phases and reports failure
+- **AND** Forgejo receives all phase results and the command attempts Bazel
+  server shutdown
 
 ### Requirement: Compose repository policy with skill routing
 
@@ -349,3 +349,176 @@ source are projections rather than duplicates.
   owned elsewhere
 - **THEN** it identifies its source and regeneration workflow
 - **AND** it is not treated as an independently maintained duplicate
+
+### Requirement: Trunk-only CI scheduling
+
+The repository CI workflow SHALL trigger automatically only on pushes to
+`master`. It SHALL also support explicit calls from trusted workflows and
+check out the event revision before loading the local CI action.
+
+#### Scenario: Push to trunk
+
+- **WHEN** a commit is pushed to master
+- **THEN** the workflow checks out that exact revision and invokes tools/ci/action
+
+#### Scenario: Other events
+
+- **WHEN** a feature branch, tag or pull request changes
+- **THEN** this workflow does not schedule a CI job
+
+### Requirement: Bound Bazel server lifetime in Forgejo CI
+
+On Forgejo, the shared CI command SHALL attempt to shut down the root
+Bazel server after all build, test and lint phases have run.
+
+#### Scenario: A phase fails on Forgejo
+
+- **WHEN** any CI phase fails
+- **THEN** the command attempts the remaining phases and then tries to shut
+  down the root Bazel server
+- **AND** it reports any phase or shutdown failure
+
+#### Scenario: Run shared CI locally
+
+- **WHEN** the CI command runs outside Forgejo
+- **THEN** it leaves Bazel server lifecycle to the local user
+
+### Requirement: Develop the ISO ruleset in the root Bazel workspace
+
+The repository SHALL build and test the ISO ruleset in the root Bazel workspace.
+
+#### Scenario: CI selects the ISO ruleset
+
+- **WHEN** repository CI builds and tests the root `//...` targets
+- **THEN** it includes the ISO ruleset in the root phases
+- **AND** it runs no separate workspace phases for the ISO ruleset
+
+### Requirement: Scan the repository checkout and Git history
+
+Repository CI SHALL run credential detection over the current tracked checkout
+and over the Git history reachable from the event revision.
+
+#### Scenario: A tracked file contains a credential
+
+- **WHEN** CI scans the checked-out event revision
+- **THEN** the checkout scanner inspects the tracked files
+- **AND** the Git scan independently inspects the reachable Git history
+
+### Requirement: Forgejo repository CI reporting
+
+Repository CI running on Forgejo SHALL provide a collapsible log group for each
+Bazel phase and a job summary with the result and elapsed duration of each phase
+in each workspace.
+
+#### Scenario: One phase fails
+
+- **WHEN** a Bazel phase fails in Forgejo
+- **THEN** its diagnostics remain available in the workspace and phase group
+- **AND** the summary marks the phase as failed and lists the results of the
+  remaining phases
+- **AND** the action reports failure
+
+#### Scenario: Bazel prints failed-test output
+
+- **WHEN** Bazel includes a failed test's output in the Forgejo test log
+- **THEN** the test's output is available in its own collapsible section
+- **AND** the test phase shows the test result directly when expanded
+
+#### Scenario: Bazel prints routine diagnostics
+
+- **WHEN** Bazel prints setup or progress messages and warnings in Forgejo
+- **THEN** the messages and their continuation lines are available in a
+  collapsible diagnostics group within the phase
+- **AND** errors and their continuation lines are visible when the phase is
+  expanded
+
+#### Scenario: The action builds and then runs the CI command
+
+- **WHEN** the Forgejo action builds the CI command
+- **THEN** the launcher diagnostics have a collapsible section within the
+  launcher build group
+- **AND** any launcher build failure is visible when the build group is expanded
+- **AND** the group closes before execution of the compiled command
+
+#### Scenario: Run the command locally
+
+- **WHEN** the command runs outside Forgejo
+- **THEN** it streams the phase logs as plain text
+
+### Requirement: WASI SDK sysroot directory input
+
+The LLVM toolchain SHALL consume the pinned WASI SDK sysroot for
+`wasm32-wasip1` as a single directory artifact.
+
+#### Scenario: LLVM generates the WASI system module map
+
+- **WHEN** Bazel analyzes a WASI compilation that uses LLVM's system module map
+- **THEN** the WASI sysroot label resolves to one directory input
+
+### Requirement: Root-owned ruleset development
+
+The repository SHALL build and test its first-party rulesets from the root
+Bazel workspace and provide standalone archives with their public rule labels.
+
+#### Scenario: A consumer loads a published archive
+
+- **WHEN** a standalone workspace resolves one of the archives through a registry
+- **THEN** it can load the module's existing public rules
+
+#### Scenario: CI runs the repository checks
+
+- **WHEN** repository CI builds and tests the source checkout
+- **THEN** the root wildcard selects every migrated ruleset under its
+  repository-relative package path
+
+### Requirement: Repository CI generation and lint checks
+
+Repository CI SHALL check Gazelle-generated BUILD files in the root workspace for drift and run
+the semantic lint profile. The Forgejo summary SHALL show the lint result.
+
+#### Scenario: A generation or lint check fails
+
+- **WHEN** Gazelle finds BUILD file drift or the semantic lint profile fails
+- **THEN** repository CI reports failure and preserves the diagnostics
+- **AND** CI attempts its other phases
+
+### Requirement: Apply task authority across procedures
+
+The applicable [agent policy](../../../../../AGENTS.md) SHALL govern
+conflicting skill steps. Agents MUST retain the user's scope across reviews,
+interruptions and recovery.
+
+#### Scenario: Review a candidate different from the checkout
+
+- **WHEN** a skill would include local edits in a committed review
+- **THEN** the reviewer uses the requested commit endpoints and inspects
+  callers and tests at the candidate revision
+- **AND** a standalone review only reports findings
+
+#### Scenario: Find a coverage gap during implementation
+
+- **WHEN** a newly discovered defect needs test coverage
+- **THEN** reproduce it before correcting it and verify the corrected behavior
+
+#### Scenario: Resume after a blocked step
+
+- **WHEN** prerequisites fail or the candidate changes
+- **THEN** preserve work, recheck affected evidence and continue independent
+  authorized steps
+- **AND** report outstanding verification and withhold publication while a
+  required gate is blocked
+
+### Requirement: Workspace cleanup on shutdown
+
+The project SHALL configure Bazel to remove the workspace output base on
+shutdown and stop the server after four hours of inactivity.
+
+#### Scenario: Idle workspace
+
+- **WHEN** a project server has been idle for four hours
+- **THEN** the server shuts down and removes its output base
+
+#### Scenario: Explicit shutdown
+
+- **WHEN** a developer runs `bazel shutdown` in the project
+- **THEN** the output base disappears and the workspace sources remain

@@ -72,9 +72,9 @@ in the README. The deployment diagram omits operations, DNS, and GitHub Pages.
 All views describe configured behavior rather than establishing live deployment
 or acceptance. The [Yandex rollout record](evidence.md#yandex-zone-change-2026-10-26)
 records the completed download-only deployment and its current limits.
-The earlier [public apex restoration](../../../../dns/openspec/changes/restore-public-apex-pages/evidence.md)
+The earlier [public apex restoration](../../../../dns/openspec/changes/archive/2026-12-26-restore-public-apex-pages/evidence.md)
 was superseded by the authorized
-[site activation](../../../../dns/openspec/changes/activate-public-download-site/evidence.md).
+[site activation](../../../../dns/openspec/changes/archive/2026-12-26-activate-public-download-site/evidence.md).
 `download_site_enabled` now enables Nginx and Traefik apex/www routing in both
 environments. During a new deployment, activate the public Traefik routers
 only after DNS reaches the host so HTTP-01 requests reach the correct server.

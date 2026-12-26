@@ -55,7 +55,7 @@ its affected Go source is also checked through the root module dependency.
 
 The user subsequently authorized the prepared policy and secure1 deployment.
 The owner-local rollout receipts in
-`infra/dev/openspec/changes/configure-runner-proxy/deployment.md` and
+`infra/dev/openspec/changes/archive/2026-12-26-configure-runner-proxy/deployment.md` and
 `infra/vault/openspec/changes/archive/2026-12-23-allow-runner-proxy-read/deployment.md` record
 successful application, converged reruns, a checksum-verified Bazel fetch,
 six successful upstream requests and direct local-forge access.

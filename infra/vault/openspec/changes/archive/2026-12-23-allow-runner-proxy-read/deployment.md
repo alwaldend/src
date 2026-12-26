@@ -19,4 +19,4 @@ reported no changes. This establishes convergence of the selected policy;
 unrelated Vault resources were outside this operation's scope.
 The development deployment then successfully read the selected existing
 credential, and runner-account download and bypass checks passed. See the
-[runner rollout](../../../../../dev/openspec/changes/configure-runner-proxy/deployment.md).
+[runner rollout](../../../../../dev/openspec/changes/archive/2026-12-26-configure-runner-proxy/deployment.md).
