@@ -179,7 +179,11 @@ for flags, recovery and examples.
   scratch `arc.md`, one summary per entry and open `- [ ]` questions in
   `notes.md`, and range-specific advice in the entry’s `brief.md`. Exchange
   text and findings through the CLI. Reserve messages for exceptions and
-  milestones. Let `--wait 3m` block inside a single tool call. In Codex,
+  milestones. Let `--wait 3m` block inside a single tool call.
+  For a sampled batch starting at the first unpublished entry, pass
+  `--through-entry LAST` on every translator `next`, `advance` and
+  `review --next` call. Resume after `No work`. Stop on `Batch complete`.
+  In Codex, for a three-minute wait,
   use `// @exec: {"yield_time_ms": 190000}` and await any returned shell
   session with `write_stdin` inside that call. Resume saved work after
   timeout or compaction. Resume from the CLI checkpoint and matching
@@ -193,11 +197,14 @@ for flags, recovery and examples.
   heuristic. Write a concise source-bound brief only for useful decisions
   or open questions. Prioritize available bilingual work.
 - **Translator.** Start or recover with `book next --role translator --wait 3m`.
-  Check the relevant glossary, context and endings. Translate in order,
+  Use the supplied glossary, earlier bilingual examples and endings first.
+  Batch additional lookups for unresolved terms. Translate in order,
   including repeated headings and author notes. Keep one paragraph per
   source block. Send Markdown on stdin to `book advance --at TOKEN`, using
   the latest `Advance` token. Include a localized title and optional author
-  only at the start. Try 125 blocks, fewer for dense passages. Bundle
+  only at the start. An omitted credit can inherit the same source author's
+  verified translation. Give new or changed credits explicitly.
+  Try 125 blocks, fewer for dense passages. Bundle
   corrections with the next range using repeated `--fix 'TOKEN=replacement'`
   arguments from the returned `Fix` tokens. For corrections alone omit
   `--at` and stdin. Reuse an unchanged range. Continue drafting immediately.
@@ -207,6 +214,11 @@ for flags, recovery and examples.
   on agent messages alone misses queued corrections.
   Reserve manual `submit` for separately edited drafts and recovery.
 - **Reviewer during drafting.** Start or recover with `book review --next --wait 3m`.
+  After interruption, add `--recover` for the last unconfirmed display.
+  Confirm its exact checkpoint only if you read it all and retained the
+  findings. Otherwise omit `--recover` and reread it. Check localized
+  author credits and make sure speaker changes remain clear, especially
+  in multi-person dialogue with omitted labels.
   Read every heading, paragraph and transition for omissions, additions,
   speaker, tone, names, idioms, negation, numbers and links. Attach the
   exact last `Through N` line via `--entry ID --checkpoint` and repeated

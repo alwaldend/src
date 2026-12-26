@@ -598,6 +598,71 @@ func TestSpeakerAndPolarity(t *testing.T) {
 	run(t, o, "validate", "negation", false)
 }
 
+// TestAlternatingSpeakers keeps the opening attributions and unrelated risks actionable.
+func TestAlternatingSpeakers(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "| 小遠 | Little Yuan / Yuanzi | name |\n| 小林 | Lin | name |\n")
+	replaceSource(t, "0037", "# Title\n\n小遠：「書呢？」\n\n小林：「什麼書？」\n\n小遠：「三本書。」\n\n小林說：「我沒有。」")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\n“Where are the books?”\n\n“What books?”\n\n“Four books.”\n\n\"I have them.\"")
+	out := turn(t, o, "validate")
+	if strings.Count(out, "check speaker") != 2 || !strings.Contains(out, "block 1: check speaker 小遠") ||
+		!strings.Contains(out, "block 2: check speaker 小林") || strings.Contains(out, "Hint block") ||
+		!strings.Contains(out, "block 3: number") || !strings.Contains(out, "block 4: check negation") {
+		t.Fatal(out)
+	}
+	o.Hints = true
+	out = turn(t, o, "validate")
+	if !strings.Contains(out, "Hint block 3: alternating speaker 小遠") || !strings.Contains(out, "Hint block 4: alternating speaker 小林") {
+		t.Fatal(out)
+	}
+	run(t, o, "status", "Pending findings: 4", false)
+}
+
+// TestAmbiguousSpeakers retains warnings when the text cannot establish a two-person exchange.
+func TestAmbiguousSpeakers(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "| 小遠 | Little Yuan / Yuanzi | name |\n| 小林 | Lin | name |\n| 小王 | Wang | name |\n| 遠子 | Yuanzi | nickname |\n")
+	w := workflow{Options: o}
+	const source = "# Title\n\n小遠說：「來嗎？」\n\n小林問：「去哪？」\n\n"
+	const target = "# Title\n\nYuanzi asked, “Coming?”\n\nLin asked, “Where?”\n\n"
+	const reply = "小遠：「去河邊。」"
+	for _, tc := range []struct {
+		// name describes the conversational cue under test.
+		name string
+		// src contains the original dialogue.
+		src string
+		// dst contains the corresponding translation.
+		dst string
+		// want identifies a required finding, or is empty for a clean exchange.
+		want string
+	}{
+		{"routine", source + reply, target + "“The river.”", ""},
+		{"wrong speaker", source + reply, target + "Lin said, “The river.”", "3: check speaker 小遠"},
+		{"earlier conflict", source + reply, strings.Replace(target, "Yuanzi", "Wang", 1) + "“The river.”", "3: check speaker 小遠"},
+		{"same person", strings.Replace(source, "小林", "遠子", 1) + reply, strings.Replace(target, "Lin", "Yuanzi", 1) + "“The river.”", "3: check speaker 小遠"},
+		{"conflicting address", source + reply, strings.Replace(target, "Lin asked, “Where?", "“Lin, where?", 1) + "“The river.”", "3: check speaker 小遠"},
+		{"quoted name", source + reply, target + "“Yuanzi, the river.”", "3: check speaker 小遠"},
+		{"multiple quotes", source + reply, target + "“The river.” “Where?”", "3: check speaker 小遠"},
+		{"lost speech", source + reply, target + "He meant the river.", "3: dialogue boundary changed"},
+		{"repeated speaker", source + "小林：「去河邊？」", target + "“The river?”", "3: check speaker 小林"},
+		{"new speaker", source + "小王：「去河邊。」", target + "“The river.”", "3: check speaker 小王"},
+		{"third participant", source + reply + "\n\n小王：「好。」", target + "“The river.”\n\n“Fine.”", "3: check speaker 小遠"},
+		{"interruption", source + "天黑了。\n\n" + reply, target + "Night fell.\n\n“The river.”", "4: check speaker 小遠"},
+		{"unknown speaker", strings.Replace(source, "小林", "路人", 1) + reply, target + "“The river.”", "3: check speaker 小遠"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := w.assess([]byte(tc.src), []byte(tc.dst))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == "" && len(got.issues) != 0 || !strings.Contains(strings.Join(got.issues, "\n"), tc.want) {
+				t.Fatalf("findings %v, want %q", got.issues, tc.want)
+			}
+		})
+	}
+}
+
 // TestPublicationReview stops a newly flagged draft from losing findings on upload.
 func TestPublicationReview(t *testing.T) {
 	o := fixture(t)

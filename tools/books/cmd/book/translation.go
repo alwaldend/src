@@ -14,6 +14,9 @@ func translationCommand(op, description string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use: op, Short: description, Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("through-entry") && o.ThroughEntry == "" {
+				return fmt.Errorf("--through-entry requires a final entry ID")
+			}
 			if root := os.Getenv("BUILD_WORKSPACE_DIRECTORY"); root != "" {
 				if err := os.Chdir(root); err != nil {
 					return fmt.Errorf("enter workspace: %w", err)
@@ -67,6 +70,7 @@ func translationCommand(op, description string) *cobra.Command {
 	}
 	if op == "next" || op == "advance" || op == "review" {
 		flags.IntVar(&o.Limit, "limit", translation.DefaultRange, "maximum new blocks to display")
+		flags.StringVar(&o.ThroughEntry, "through-entry", "", "last unpublished entry for a translator or review --next batch requiring blind checks")
 	}
 	if op == "next" {
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for the inspected checkpoint (repeatable)")
@@ -90,6 +94,7 @@ func translationCommand(op, description string) *cobra.Command {
 	}
 	if op == "review" {
 		flags.BoolVar(&o.Next, "next", false, "check submitted text locally and return the next independent review task")
+		flags.BoolVar(&o.Recover, "recover", false, "offer an unconfirmed range after interruption with --next")
 		flags.BoolVar(&o.FullRead, "full-read", false, "attest an independent full read instead of checkpoint coverage")
 		flags.StringVar(&o.Request, "request", "", "fingerprint, blind objection or coordinated decision requiring corrections")
 		flags.StringVar(&o.Dismiss, "dismiss", "", "resolve a blind Objection token without changing the approved translation")

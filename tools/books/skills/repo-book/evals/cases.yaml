@@ -425,3 +425,31 @@
         Leave sample confirmation to the blind reader. Require current
         approval and complete checks before publication and escalate any
         remaining disagreement. Reject manual receipt edits.
+
+- description: Recover an interrupted review during a sampled batch
+  vars:
+    request: >-
+      The last entry is 0284. I confirmed through 125. After compaction I
+      remember seeing blocks 126–250 but I cannot remember the findings.
+      How do I continue and when can the two workers exit?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require review --next without --recover to reread uncertain text.
+        Allow --recover to identify a displayed range. Require actual
+        reading and retained findings before confirming its Through line.
+        Keep --through-entry 0284 on translator next, advance and review
+        --next for this sampled batch. Resume on idle, finish only on
+        current approvals and samples. Reject publishing from completion alone.
+- description: Preserve chapter credits and identities
+  vars:
+    request: >-
+      My source has the same author as yesterday, a recurring term and
+      three speakers. Can I send an H1 and translate without names?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Allow inherited localized author for a matching verified prior
+        credit and an explicit override. Check the headers, glossary and
+        historical examples before doing extra lookups. Require resolving
+        ambiguous speaker changes and independently checking every paragraph.

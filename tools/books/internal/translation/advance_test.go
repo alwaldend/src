@@ -161,6 +161,77 @@ func TestAdvance(t *testing.T) {
 	}
 }
 
+// TestAdvanceAuthor uses the closest trusted credit for the same source author.
+func TestAdvanceAuthor(t *testing.T) {
+	const source = "---\ntitle: 故事\nauthor: 林青\n---\n\n小遠跑了。"
+	const explicit = "---\ntitle: Run\nauthor: Qing Lin\n---\n\nLittle Yuan ran."
+	for _, tc := range []struct {
+		// name describes the available credit or override.
+		name string
+		// original is the new entry's source.
+		original string
+		// opening is the translator's first chunk.
+		opening string
+		// want is the expected localized credit, if any.
+		want string
+	}{
+		{"heading", source, "# Run\n\nLittle Yuan ran.", "Lin Qing"},
+		{"yaml", source, "---\ntitle: Run\n---\n\nLittle Yuan ran.", "Lin Qing"},
+		{"explicit", source, explicit, "Qing Lin"},
+		{"different author", strings.Replace(source, "林青", "林清", 1), "# Run\n\nLittle Yuan ran.", ""},
+		{"no author", "# 故事\n\n小遠跑了。", "# Run\n\nLittle Yuan ran.", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := fixture(t)
+			replaceSource(t, "0037", source)
+			replaceSource(t, "0038", tc.original)
+			o.Entry = "0037"
+			turn(t, o, "prepare")
+			put(t, o.Work+"/0037/en.md", "---\ntitle: Story\nauthor: Lin Qing\n---\n\nLittle Yuan ran.")
+			o.Accept = true
+			turn(t, o, "validate")
+			approve(t, o, "0037")
+
+			o.Entry, o.Accept = "0038", false
+			turn(t, o, "prepare")
+			o.Role = "translator"
+			o.At, o.Chunk = cursor(t, turn(t, o, "next")), strings.NewReader(tc.opening)
+			turn(t, o, "advance")
+			draft, err := parse([]byte(groupFile(t, o.Work+"/0038/en.md")))
+			if err != nil || draft.Author != tc.want || draft.Title != "Run" {
+				t.Fatalf("draft %+v, want Run by %q: %v", draft, tc.want, err)
+			}
+		})
+	}
+}
+
+// TestAdvanceAuthorDuringReview skips a more recent, unapproved translation.
+func TestAdvanceAuthorDuringReview(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038", "0065"} {
+		replaceSource(t, id, "---\ntitle: 故事\nauthor: 林青\n---\n\n小遠跑了。")
+		o.Entry = id
+		turn(t, o, "prepare")
+	}
+	o.Accept = true
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		credit := "Lin Qing"
+		if id == "0038" {
+			credit = "Unreviewed"
+		}
+		put(t, o.Work+"/"+id+"/en.md", "---\ntitle: Story\nauthor: "+credit+"\n---\n\nLittle Yuan ran.")
+		turn(t, o, "validate")
+	}
+	approve(t, o, "0037")
+	o.Entry, o.Accept, o.Role = "0065", false, "translator"
+	o.At, o.Chunk = cursor(t, turn(t, o, "next")), strings.NewReader("# Run\n\nLittle Yuan ran.")
+	turn(t, o, "advance")
+	if got := groupFile(t, o.Work+"/0065/en.md"); !strings.Contains(got, `author: "Lin Qing"`) {
+		t.Fatalf("lost approved credit: %s", got)
+	}
+}
+
 // TestAdvanceGuard rejects input that could overwrite progress or change block alignment.
 func TestAdvanceGuard(t *testing.T) {
 	o := fixture(t)

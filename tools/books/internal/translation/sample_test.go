@@ -1,6 +1,8 @@
 package translation
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,6 +12,164 @@ import (
 	"testing/synctest"
 	"time"
 )
+
+// TestBoundedWorkers waits for the last sample without consuming later drafts.
+func TestBoundedWorkers(t *testing.T) {
+	queue := reviewQueue(t, "0037", "0038")
+	queue.ThroughEntry = "0037"
+	translator := queue
+	translator.Next, translator.Role = false, "translator"
+	run(t, translator, "next", "No work", false)
+	decision := queue
+	decision.Entry, decision.Checkpoint = "0037", lastThrough(t, turn(t, queue, "review"))
+	decision.Approve, decision.Checkpoint = decisionToken(t, turn(t, decision, "review")), ""
+	run(t, decision, "review", "No work", false)
+	sample := queue
+	sample.ThroughEntry, sample.Next, sample.Entry, sample.Limit = "", false, "0037", 1
+	sample.Checked = sampleToken(t, turn(t, sample, "sample"))
+	synctest.Test(t, func(t *testing.T) {
+		queue.Wait, translator.Wait = 3*time.Second, 3*time.Second
+		run(t, queue, "review", "No work", false)
+		done := make(chan error, 1)
+		go func() {
+			time.Sleep(time.Second / 2)
+			var out strings.Builder
+			done <- Run(t.Context(), &out, "sample", sample)
+		}()
+		run(t, translator, "next", "Batch complete through 0037", false)
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		run(t, queue, "review", "Batch complete through 0037", false)
+	})
+	queue.Wait, queue.ThroughEntry = 0, ""
+	run(t, queue, "review", "Entry: 0038", false)
+}
+
+// TestBoundedReceipts requires current evidence for every earlier entry too.
+func TestBoundedReceipts(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	o.Checked = sampleToken(t, turn(t, o, "sample"))
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	o.Checked, o.Entry, o.Accept = "", "0038", true
+	turn(t, o, "prepare")
+	put(t, "out/test/0038/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Checked = sampleToken(t, turn(t, o, "sample"))
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	worker := o
+	worker.Checked, worker.Entry, worker.Accept = "", "", false
+	worker.Role, worker.ThroughEntry = "translator", "0038"
+	run(t, worker, "next", "Batch complete through 0038", false)
+	const first = "out/test/0037/"
+	packet := first + sampleFile(groupFile(t, first+"sample.checked"))
+	original := groupFile(t, packet)
+	put(t, packet, "damaged")
+	run(t, worker, "next", "No work", false)
+	put(t, packet, original)
+	const pending = "out/test/0037/entry.pending"
+	receipt := groupFile(t, pending)
+	put(t, pending, receipt+"Check the glossary")
+	run(t, worker, "next", "No work", false)
+	put(t, pending, receipt)
+	const approval = "out/test/0037/bilingual.review"
+	if err := os.Chtimes(approval, time.Unix(1, 0), time.Unix(1, 0)); err != nil {
+		t.Fatal(err)
+	}
+	run(t, worker, "next", "No work", false)
+	o.Checked, o.Entry = "", "0037"
+	o.Request = sampleToken(t, turn(t, o, "sample"))
+	o.Findings = []string{"1=Check the color"}
+	run(t, o, "sample", "Flagged", false)
+	worker.Next, worker.Role = true, ""
+	run(t, worker, "review", "Objection: "+o.Request, false)
+}
+
+// TestBoundedRange respects a published prefix and excludes later staged entries.
+func TestBoundedRange(t *testing.T) {
+	o := fixture(t)
+	const manifest = "books/story/files.json"
+	original := groupFile(t, manifest)
+	const previous = "# Previous\n\nThe end."
+	pinned := strings.Replace(original, `"integrity":{`, `"integrity":{"0037/en.md":"`+digest([]byte(previous))+`",`, 1)
+	put(t, manifest, pinned)
+	put(t, "bazel-bin/books/story/0037/en.md", previous)
+	for _, id := range []string{"0038", "0065"} {
+		o.Entry = id
+		run(t, o, "prepare", id, false)
+	}
+	o.Entry, o.Role, o.ThroughEntry = "", "translator", "0037"
+	run(t, o, "next", "--through-entry", true)
+	o.ThroughEntry = "0038"
+	o.At = cursor(t, turn(t, o, "next"))
+	o.Chunk = strings.NewReader("# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, o, "advance", "No work", false)
+	unbounded := o
+	unbounded.ThroughEntry = ""
+	o.At = cursor(t, turn(t, unbounded, "next"))
+	o.Chunk = strings.NewReader("# Note\n\nThank you.")
+	run(t, o, "advance", "entry", true)
+	if _, err := os.Stat("out/test/0065/en.md"); !os.IsNotExist(err) {
+		t.Fatal("later entry was changed", err)
+	}
+	put(t, manifest, strings.Replace(pinned, "0037/en.md", "0038/en.md", 1))
+	o.ThroughEntry = "0065"
+	run(t, o, "next", "--through-entry", true)
+}
+
+// TestBoundedAdvance rejects mixed corrections atomically and stops after the last edit.
+func TestBoundedAdvance(t *testing.T) {
+	reader := reviewQueue(t, "0037", "0038")
+	first := lastThrough(t, turn(t, reader, "review"))
+	reader.Entry, reader.Checkpoint, reader.Findings = "0037", first, []string{"1=Restore name"}
+	reader.Checkpoint = lastThrough(t, turn(t, reader, "review"))
+	reader.Entry, reader.ThroughEntry = "0038", "0037"
+	run(t, reader, "review", "--through-entry", true)
+	reader.ThroughEntry = ""
+	run(t, reader, "review", "Requested corrections", false)
+	writer := reader
+	writer.Next, writer.Role, writer.Entry, writer.Checkpoint, writer.Findings = false, "translator", "", "", nil
+	corrections := turn(t, writer, "next")
+	writer.ThroughEntry = "0037"
+	writer.Fixes = []string{
+		replacement(t, corrections, "0037:1", "Little Yuan ran."),
+		replacement(t, corrections, "0038:1", "Little Yuan sprinted."),
+	}
+	run(t, writer, "advance", "entry", true)
+	if !strings.Contains(groupFile(t, "out/test/0037/en.md"), "The boy ran.") {
+		t.Fatal("applied part of a rejected correction")
+	}
+	writer.Fixes = writer.Fixes[:1]
+	run(t, writer, "advance", "No work", false)
+}
+
+// TestBoundedWait keeps external cancellation and pin changes distinct from an idle timeout.
+func TestBoundedWait(t *testing.T) {
+	o := fixture(t)
+	o.Role, o.Wait, o.ThroughEntry = "translator", 3*time.Second, "bad"
+	run(t, o, "next", "--through-entry", true)
+	o.ThroughEntry = "0037"
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		var out strings.Builder
+		if err := Run(ctx, &out, "next", o); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("caller timeout returned %q, %v", out.String(), err)
+		}
+		pins := groupFile(t, "books/story/files.json")
+		done := make(chan error, 1)
+		go func() {
+			time.Sleep(time.Second / 2)
+			done <- os.WriteFile("books/story/files.json", []byte(pins+"\n"), 0o600)
+		}()
+		run(t, o, "next", "pins changed", true)
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	})
+}
 
 // sampleDraft validates twelve aligned paragraphs without granting approval.
 func sampleDraft(t *testing.T, id, kind string) Options {
@@ -154,7 +314,7 @@ func TestSampleWait(t *testing.T) {
 	}
 	o.Wait = 3 * time.Second
 	synctest.Test(t, func(t *testing.T) {
-		run(t, o, "sample", "deadline exceeded", true)
+		run(t, o, "sample", "No work", false)
 		written := make(chan error, 1)
 		go func() {
 			time.Sleep(time.Second / 2)

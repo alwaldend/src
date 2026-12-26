@@ -48,7 +48,7 @@ func (w *workflow) sample(ctx context.Context) error {
 		}
 		ids = ids[1:]
 	}
-	return w.waitForTask(ctx, func() (bool, error) {
+	return w.waitForTask(ctx, true, func() (bool, error) {
 		return w.nextSample(ids)
 	})
 }
@@ -73,11 +73,11 @@ func (w *workflow) respondToSample(ctx context.Context, id, token string) error 
 	if key != token {
 		return fmt.Errorf("stale sample for %s, inspect the current approval", id)
 	}
-	data, err := w.excerpt(id, pair, key, nil)
+	current, err := w.currentExcerpt(id, pair, key)
 	if err != nil {
 		return fmt.Errorf("verify excerpt %s: %w", id, err)
 	}
-	if !w.matches(id, sampleFile(key), data) {
+	if !current {
 		return fmt.Errorf("missing or changed sample for %s", id)
 	}
 	objection, err := w.readObjection(id, key)
@@ -120,6 +120,15 @@ func (w *workflow) respondToSample(ctx context.Context, id, token string) error 
 	}
 	fmt.Fprintln(w.out, "Flagged", id)
 	return nil
+}
+
+// currentExcerpt verifies retained evidence without recreating a missing packet.
+func (w *workflow) currentExcerpt(id string, pair validatedPair, key string) (bool, error) {
+	data, err := w.excerpt(id, pair, key, nil)
+	if err != nil {
+		return false, fmt.Errorf("reconstruct sample: %w", err)
+	}
+	return w.matches(id, sampleFile(key), data), nil
 }
 
 // samplePair binds each confirmation to the validated pair and this particular
@@ -327,13 +336,68 @@ func (w *workflow) readObjection(id, key string) (*blindObjection, error) {
 	return &f, nil
 }
 
-// currentObjection checks an already verified pair without reloading chapter text.
-func (w *workflow) currentObjection(id string, pair validatedPair) (*blindObjection, error) {
+// currentSample checks an already verified pair without reloading chapter text.
+func (w *workflow) currentSample(id string, pair validatedPair) (string, *blindObjection, error) {
 	info, err := os.Stat(w.local(id, "bilingual.review"))
 	if err != nil {
-		return nil, fmt.Errorf("locate current approval: %w", err)
+		return "", nil, fmt.Errorf("locate current approval: %w", err)
 	}
-	return w.readObjection(id, sampleKey(id, pair, info))
+	key := sampleKey(id, pair, info)
+	flag, err := w.readObjection(id, key)
+	if err != nil {
+		return "", nil, fmt.Errorf("check sample %s: %w", id, err)
+	}
+	return key, flag, nil
+}
+
+// currentObjection checks for feedback on this approval.
+func (w *workflow) currentObjection(id string, pair validatedPair) (*blindObjection, error) {
+	_, flag, err := w.currentSample(id, pair)
+	if err != nil {
+		return nil, fmt.Errorf("check current objection: %w", err)
+	}
+	return flag, nil
+}
+
+// finishBatch checks outstanding feedback only after every approval has a
+// matching sample. Idle polls need no additional reads of chapter text.
+func (w *workflow) finishBatch() (bool, error) {
+	for _, id := range w.ids {
+		if w.pin(id, w.To) != "" {
+			continue
+		}
+		if n, stale := w.pending(id); n != 0 || stale {
+			return false, nil
+		}
+		pair := w.pair(id)
+		if !w.approved(id, pair) {
+			return false, nil
+		}
+		key, flag, err := w.currentSample(id, pair)
+		if err != nil {
+			return false, fmt.Errorf("check batch sample for %s: %w", id, err)
+		}
+		if flag.pending() || !w.matches(id, "sample.checked", key) {
+			return false, nil
+		}
+		current, err := w.currentExcerpt(id, pair, key)
+		if err != nil {
+			return false, fmt.Errorf("verify excerpt %s: %w", id, err)
+		}
+		if !current {
+			return false, nil
+		}
+		if _, open, err := w.corrections(id, pair.source, pair.target); err != nil {
+			return false, fmt.Errorf("check corrections for %s: %w", id, err)
+		} else if open {
+			return false, nil
+		}
+	}
+	if err := w.checkPins(); err != nil {
+		return false, fmt.Errorf("check batch pins: %w", err)
+	}
+	fmt.Fprintln(w.out, "Batch complete through", w.ThroughEntry)
+	return true, nil
 }
 
 // checkSampleRelease blocks unresolved objections even outside a benchmark.
