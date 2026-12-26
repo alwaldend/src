@@ -19,7 +19,7 @@ pkg_files(
 """
 
 _BUILD_REPO = """
-load("@rules_pkg//pkg:mappings.bzl", "pkg_filegroup")
+load("{rules}", "al_ansible_collections")
 
 alias(
     name = "collections",
@@ -27,10 +27,9 @@ alias(
     visibility = ["//visibility:public"],
 )
 
-pkg_filegroup(
+al_ansible_collections(
     name = "{name}",
     srcs = {srcs},
-    prefix = "collections/ansible_collections",
     visibility = ["//visibility:public"],
 )
 """
@@ -40,6 +39,7 @@ def _repo_impl(ctx):
         "BUILD.bazel",
         _BUILD_REPO.format(
             name = ctx.original_name,
+            rules = Label(":al_ansible_collection.bzl"),
             srcs = json.encode([str(val) for val in ctx.attr.collections]),
         ),
     )

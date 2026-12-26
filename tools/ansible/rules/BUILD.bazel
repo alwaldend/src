@@ -16,6 +16,10 @@ docs_filegroup(
 al_bzl_library_map(
     name = "libs",
     libs = {
+        "al_ansible_collection": [
+            "@bazel_skylib//lib:paths",
+            "@rules_pkg//pkg:bzl_srcs",
+        ],
         "al_ansible_package": [
             ":al_ansible_binary",
             "//projects/al:defs",
