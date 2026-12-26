@@ -1,0 +1,4 @@
+# Replace Talos's generated anonymous paths before adding the Vault issuer.
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+$patch: delete
