@@ -1,0 +1,82 @@
+# The scene test uses Blender Python. The subtitle tools use rules_python.
+# gazelle:python_extension disabled
+load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
+load("@asset_media_ibm_bob_killer_bean_dance//:files.bzl", "FILES")
+load("@org_blender_blender//:defs.bzl", "blender_test")
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+py_binary(
+    name = "compose",
+    srcs = ["compose.py"],
+)
+
+run_binary(
+    name = "composition",
+    srcs = [
+        "captions.html",
+        "captions.srt",
+    ],
+    outs = ["index.html"],
+    args = [
+        "$(execpath captions.html)",
+        "$(execpath captions.srt)",
+        "$@",
+    ],
+    tool = ":compose",
+)
+
+py_test(
+    name = "captions_test",
+    srcs = ["captions_test.py"],
+    data = [
+        "captions.srt",
+        "index.html",
+    ],
+)
+
+hyperframes_render(
+    name = "captions",
+    src = "index.html",
+    out = "captions.webm",
+    fps = "48",
+    tags = ["manual"],
+)
+
+bucket_files(
+    name = "bucket_assets",
+    files = FILES,
+)
+
+blender_test(
+    name = "scene_test",
+    size = "medium",
+    arguments = [
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "$(rootpath dance.blend)",
+        "--python-exit-code",
+        "2",
+        "--python",
+        "$(rootpath scene_test.py)",
+    ],
+    data = [
+        "dance.blend",
+        "scene_test.py",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = [
+        "README.md",
+        "captions.srt",
+        "ensemble.png",
+    ],
+    visibility = ["//projects/media:__pkg__"],
+)

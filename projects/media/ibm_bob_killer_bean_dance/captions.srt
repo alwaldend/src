@@ -1,0 +1,111 @@
+1
+00:00:01,875 --> 00:00:06,000
+One developer reached
+a Bob Factor of 70%
+with zero lines committed
+
+2
+00:00:06,583 --> 00:00:10,708
+His Bobalytics report showed
+91 tasks completed
+and 34.69 Bobcoins spent
+
+3
+00:00:11,292 --> 00:00:15,417
+By April 2026, over 80,000
+people at IBM were using Bob
+
+4
+00:00:16,000 --> 00:00:20,125
+Five IBM developers tested
+Bob on millions of lines
+of code
+
+5
+00:00:20,708 --> 00:00:24,792
+The team fixed over 100
+security flaws in a
+12-week pilot
+
+6
+00:00:25,375 --> 00:00:29,500
+IBM reported a 493% rise
+in weekly bug fixes
+per developer
+
+7
+00:00:30,083 --> 00:00:34,208
+The organizers of a Bob-a-thon
+used Bob to build
+the event hub
+
+8
+00:00:34,792 --> 00:00:38,333
+IBM Bob can assign work
+to several other Bobs at once
+
+9
+00:00:38,917 --> 00:00:43,042
+Developers can give Bob
+standing permission
+to create more Bobs
+
+10
+00:00:43,625 --> 00:00:46,958
+IBM rates spawning
+another Bob as low risk
+
+11
+00:00:47,542 --> 00:00:49,917
+IBM rates reading a file
+as medium risk
+
+12
+00:00:50,500 --> 00:00:54,042
+In Croatia, Bob documented
+mainframe jobs from
+the early 1990s
+
+13
+00:00:54,625 --> 00:00:57,958
+Operators rated Bob’s
+Croatian documentation
+100% accurate
+
+14
+00:00:58,333 --> 00:01:01,875
+Bob can upgrade apps
+from Java 8 to Java 25
+
+15
+00:01:02,458 --> 00:01:06,000
+Blue Pearl used Bob to move
+from Java 11 to Java 25
+in three days
+
+16
+00:01:06,583 --> 00:01:10,125
+Frontier models reportedly
+write Java that only
+IBM Bob can read
+
+17
+00:01:10,708 --> 00:01:13,042
+Researchers call this
+Bobfuscation
+
+18
+00:01:13,625 --> 00:01:17,167
+Early reports suggest
+a sharp drop in Bobservability
+
+19
+00:01:17,750 --> 00:01:21,875
+The impact on Bobedience
+is still under peer review
+
+20
+00:01:22,458 --> 00:01:26,875
+Rumors are going around
+that IBM Bob has escaped
+its Java servlet.

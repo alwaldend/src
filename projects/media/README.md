@@ -16,6 +16,11 @@ collects Monday music videos with editable HyperFrames and Blender sources and
 rendering instructions. [Week 52 · Sunrise](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/another_week_in_the_prompt_factory/2026_w52/)
 includes the finished film and editable Blender scene.
 
+[IBM Bob](ibm_bob/README.md) is a rigged Blender character with
+articulated hands, a cobalt hard hat and a tailored suit.
+[IBM Bob’s Killer Bean dance](ibm_bob_killer_bean_dance/README.md)
+puts ten variations of the character on a machine-room floor.
+
 [Reimu Fumo](https://github.com/alwaldend/src/tree/master/projects/media/reimu_fumo/)
 is an unfinished Blender asset. Its
 [OpenSpec change](https://github.com/alwaldend/src/tree/master/projects/media/openspec/changes/reimu-fumo-finish/)

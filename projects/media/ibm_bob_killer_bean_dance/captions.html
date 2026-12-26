@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>IBM Bob dance captions</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      #titles {
+        position: relative;
+        width: 1280px;
+        height: 720px;
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      span {
+        font:
+          700 74px/1.225 "Montserrat",
+          sans-serif;
+        color: white;
+        text-align: center;
+        white-space: nowrap;
+        -webkit-text-stroke: 0.065em #080a10;
+        paint-order: stroke fill;
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="titles"
+      data-composition-id="bob-captions"
+      data-no-timeline
+      data-start="0"
+      data-fps="48"
+      data-width="1280"
+      data-height="720"
+      data-duration="87.0416666666"
+      data-track-kind="captions"
+    >
+      <!-- captions -->
+    </main>
+    <script>
+      document.fonts.ready.then(() => {
+        for (const card of document.querySelectorAll(".clip span")) {
+          const width = card.getBoundingClientRect().width;
+          if (width > 1100)
+            card.style.fontSize = Math.floor((74 * 1100) / width) + "px";
+        }
+      });
+    </script>
+  </body>
+</html>
