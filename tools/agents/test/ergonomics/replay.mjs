@@ -63,7 +63,12 @@ function stageSkills(repo, instructions) {
         if (!header) throw new Error("Missing skill metadata: " + name);
         catalog.push({ name, frontmatter: header[1] });
     }
-    write(join(instructions, "skill-catalog.json"), JSON.stringify(catalog));
+    // Keep the JSON array searchable one skill at a time with line tools.
+    const entries = catalog.map((skill) => JSON.stringify(skill));
+    write(
+        join(instructions, "skill-catalog.json"),
+        `[\n${entries.join(",\n")}\n]\n`,
+    );
 }
 
 function stage(repository, caseID, directory) {

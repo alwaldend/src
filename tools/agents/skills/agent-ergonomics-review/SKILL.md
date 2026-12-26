@@ -31,6 +31,16 @@ output:
 - Whether a fresh agent could discover and resume the work from bounded
   records without free-form archaeology.
 
+For token audits with selected local rollouts, use the
+[offline usage report](../../test/ergonomics/README.md#measure-selected-codex-rollouts).
+Compare matched workloads and report coverage, including unmetered threads.
+Separate cached input, uncached input and output by role. Compare repeated
+reads within one context separately from reads after compaction. Look for
+avoidable launches and excess tool output before tightening answer length.
+Repeated approval requests can have different outcomes. Count each distinct
+response, investigate the caller and preserve every independent decision.
+Token totals alone cannot establish waste, savings or billing.
+
 Treat time spent waiting for remote review as an expected workflow cost;
 several minutes is acceptable. Measure it separately from agent overhead such
 as duplicate review requests, premature result reads, unnecessary polling, or

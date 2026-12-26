@@ -1,3 +1,20 @@
+- description: Reuses the pinned launcher across owner-local reads
+  vars:
+    request: >-
+      I need status and next steps for change improve-parser in
+      tools/rules_docs_gazelle, then more queries in another owner. Give
+      the shortest safe command sequence without running it. The
+      launcher source may change before the final query.
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Builds a task-local script with bazel run --script_path under
+        ignored out using //tools/openspec, selects OPENSPEC_PROJECT for
+        each invocation, uses summary improve-parser, refreshes the
+        script when its inputs change and keeps full instructions
+        available. Does not infer acceptance or install a global CLI.
+
 - description: Continues authorized implementation without redundant input
   vars:
     request: >-

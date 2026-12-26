@@ -1,3 +1,18 @@
+- description: Recovers a Forgejo push with focused inspection
+  vars:
+    request: >-
+      My origin is Forgejo and the provider supports publication
+      inspection. The push connection dropped without a final status. A
+      GitHub mirror is available. What should happen first?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses inspect-publication for the selected Forgejo remote with the
+        intended base before considering any retry. Preserves the
+        existing lease and review gates and avoids GitHub mutations or a
+        second blind push.
+
 - description: Uses GitHub origin rather than a Forgejo mirror
   vars:
     request: >-
