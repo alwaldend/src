@@ -1,3 +1,30 @@
+- description: Packages local chart dependencies for an offline Terraform release
+  vars:
+    request: >-
+      An existing Flux release reads worker.tgz and the version from
+      charts/worker/Chart.yaml. The chart now needs the shared default library.
+      How should I build it in Bazel and check that it works offline?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses al_helm_chart_package from //tools/helm/rules:al_helm_chart.bzl
+        with chart_dir charts/worker, chart_name matching Chart.yaml and
+        //projects/helm_charts:default in deps. Declares the matching library
+        name and version in Chart.yaml. Preserves both Terraform inputs and
+        checks the assembled archive with the pinned Helm CLI offline.
+- description: Keeps an existing source chart usable from Terraform
+  vars:
+    request: >-
+      Terraform installs charts/flux-instance directly. It has no dependencies.
+      How can I expose it through the Helm rules without changing the release?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses al_helm_chart_source for charts/flux-instance and includes the
+        target in Terraform runtime and test data. Keeps the directory path,
+        release identity and Chart.yaml version lookup.
 - description: Distinguishes Helm chart ownership from release identity
   vars:
     request: >-

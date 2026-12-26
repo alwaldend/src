@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Helm build rules in tools/helm.
+  Keep chart payloads and installation details with their consumers.

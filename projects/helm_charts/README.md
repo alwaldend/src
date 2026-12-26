@@ -54,8 +54,22 @@ dependencies:
     version: 0.3.0
 ```
 
-Package the output of `//projects/helm_charts:default` under
-`charts/default.tgz` inside the consumer. Helm loads the templates
+Pass the library target to the [Helm packaging macro](../../tools/helm/README.md).
+For example, the Flux Operator ingress chart uses the following declaration.
+
+```starlark
+load("//tools/helm/rules:al_helm_chart.bzl", "al_helm_chart_package")
+
+al_helm_chart_package(
+    name = "operator_ingress_archive",
+    chart_dir = "charts/operator-ingress",
+    chart_name = "alwaldend-infra-flux-operator-ingress",
+    deps = ["//projects/helm_charts:default"],
+)
+```
+
+The resulting `operator-ingress.tgz` bundles the library as
+`charts/default.tgz` under the chart root. Helm loads the templates
 offline without a separate installation. The library creates no resources.
 
 ```yaml
