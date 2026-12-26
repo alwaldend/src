@@ -195,21 +195,9 @@ func (w *workflow) verifyPublished(id string) error {
 	if err != nil {
 		return fmt.Errorf("read translation: %w", err)
 	}
-	base, err := os.ReadFile(w.local(id, "base"))
+	prior, err := w.localRevision(id)
 	if err != nil {
 		return fmt.Errorf("read prior pins: %w", err)
-	}
-	fields := strings.Split(string(base), "\n")
-	if len(fields) != 7 || fields[3] == "" {
-		return fmt.Errorf("invalid prior pins")
-	}
-	prior := *w
-	prior.pins = manifest{Integrity: map[string]string{
-		id + "/" + w.From + ".md": fields[3],
-		id + "/" + w.To + ".md":   fields[5],
-	}}
-	if prior.base(id) != string(base) {
-		return fmt.Errorf("prior pins belong to a different entry or edition")
 	}
 	pair := prior.pair(id)
 	if !prior.approved(id, pair) || !prior.matches(id, "frozen", prior.sourceRecord(id, pair.source)) {
@@ -222,4 +210,25 @@ func (w *workflow) verifyPublished(id string) error {
 		return fmt.Errorf("published translation differs from approved translation")
 	}
 	return nil
+}
+
+// localRevision reconstructs the pins under which this entry's receipts were recorded.
+func (w *workflow) localRevision(id string) (*workflow, error) {
+	base, err := os.ReadFile(w.local(id, "base"))
+	if err != nil {
+		return nil, fmt.Errorf("read base for %s: %w", id, err)
+	}
+	fields := strings.Split(string(base), "\n")
+	if len(fields) != 7 || fields[3] == "" {
+		return nil, fmt.Errorf("invalid prior pins")
+	}
+	prior := *w
+	prior.pins = manifest{Integrity: map[string]string{
+		id + "/" + w.From + ".md": fields[3],
+		id + "/" + w.To + ".md":   fields[5],
+	}}
+	if prior.base(id) != string(base) {
+		return nil, fmt.Errorf("prior pins belong to a different entry or edition")
+	}
+	return &prior, nil
 }

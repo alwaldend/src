@@ -32,6 +32,7 @@ func main() {
 		translationCommand("compare", "Show aligned blocks from a partial local draft without approving it"),
 		translationCommand("validate", "Check an aligned translation draft and acknowledge diagnostics"),
 		translationCommand("review", "Inspect or approve an exact pair after independent bilingual review"),
+		translationCommand("sample", "Check approved translations one blind sample at a time"),
 		translationCommand("status", "Report publication and local translation progress"),
 		translationCommand("publish", "Upload reviewed entries through the project writer"),
 		&cobra.Command{

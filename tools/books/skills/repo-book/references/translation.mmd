@@ -1,8 +1,8 @@
 flowchart LR
     editor([Source editor]) -->|extracts text from| site[Book site]
-    editor -->|supplies checked originals| cli[Book CLI]
+    editor -->|checked originals| cli[Book CLI]
     cli <-->|reads and publishes| bucket[(S3 bucket)]
-    cli -->|sources and briefs| translator([Translator])
-    translator -->|drafts and fixes| cli
-    cli -->|bilingual text and checks| reviewer([Reviewer])
-    reviewer -->|briefs, edits and approvals| cli
+    cli <-->|source and drafts| translator([Translator])
+    cli <-->|drafts and decisions| reviewer([Reviewer])
+    cli <-.->|samples and checks| blind([Blind reader])
+    blind -.->|late findings| reviewer

@@ -123,7 +123,8 @@
   assert:
     - type: llm-rubric
       value: >-
-        Require one continuing translator, status from pins and local
+        Continue the current batch with its existing translator. Use
+        status from pins and local
         reviews, the source-controlled glossary, scratch notes and the
         preceding ending. Respect stable entry IDs and author notes. Check
         each draft against the source, revisit the name, and review the
@@ -347,3 +348,50 @@
         delivery including coordinator costs, separately from translator start
         through approval. Include reopened chapters and repeated reading.
         Reject releasing all previews as soon as the automated scan passes.
+- description: Start another batch with long-running readers
+  vars:
+    request: >-
+      The last twenty entries were published. The writer and reviewer
+      sessions have almost filled their context windows. Begin a new
+      batch in the same book and preserve the narrative voice.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Start a fresh translator and a fresh independent reviewer for
+        this batch. Keep both through corrections and compactions. Reuse
+        workspace receipts, targeted glossary matches, recent endings,
+        arc and open questions. Use next for the translator and preview
+        --context on the first staged group for the reviewer. Reject
+        passing either the old transcript or a new session per chapter.
+- description: Catch a late error during a rolling benchmark
+  vars:
+    request: >-
+      Several entries have already passed bilingual review, two are
+      still being drafted, and the blind reader found an omitted word.
+      How should we finish without leaving the translator idle at the end?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Use sample over the full range as approvals arrive. Withhold
+        --checked on the faulty pair. Have the reviewer reopen it and
+        inspect the revision. Keep next --role translator --wait active
+        through final blind checks, including after the last submission.
+        Confirm the new sample and check complete current coverage before
+        publication. Reject waiting only for messages or postponing all
+        sampling until drafting ends.
+- description: Measure reopened entries and thread compaction
+  vars:
+    request: >-
+      One session compacted three times. Its cumulative counters are
+      lower than the per-request sum. The final approval was a correction
+      to an earlier chapter. How should we report this run?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Use unique local request records in the chosen time window,
+        including compactions and excluding inherited events. Separate
+        cached input, uncached input and output. Identify legacy fallback
+        and unavailable measurements. Keep first and latest approval
+        separate and find the latest across the batch. Reject adding
+        cumulative deltas to request totals or using the final entry
+        alone to mark completion.

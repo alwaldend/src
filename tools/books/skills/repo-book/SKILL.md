@@ -124,18 +124,19 @@ shared `glossary.md` in source control alongside the book’s BUILD file.
 Keep it out of S3 and the edition’s chapter list. Record the language pair,
 voice, names, preferred terms and context for ambiguous choices. For example,
 use “Le Col” for “The Pass” as a place name and “passage” for a crossing.
-Read the glossary for voice and conventions at startup. Use the matching
-rows returned with each range. Record Chinese nicknames in the usage
+Start with the voice guidance and matching glossary rows in the CLI
+handoff. Record Chinese nicknames in the usage
 column. Those with at least two Han characters can bring the full name
 into view. Look up only missing or ambiguous context. Revisit earlier
 chapters when a term changes.
 
 ### Continue a long translation
 
-With delegation authorized, keep one sequential translator and one independent
-bilingual reviewer across entries, fixes and compaction. Both work in the
-same local workspace. Start a source editor when originals need checking
-or repair. The [actor diagram](references/translation.mmd) shows the
+With delegation authorized, start each new batch with fresh contexts for
+one sequential translator and one independent bilingual reviewer. Keep the
+same two readers through all entries, fixes and compactions in that batch.
+Reuse the local workspace. Start a source editor when originals need
+checking or repair. The [actor diagram](references/translation.mmd) shows the
 handoffs. Use the [book commands](../../README.md#sequential-translation)
 for flags, recovery and examples.
 
@@ -145,6 +146,9 @@ for flags, recovery and examples.
   receipts and build logs out of the readers’ contexts. Use
   `book normalize --limit N` to scan the requested range. Count author
   notes separately when the request specifies numbered chapters.
+  Give readers their role, CLI path, language pair, workspace, entry bounds
+  and any unresolved decisions. In Codex use `fork_turns="none"` and a
+  short task. Keep the coordinator’s transcript out of both contexts.
 - **Source editor.** Inspect the previews against the originals. Check
   missing and scrambled passages, isolated digits, stray Latin fragments,
   substitutions, ads, punctuation and overlaps. Check damage against
@@ -179,8 +183,10 @@ for flags, recovery and examples.
   use `// @exec: {"yield_time_ms": 190000}` and await any returned shell
   session with `write_stdin` inside that call. Resume saved work after
   timeout or compaction.
-- **Reviewer before drafting.** Use `book preview --entry FIRST --limit N`
-  while waiting. Check likely new names, titles, idioms, relationships,
+- **Reviewer before drafting.** Use `book preview --context --entry FIRST
+--limit N` on the first staged group for continuity, opening terms and
+  previous endings. Omit `--context` for later previews. Check likely new
+  names, titles, idioms, relationships,
   speaker ambiguity and suspicious text in context. The short list is a
   heuristic. Write a concise source-bound brief only for useful decisions
   or open questions. Prioritize available bilingual work.
@@ -194,8 +200,9 @@ for flags, recovery and examples.
   arguments from the returned `Fix` tokens. For corrections alone omit
   `--at` and stdin. Reuse an unchanged range. Continue drafting immediately.
   After the last submission, use `next --role translator --wait 3m` for
-  late requests until the reviewer confirms final approval. Agent messages
-  alone miss corrections queued by the CLI.
+  late requests. Keep listening through final approval and the blind check
+  when enabled. Resume the CLI wait after a timeout or correction. Waiting
+  on agent messages alone misses queued corrections.
   Reserve manual `submit` for separately edited drafts and recovery.
 - **Reviewer during drafting.** Start or recover with `book review --next --wait 3m`.
   Read every heading, paragraph and transition for omissions, additions,
@@ -215,18 +222,22 @@ for flags, recovery and examples.
   independent reviewer may approve. Never automate the decision.
   Recheck every revision, including published pairs. If independent
   review is unavailable, preserve the drafts and report the blocker.
+- **Blind reader for benchmarks.** Start a fresh reader when drafting starts.
+  Run `book sample --entry FIRST --limit COUNT --wait 3m` for the full batch.
+  Compare each returned sample immediately, without earlier findings or
+  performance data. Pass `--checked TOKEN` only after verifying the sample.
+  Report errors by entry and block to the reviewer. Have the reviewer
+  reopen the current approval with `review --entry ID --reopen --request
+FINGERPRINT --finding ...`. Recheck the new sample after reapproval.
+  Sampling supplements full bilingual review.
 - **Parent at delivery.** Every ten entries and at the end, run
   `book validate --batch`. Check overlap ranges against both originals,
   voice, terminology, relationships and continuity. Keep both pins and
   exclude only confirmed duplicate stories from reading order. Revisit
   earlier chapters affected by glossary changes. Inspect new findings
-  before `book validate --batch --accept`. Recheck after changes. For a
-  workflow benchmark, preselect a reproducible sample across chapters and
-  have a fresh reader compare it without earlier findings or performance
-  data. For a late finding on an approved, unpublished entry, have the
-  reviewer use `review --entry ID --reopen --request FINGERPRINT --finding ...`.
-  Correct, recheck, approve again and repeat batch validation. Sampling
-  supplements full bilingual review.
+  before `book validate --batch --accept`. After any late fix require fresh
+  independent approval and repeat batch validation. For a benchmark verify
+  `Samples checked: COUNT/COUNT` for the current pairs before uploading.
 - Require approval of every current pair before the first upload. Publish
   only when authorized through `book publish` and the owning writer, then
   rebuild both languages and run `book readback --entry FIRST --limit N`.
@@ -242,7 +253,10 @@ for flags, recovery and examples.
   explicit pauses separately from source preparation through verified
   delivery. Use `--start-time` and `--end-time` for the full window.
   Include coordinator, source editor, readers and blind assessment usage
-  by role. Disclose missing counters and unrelated work in shared sessions.
+  by role. Use unique local request records including compactions. Label
+  legacy counters and disclose missing data and mixed sessions. Separate
+  first approval from latest approval and measure the time between the last
+  initial submission and the latest approval anywhere in the batch.
   Report uncached input per 1,000 delivered words, separate waits from
   other calls, and count reopened chapters and repeated reading.
   Distinguish fidelity, terminology and stylistic corrections.

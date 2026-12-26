@@ -27,10 +27,12 @@ the specified UTC modification time.
 
 ## Sequential translation
 
-![A source editor checks the book site. The book CLI reads from S3, coordinates the translator and independent reviewer, and stores the approved pairs.](assets/translation.svg)
+![The book CLI connects the source editor, translator, bilingual reviewer, optional blind reader and S3.](assets/translation.svg)
 
-Keep one sequential translator and one independent bilingual reviewer
-across batches. Both use local files. The translator owns prose, glossary
+Start a fresh session for one sequential translator and another for one
+independent bilingual reviewer at each batch boundary. Keep both active
+throughout that batch, including revisions and recovery after compaction.
+Both use local files. The translator owns prose, glossary
 and continuity. The reviewer prepares terminology ahead of drafting and
 checks the translation as it arrives. The CLI handles staging, validation,
 recovery and publication. Use a source editor when originals need repair.
@@ -63,7 +65,7 @@ the specified duplicates and repeated numeric headings. Both count
 whitespace-separated Markdown body tokens and report unavailable copies.
 Omit `--duplicates` for books without exclusions.
 
-All three roles can invoke the built `"$book"` directly from
+Each role can invoke the built `"$book"` directly from
 the repository root with the arguments following the Bazel separator
 `--` in the examples. This avoids a Bazel invocation per local
 handoff. Use the executable path reported by the build for your platform.
@@ -139,16 +141,26 @@ the number of entries, including any intervening notes. For example,
 
 ```bash
 work="out/translation/$pkg/zh-Hant-en"
-"$book" prepare "${pair[@]}" --stage --entry "$first" --limit "$count"
-"$book" preview "${pair[@]}" --entry "$first" --limit "$count"
+group=$(( count < 5 ? count : 5 ))
+"$book" prepare "${pair[@]}" --stage --entry "$first" --limit "$group"
+"$book" preview "${pair[@]}" --context --entry "$first" --limit "$group"
 ```
 
-For manual corrections add `--input "$corrections"` to the group command.
+Limit each group to verified originals. Set `group` lower if fewer are
+ready. For manual corrections add `--input "$corrections"` to the group command.
 Store overrides as `$corrections/<entry>/<from>.md`. For other entries
 the command checks the generated previews against current originals and
 uses the pinned bytes where no normalization is needed. It checks the
 whole range before releasing new entries. Rerunning reuses identical
 handoffs and rejects conflicts with existing work.
+
+Give each reader the command path, book and language arguments, shared
+workspace, entry bounds and open questions. Omit prior transcripts and
+build logs. The translator gets continuity through `next`. The reviewer
+uses `preview --context` once at startup for voice, arc, recent notes,
+open questions, the first source-bound brief, preceding endings and glossary
+matches for the opening 125 paragraphs. This leaves drafting time untouched.
+Run later previews without `--context`.
 
 `preview` lists up to ten recurring Han phrases per entry with first
 block numbers. It excludes glossary matches and phrases from up to five
@@ -251,7 +263,11 @@ returned token and the text already displayed. Run `next` to redisplay it.
 "$book" advance "${pair[@]}" --fix "$fix=Little Yuan leaped ashore."
 ```
 
-If work runs out, use `next` with a bounded wait. After interruption or a
+After submitting the last draft, keep calling `next --role translator
+--wait 3m` for late corrections. Use `advance --fix` as they arrive. Continue
+through final review, including the blind check when enabled. Agent messages
+alone cannot wake a translator for a correction saved by the CLI.
+After interruption or a
 stale token, run `next` to check saved progress. Each file is replaced
 independently. Reconcile any source repair before continuing. For manual
 edits, published revisions or recovery of an unsubmitted complete draft,
@@ -358,10 +374,43 @@ validated pair directly may the reviewer add `--full-read` to attest that
 read. Outstanding requests still block approval. Revalidate and recheck
 each revised pair.
 
+### Check a rolling blind sample
+
+For a benchmark, start a separate reader while translation is underway.
+Set `first` and `count` to the entire requested range including notes.
+Give the reader only the sample, relevant glossary entries and any original
+text needed to resolve context. Keep earlier decisions and metrics private.
+
+```bash
+samples=("${pair[@]}" --entry "$first" --limit "$count")
+"$book" sample "${samples[@]}" --wait 3m
+"$book" sample "${samples[@]}" --checked "$token" --wait 3m
+```
+
+The first command waits for an approved pair. Compare both headings and
+all displayed paragraphs before passing the value after `Sample:` as
+`token` in the second command. Each confirmation returns the next available
+sample or waits. Resume with the first command after a timeout. The command
+checks the whole range each time, so earlier revisions take priority.
+
+The story sample includes the first and last paragraphs and four distinct
+interior paragraphs, or the complete text for short entries and author
+notes. The book path and stable entry ID seed the selection. Only the
+original structure affects the positions. Each displayed revision stays
+in `$work/<entry>/samples/` for comparison.
+
+Send any error to the bilingual reviewer with its entry ID and block
+number. Withhold confirmation and use the reopening procedure above.
+After withdrawal the blind reader can continue with other approved entries.
+Check the revised pair again after approval. Repeat `sample` without
+`--checked` or `--wait` before benchmark delivery. Require `Samples checked:
+N/N` over the selected range. A timeout or `No work` leaves entries pending.
+Blind checks cannot approve text or upload files.
+
 ### Measure local handoffs
 
 ```bash
-"$book" stats "${pair[@]}" --entry "$first" --limit 20
+"$book" stats "${pair[@]}" --entry "$first" --limit "$count"
 ```
 
 For each new range submitted with `advance`, the report includes its
@@ -374,14 +423,20 @@ establish a generation rate. Explicit source repairs preserve earlier
 measurements as `superseded drafting` revisions. Count each delivered
 word once when reporting throughput, even when a passage was redrafted.
 
-The report also gives UTC receipt times, elapsed intervals and the observed
-span for consecutive entries. Preparation can overlap earlier work. File
-times reflect the latest saves, including revalidation. They measure
-elapsed time, not agent utilization. For token deltas, add one
-`--session "role=$path"` per dedicated local Codex JSONL session. Supply
-only the sessions for the requested work. The CLI reads cumulative
-counters immediately before and within the observed window. Cached input
-is included in input. Missing counters or baselines report unavailable.
+Compare `first.submission`, `first.approval` and `bilingual.review` to
+separate the first review from later corrections. The first approval
+receipt survives reopening. Older workspaces may lack this time. The
+latest approval must still match the pair. `Final review wait` runs from
+the last initial submission to the latest approval across **all** selected
+entries. It is unavailable until every entry has both receipts.
+File times measure elapsed handoffs. They cannot establish utilization.
+
+For tokens, add one `--session "role=$path"` per dedicated local Codex
+JSONL file. The command counts unique local `token_usage_record` responses
+by their timestamps, including compactions, and skips inherited history.
+Cached input is included in input. `source=legacy-cumulative` identifies
+older logs that require a baseline before the window and can omit
+compaction costs. A missing measurement is reported as unavailable.
 The default window excludes later packaging. For a full run, record the
 UTC time before source preparation and after verified delivery. Supply
 both RFC 3339 timestamps to report the selected span and measure token
@@ -403,8 +458,8 @@ separately. Overlapping review time belongs to the same elapsed interval.
 Every ten entries and at the end of the requested range,
 recheck the current glossary and repetitions across chapters. Inspect new
 findings before acknowledging the batch and publishing. For a benchmark,
-preselect passages across chapters for an additional independent check
-without prior feedback. Resolve any errors through the same review path.
+finish the [rolling blind check](#check-a-rolling-blind-sample)
+and resolve any errors through the same review path.
 Set `first` and `count` to the full range being published.
 
 ```bash

@@ -1,7 +1,6 @@
 package translation
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -139,69 +138,50 @@ func (w *workflow) showDrafting(id string) {
 	}
 }
 
-// counters mirrors cumulative Codex usage. Cached input is a subset of input.
-type counters struct {
-	// Input includes cached tokens.
-	Input int64 `json:"input_tokens"`
-	// Cached counts input served from cache.
-	Cached int64 `json:"cached_input_tokens"`
-	// Output includes reasoning tokens.
-	Output int64 `json:"output_tokens"`
-}
-
-// usage reads only counters from a caller-selected session with a known baseline.
-func usage(path string, start, end time.Time) (counters, bool, error) {
-	file, err := os.Open(path)
+// stageTimes keeps local handoffs scoped to one revision. Approval times apply
+// to the base being edited or the exact pair published from this workspace.
+func (w *workflow) stageTimes(id string, stages []string) (map[string]time.Time, error) {
+	stamps := make(map[string]time.Time, len(stages))
+	local, err := w.localRevision(id)
 	if err != nil {
-		return counters{}, false, fmt.Errorf("open role session: %w", err)
+		return stamps, nil
 	}
-	defer file.Close()
-	scanner := bufio.NewScanner(file)
-	scanner.Buffer(nil, 32<<20)
-	var baseline, last counters
-	var before, inside bool
-	for scanner.Scan() {
-		if !bytes.Contains(scanner.Bytes(), []byte(`"total_token_usage"`)) {
+	pair := local.pair(id)
+	base := local.base(id)
+	current := base == w.base(id) || pair.fingerprint != "" &&
+		digest(pair.source) == w.pin(id, w.From) && digest(pair.target) == w.pin(id, w.To)
+	for _, stage := range stages {
+		path := w.local(id, stage)
+		if stage == "bilingual.review" {
+			if !current || !local.approved(id, pair) {
+				continue
+			}
+		} else {
+			data, err := os.ReadFile(path)
+			if err != nil && !os.IsNotExist(err) {
+				return nil, fmt.Errorf("read %s: %w", path, err)
+			}
+			body, ok := bytes.CutPrefix(data, []byte(base))
+			if !ok {
+				continue
+			}
+			if stage == "first.approval" {
+				if current {
+					stamps[stage], _ = time.Parse(time.RFC3339Nano, string(body))
+				}
+				continue
+			}
+		}
+		info, err := os.Stat(path)
+		if os.IsNotExist(err) {
 			continue
 		}
-		var row struct {
-			Timestamp time.Time `json:"timestamp"`
-			Type      string    `json:"type"`
-			Payload   struct {
-				Type string `json:"type"`
-				Info struct {
-					Total *counters `json:"total_token_usage"`
-				} `json:"info"`
-			} `json:"payload"`
+		if err != nil {
+			return nil, fmt.Errorf("read time for %s: %w", path, err)
 		}
-		if err := json.Unmarshal(scanner.Bytes(), &row); err != nil {
-			return counters{}, false, fmt.Errorf("decode usage: %w", err)
-		}
-		total := row.Payload.Info.Total
-		if row.Type != "event_msg" || row.Payload.Type != "token_count" || total == nil || row.Timestamp.After(end) {
-			continue
-		}
-		if row.Timestamp.Before(start) {
-			baseline = *total
-			before = true
-			continue
-		}
-		if !before {
-			return counters{}, false, nil
-		}
-		if !inside {
-			last = baseline
-		}
-		if total.Input < last.Input || total.Cached < last.Cached || total.Output < last.Output {
-			return counters{}, false, fmt.Errorf("session counters reset during batch")
-		}
-		last = *total
-		inside = true
+		stamps[stage] = info.ModTime()
 	}
-	if err := scanner.Err(); err != nil {
-		return counters{}, false, fmt.Errorf("scan session: %w", err)
-	}
-	return counters{Input: last.Input - baseline.Input, Cached: last.Cached - baseline.Cached, Output: last.Output - baseline.Output}, inside, nil
+	return stamps, nil
 }
 
 // stats reports observed file times without treating concurrent stages as active agent time.
@@ -210,6 +190,10 @@ func (w *workflow) stats() error {
 		return fmt.Errorf("stats requires --entry and positive --limit")
 	}
 	var start, end time.Time
+	var lastSubmission, lastApproval time.Time
+	var submittedID, approvedID string
+	complete := true
+	stages := []string{"frozen", "chunk", "first.submission", "submission", "reader.checkpoint", "review", "first.approval", "bilingual.review"}
 	remaining := w.Limit
 	for _, id := range w.ids {
 		if id < w.Entry {
@@ -220,18 +204,26 @@ func (w *workflow) stats() error {
 		}
 		remaining--
 		fmt.Fprintf(w.out, "%s", id)
-		stamps := map[string]time.Time{}
-		for _, stage := range []string{"frozen", "chunk", "first.submission", "submission", "reader.checkpoint", "review", "bilingual.review"} {
-			info, err := os.Stat(w.local(id, stage))
-			if os.IsNotExist(err) {
+		stamps, err := w.stageTimes(id, stages)
+		if err != nil {
+			return fmt.Errorf("read stage times for %s: %w", id, err)
+		}
+		submitted, approved := stamps["first.submission"], stamps["bilingual.review"]
+		if submitted.IsZero() || approved.Before(submitted) {
+			complete = false
+		}
+		if submitted.After(lastSubmission) {
+			lastSubmission, submittedID = submitted, id
+		}
+		if approved.After(lastApproval) {
+			lastApproval, approvedID = approved, id
+		}
+		for _, stage := range stages {
+			stamp := stamps[stage]
+			if stamp.IsZero() {
 				fmt.Fprintf(w.out, " %s=unavailable", stage)
 				continue
 			}
-			if err != nil {
-				return fmt.Errorf("read stage time: %w", err)
-			}
-			stamp := info.ModTime()
-			stamps[stage] = stamp
 			if start.IsZero() || stamp.Before(start) {
 				start = stamp
 			}
@@ -240,7 +232,13 @@ func (w *workflow) stats() error {
 			}
 			fmt.Fprintf(w.out, " %s=%s", stage, stamp.UTC().Format(time.RFC3339))
 		}
-		for _, delta := range [][3]string{{"prepare_to_submit", "frozen", "first.submission"}, {"last_submit_to_validation", "submission", "review"}, {"submit_to_approval", "first.submission", "bilingual.review"}} {
+		for _, delta := range [][3]string{
+			{"prepare_to_submit", "frozen", "first.submission"},
+			{"last_submit_to_validation", "submission", "review"},
+			{"submit_to_first_approval", "first.submission", "first.approval"},
+			{"submit_to_approval", "first.submission", "bilingual.review"},
+			{"first_to_latest_approval", "first.approval", "bilingual.review"},
+		} {
 			a, b := stamps[delta[1]], stamps[delta[2]]
 			if !a.IsZero() && !b.Before(a) {
 				fmt.Fprintf(w.out, " %s=%s", delta[0], b.Sub(a).Round(time.Second))
@@ -253,6 +251,11 @@ func (w *workflow) stats() error {
 		return fmt.Errorf("no local timing data")
 	}
 	fmt.Fprintln(w.out, "Observed span:", end.Sub(start).Round(time.Second))
+	if complete && remaining == 0 {
+		fmt.Fprintf(w.out, "Final review wait: %s (%s to %s)\n", lastApproval.Sub(lastSubmission).Round(time.Second), submittedID, approvedID)
+	} else {
+		fmt.Fprintln(w.out, "Final review wait: unavailable")
+	}
 	if w.StartTime != "" || w.EndTime != "" {
 		if w.StartTime == "" || w.EndTime == "" {
 			return fmt.Errorf("supply both --start-time and --end-time")
@@ -271,23 +274,8 @@ func (w *workflow) stats() error {
 		}
 		fmt.Fprintln(w.out, "Selected span:", end.Sub(start))
 	}
-	if len(w.Sessions) == 0 {
-		fmt.Fprintln(w.out, "Tokens unavailable (supply --session role=path)")
-	}
-	for _, arg := range w.Sessions {
-		role, path, ok := strings.Cut(arg, "=")
-		if !ok || !component.MatchString(role) || path == "" {
-			return fmt.Errorf("expected --session role=path")
-		}
-		c, ok, err := usage(path, start, end)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			fmt.Fprintln(w.out, role, "tokens unavailable")
-			continue
-		}
-		fmt.Fprintf(w.out, "%s input=%d cached=%d uncached=%d output=%d total=%d\n", role, c.Input, c.Cached, c.Input-c.Cached, c.Output, c.Input+c.Output)
+	if err := w.showUsage(start, end); err != nil {
+		return fmt.Errorf("measure sessions: %w", err)
 	}
 	return nil
 }

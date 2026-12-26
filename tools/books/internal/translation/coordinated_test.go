@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -84,6 +85,13 @@ func TestReopenApproval(t *testing.T) {
 	decide.Entry, decide.Checkpoint = "0037", lastThrough(t, turn(t, queue, "review"))
 	decide.Approve, decide.Checkpoint = decisionToken(t, turn(t, decide, "review")), ""
 	run(t, decide, "review", "Approved", false)
+	first, err := os.Stat("out/test/0037/bilingual.review")
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstTime := first.ModTime().UTC()
+	stats := queue
+	stats.Next, stats.Entry, stats.Limit = false, "0037", 1
 
 	request := queue
 	request.Next, request.Entry = false, "0037"
@@ -102,11 +110,25 @@ func TestReopenApproval(t *testing.T) {
 	bad.Findings = []string{"9=No such block"}
 	run(t, bad, "review", "block", true)
 	run(t, queue, "review", "No work", false)
-	run(t, request, "review", "Requested corrections", false)
-	run(t, decide, "review", "corrections", true)
 	writer := queue
 	writer.Next, writer.Role = false, "translator"
-	writer.Fixes = []string{replacement(t, turn(t, writer, "next"), "0037:1", "Little Yuan ran.")}
+	synctest.Test(t, func(t *testing.T) {
+		wait := writer
+		wait.Wait = 3 * time.Second
+		reopened := make(chan error, 1)
+		go func() {
+			time.Sleep(500 * time.Millisecond)
+			reopened <- Run(t.Context(), io.Discard, "review", request)
+		}()
+		got := turn(t, wait, "next")
+		if err := <-reopened; err != nil {
+			t.Fatal(err)
+		}
+		writer.Fixes = []string{replacement(t, got, "0037:1", "Little Yuan ran.")}
+	})
+	run(t, decide, "review", "corrections", true)
+	firstStamp := "first.approval=" + firstTime.Format(time.RFC3339)
+	run(t, stats, "stats", firstStamp+" bilingual.review=unavailable", false)
 	run(t, writer, "advance", "Submitted", false)
 	changed := turn(t, queue, "review")
 	if !strings.Contains(changed, "Changed [1]") {
@@ -116,9 +138,109 @@ func TestReopenApproval(t *testing.T) {
 	decide.Approve, decide.Checkpoint = decisionToken(t, turn(t, decide, "review")), ""
 	run(t, decide, "review", "Approved", false)
 	run(t, request, "review", "fingerprint", true)
+	submitted, latest := firstTime.Add(-time.Minute), firstTime.Add(2*time.Minute)
+	for name, instant := range map[string]time.Time{"first.submission": submitted, "bilingual.review": latest} {
+		if err := os.Chtimes("out/test/0037/"+name, instant, instant); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report := turn(t, stats, "stats")
+	for _, want := range []string{
+		firstStamp, "bilingual.review=" + latest.Format(time.RFC3339),
+		"submit_to_first_approval=1m0s", "submit_to_approval=3m0s", "first_to_latest_approval=2m0s",
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("missing %q in %s", want, report)
+		}
+	}
 	manifest := groupFile(t, "books/story/files.json")
-	put(t, "books/story/files.json", strings.Replace(manifest, `"integrity":{`, `"integrity":{"0037/en.md":"published",`, 1))
+	pin := digest([]byte(groupFile(t, "out/test/0037/ready.md")))
+	put(t, "books/story/files.json", strings.Replace(manifest, `"integrity":{`, `"integrity":{"0037/en.md":"`+pin+`",`, 1))
 	run(t, request, "review", "unpublished", true)
+	if published := turn(t, stats, "stats"); published != report {
+		t.Fatalf("publication changed timings: %s", published)
+	}
+	const current = "out/test/0037/bilingual.review"
+	if err := os.Rename(current, current+".saved"); err != nil {
+		t.Fatal(err)
+	}
+	run(t, stats, "stats", firstStamp+" bilingual.review=unavailable", false)
+	if err := os.Rename(current+".saved", current); err != nil {
+		t.Fatal(err)
+	}
+	run(t, stats, "prepare", "0037", false)
+	run(t, stats, "stats", "first.approval=unavailable bilingual.review=unavailable", false)
+	stats.Accept = true
+	run(t, stats, "validate", "0037", false)
+	approve(t, stats, stats.Entry)
+	run(t, stats, "stats", "first_to_latest_approval=0s", false)
+}
+
+// TestApprovalHistory keeps missing measurements distinct from a missing authorization.
+func TestApprovalHistory(t *testing.T) {
+	o := reviewQueue(t, "0037")
+	o.Next, o.Entry, o.Limit, o.Accept = false, "0037", 1, true
+	run(t, o, "validate", "0037", false)
+	approve(t, o, o.Entry)
+	if err := os.Remove("out/test/0037/first.approval"); err != nil {
+		t.Fatal(err)
+	}
+	report := turn(t, o, "stats")
+	if !strings.Contains(report, "first.approval=unavailable") || !strings.Contains(report, "submit_to_approval=") {
+		t.Fatal(report)
+	}
+	key := approve(t, o, o.Entry)
+	run(t, o, "stats", "first.approval=unavailable", false)
+	reopen := o
+	reopen.Reopen, reopen.Request = true, key
+	reopen.Findings = []string{"1=Use the name"}
+	run(t, reopen, "review", "Requested corrections", false)
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had three books.")
+	run(t, o, "stats", "first.approval=unavailable bilingual.review=unavailable", false)
+	run(t, o, "validate", "0037", false)
+	approve(t, o, o.Entry)
+	run(t, o, "stats", "first.approval=unavailable", false)
+}
+
+// TestLegacyManualEdit cannot recover a missing first timestamp from a new approval.
+func TestLegacyManualEdit(t *testing.T) {
+	o := reviewQueue(t, "0037")
+	o.Next, o.Entry, o.Limit, o.Accept = false, "0037", 1, true
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	if err := os.Remove("out/test/0037/first.approval"); err != nil {
+		t.Fatal(err)
+	}
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had three books.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	run(t, o, "stats", "first.approval=unavailable", false)
+}
+
+// TestFinalReviewWait finds the last approval even when it belongs to an earlier chapter.
+func TestFinalReviewWait(t *testing.T) {
+	o := reviewQueue(t, "0037", "0038")
+	o.Next, o.Accept, o.Limit = false, true, 2
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		turn(t, o, "validate")
+		approve(t, o, id)
+	}
+	for path, seconds := range map[string]int64{
+		"0037/first.submission": 5, "0037/bilingual.review": 98,
+		"0038/first.submission": 30, "0038/bilingual.review": 47,
+	} {
+		stamp := time.Unix(seconds, 0)
+		if err := os.Chtimes("out/test/"+path, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	o.Entry = "0037"
+	run(t, o, "stats", "Final review wait: 1m8s (0038 to 0037)", false)
+	if err := os.Remove("out/test/0037/bilingual.review"); err != nil {
+		t.Fatal(err)
+	}
+	run(t, o, "stats", "Final review wait: unavailable", false)
 }
 
 // TestReopenPending lets the reviewer act on a new diagnostic without accepting it.
@@ -214,7 +336,7 @@ func TestCoordinatedDecisionGuards(t *testing.T) {
 				o.Request, o.Findings = o.Approve, []string{"1=Revise"}
 			}
 			run(t, o, "review", "", true)
-			for _, name := range []string{"entry.accepted", "bilingual.review", "corrections"} {
+			for _, name := range []string{"entry.accepted", "first.approval", "bilingual.review", "corrections"} {
 				if _, err := os.Stat("out/test/0037/" + name); !os.IsNotExist(err) {
 					t.Fatalf("unexpected %s after %s changed: %v", name, changed, err)
 				}
@@ -317,6 +439,12 @@ func TestLocalRepair(t *testing.T) {
 	run(t, decision, "review", "Approved", false)
 	run(t, edit, "prepare", "0037", false)
 	run(t, queue, "status", "Validated locally: 0", false)
+	stats := queue
+	stats.Entry, stats.Limit = edit.Entry, 1
+	afterRepair := turn(t, stats, "stats")
+	if strings.Contains(afterRepair, "first.approval=unavailable") || !strings.Contains(afterRepair, "bilingual.review=unavailable") {
+		t.Fatal(afterRepair)
+	}
 	run(t, decision, "review", "submission", true)
 	edit.Input, edit.LocalRepair = "", false
 	run(t, edit, "submit", "Submitted", false)
@@ -336,6 +464,21 @@ func TestLocalRepair(t *testing.T) {
 	run(t, decision, "review", "stale decision", true)
 	decision.Approve = fresh
 	run(t, decision, "review", "Approved", false)
+}
+
+// TestLegacyApprovalRepair never dates a missing first approval from a later source repair.
+func TestLegacyApprovalRepair(t *testing.T) {
+	queue, edit, result := repairQueue(t, 7)
+	queue.Entry, queue.Approve = edit.Entry, decisionToken(t, result)
+	run(t, queue, "review", "Approved", false)
+	if err := os.Remove("out/test/0037/first.approval"); err != nil {
+		t.Fatal(err)
+	}
+	run(t, edit, "prepare", "0037", false)
+	edit.Input, edit.LocalRepair, edit.Accept, edit.Limit = "", false, true, 1
+	run(t, edit, "validate", "0037", false)
+	approve(t, edit, edit.Entry)
+	run(t, edit, "stats", "first.approval=unavailable", false)
 }
 
 // TestPartialLocalRepair keeps target edits and unread blocks visible without double counting context.
