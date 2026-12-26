@@ -7,6 +7,38 @@ tags:
   - bzl_rules
 ---
 
+## Collections
+
+`al_ansible_collection` maps a local collection under `namespace/name`.
+Set `fqcn` to the namespace and name in `galaxy.yml` joined by a dot.
+The rule includes that file and `README.md` by default. Pass package mappings
+for roles, playbooks and plugins so their paths and renames are preserved.
+
+```starlark
+load("//tools/ansible/rules:al_ansible_collection.bzl", "al_ansible_collection", "al_ansible_collections")
+
+al_ansible_collection(
+    name = "collection",
+    srcs = [":roles", ":playbooks", ":plugins"],
+    fqcn = "example.main",
+)
+
+al_ansible_collections(
+    name = "collections",
+    srcs = [":collection"],
+    deps = ["@com_ansible_galaxy"],
+)
+```
+
+`al_ansible_collections` puts each source under `collections/ansible_collections`
+and merges any already-prefixed packages in `deps`. The Galaxy lock extension
+uses the same rule for its aggregate repository. Both mappings omit
+`BUILD.bazel` and `REPO.bazel`. Pass the combined target to the `data` attribute
+of `al_ansible_binary`. See the [repository collection](../../projects/ansible_collection/README.md)
+for the lock and verification workflow.
+
+## Playbook packages
+
 `al_ansible_package` from `//tools/ansible/rules:al_ansible_package.bzl`
 declares mapped sources, their runtime package, an `<name>_bin` executable and
 AL command wrappers. For example:
@@ -32,6 +64,8 @@ repository collection. Run `bazel test //path/to/package:<name>.syntax` to
 check the default playbook or append `.syntax` to a named command to check its
 playbook. Each test uses the command's arguments and packaged extra-vars files
 without loading deployment plugins.
+
+## Toolchain
 
 `ansible_lint` runs `ansible-lint` from Bazel-managed Python
 dependencies. A Go test runner exposes the CLI binaries under their

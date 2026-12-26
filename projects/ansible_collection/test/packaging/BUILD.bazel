@@ -1,0 +1,40 @@
+load("@rules_python//python:defs.bzl", "py_test")
+load("//tools/ansible/rules:al_ansible_binary.bzl", "al_ansible_binary")
+load("//tools/ansible/rules:al_ansible_collection.bzl", "al_ansible_collection")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+al_ansible_collection(
+    name = "fixture",
+    testonly = True,
+    srcs = [],
+    fqcn = "example.nested",
+    galaxy = "fixture/galaxy.yml",
+    readme = "fixture/README.md",
+)
+
+al_ansible_binary(
+    name = "galaxy",
+    testonly = True,
+    data = [
+        ":fixture",
+        "//projects/ansible_collection:collection",
+        "//projects/ansible_collection:collections",
+    ],
+    process_name = "ansible_galaxy",
+)
+
+py_test(
+    name = "collection_test",
+    size = "small",
+    srcs = ["collection_test.py"],
+    args = [
+        "$(rootpath :galaxy)",
+        "$(rootpath //projects/ansible_collection:ansible_lock.json)",
+    ],
+    data = [
+        ":galaxy",
+        "//projects/ansible_collection:ansible_lock.json",
+    ],
+    deps = ["@com_alwaldend_src_pip//pyyaml"],
+)

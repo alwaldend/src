@@ -1,7 +1,12 @@
-load("@rules_pkg//pkg:mappings.bzl", "pkg_filegroup", "pkg_files", "strip_prefix")
+load("//tools/ansible/rules:al_ansible_collection.bzl", "al_ansible_collection", "al_ansible_collections")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+exports_files(
+    ["ansible_lock.json"],
+    visibility = ["//projects/ansible_collection/test/packaging:__pkg__"],
+)
 
 docs_filegroup(
     name = "docs",
@@ -15,34 +20,20 @@ docs_filegroup(
     ],
 )
 
-pkg_files(
-    name = "galaxy",
-    srcs = [":galaxy.yml"],
-)
-
-pkg_filegroup(
+al_ansible_collection(
     name = "collection",
     srcs = [
-        ":galaxy",
         "//projects/ansible_collection/playbooks",
         "//projects/ansible_collection/plugins",
         "//projects/ansible_collection/roles",
     ],
-    prefix = "alwaldend/main",
+    fqcn = "alwaldend.main",
     visibility = ["//:__subpackages__"],
 )
 
-pkg_filegroup(
-    name = "collection_prefix",
-    srcs = [":collection"],
-    prefix = "collections/ansible_collections",
-)
-
-pkg_filegroup(
+al_ansible_collections(
     name = "collections",
-    srcs = [
-        ":collection_prefix",
-        "@com_ansible_galaxy",
-    ],
+    srcs = [":collection"],
     visibility = ["//:__subpackages__"],
+    deps = ["@com_ansible_galaxy"],
 )

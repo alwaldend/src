@@ -1,0 +1,6 @@
+namespace: example
+name: nested
+version: 1.0.0
+readme: fixture/README.md
+authors:
+  - Example
