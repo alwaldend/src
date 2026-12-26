@@ -1,0 +1,23 @@
+flowchart LR
+    subgraph local["Dev machine"]
+        client(["SSH + SCP"])
+        terraform["Terraform<br/>via AL"]
+    end
+
+    subgraph host["Vast.ai GPU host"]
+        worker["Ubuntu container<br/>Blender · Cycles"]
+    end
+
+    subgraph registry["Docker Hub"]
+        image[("Blender image")]
+    end
+
+    vault[("Vault")]
+
+    client -->|Scene and assets| worker
+    client -->|Start render| worker
+    worker -->|Frames| client
+
+    host -.->|Pull image| registry
+    terraform -..->|Rent or release| host
+    terraform -.->|"Read API key<br/>Store state"| vault
