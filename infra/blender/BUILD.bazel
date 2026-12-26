@@ -46,6 +46,7 @@ docs_filegroup(
     visibility = ["//infra:__pkg__"],
     deps = subpackages(include = [
         "approle",
+        "docs",
         "image",
         "tf_setup",
     ]),
