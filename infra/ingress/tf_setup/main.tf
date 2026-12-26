@@ -8,10 +8,6 @@ terraform {
       source  = "terraform-routeros/routeros"
       version = "1.99.1"
     }
-    xenorchestra = {
-      source  = "vatesfr/xenorchestra"
-      version = "0.41.0"
-    }
   }
 }
 
@@ -29,13 +25,6 @@ module "yc" {
   wg_public_keys    = var.wg_public_keys
   wg_private_keys   = var.wg_private_keys
   wg_preshared_keys = var.wg_preshared_keys
-}
-
-module "xcp_ng" {
-  source = "./xcp_ng"
-
-  record     = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records.host1_dc1.A
-  cloud_init = file("${path.module}/../../cloud_init/xen_linux.json")
 }
 
 output "vpc" {

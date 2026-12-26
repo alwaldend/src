@@ -36,7 +36,6 @@ al_ansible_package(
         "//infra/flux:ingress_access",
         "//infra/flux/dns:dnsconfig",
         "//infra/grafana/dns:dnsconfig",
-        "//infra/ingress/dns:dnsconfig",
         "//infra/mlflow/dns:dnsconfig",
         "//infra/nas/dns:dnsconfig",
     ] + glob([
@@ -54,7 +53,6 @@ al_ansible_package(
         "//infra/flux:ingress_access": "files/flux-access.json",
         "//infra/flux/dns:dnsconfig": "files/flux-dns.json",
         "//infra/grafana/dns:dnsconfig": "files/grafana-dns.json",
-        "//infra/ingress/dns:dnsconfig": "files/ingress-dns.json",
         "//infra/mlflow/dns:dnsconfig": "files/mlflow-dns.json",
         "//infra/nas/dns:dnsconfig": "files/nas-dns.json",
     },

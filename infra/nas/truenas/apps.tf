@@ -8,10 +8,29 @@ resource "truenas_app" "managed" {
   running     = true
   custom_app  = false
 
-  # The appliance retains its existing application configuration and secrets.
+  # app.update replaces the network section. Keep its existing TLS certificate
+  # and proxy settings while leaving all other sections on the appliance.
+  values = jsonencode({
+    network = {
+      certificate_id = 6
+      dns_opts       = []
+      networks       = []
+      nginx = {
+        custom_confs       = []
+        proxy_timeout      = 60
+        use_different_port = false
+      }
+      web_port = {
+        bind_mode   = "published"
+        host_ips    = [local.nextcloud_ip]
+        port_number = 443
+      }
+    }
+  })
+
   lifecycle {
     prevent_destroy = true
   }
 
-  depends_on = [truenas_dataset.managed]
+  depends_on = [truenas_dataset.managed, truenas_network_interface.lan]
 }

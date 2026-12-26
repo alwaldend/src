@@ -3,7 +3,6 @@ mock_provider "routeros" {
     defaults = { rules = { id = "*42" } }
   }
 }
-mock_provider "xenorchestra" {}
 mock_provider "yandex" {}
 
 override_module {
@@ -11,9 +10,6 @@ override_module {
   outputs = {
     vpc = {}
   }
-}
-override_module {
-  target = module.xcp_ng
 }
 
 variables {
@@ -42,23 +38,13 @@ run "route_pods" {
     error_message = "Guard both pod ranges before general LAN access."
   }
   assert {
-    condition = length(routeros_ip_firewall_nat.flux_dc1) == 2 && alltrue([
-      for name, nat in routeros_ip_firewall_nat.flux_dc1 :
-      nat.dst_address == routeros_ip_route.flux_pods[name].dst_address && nat.src_address == "192.168.10.67" &&
-      nat.chain == "srcnat" && nat.action == "masquerade" && nat.out_interface == "bridge1" &&
-      nat.protocol == "tcp" && nat.dst_port == "9080"
-    ])
-    error_message = "Keep DC1 return traffic symmetric without translating WireGuard clients."
-  }
-  assert {
     condition = routeros_ip_firewall_filter.flux_drop.action == "drop" && alltrue([
       for rule in routeros_ip_firewall_filter.flux_web :
       rule.chain == routeros_ip_firewall_filter.flux_drop.chain && rule.protocol == "tcp" && rule.dst_port == "9080" && rule.action == "accept"
       ]) && { for rule in routeros_ip_firewall_filter.flux_web : rule.in_interface => rule.src_address } == {
-      bridge1       = "192.168.10.67"
       "ingress-vpc" = "10.10.0.1"
     }
-    error_message = "Allow only gateway web traffic above the default deny."
+    error_message = "Allow only the public WireGuard peer's web traffic above the default deny."
   }
 }
 

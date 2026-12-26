@@ -74,19 +74,20 @@ configured client CA file.
 - **AND** the default TLS options require a certificate verified against the
   configured client CA
 
-### Requirement: Route the Flux Operator through both gateways
+### Requirement: Route the Flux Operator through public ingress
 
-Shared ingress SHALL direct the ingress name to the local gateway in DC1 and the public gateway globally.
+The public Traefik gateway SHALL be the sole shared Operator route, with
+verified upstream TLS and client certificate authentication.
 
 #### Scenario: Render shared Traefik
 
-- **WHEN** the ingress playbook renders Traefik configuration
-- **THEN** public ingress requires a verified client certificate and verifies the worker certificate against the Operator hostname
+- **WHEN** the public route is rendered
+- **THEN** it requires a client certificate and verifies the worker certificate against the Operator name
 
 #### Scenario: Connect through DC1
 
-- **WHEN** a LAN client connects on 443 to the Operator hostname
-- **THEN** DC1 Traefik serves a Vault-issued certificate and verifies the worker certificate against the Operator hostname
+- **WHEN** the Operator hostname is resolved
+- **THEN** the ingress name points to the public gateway in both views
 
 ### Requirement: Private Prometheus metrics
 

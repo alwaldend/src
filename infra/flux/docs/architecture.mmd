@@ -3,10 +3,8 @@ flowchart LR
         direction TB
         helm["Terraform + Helm · dev1<br/>Kubernetes API via Vault OIDC"]
         registry["Forgejo Helm registry"]
-        browser("DC1 browser")
-        external("Public browser")
+        browser("DC1 and public browsers")
         publicGateway["Public Traefik<br/>HTTPS 443"]
-        gateway["DC1 Traefik<br/>HTTPS 443"]
         ingress["Traefik on worker1<br/>HTTPS NodePort 30443"]
         operator["Flux Operator<br/>Reconciler and Web UI"]
         instance["FluxInstance/flux<br/>Kubernetes resource"]
@@ -16,22 +14,19 @@ flowchart LR
         pki["Vault PKI"]
         cert["TLS Secret<br/>flux-operator-tls"]
 
-        helm -->|Fetches charts| registry
-        helm -->|Installs| operator
-        helm -->|Creates| instance
-        operator -->|Watches| instance
-        operator -->|Deploys and updates| controllers
-        browser -->|Opens UI| gateway
-        external -->|mTLS| publicGateway
+        browser -->|mTLS| publicGateway
         publicGateway -->|Verified HTTPS| ingress
-        external -->|Signs in| vault
-        gateway -->|Verified HTTPS| ingress
         ingress -->|Proxies requests| operator
         browser -->|Signs in| vault
         operator -->|Exchanges code| vault
         ingress -->|Reads TLS Secret| cert
         certmanager -->|Writes certificate and key| cert
         certmanager -->|Requests signing| pki
+        registry -->|Supplies charts| helm
+        helm -->|Installs| operator
+        helm -->|Creates| instance
+        operator -->|Watches| instance
+        operator -->|Deploys and updates| controllers
     end
 
     subgraph kubernetes["Existing Kubernetes cluster"]
@@ -40,5 +35,5 @@ flowchart LR
         worker -->|Registers with| api
     end
     helm -->|Authenticates with Vault OIDC| api
-    worker -->|Runs| ingress
-    worker -->|Runs| operator
+    ingress -->|Runs on| worker
+    operator -->|Runs on| worker

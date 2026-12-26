@@ -27,14 +27,14 @@ the private Kubernetes API. The Operator watches that resource and reconciles
 the Flux controller deployments. Each arrow starts at the component taking
 the named action.
 
-[![Kubernetes node placement and Flux deployment, reconciliation, and LAN access](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+[![Kubernetes node placement and Flux deployment, reconciliation, and access](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
 ## Operator network access
 
-When deployed, [Flux Status](https://operator.flux.alwaldend.com) uses both gateways.
-[Split DNS](../ingress/README.md#split-dns) resolves `ingress.alwaldend.com`
-to the public or DC1 gateway. Both gateways
-verify the worker certificate against `operator.flux.alwaldend.com`.
+When deployed, [Flux Status](https://operator.flux.alwaldend.com) uses
+[public ingress](../ingress/README.md#split-dns) from both DNS views.
+Traefik requires a trusted client certificate and verifies the worker
+certificate against `operator.flux.alwaldend.com`.
 
 [![Public and DC1 browser routes to the Flux Operator and Vault](docs/assets/network-access.svg)](docs/assets/network-access.svg)
 

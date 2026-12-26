@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Define the Xen Orchestra guest configuration for LAN ingress during module adoption.
+Keep the public gateway independent of a local Xen Orchestra guest.
 
 ## Requirements
 
-### Requirement: Guest memory range
+### Requirement: Retire the local guest
 
-The LAN ingress guest SHALL use a dynamic range of 1 to 2 GiB.
+Ingress SHALL provision no local VM or corresponding access rules.
 
-#### Scenario: Adopt a running guest
+#### Scenario: Evaluate ingress setup
 
-- **WHEN** the existing VM moves to the shared module
-- **THEN** the maximum stays unchanged and the dynamic minimum is half the maximum
+- **WHEN** the ingress root is planned
+- **THEN** only public ingress remains provisioned and permitted to reach the Flux pod web port

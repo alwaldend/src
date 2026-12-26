@@ -1,8 +1,8 @@
 # TrueNAS
 
-This root preserves the adopted default RAIDZ2 pool, seven datasets and
-Nextcloud lifecycle settings. Existing imported addresses remain unchanged.
-Settings are inline HCL; there is no JSON configuration interface.
+This root manages the adopted RAIDZ2 pool, datasets, LAN interface,
+management UI binding and Nextcloud. Network addresses come from the
+[NAS DNS declarations](../dns/dnsconfig.json).
 
 This root owns the encrypted `default/encrypted/approles` parent and one account
 for each entity member of Vault's
@@ -41,15 +41,46 @@ path restrictions. Both shared and AppRole storage roots use NAS's administrator
 identity; namespace accounts do not receive that credential. AppRole state uses
 distinct backend paths and does not depend on this root's state outputs.
 
+## Nextcloud HTTPS
+
+`cloud.alwaldend.com` resolves to the dedicated Nextcloud IP in DC1.
+Public clients use Traefik with client certificates. Traefik terminates
+public TLS and opens a separate HTTPS connection to the same Nextcloud
+listener on port 443. The management UI keeps its own IPv4 address.
+The appliance retains app credentials and storage
+settings. TrueNAS replaces the whole app network section on update,
+so check the certificate ID and network settings against the installed
+app before changing that section.
+
+### Verification
+
+Check HTTPS directly on the app address with the application's server name.
+Use the normal hostname for login and WebDAV. The public gateway should
+reject requests without a trusted client certificate and reach the same
+backend with one.
+
+```sh
+curl -q --noproxy '*' --fail --resolve cloud.alwaldend.com:443:192.168.1.9 https://cloud.alwaldend.com/status.php
+```
+
+When adopting a replacement interface, confirm console access and check
+the router reservation, gateway, resolver and available addresses first.
+Set the gateway and resolver before disabling DHCP. TrueNAS requires a
+static management IP to bind the UI. Configure that IP alone first, then
+restrict the UI before adding the app alias. Keep the reservation outside
+the set of addresses available to other clients.
+
+## Storage rollout
+
 Apply the Vault NAS access groups, account-publisher and lookup grants before
 planning this root.
 Unlock the encrypted root before provisioning namespaces or mounting shares.
 If a namespace predates this configuration, reconcile its ownership with the
 appropriate Terraform state before applying.
 The [authorized rollout](../../dev/openspec/changes/archive/2026-12-26-mount-runner-cache/deployment.md)
-provisioned the accounts and shared settings; the subsequent plan has no changes.
+provisioned the accounts and shared settings.
 
 ```sh
 bazel run //infra/nas/truenas:tf.plan
-bazel test //infra/nas/truenas:tf_tests.fmt_test //infra/nas/truenas:tf_tests.validate_test
+bazel test //infra/nas/truenas:all
 ```

@@ -6,18 +6,14 @@ package(transitive_visibility = "//infra:transitive_consumers")
 _CONFIG = glob(
     [
         "*.tf",
-        "xcp_ng/*.tf",
         "yc/*.tf",
     ],
     exclude = ["backend.tf"],
 ) + [
-    "//infra/cloud_init:xen_linux",
     "//infra/cloud_init:cloud_init",
     "//infra/flux/dns:dnsconfig",
     "//infra/ingress/ansible:flux_pods",
     "//infra/ingress/ansible:inventory",
-    "//infra/ingress/dns:dnsconfig",
-    "//projects/tf_modules/xenorchestra_vm",
 ]
 
 al_terraform_package(
@@ -26,11 +22,9 @@ al_terraform_package(
     data = _CONFIG + ["backend.tf"],
     plugin_labels = {
         "tf": "setup",
-        "xoa_login": "1",
     },
     providers = [
         "@terraform_provider_terraform_routeros_routeros//:provider",
-        "@terraform_provider_vatesfr_xenorchestra//:provider",
         "@terraform_provider_yandex_cloud_yandex//:provider",
     ],
     test_kwargs = {

@@ -28,7 +28,7 @@ inventory for the login and hostname. For example, the
 uses the ingress AppRole and the same Vault SSH signer as its Ansible runs.
 
 ```sh
-bazel run //infra/ingress:ssh -- ansible@host1.dc1.ingress.alwaldend.com 'systemctl show traefik -p ActiveState -p Result -p NRestarts'
+bazel run //infra/ingress:ssh -- ansible@host1.ingress.alwaldend.com 'systemctl show traefik -p ActiveState -p Result -p NRestarts'
 ```
 
 Use the hostname covered by the server certificate. The bare `//tools/ssh`
