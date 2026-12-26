@@ -25,17 +25,16 @@ run "route_pods" {
   assert {
     condition = { for name, route in routeros_ip_route.flux_pods : route.dst_address => route.gateway } == {
       "10.244.0.0/24" = "192.168.10.60"
-      "10.244.1.0/24" = "192.168.10.61"
     }
-    error_message = "Route each observed pod subnet through its own node."
+    error_message = "Route only the Flux control plane's pod subnet through its LAN address."
   }
   assert {
-    condition = length(routeros_ip_firewall_filter.flux_guard) == 2 && alltrue([
+    condition = toset(keys(routeros_ip_firewall_filter.flux_guard)) == toset(["controlplane1"]) && alltrue([
       for name, guard in routeros_ip_firewall_filter.flux_guard :
       guard.dst_address == routeros_ip_route.flux_pods[name].dst_address && guard.chain == "forward" &&
       guard.action == "jump" && guard.jump_target == routeros_ip_firewall_filter.flux_drop.chain && guard.place_before == "*42"
     ])
-    error_message = "Guard both pod ranges before general LAN access."
+    error_message = "Guard the control plane's pod subnet before general LAN access."
   }
   assert {
     condition = routeros_ip_firewall_filter.flux_drop.action == "drop" && alltrue([

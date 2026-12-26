@@ -5,7 +5,10 @@ package(transitive_visibility = "//projects:transitive_consumers")
 
 filegroup(
     name = "talos_cluster_xcpng",
-    srcs = ["//projects/tf_modules/xenorchestra_vm"] + glob([
+    srcs = [
+        "//data/ssl/alwaldend.com:ica_servers",
+        "//projects/tf_modules/xenorchestra_vm",
+    ] + glob([
         "*.tf",
         "config/*.yaml",
     ]),

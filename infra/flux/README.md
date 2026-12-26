@@ -1,27 +1,27 @@
 ---
 title: flux
 date: 2026-06-29
-description: Flux workload configuration, DNS and Vault identities
+description: Single-node Talos cluster, Flux workloads, DNS and Vault identities
 tags:
   - flux
   - dns
   - vault
 ---
 
-The dedicated Flux cluster has been retired. The [workload root](tf/README.md)
-requires an existing Kubernetes cluster. The shared
-[Talos module](../../projects/tf_modules/talos_cluster_xcpng/README.md)
-can provision one from a separate Terraform root.
+Flux runs on one Talos VM on XCP-ng. The control plane also runs the
+workloads. A node reboot interrupts reconciliation and Operator access.
+Each Terraform root has separate state.
 
-- [DNS](dns/README.md) manages the Flux host and Operator ingress records.
-- [AppRole](approle/README.md) manages the Vault identity used for DNS,
-  workload authentication and Terraform state.
+1. [AppRole](approle/README.md) manages the Vault identities and OIDC clients.
+2. [DNS](dns/README.md) publishes the node, API and Operator records.
+3. [Cluster setup](tf_setup/README.md) provisions the VM, bootstraps
+   Kubernetes and publishes the cluster CA in Vault.
+4. [Workloads](tf/README.md) installs the controllers and FluxInstance.
 
 ## Architecture
 
-The diagrams show the expected deployment when a target cluster is available.
-The workload root expects a schedulable worker named `worker1`.
-
+Terraform provisions `controlplane1.flux.alwaldend.com` with the shared
+[Talos module](../../projects/tf_modules/talos_cluster_xcpng/README.md).
 Helm installs the Flux Operator and creates the `flux` FluxInstance through
 the private Kubernetes API. The Operator watches that resource and reconciles
 the Flux controller deployments. Each arrow starts at the component taking
@@ -33,7 +33,7 @@ the named action.
 
 When deployed, [Flux Status](https://operator.flux.alwaldend.com) uses
 [public ingress](../ingress/README.md#split-dns) from both DNS views.
-Traefik requires a trusted client certificate and verifies the worker
+Traefik requires a trusted client certificate and verifies the backend
 certificate against `operator.flux.alwaldend.com`.
 
 [![Public and DC1 browser routes to the Flux Operator and Vault](docs/assets/network-access.svg)](docs/assets/network-access.svg)

@@ -37,13 +37,16 @@ locals {
   hostnames  = { for name, node in var.nodes : name => coalesce(node.hostname, name) }
   nodes = {
     for name, node in var.nodes : name => merge(node, {
-      hostname = local.hostnames[name]
-      volumes  = ["EPHEMERAL", "LOG", node.machine_type == "controlplane" ? "ETCD" : "CRI"]
+      hostname       = local.hostnames[name]
+      memory_min_mib = coalesce(node.memory_min_gib, node.memory_gib) * 1024
+      memory_max_mib = node.memory_gib * 1024
+      volumes        = ["EPHEMERAL", "LOG", node.machine_type == "controlplane" ? "ETCD" : "CRI"]
       mac = join(":", concat(["02"], [
         for octet in range(5) : substr(sha256(jsonencode([var.cluster_name, local.hostnames[name]])), octet * 2, 2)
       ]))
     })
   }
+  nameservers = coalesce(var.network.nameservers, [var.network.gateway])
   network_config = {
     for name, node in local.nodes : name => yamlencode({
       version = 1
@@ -100,6 +103,17 @@ data "talos_machine_configuration" "node" {
       }
     })],
     var.single_node ? [file("${path.module}/config/single-node.yaml")] : [],
+    length(local.nameservers) == 0 ? [] : [yamlencode({
+      apiVersion  = "v1alpha1"
+      kind        = "ResolverConfig"
+      nameservers = [for address in local.nameservers : { address = address }]
+    })],
+    var.trust_forgejo_registry ? [yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "RegistryTLSConfig"
+      name       = "forgejo.alwaldend.com"
+      ca         = file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt")
+    })] : [],
     var.patches.common,
     var.patches[each.value.machine_type],
     each.value.patches,
@@ -115,8 +129,8 @@ module "node" {
   template         = data.xenorchestra_template.guest.id
   resource_set     = data.xenorchestra_resource_set.guest.id
   cpus             = each.value.cpus
-  memory_min_mib   = each.value.memory_gib * 1024
-  memory_max_mib   = each.value.memory_gib * 1024
+  memory_min_mib   = each.value.memory_min_mib
+  memory_max_mib   = each.value.memory_max_mib
   tags             = [var.cluster_name, var.xcpng.resource_set]
 
   cloud_config         = data.talos_machine_configuration.node[each.key].machine_configuration

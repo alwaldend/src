@@ -8,30 +8,28 @@ uses the distribution embedded in the operator and pulls controller images
 from Forgejo. The chart and images support anonymous reads.
 
 The workload root also installs cert-manager with its CRDs and Traefik on
-the worker's pod network. Both pull their pinned charts
+the single Talos node. Both pull their pinned charts
 and images from Forgejo. Publish the
 [Helm charts](../../../third_party/README.md#mirror-release-artifacts) and
 [OCI images](../../images/README.md#oci-images) separately before applying
 the workload root. The image inventories also supply the Flux CLI version
 used to select the controller distribution.
 
-The dedicated Flux VMs are retired. Before applying this root, the cluster
-owner must supply a reachable API at the Flux DNS endpoint on TCP 6443,
-configure the Vault OIDC issuer and audience, and bind
-`vault:src_infra_flux_admins` to the cluster administrator role. Publish
-the Kubernetes CA in the Flux AppRole's Talos KV record for AL.
-Run the workload targets from dev1. Helm uses the CA and a Vault OIDC ID token.
-
-Verify that `worker1` is Ready before applying the workload root. Apply the
-[Flux AppRole root](../approle/README.md) to register the UI callback and
-the [Flux DNS root](../dns/README.md) to publish the Operator hostname.
+Complete [cluster setup](../tf_setup/README.md) and verify that
+`controlplane1` is Ready and schedulable. Run the workload targets from
+dev1. Helm uses the CA from the Flux AppRole's Talos KV record and a
+Vault OIDC ID token for `https://flux.alwaldend.com:6443`.
 
 ```sh
 bazel run //infra/flux/tf:tf.plan
 bazel run //infra/flux/tf:tf.apply
 ```
 
-Helm waits for the operator deployment. FluxInstance reconciliation continues
+The pinned cert-manager and Flux Operator charts render CRDs in their
+templates. Each controller release must register its APIs before Helm can
+install the dependent `Issuer` or `FluxInstance` on a fresh cluster. The
+Operator also mounts the Vault CA ConfigMap from the ingress release.
+Terraform orders these releases. FluxInstance reconciliation continues
 after the Helm release completes. Bump the local instance chart version
 when changing its template so Terraform plans a Helm upgrade.
 
@@ -42,13 +40,13 @@ The workload root also installs the [public gateway’s discovery chart](../../i
 Open https://operator.flux.alwaldend.com and sign in with Vault OIDC.
 The Flux user group receives the Kubernetes `view` role.
 
-Public Traefik verifies the worker's certificate against the Operator
+Public Traefik verifies the cluster's certificate against the Operator
 hostname over HTTPS on NodePort 30443. All browsers, including DC1 clients,
 must present a trusted client certificate to the public gateway.
 
 ### Cut over the Operator URL
 
-1. Check that the public gateway can reach the worker over WireGuard and
+1. Check that the public gateway can reach the control plane over WireGuard and
    verify its TLS certificate using the Operator hostname.
 2. Publish the Operator alias. Check that both DNS views resolve the
    ingress name to the public address. Keep TCP 80 reachable for HTTP-01.

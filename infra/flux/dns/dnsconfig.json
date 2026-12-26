@@ -7,13 +7,6 @@
             },
             "dsp": ["dc1"]
         },
-        "worker1": {
-            "A": {
-                "name": "worker1.flux",
-                "address": "192.168.10.61"
-            },
-            "dsp": ["dc1"]
-        },
         "ha1": {
             "A": {
                 "name": "flux",

@@ -26,7 +26,6 @@ variables {
     prefix_length = 25
   }
   patches = {
-    common = [file("examples/resolver.yaml")]
     controlplane = [
       file("examples/firewall.yaml"),
       <<-PATCH
@@ -76,7 +75,6 @@ run "provision" {
       toset(talos_cluster.this.control_plane_nodes) == toset(["192.0.2.10"]) &&
       alltrue([for k, config in data.talos_machine_configuration.node :
         strcontains(config.machine_configuration, "https://api.lab.example.org:6443") &&
-        strcontains(config.machine_configuration, "192.0.2.3") &&
         strcontains(config.machine_configuration, "hostname: ${var.nodes[k].hostname}") &&
         alltrue([for marker in ["lab-bootstrap", "name: kubernetes-api", "198.51.100.10/32", "192.0.2.11/32"] :
           strcontains(config.machine_configuration, marker) == (k == "alpha")
@@ -84,6 +82,21 @@ run "provision" {
       ])
     )
     error_message = "Apply role-specific configuration and bootstrap only the selected control plane."
+  }
+  assert {
+    condition = alltrue([for config in data.talos_machine_configuration.node :
+      one([for doc in split("\n---\n", config.machine_configuration) :
+        yamldecode(doc).nameservers[*].address if try(yamldecode(doc).kind, "") == "ResolverConfig"
+      ]) == [var.network.gateway] &&
+      one([for doc in split("\n---\n", config.machine_configuration) :
+        { name = yamldecode(doc).name, ca = trimspace(yamldecode(doc).ca) }
+        if try(yamldecode(doc).kind, "") == "RegistryTLSConfig"
+        ]) == {
+        name = "forgejo.alwaldend.com"
+        ca   = trimspace(file("../../../data/ssl/alwaldend.com/pki_ca_servers.crt"))
+      }
+    ])
+    error_message = "Every node must use gateway DNS and trust the internal server CA only for Forgejo image pulls."
   }
   assert {
     condition = alltrue([for k, vm in module.node :
@@ -213,12 +226,11 @@ run "multiple_control_planes" {
       module.node["fourth"].disks[0].name_label == "fourth boot" &&
       strcontains(data.talos_machine_configuration.node["fourth"].machine_configuration, "hostname: fourth") &&
       alltrue([for config in data.talos_machine_configuration.node :
-        !strcontains(config.machine_configuration, "192.0.2.3") &&
         !strcontains(config.machine_configuration, "name: kubernetes-api") &&
         strcontains(config.machine_configuration, "name: LOG")
       ])
     )
-    error_message = "Nodes without patches must retain their hostname and storage without site DNS or API policy."
+    error_message = "Nodes without caller patches must retain their hostname and storage without an API firewall rule."
   }
   assert {
     condition = (
@@ -229,6 +241,43 @@ run "multiple_control_planes" {
       length(output.vm_ids) == 4 && length(distinct([for network in local.network_config : yamldecode(network).config[0].mac_address])) == 4
     )
     error_message = "Bootstrap the selected member and check every control plane, excluding workers."
+  }
+}
+
+run "custom_nameservers_without_forgejo" {
+  command = apply
+  variables {
+    network = {
+      gateway       = "192.0.2.1"
+      prefix_length = 25
+      nameservers   = ["192.0.2.3", "192.0.2.2"]
+    }
+    trust_forgejo_registry = false
+  }
+  assert {
+    condition = alltrue([for config in data.talos_machine_configuration.node :
+      tolist(one([for doc in split("\n---\n", config.machine_configuration) :
+        yamldecode(doc).nameservers[*].address if try(yamldecode(doc).kind, "") == "ResolverConfig"
+      ])) == var.network.nameservers &&
+      !strcontains(config.machine_configuration, "forgejo.alwaldend.com")
+    ])
+    error_message = "Explicit DNS servers must replace the gateway in order and registry trust must be optional."
+  }
+}
+
+run "omit_nameservers" {
+  command = apply
+  variables {
+    network = { gateway = "192.0.2.1", prefix_length = 25, nameservers = [] }
+  }
+  assert {
+    condition = alltrue([for config in data.talos_machine_configuration.node :
+      alltrue([for doc in split("\n---\n", config.machine_configuration) :
+        try(length(yamldecode(doc).nameservers), 0) == 0 if try(yamldecode(doc).kind, "") == "ResolverConfig"
+      ]) &&
+      strcontains(config.machine_configuration, "forgejo.alwaldend.com")
+    ])
+    error_message = "An empty list must omit the resolver patch without disabling registry trust."
   }
 }
 
@@ -246,6 +295,7 @@ run "reject_network_address" {
 run "patch_precedence" {
   command = apply
   variables {
+    network = { gateway = "192.0.2.1", prefix_length = 25, nameservers = [] }
     nodes = {
       alpha = { machine_type = "controlplane", address = "192.0.2.10" }
       beta  = { machine_type = "worker", address = "192.0.2.11" }
@@ -283,7 +333,9 @@ run "patch_precedence" {
   assert {
     condition = alltrue([for key, port in { alpha = 2000, beta = 3000, gamma = 5000 } :
       strcontains(data.talos_machine_configuration.node[key].machine_configuration, "192.0.2.20:${port}") &&
-      strcontains(data.talos_machine_configuration.node[key].machine_configuration, "192.0.2.4")
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node[key].machine_configuration) :
+        yamldecode(doc).nameservers[*].address if try(yamldecode(doc).kind, "") == "ResolverConfig"
+      ]) == ["192.0.2.4"]
     ])
     error_message = "Apply common, role and node patches in order without leaking overrides to peers."
   }
@@ -352,4 +404,37 @@ run "reject_single_node_with_worker" {
   command = plan
   variables { single_node = true }
   expect_failures = [var.single_node]
+}
+
+run "reject_low_memory_minimum" {
+  command = plan
+  variables {
+    nodes = { alpha = { machine_type = "controlplane", address = "192.0.2.10", memory_min_gib = 0 } }
+  }
+  expect_failures = [var.nodes]
+}
+
+run "reject_inverted_memory_range" {
+  command = plan
+  variables {
+    nodes = { alpha = { machine_type = "controlplane", address = "192.0.2.10", memory_min_gib = 3, memory_gib = 2 } }
+  }
+  expect_failures = [var.nodes]
+}
+
+run "per_node_memory_limits" {
+  command = plan
+  variables {
+    nodes = {
+      alpha = { machine_type = "controlplane", address = "192.0.2.10", memory_min_gib = 2 }
+      beta  = { machine_type = "worker", address = "192.0.2.11", memory_gib = 6 }
+    }
+  }
+  assert {
+    condition = (
+      local.nodes.alpha.memory_min_mib == 2048 && local.nodes.alpha.memory_max_mib == 4096 &&
+      local.nodes.beta.memory_min_mib == 6144 && local.nodes.beta.memory_max_mib == 6144
+    )
+    error_message = "Use the requested 2–4 GiB range and preserve fixed 6 GiB RAM on the other node."
+  }
 }

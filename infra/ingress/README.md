@@ -30,9 +30,15 @@ Ingresses and Secrets in `infra-ingress-traefik-discovery`. Keep unrelated
 Secrets out of this namespace. The binding grants no access to `flux-system`,
 cluster resources or status updates.
 
-The Operator route still uses the worker NodePort. No gateway token is
-issued here. For discovery, use a short-lived token, restrict the Kubernetes
-Ingress provider to `infra-ingress-traefik-discovery`, set
+The public gateway reaches the Flux control plane's HTTPS NodePort over
+WireGuard and verifies the certificate against `operator.flux.alwaldend.com`.
+Ansible reads the node address from [Flux DNS](../flux/dns/dnsconfig.json)
+and the port from [Flux ingress settings](../flux/ingress-access.json).
+Flux setup reads the gateway's WireGuard address from the ingress
+inventory for its private API firewall.
+
+No gateway token is issued here. For discovery, use a short-lived token,
+restrict the Kubernetes Ingress provider to `infra-ingress-traefik-discovery`, set
 `disableClusterScopeResources=true` and leave status publishing off.
 Use an ingress class annotation in this mode. Publish routes and reachable
 backends in that namespace before switching traffic.

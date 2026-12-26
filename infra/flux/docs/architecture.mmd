@@ -1,11 +1,12 @@
 flowchart LR
     subgraph flux["Flux"]
         direction TB
-        helm["Terraform + Helm · dev1<br/>Kubernetes API via Vault OIDC"]
+        setup["Terraform · dev1<br/>talos_cluster_xcpng"]
+        helm["Terraform + Helm · dev1<br/>Flux workloads"]
         registry["Forgejo Helm registry"]
         browser("DC1 and public browsers")
         publicGateway["Public Traefik<br/>HTTPS 443"]
-        ingress["Traefik on worker1<br/>HTTPS NodePort 30443"]
+        ingress["Cluster Traefik<br/>HTTPS NodePort 30443"]
         operator["Flux Operator<br/>Reconciler and Web UI"]
         instance["FluxInstance/flux<br/>Kubernetes resource"]
         controllers["Flux controllers<br/>Source, Kustomize, Helm,<br/>notifications and images"]
@@ -29,11 +30,12 @@ flowchart LR
         operator -->|Deploys and updates| controllers
     end
 
-    subgraph kubernetes["Existing Kubernetes cluster"]
+    subgraph kubernetes["Single-node Talos cluster"]
         api["Kubernetes API<br/>flux.alwaldend.com:6443"]
-        worker["Schedulable worker"]
-        worker -->|Registers with| api
+        node["Control plane and workloads<br/>controlplane1.flux.alwaldend.com"]
+        node -->|Hosts| api
     end
+    setup -->|Creates XCP-ng VM| node
     helm -->|Authenticates with Vault OIDC| api
-    ingress -->|Runs on| worker
-    operator -->|Runs on| worker
+    ingress -->|Runs on| node
+    operator -->|Runs on| node
