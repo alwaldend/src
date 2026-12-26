@@ -1,0 +1,45 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+filegroup(
+    name = "talos_cluster_xcpng",
+    srcs = ["//projects/tf_modules/xenorchestra_vm"] + glob([
+        "*.tf",
+        "config/*.yaml",
+    ]),
+    visibility = ["//:__subpackages__"],
+)
+
+_EXAMPLES = glob(["examples/*.yaml"])
+
+terraform_test_map(
+    name = "tf_tests",
+    args = {
+        "fmt": [
+            "--direct",
+            "fmt",
+            "-check",
+            "-recursive",
+        ],
+        "test": [
+            "test",
+            "-no-color",
+        ],
+        "validate": ["validate"],
+    },
+    data = [":talos_cluster_xcpng"] + _EXAMPLES + glob(["tests/*.tftest.hcl"]),
+    providers = [
+        "@terraform_provider_hashicorp_vault//:provider",
+        "@terraform_provider_siderolabs_talos//:provider",
+        "@terraform_provider_vatesfr_xenorchestra//:provider",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"] + _EXAMPLES,
+    preserve_paths = True,
+    visibility = ["//projects/tf_modules:__pkg__"],
+)

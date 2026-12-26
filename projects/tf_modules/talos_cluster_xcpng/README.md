@@ -1,0 +1,123 @@
+---
+title: Talos clusters on XCP-ng
+description: Provision Talos NoCloud guests and bootstrap Kubernetes through Xen Orchestra
+---
+
+Use `//projects/tf_modules/talos_cluster_xcpng` in the calling Terraform
+package's data. Supply the repository's Talos, Vault and Xen Orchestra providers,
+authenticated provider sessions, and a protected state backend.
+The caller owns DNS, the Kubernetes API endpoint, the NoCloud template
+with Xen guest tools, and the Xen Orchestra resource set.
+
+## Example
+
+From a root at `infra/<project>/tf_setup`, replace the example labels and
+addresses with the project's inventory. Provide a stable endpoint that
+resolves to the control plane or a load balancer before first boot. Copy
+[resolver.yaml](examples/resolver.yaml) and [firewall.yaml](examples/firewall.yaml)
+into that root's `config/` directory, adapt them to the cluster and include
+them in the root's Bazel data.
+
+```hcl
+module "cluster" {
+  source           = "../../../projects/tf_modules/talos_cluster_xcpng"
+  cluster_name     = "lab"
+  cluster_endpoint = "https://api.lab.example.org:6443"
+  bootstrap_node   = "alpha"
+  vault            = { path = "clusters/lab/talos" }
+
+  xcpng = {
+    template           = "Talos NoCloud"
+    storage_repository = "lab storage"
+    network            = "lab LAN"
+    resource_set       = "lab"
+  }
+  network = {
+    gateway       = "192.0.2.1"
+    prefix_length = 25
+  }
+  patches = {
+    common       = [file("${path.module}/config/resolver.yaml")]
+    controlplane = [file("${path.module}/config/firewall.yaml")]
+  }
+  nodes = {
+    alpha = { machine_type = "controlplane", address = "192.0.2.10" }
+    beta  = { machine_type = "worker", address = "192.0.2.11" }
+  }
+}
+```
+
+## Machine configuration
+
+The module sets the hostname, disk layout and static NoCloud network.
+Each node's key is its hostname unless you set `hostname`. Use distinct
+cluster names on a shared LAN. The cluster name and hostname determine
+each VM's MAC address, so keep both stable.
+
+Talos applies the caller's [configuration patches](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching)
+after the module defaults in this order.
+
+1. `patches.common` applies to every node.
+2. `patches.controlplane` or `patches.worker` applies to the matching role.
+3. `nodes.<key>.patches` applies to that node alone.
+
+Each list is optional. Pass patch contents in the desired order. A file can
+contain several YAML documents. Use separate list entries to patch the same
+document twice. For example, add `patches = [file("${path.module}/config/beta.yaml")]`
+inside `beta` to override a worker setting on that node.
+
+The caller owns DNS and API firewall policy. Ensure every node can resolve
+the endpoint during bootstrap. The example allows TCP 6443 from the two
+nodes, the pod subnet and a deployment host. Update the rule when adding
+nodes or clients. The module supplies no Kubernetes API allowlist if you
+omit it. The runner also needs Talos API access to each node on TCP 50000.
+
+## Node storage
+
+The [seeded VM module](../xenorchestra_vm/README.md#lifecycle-variants)
+creates four virtual disks per node in the selected storage repository.
+
+| Disk                  | Control plane                            | Worker                        |
+| --------------------- | ---------------------------------------- | ----------------------------- |
+| Boot and state        | 20 GiB                                   | 20 GiB                        |
+| `EPHEMERAL` at `/var` | 32 GiB, including kubelet and containerd | 32 GiB, including kubelet     |
+| `LOG` at `/var/log`   | 16 GiB                                   | 16 GiB                        |
+| Role-specific data    | 20 GiB for `ETCD`                        | 64 GiB for `CRI` (containerd) |
+
+Each data volume grows to fill its own disk. Talos matches data disks by
+size and excludes the system disk, including the 20 GiB control-plane boot
+disk. Keep data disk sizes distinct within a node. Talos chooses the
+[system volume layout](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/storage-and-disk-management/disk-management/system)
+at provisioning time. Rebuild existing nodes to change the backing of a volume.
+
+Logs under `/var/log` cannot fill the guest's `/var` filesystem. Keep log
+rotation enabled and monitor free space on the log mount directly because
+[kubelet accounting](https://kubernetes.io/docs/concepts/storage/ephemeral-storage/)
+can miss separate filesystems. Monitor physical capacity on the shared
+repository too. A full repository affects all its guests.
+
+## Lifecycle
+
+The defaults target Talos v1.14 and Kubernetes 1.37.1. Each node gets two
+vCPUs and 4 GiB of fixed RAM unless overridden with `cpus` or `memory_gib`.
+
+NoCloud seeds each VM. Terraform submits subsequent machine configuration
+changes through the Talos API in `no_reboot` mode. Template changes apply
+to new VMs only. VM replacement discards the associated disks. Back up
+etcd before replacing control planes. Keep the bootstrap key stable and
+use a separate deployment procedure for recovery and OS upgrades. Check
+Kubernetes readiness and worker registration before installing workloads.
+
+## Credentials
+
+The module writes the base64 Talos client fields (`talos_ca`, `talos_crt`,
+`talos_key`) and PEM `kubernetes_ca` to Vault KV v2. Set `vault.path` to a
+dedicated cluster path relative to `vault.mount` (default `secrets`).
+The Vault write uses `data_json_wo` and a content-derived revision. The
+only module output is `vm_ids`, keyed by node.
+
+Protect Terraform state and Xen Orchestra access. The Talos provider stores
+machine secrets in state and the NoCloud seed contains credentials.
+
+Run `bazel test //projects/tf_modules/talos_cluster_xcpng:all` for offline
+configuration generation and mocked infrastructure tests.

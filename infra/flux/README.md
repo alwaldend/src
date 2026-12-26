@@ -1,27 +1,26 @@
 ---
 title: flux
 date: 2026-06-29
-description: Flux cluster bootstrap and workload deployment
+description: Flux workload configuration, DNS and Vault identities
 tags:
   - flux
   - dns
   - vault
 ---
 
-The [Talos control plane and worker](tf_setup/README.md) run on XCP-ng. During Kubernetes
-bootstrap, Talos installs the cluster administrator binding for the Flux
-deployment AppRole's Vault group. The [workload root](tf/README.md)
-then installs Flux through the private Kubernetes API.
+The dedicated Flux cluster has been retired. The [workload root](tf/README.md)
+requires an existing Kubernetes cluster. The shared
+[Talos module](../../projects/tf_modules/talos_cluster_xcpng/README.md)
+can provision one from a separate Terraform root.
 
 - [DNS](dns/README.md) manages the Flux host and Operator ingress records.
-- [AppRole](approle/README.md) manages the Vault identity used for DNS, Xen
-  Orchestra login, workload authentication, and Terraform state.
+- [AppRole](approle/README.md) manages the Vault identity used for DNS,
+  workload authentication and Terraform state.
 
 ## Architecture
 
-The Kubernetes API server, scheduler, controller manager, and etcd run on
-`controlplane1`. The kubelet on `worker1` registers with the API server and
-runs the Flux pods assigned to it.
+The diagrams show the expected deployment when a target cluster is available.
+The workload root expects a schedulable worker named `worker1`.
 
 Helm installs the Flux Operator and creates the `flux` FluxInstance through
 the private Kubernetes API. The Operator watches that resource and reconciles
@@ -32,7 +31,7 @@ the named action.
 
 ## Operator network access
 
-Open [Flux Status](https://operator.flux.alwaldend.com) from either network.
+When deployed, [Flux Status](https://operator.flux.alwaldend.com) uses both gateways.
 [Split DNS](../ingress/README.md#split-dns) resolves `ingress.alwaldend.com`
 to the public or DC1 gateway. Both gateways
 verify the worker certificate against `operator.flux.alwaldend.com`.
@@ -139,8 +138,7 @@ would send it to the remote API, where it would need its own Flux controller.
   to a dedicated service account in `project-a` with no local workload
   permissions. Enable object-level workload identity on helm-controller.
   Each target needs the Flux cluster's [OIDC discovery document][discovery]
-  and public signing keys. The [current API rules](tf_setup/README.md)
-  restrict access to these endpoints. Verify discovery and key rotation
+  and public signing keys. Verify API access, discovery and key rotation
   before onboarding. Accept only the expected issuer, audience and service
   account subject for each project.
 - **Flux cluster.** Use admission policy to reject project releases unless
@@ -162,15 +160,3 @@ capacity, so a costly chart can delay reconciliation for other projects.
 [discovery]: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#service-account-issuer-discovery
 [revision]: https://fluxcd.io/flux/components/source/helmcharts/#reconcile-strategy
 [remote]: https://fluxcd.io/flux/components/helm/helmreleases/#kubeconfig-remote-clusters
-
-## In-place Talos upgrades
-
-The [upgrade command](tf_setup/README.md#upgrade-talos-in-place) checks
-both nodes before changing either. With `--apply`, each outdated node
-pulls the same Xen-enabled installer from Forgejo by digest. The VMs
-and their disks stay in place.
-
-[![Local installer publication, Talos preflight checks and sequential upgrades of controlplane1 and worker1](docs/assets/talos-upgrade.svg)](docs/assets/talos-upgrade.svg)
-
-The command skips nodes already at the target version and stops on any
-failed check. Schedule downtime and verify an etcd snapshot before applying.

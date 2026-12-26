@@ -81,9 +81,9 @@ match the operation. A Terraform plan must leave live systems unchanged.
 
 When a VM reads a configuration drive at first boot, put guest settings in
 the boot configuration if they can take effect at the next VM replacement.
-For example, the [Flux Talos VM](../../../../../infra/flux/tf_setup/README.md)
-receives its DNS resolver in the generated machine configuration. Editing
-the seed leaves the running guest's settings in place. Document when the guest
+For example, the [Talos cluster module](../../../../../projects/tf_modules/talos_cluster_xcpng/README.md)
+seeds VMs with NoCloud, then submits machine configuration updates through
+the Talos API without rebooting. Document when the guest
 reads the seed and what an explicitly requested replacement does to its disks.
 A guest that already has the desired settings needs no reconciliation hook.
 

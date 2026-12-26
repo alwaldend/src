@@ -34,28 +34,11 @@ flowchart LR
         certmanager -->|Requests signing| pki
     end
 
-    subgraph kubernetes["Kubernetes"]
-        direction LR
-        setup["Terraform · tf_setup<br/>Vault-backed state"]
-        xo["Xen Orchestra<br/>XCP-ng"]
-
-        subgraph control["controlplane1 · Talos control-plane VM"]
-            talos["Talos OS<br/>Management API"]
-            scheduler["Scheduler and<br/>controller manager"]
-            api["Kubernetes API server<br/>flux.alwaldend.com:6443"]
-            etcd[("etcd")]
-            scheduler -->|Watches cluster state| api
-            api -->|Reads and writes| etcd
-        end
-        subgraph worker["worker1 · Talos worker VM"]
-            workerOS["Talos OS"]
-            kubelet["Kubelet<br/>Runs assigned Flux pods"]
-            workerOS -->|Starts| kubelet
-        end
-
-        setup -->|Defines both VMs| xo
-        xo -->|Boots with NoCloud| workerOS
-        xo -->|Boots with NoCloud| talos
-        setup -.->|Bootstraps etcd via mTLS| talos
-        kubelet -->|Registers node and watches assignments| api
+    subgraph kubernetes["Existing Kubernetes cluster"]
+        api["Kubernetes API<br/>flux.alwaldend.com:6443"]
+        worker["Schedulable worker"]
+        worker -->|Registers with| api
     end
+    helm -->|Authenticates with Vault OIDC| api
+    worker -->|Runs| ingress
+    worker -->|Runs| operator

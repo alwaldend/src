@@ -108,8 +108,8 @@ The inventory must have one entry in `images` with a fully qualified
 `repository`, a `tag` matching the pinned talosctl and a SHA-256 `digest`.
 The command uses the inventory and extension names without rebuilding
 the image. Set `registry_ca` on the cluster to install a private CA for
-the registry named by that inventory. See the [Flux target](../../infra/flux/BUILD.bazel)
-and [NoCloud installer](../../infra/images/defs/talos_nocloud/BUILD.bazel).
+the registry named by that inventory. See the
+[NoCloud installer](../../infra/images/defs/talos_nocloud/BUILD.bazel).
 
 Supply the cluster's AL configuration. The `talos=client` injector supplies
 base64-encoded `TALOS_CA`, `TALOS_CRT` and `TALOS_KEY`. The command removes
