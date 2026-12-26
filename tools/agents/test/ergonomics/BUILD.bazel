@@ -1,7 +1,20 @@
-load("@aspect_rules_js//js:defs.bzl", "js_binary")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_test")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+js_binary(
+    name = "usage",
+    testonly = True,
+    entry_point = "usage.mjs",
+)
+
+js_test(
+    name = "usage_test",
+    size = "small",
+    data = ["usage.mjs"],
+    entry_point = "usage_test.mjs",
+)
 
 js_binary(
     name = "replay",

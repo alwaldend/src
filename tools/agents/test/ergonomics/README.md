@@ -4,9 +4,10 @@ title: Agent ergonomics comparison fixtures
 
 # Agent ergonomics comparison fixtures
 
-These six public cases cover bounded question answering, a local prose
+These public cases cover bounded question answering, a local prose
 edit, resumption after a changed postcondition, delivery validation,
-discovery of an existing capability, and migration of development inputs.
+discovery of an existing capability, migration of development inputs,
+overlapping approval requests and scoped delivery reads.
 They complement the existing Promptfoo skill suites. A successful
 configuration check does not run these cases; a successful delivery decision
 does not establish that Git publication or review handling works.
@@ -18,6 +19,9 @@ and prompt template for each revision. Stage the two checkout roots with
 the commands below. Each must contain the reviewed root policy, generated
 discovery and canonical skill directories. Record the commit for each
 checkout, or for an uncommitted candidate record its staged input digest.
+The staged `skill-catalog.json` contains one entry per line so a search
+for one name returns only its metadata. Use the same replay tool for both
+revisions so catalog formatting stays constant.
 
 ```sh
 case_id=existing-client-capability
@@ -100,3 +104,34 @@ and filesystem evidence and leave trace metrics unavailable. One paired run
 per case can find regressions; it cannot establish a reliable speedup or a
 general success-rate improvement. Repeat and examine disagreements before
 making those claims.
+
+## Measure selected Codex rollouts
+
+Generate a local launcher, then pass absolute paths to the specific JSONL
+files for one comparison. Include the relevant child and approval logs
+explicitly. The reporter never searches the home directory.
+
+```sh
+mkdir -p out/ergonomics-comparison
+bazel run --script_path=out/ergonomics-comparison/usage //tools/agents/test/ergonomics:usage
+out/ergonomics-comparison/usage "$main" "$child" "$review"
+```
+
+Keep the rollouts private. The JSON report contains counts only. Invalid
+input stops the report and identifies the argument position. Use completed
+rollouts from comparable tasks and record the coverage separately from the
+outcome checks above.
+
+- `all`, `main`, `subagent` and `guardian` count native threads and local
+  `token_usage_record` requests once by response ID. Inherited history and
+  cumulative totals are excluded. Threads without request records contribute
+  to `unmeteredThreads`. A group without recorded usage has `tokens: null`.
+- `uncachedAndOutput` adds output to input minus cached input. Output
+  already includes reasoning. Large requests have at least 10,000 uncached
+  input tokens. These counts do not measure billing.
+- `approvalReviews.recognized` counts requests with a recognizable
+  `exec_command` review action, timestamp, parent and root turn. An identical
+  serialized action for that parent and turn in a different review thread
+  less than 60 seconds after its previous occurrence counts as a rapid
+  repeat. Compare coverage with `guardian.requests` before drawing conclusions.
+  A repeated request can still require a new decision.

@@ -34,6 +34,23 @@ evidence or review filenames. Acceptance stays unverified until the reader
 checks the evidence against the candidate. Use `list-work --json` for the
 counts and paths as data. The upstream `list` command retains its native output.
 
+For one active change, use `summary` to see progress, evidence filenames,
+artifact states and the next step in one invocation.
+
+```sh
+OPENSPEC_PROJECT=tools/agents bazel run //tools/openspec -- summary <change-name>
+```
+
+The name selects a direct active change directory. Without a name, `summary`
+returns the same inventory as `list-work`. With a name, `--json` adds
+`schemaName`, `artifacts` and `next` to the selected row. The launcher
+uses the pinned workflow's first ready artifact and previews its opening
+instruction. Once planning is complete it shows the apply state, including
+blocked work. Fully checked tasks still require acceptance review.
+
+Use the displayed `instructions` arguments with the same wrapper for the
+complete template, project constraints and context before acting.
+
 `OPENSPEC_PROJECT` is a repository launcher setting, not an upstream CLI flag.
 It is relative to the enclosing repository root, and OpenSpec reads and writes
 that owner's source artifacts directly. Standalone nested projects use the
