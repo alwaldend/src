@@ -125,7 +125,9 @@ Keep it out of S3 and the edition’s chapter list. Record the language pair,
 voice, names, preferred terms and context for ambiguous choices. For example,
 use “Le Col” for “The Pass” as a place name and “passage” for a crossing.
 Read the glossary for voice and conventions at startup. Use the matching
-rows returned with each range, add reviewed decisions and revisit earlier
+rows returned with each range. Record Chinese nicknames in the usage
+column. Those with at least two Han characters can bring the full name
+into view. Look up only missing or ambiguous context. Revisit earlier
 chapters when a term changes.
 
 ### Continue a long translation
@@ -151,6 +153,11 @@ writer receipts and build logs out of the other agents’ contexts.
   brief continuity notes and open questions in `notes.md`. Exchange IDs,
   block ranges and actionable findings directly. Use local files to track
   routine progress. Avoid repeated polling and per-entry parent handoffs.
+- Let `next --wait` block inside a single tool call. Give the outer call
+  slightly longer than the CLI timeout. In Codex, for a three-minute wait,
+  use `// @exec: {"yield_time_ms": 190000}` and await any returned shell
+  session with `write_stdin` inside that same call. Reuse this helper for
+  checkpoints. Resume with plain `next` after a timeout.
 - **Uploader.** Build the pinned inputs and preview the requested range
   with `book normalize --limit N`. Inspect the scan for missing or
   scrambled paragraphs, isolated digits, Latin fragments, substitutions,
@@ -170,10 +177,12 @@ writer receipts and build logs out of the other agents’ contexts.
   Use `book next --role uploader --wait 3m` for each submission.
   It validates the current draft and stages clean pairs. Resolve reported
   findings before `validate --entry ID --accept`. Use `--hints` when needed.
+  Acceptance summarizes an unchanged report. Inspect any fresh diagnostics
+  before continuing.
   Send only unresolved questions. Revalidate edits in either language.
 - **Translator.** Start or recover with `book next --role translator --wait 3m`.
   Use the returned source range, glossary, recent notes and previous endings.
-  Look up missing context only as needed. Translate repeated headings and notes.
+  Translate repeated headings and notes.
   Send the next Markdown chunk on stdin to `book advance --at TOKEN` in one
   call, using its latest `Advance` token. Include a localized title and optional
   author only at the start. Keep one paragraph per source block. Try 125 blocks,
@@ -187,7 +196,9 @@ writer receipts and build logs out of the other agents’ contexts.
   After reading every block through N, add `--entry ID --checkpoint`
   with the exact last `Through N` line to save and wait in one call.
   Include repeated `--finding 'block=correction'` arguments as needed.
-  Keep reading available ranges while earlier edits are in progress.
+  Follow the returned entry ID, which can change after any checkpoint.
+  Read ahead while earlier edits are in progress. Revisit earlier
+  revisions as soon as the command returns them. Approve in order.
   Keep unresolved blocks and continuity questions in scratch. Check
   changes with neighbors and all unread text before advancing. If an edit
   races your checkpoint, reassess skipped findings on the revision. Follow
@@ -206,8 +217,12 @@ writer receipts and build logs out of the other agents’ contexts.
   validated pair. Never automate this decision. If independent
   review is unavailable, preserve the drafts and report the blocker.
 - **Parent.** Measure batches with `book stats --entry FIRST --limit N`.
-  Include dedicated role sessions when available. Report missing usage,
-  separate cached input and distinguish elapsed time from active work.
+  Compare observed drafting rates by range. Record translator start
+  and explicit pauses separately. For batch throughput use that start
+  through the last bilingual approval, subtracting pauses. The CLI's
+  observed span can include earlier preparation.
+  Review and upload can overlap drafting. Include dedicated role sessions
+  when available. Report missing usage and separate cached input.
 - Route later source issues to the uploader. Pause that entry, restage
   explicitly with `prepare --entry ID --input PATH`, preserve the draft,
   reconcile changed alignments, revalidate and obtain fresh approval.

@@ -160,6 +160,9 @@ A timeout leaves saved progress intact. Restart after a pin change.
 
 Start or resume with `next`. The translator gets up to 125 numbered source
 blocks, matching glossary rows and an `Advance` token for the exact position.
+For Chinese sources, a name or phrase of two or more Han characters
+in the third (usage) column can also bring a row into view. These matches
+provide context. Only the source and target columns drive terminology checks.
 Use `--limit` to change the size of the **next** range. At chapter boundaries
 the command includes the previous ending, plus the preceding narrative ending
 after a note. Keep one summary per line in `notes.md`. The last three lines and
@@ -221,7 +224,9 @@ For a manual check use `validate` without `--accept`.
 The first two glossary columns hold source and target forms. Separate
 parallel pairs with a comma and space, and approved alternatives with
 `/`, for example `ancestral tablet / tablet`. Entry validation prints new
-findings by default. Add `--hints` when investigating pronouns or short
+findings by default. Acceptance reruns the checks and summarizes an
+identical pending report. A change to the text or findings displays
+the updated report. Add `--hints` when investigating pronouns or short
 quotes rendered as narration. Hints never block approval. Send the readers
 only the affected block numbers and unresolved questions.
 For Chinese to English, inspect
@@ -240,7 +245,7 @@ replacement. The reviewer can start as soon as the first chunk lands.
 Try 100–150 blocks per handoff, fewer for dense passages. For a reviewer
 already behind, use larger ranges. The default `next` limit is 125 new
 blocks. The second call saves only the prefix the reviewer has read and
-waits for edits, new text or the validated fingerprint. Supply the exact
+returns the next available work across entries or waits for it. Supply the exact
 final `Through N` line as `$through`. Keep open questions in scratch.
 
 ```bash
@@ -250,9 +255,13 @@ final `Through N` line as `$through`. Keep open questions in scratch.
 
 Attach corrections to the checkpoint with repeated
 `--finding '18=Restore the missing negation'` arguments. Only inspected
-blocks are eligible. Use zero for the heading. The reviewer keeps reading
-while the translator drafts the next range. Requests survive appends and
-unrelated edits. Changing the flagged text retires that request and the
+blocks are eligible. Use zero for the heading. After saving a checkpoint,
+use the returned entry ID for the next operation. While an earlier entry
+awaits changes or validation, the reviewer can read later drafts. Each
+handoff prioritizes earlier revisions and offers approvals in order.
+Use `--entry` without a checkpoint to inspect only that entry. A checkpoint
+on a published revision also stays on the named entry.
+Requests survive appends and unrelated edits. Changing the flagged text retires that request and the
 reviewer must inspect the revision before approving. Outstanding requests
 block approval even after a manual full read.
 
@@ -327,8 +336,16 @@ the approval command. After compaction, use the pending entry IDs in
 "$book" stats "${pair[@]}" --entry "$first" --limit 20
 ```
 
-This reports UTC receipt times, elapsed intervals and the observed span
-for consecutive entries. Preparation can overlap earlier work. File
+For each new range submitted with `advance`, the report includes its
+block numbers, translated body word count, elapsed time and words per
+minute. Timing runs from the latest display of the matching range to
+receipt of the translated text. It includes lookups, corrections written
+alongside the new text and model latency. Only new blocks count toward
+words. A correction alone adds no range. Missing timing data cannot
+establish a generation rate.
+
+The report also gives UTC receipt times, elapsed intervals and the observed
+span for consecutive entries. Preparation can overlap earlier work. File
 times reflect the latest saves, including revalidation. They measure
 elapsed time, not agent utilization. For token deltas, add one
 `--session "role=$path"` per dedicated local Codex JSONL session. Supply

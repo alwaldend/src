@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -35,6 +36,8 @@ type update struct {
 	count int
 	// total is the source block count for automatic submission.
 	total int
+	// chunk describes only newly appended blocks, excluding corrections.
+	chunk draftChunk
 }
 
 // advance performs one sequential translator turn. Only the translator writes drafts.
@@ -65,9 +68,11 @@ func (w *workflow) advance(ctx context.Context) error {
 		changes[key][target] = value
 	}
 	var chunk string
+	var received time.Time
 	if w.At != "" {
 		const maxChunk = 4 << 20
 		data, err := io.ReadAll(io.LimitReader(w.Chunk, maxChunk+1))
+		received = time.Now()
 		if err != nil {
 			return fmt.Errorf("read Markdown chunk: %w", err)
 		}
@@ -104,6 +109,9 @@ func (w *workflow) advance(ctx context.Context) error {
 		}
 		if err := w.commitUpdate(u); err != nil {
 			return fmt.Errorf("save range for %s: %w", u.id, err)
+		}
+		if u.id == id {
+			w.recordDrafting(u, received)
 		}
 	}
 	w.Role = "translator"
@@ -173,7 +181,9 @@ func (w *workflow) planUpdate(id, chunk string, fixes map[string]string) (update
 			}
 			chunk = dst.body
 		}
+		first := len(lines) + 1
 		lines = append(lines, blocks.Split(chunk, -1)...)
+		u.chunk = draftChunk{First: first, Last: len(lines), Words: len(strings.Fields(chunk))}
 	}
 	if len(lines) > u.total {
 		return u, fmt.Errorf("draft exceeds source block count")

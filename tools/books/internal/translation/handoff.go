@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -241,7 +242,7 @@ func (w *workflow) showCorrections(id string, source, draft []byte) (bool, error
 	return open, nil
 }
 
-// next saves coverage once before waiting. A timeout never advances another range.
+// next resumes ordered selection after a checkpoint unless revising a published entry.
 func (w *workflow) next(ctx context.Context) error {
 	if w.Wait < 0 || w.Limit < 1 || (w.Role != "translator" && w.Role != "uploader" && w.Role != "reviewer") {
 		return fmt.Errorf("next requires a valid role, positive limit and nonnegative wait")
@@ -257,8 +258,15 @@ func (w *workflow) next(ctx context.Context) error {
 			return fmt.Errorf("checkpoint requires reviewer and --entry")
 		}
 		w.Start = 1
-		if _, err := w.compareRange(w.Entry); err != nil {
-			return err
+		saved, err := w.compareRange(w.Entry)
+		if err != nil {
+			return fmt.Errorf("checkpoint %s: %w", w.Entry, err)
+		}
+		if !saved {
+			return fmt.Errorf("cannot checkpoint %s without a draft", w.Entry)
+		}
+		if w.pin(w.Entry, w.To) == "" {
+			w.Entry = ""
 		}
 		w.Checkpoint = ""
 		w.Findings = nil
@@ -294,6 +302,7 @@ func (w *workflow) next(ctx context.Context) error {
 // nextTask preserves entry order while letting each role advance independently.
 func (w *workflow) nextTask() (bool, error) {
 	feedback := false
+	readAhead := false
 	for i, id := range w.ids {
 		if w.Entry != "" && w.Entry != id || w.Entry == "" && w.pin(id, w.To) != "" {
 			continue
@@ -347,18 +356,23 @@ func (w *workflow) nextTask() (bool, error) {
 			}
 			return true, nil
 		case "reviewer":
-			if err != nil {
-				return false, nil
+			if err == nil {
+				ready, err := w.readerTask(id, raw, draft, pair, readAhead)
+				if err != nil {
+					return false, fmt.Errorf("review %s: %w", id, err)
+				}
+				if ready {
+					return true, nil
+				}
 			}
-			return w.readerTask(id, raw, draft, pair)
+			readAhead = true
 		}
 	}
 	return feedback, nil
 }
 
-// readerTask returns unread prose or the validated fingerprint, never automatic approval.
-func (w *workflow) readerTask(id string, raw, draft []byte, pair validatedPair) (bool, error) {
-	w.Entry = id
+// readerTask offers unread prose in any entry but only the first pending fingerprint.
+func (w *workflow) readerTask(id string, raw, draft []byte, pair validatedPair, readAhead bool) (bool, error) {
 	w.Start = 1
 	_, err := os.Stat(w.local(id, "reader.checkpoint"))
 	if err != nil && !os.IsNotExist(err) {
@@ -375,13 +389,20 @@ func (w *workflow) readerTask(id string, raw, draft []byte, pair validatedPair) 
 			return false, err
 		}
 		if slices.Equal(prior, blocks.Split(doc.body, -1)) {
-			if pair.fingerprint == "" {
+			if readAhead || pair.fingerprint == "" {
 				return false, nil
 			}
 			if _, open, err := w.corrections(id, pair.source, pair.target); err != nil || open {
 				return false, err
 			}
+			// A new glossary check can reopen findings on the same validated text.
+			if w.Entry == "" {
+				if n, stale := w.pending(id); n != 0 || stale {
+					return false, nil
+				}
+			}
 			fmt.Fprintln(w.out, "Entry:", id)
+			w.Entry = id
 			return true, w.reviewPair()
 		}
 	}
@@ -438,7 +459,9 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 	for j := start; j < end; j++ {
 		fmt.Fprintf(w.out, "[%d] %s\n", j+1, lines[j])
 	}
-	fmt.Fprintf(w.out, "Blocks %d–%d of %d\nAdvance: %s\n", start+1, end, len(lines), w.position(id, start+1, raw, draft))
+	at := w.position(id, start+1, raw, draft)
+	fmt.Fprintf(w.out, "Blocks %d–%d of %d\nAdvance: %s\n", start+1, end, len(lines), at)
+	w.startDrafting(id, at)
 	return nil
 }
 
@@ -461,19 +484,28 @@ func (w *workflow) showNotes() error {
 	return nil
 }
 
-// showTerms matches source aliases and drops table padding from the model input.
+// usageAlias extracts Chinese names and phrases in usage notes, ignoring isolated characters.
+var usageAlias = regexp.MustCompile(`\p{Han}{2,}`)
+
+// showTerms includes usage aliases as context without making them validation rules.
 func (w *workflow) showTerms(text string) error {
 	terms, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("read glossary: %w", err)
 	}
 	fmt.Fprintln(w.out, "Glossary:")
+	language, _, _ := strings.Cut(w.From, "-")
+	chinese := strings.EqualFold(language, "zh")
 	for _, row := range strings.Split(string(terms), "\n") {
 		cells := strings.Split(row, "|")
 		if len(cells) < 4 || cells[0] != "" {
 			continue
 		}
-		for _, term := range strings.Split(strings.TrimSpace(cells[1]), ", ") {
+		terms := strings.Split(strings.TrimSpace(cells[1]), ", ")
+		if chinese {
+			terms = append(terms, usageAlias.FindAllString(cells[3], -1)...)
+		}
+		for _, term := range terms {
 			if term != "" && strings.Contains(text, term) {
 				for i := range cells {
 					cells[i] = strings.TrimSpace(cells[i])

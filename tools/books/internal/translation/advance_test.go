@@ -2,9 +2,12 @@ package translation
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 )
 
 // turn collects the next local translation handoff.
@@ -170,6 +173,75 @@ func TestAdvanceCorrections(t *testing.T) {
 	b, err := os.ReadFile("out/test/0037/en.md")
 	if err != nil || !strings.Contains(string(b), "# Sprint\n\nLittle Yuan sprinted.\n\nHe had 3 books.") || !strings.Contains(string(b), "Test Author") {
 		t.Fatalf("%v %s", err, b)
+	}
+	o.Entry = "0037"
+	stats := turn(t, o, "stats")
+	if strings.Count(stats, " drafting blocks=") != 2 || !strings.Contains(stats, "blocks=1-1 words=3 ") ||
+		!strings.Contains(stats, "blocks=2-2 words=4 ") {
+		t.Fatalf("corrections or metadata counted as new prose: %s", stats)
+	}
+}
+
+// TestDraftingTime measures from delivery of each range through receipt of its last byte.
+func TestDraftingTime(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role = "0037", "translator"
+	run(t, o, "prepare", "0037", false)
+	synctest.Test(t, func(t *testing.T) {
+		run(t, o, "next", "Advance:", false)
+		time.Sleep(time.Hour)
+		o.At = cursor(t, turn(t, o, "next"))
+		time.Sleep(10 * time.Second)
+		input, writer := io.Pipe()
+		go func() {
+			time.Sleep(20 * time.Second)
+			_, err := io.WriteString(writer, "# Run\n\nLittle Yuan ran.")
+			writer.CloseWithError(err)
+		}()
+		o.Chunk = input
+		o.At = cursor(t, turn(t, o, "advance"))
+		time.Sleep(15 * time.Second)
+		o.Chunk = strings.NewReader("He had 3 books.")
+		run(t, o, "advance", "Submitted", false)
+		stats := turn(t, o, "stats")
+		for _, want := range []string{
+			"0037 drafting blocks=1-1 words=3 elapsed=30s wpm=6.0",
+			"0037 drafting blocks=2-2 words=4 elapsed=15s wpm=16.0",
+			"Observed span:",
+		} {
+			if !strings.Contains(stats, want) {
+				t.Fatalf("missing %q in %s", want, stats)
+			}
+		}
+	})
+}
+
+// TestDraftingRecovery permits a valid append without trusting stale timing data.
+func TestDraftingRecovery(t *testing.T) {
+	for _, issue := range []string{"missing", "stale", "malformed", "future"} {
+		t.Run(issue, func(t *testing.T) {
+			o := fixture(t)
+			o.Entry, o.Role = "0037", "translator"
+			run(t, o, "prepare", "0037", false)
+			run(t, o, "stats", "0037 drafting unavailable", false)
+			o.At = cursor(t, turn(t, o, "next"))
+			const path = "out/test/0037/drafting.start"
+			switch issue {
+			case "missing":
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+			case "stale":
+				put(t, path, "0037:1:stale\n2000-01-01T00:00:00Z")
+			case "malformed":
+				put(t, path, o.At+"\nbroken")
+			case "future":
+				put(t, path, o.At+"\n2999-01-01T00:00:00Z")
+			}
+			o.Chunk = strings.NewReader("# Run\n\nLittle Yuan ran.\n\nHe had 3 books.")
+			run(t, o, "advance", "Submitted", false)
+			run(t, o, "stats", "0037 drafting blocks=1-2 words=7 elapsed=unavailable wpm=unavailable", false)
+		})
 	}
 }
 

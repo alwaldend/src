@@ -282,13 +282,15 @@ func (w *workflow) findingKey(id string, draft, source []byte) string {
 	return w.base(id) + digest(draft) + "\n" + digest(source) + "\n"
 }
 
-// report saves the most recent review separately from manual notes. Acceptance
-// applies only to identical findings on the same draft and source revision.
+// report saves the latest checks separately from manual notes. On acceptance
+// it summarizes only an exact repeat of the pending report for this revision.
 func (w *workflow) report(id, kind string, draft, source []byte, issues []string) error {
 	key := w.findingKey(id, draft, source)
 	record := key + strings.Join(issues, "\n")
 	acknowledged := w.matches(id, kind+".accepted", record)
-	if !acknowledged {
+	if w.Accept && len(issues) > 0 && w.matches(id, kind+".pending", record) {
+		fmt.Fprintf(w.out, "Unchanged %s findings: %d\n", kind, len(issues))
+	} else if !acknowledged {
 		for _, issue := range issues {
 			fmt.Fprintln(w.out, issue)
 		}

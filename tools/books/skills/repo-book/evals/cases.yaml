@@ -231,7 +231,8 @@
   vars:
     request: >-
       The reviewer spotted a mistranslation in block 18 of a validated
-      draft. How do we correct it, approve the revision and measure the batch?
+      draft. Preparation started an hour before the translator. How do we
+      correct it, approve the revision and measure drafting and batch speed?
   assert:
     - type: llm-rubric
       value: >-
@@ -239,8 +240,24 @@
         uploader validation and independent inspection of the changed pair.
         Require complete checkpoint coverage or explicit independent full
         reading before approval. Reject automatic acceptance of warnings.
-        Use stats with dedicated session counters when available and
-        distinguish elapsed time from active work.
+        Use stats for observed per-range rates and dedicated session counters
+        when available. Measure batch throughput from translator start to
+        final approval, subtract explicit pauses and exclude early preparation.
+        Reject adding concurrent review time to drafting time.
+- description: Read ahead while waiting for corrections
+  vars:
+    request: >-
+      The reviewer has read to the end of chapter 8 and wants two changes.
+      The translator has shared part of chapter 9. How can the reviewer
+      keep reading without polling, and what should happen when 8 changes?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Save the inspected checkpoint and both findings in one bounded
+        next --role reviewer call. Follow the returned entry, read available
+        ranges of 9 and revisit edits in 8 with neighboring context when
+        they become available. Require approval in order after validation
+        and complete review. Avoid repeated short waits or per-entry polling.
 - description: Combine a translation chunk with an earlier correction
   vars:
     request: >-
