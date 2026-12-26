@@ -3,7 +3,8 @@ name: repo-blender
 description: >-
   Create, animate, inspect, render and export repository Blender scenes.
   Use for creative work and visual review in Blender, or to open, script,
-  convert or verify a .blend with the pinned Bazel toolchain.
+  convert or verify a .blend with the pinned toolchain. Covers local
+  work and remote Cycles rendering on Vast.ai GPUs.
 ---
 
 # Work with Blender in this repository
@@ -22,9 +23,9 @@ Read the nearest `AGENTS.md`, owning project README and BUILD file, and
 `third_party/org_blender_blender/README.md`. Read the current version and archive contract from
 `third_party/org_blender_blender/binary_toolchain.json`; do not hard-code a remembered version.
 
-Follow `al-bazel` for every Bazel invocation. Prefer an owning package's
-purpose-built `blender_binary` target when it implements the operation;
-otherwise use `//third_party/org_blender_blender:blender`. Do not substitute `blender` from
+Follow `al-bazel` for every Bazel invocation. For local work, prefer the
+owning package's `blender_binary` target when it implements the operation.
+Otherwise use `//third_party/org_blender_blender:blender`. Do not substitute `blender` from
 `PATH`, Flatpak Blender, a separately downloaded binary, or an extracted ELF
 for batch work, reproducible verification, or deliverables. The explicitly
 requested, disposable Flatpak MCP-host exception in
@@ -56,13 +57,25 @@ existing interactive connection read-only, verify its Blender identity and
 open-file identity, and reuse it only when it matches the task. Starting a GUI
 still follows the environment's GUI and host-execution approval boundary.
 
+## Render on a Vast.ai GPU
+
+Use the [remote Cycles workflow](references/execution-modes.md#vastai-gpu-rendering)
+for a requested rental or an existing authorized worker. The repository
+image packages the pinned Blender distribution. Run it in background mode
+over SSH. Follow `repo-infra` and `infra/blender/tf_setup/README.md` for
+rental operations. Starting a paid instance and destroying it each require
+explicit user authorization. Release discards the rental disk.
+
+Keep clean, numbered frames for animation. When only captions or audio
+change, reuse those frames locally. Follow `repo-hyperframes` for a
+HyperFrames overlay and `repo-video` for assembly and playback checks.
+
 ## Protect inputs and contain outputs
 
-Put one-off scripts, copied candidates, Blender configuration, temporary
-storage, caches, bakes, logs, renders, exports, manifests, and backup files in
-a task-specific repository-root `out/<task>/` directory. Point configurable
-Blender paths there; do not allow backups or caches to appear beside tracked
-sources.
+Keep local scripts, candidate copies, Blender configuration, temporary
+storage, caches, bakes, logs, renders, exports, manifests and backups under
+the repository root in `out/<task>/`. Point configurable Blender paths
+there to keep backups and caches away from tracked sources.
 
 Treat tracked, user-supplied, baseline, and declared protected `.blend` files
 as immutable inputs unless the user explicitly authorizes their promotion or
