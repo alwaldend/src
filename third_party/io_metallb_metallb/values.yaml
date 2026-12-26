@@ -1,0 +1,13 @@
+# Use the chart's appVersion for both mirrored image tags.
+controller:
+  image:
+    repository: forgejo.alwaldend.com/alwaldend/controller
+
+speaker:
+  image:
+    repository: forgejo.alwaldend.com/alwaldend/speaker
+  frr:
+    enabled: false
+
+frrk8s:
+  enabled: false

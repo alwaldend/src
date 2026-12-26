@@ -1,0 +1,10 @@
+{
+    "charts": [
+        {
+            "name": "metallb",
+            "version": "0.16.2",
+            "source": "https://github.com/metallb/metallb/releases/download/metallb-chart-0.16.2/metallb-0.16.2.tgz",
+            "digest": "sha256:96667a810bdf9b9d1e6d320af16a4e66c63ba56301bc21005e645cd7a1c298a4"
+        }
+    ]
+}
