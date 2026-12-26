@@ -2,8 +2,8 @@
 title: Ingress Vault AppRole
 ---
 
-This root owns `src_infra_ingress`, its DNS access policy, SSH host signing
-role, and DC1 ACME enrollment. The central Vault root still owns the shared
+This root owns `src_infra_ingress`, its DNS access policy and SSH host
+signing role. The central Vault root still owns the shared
 mounts and the `approles` and `ansible` groups. It looks up the ingress
 entity and group by their existing names so their membership keeps the same IDs.
 

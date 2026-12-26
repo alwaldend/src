@@ -7,26 +7,12 @@
             },
             "dsp": ["all"]
         },
-        "host1_dc1": {
-            "A": {
-                "name": "host1.dc1.ingress.alwaldend.com",
-                "address": "192.168.10.67"
-            },
-            "dsp": ["dc1"]
-        },
-        "root_dc1": {
-            "CNAME": {
-                "name": "ingress",
-                "target": "host1.dc1.ingress.alwaldend.com."
-            },
-            "dsp": ["dc1"]
-        },
         "root_host1": {
             "A": {
                 "name": "ingress",
                 "address": "81.26.185.118"
             },
-            "dsp": ["global"]
+            "dsp": ["all"]
         }
     }
 }

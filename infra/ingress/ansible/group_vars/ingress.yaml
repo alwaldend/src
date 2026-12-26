@@ -8,6 +8,12 @@ grafana_dns_records: >-
   {{ (lookup('ansible.builtin.file', inventory_dir ~ '/files/grafana-dns.json') | from_json).records }}
 mlflow_dns_records: >-
   {{ (lookup('ansible.builtin.file', inventory_dir ~ '/files/mlflow-dns.json') | from_json).records }}
+nas_dns_records: >-
+  {{ (lookup('ansible.builtin.file', inventory_dir ~ '/files/nas-dns.json') | from_json).records }}
+flux_records: >-
+  {{ (lookup('ansible.builtin.file', inventory_dir ~ '/files/flux-dns.json') | from_json).records }}
+flux_access: >-
+  {{ lookup('ansible.builtin.file', inventory_dir ~ '/files/flux-access.json') | from_json }}
 traefik_services:
   grafana:
     hostname: "{{ grafana_dns_records.local.A.name }}"
@@ -27,8 +33,12 @@ traefik_services:
   forgejo:
     hostname: forgejo.alwaldend.com
     target: "int.forgejo.alwaldend.com"
-  cloud: "{{ nextcloud_ingress_service }}"
-  flux: "{{ flux_ingress_service }}"
+  cloud:
+    hostname: "{{ nas_dns_records.cloud_root_global.CNAME.name }}"
+    target: "{{ nas_dns_records.cloud_dc1.A.address }}:443"
+  flux:
+    hostname: "{{ flux_records.operator.CNAME.name }}"
+    target: "{{ flux_records.worker1.A.address }}:{{ flux_access.nodePort }}"
   t3code-dev1:
     hostname: t3code.dev1.dev.alwaldend.com
     target: "dc1.t3code.dev1.dev.alwaldend.com"

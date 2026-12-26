@@ -10,15 +10,13 @@ check_release() {
     local release="$1" name="$2" result="$TEST_TMPDIR/$1.yaml"
     shift 2
     "$helm" template "$release" "$chart" --namespace example "$@" | tr -d '"' >"$result"
-    test "$(grep -c '^kind:' "$result")" = 4
-    test "$(grep -c '^automountServiceAccountToken: false$' "$result")" = 2
-    test "$(grep -c 'namespace: example$' "$result")" = 6
-    test "$(grep -c "app.kubernetes.io/instance: $release$" "$result")" = 4
+    test "$(grep -c '^kind:' "$result")" = 3
+    test "$(grep -c '^automountServiceAccountToken: false$' "$result")" = 1
+    test "$(grep -c 'namespace: example$' "$result")" = 4
+    test "$(grep -c "app.kubernetes.io/instance: $release$" "$result")" = 3
     test "$(grep -c "^  name: $name$" "$result")" = 3
-    for suffix in public dc1; do
-        grep -Fxq "  name: $name-$suffix" "$result"
-        grep -Fxq "    name: $name-$suffix" "$result"
-    done
+    grep -Fxq "  name: $name-public" "$result"
+    grep -Fxq "    name: $name-public" "$result"
     test "$(grep -Fc 'verbs: [get, list, watch]' "$result")" = 3
 }
 check_release discovery discovery

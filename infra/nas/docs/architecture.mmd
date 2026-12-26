@@ -3,18 +3,16 @@ flowchart LR
         subgraph truenas["TrueNAS · nas.alwaldend.com"]
             nextcloud["Nextcloud<br/>cloud.alwaldend.com"]
         end
-        actor("Actor")
-        dc1_ingress["DC1 ingress<br/>host1.dc1.ingress.alwaldend.com"]
+        actor("DC1 client")
     end
-    let_sencrypt["Let'sEncrypt<br/>letsencrypt.org"]
+    let_sencrypt["Let's Encrypt<br/>letsencrypt.org"]
     cloudflare["Cloudflare<br/>cloudflare.com"]
     ingress["Ingress<br/>ingress.alwaldend.com"]
-    actor_2("Actor")
+    actor_2("Public client")
 
-    actor -->|"HTTPS"| dc1_ingress
-    dc1_ingress -->|"HTTPS"| nextcloud
+    actor -->|"Direct HTTPS · 443"| nextcloud
     let_sencrypt -->|"DNS"| cloudflare
     truenas -->|"ACME"| let_sencrypt
-    ingress -->|"HTTPS over Wireguard"| nextcloud
+    ingress -->|"Verified HTTPS over WireGuard"| nextcloud
     actor_2 -->|"HTTPS + mTLS"| ingress
     truenas -->|"ACME"| cloudflare

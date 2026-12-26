@@ -2,7 +2,6 @@ locals {
   flux_pods  = jsondecode(file("${path.module}/../ansible/files/flux-pods.json"))
   flux_nodes = jsondecode(file("${path.module}/../../flux/dns/dnsconfig.json")).records
   flux_gateways = {
-    bridge1     = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records.host1_dc1.A.address
     ingress-vpc = split("/", yamldecode(file("${path.module}/../ansible/inventory.yaml")).ingress.hosts["host1.ingress.alwaldend.com"].wg_ip)[0]
   }
   flux_web_port = "9080"
@@ -59,20 +58,6 @@ resource "routeros_ip_firewall_filter" "flux_guard" {
   }
 }
 
-# The DC1 proxy and the nodes share a subnet. Keep replies on Router1 so
-# connection tracking sees both directions even on this same-LAN path.
-resource "routeros_ip_firewall_nat" "flux_dc1" {
-  for_each      = local.flux_pods
-  chain         = "srcnat"
-  action        = "masquerade"
-  src_address   = local.flux_gateways.bridge1
-  dst_address   = each.value
-  out_interface = "bridge1"
-  protocol      = "tcp"
-  dst_port      = local.flux_web_port
-  comment       = "tf[infra/ingress]: symmetric DC1 return via ${each.key}"
-}
-
 resource "routeros_ip_route" "flux_pods" {
   for_each    = local.flux_pods
   dst_address = each.value
@@ -82,6 +67,5 @@ resource "routeros_ip_route" "flux_pods" {
   depends_on = [
     routeros_ip_firewall_filter.flux_guard,
     routeros_ip_firewall_filter.flux_web,
-    routeros_ip_firewall_nat.flux_dc1,
   ]
 }

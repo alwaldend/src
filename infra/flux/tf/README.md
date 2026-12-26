@@ -24,7 +24,7 @@ Run the workload targets from dev1. Helm uses the CA and a Vault OIDC ID token.
 
 Verify that `worker1` is Ready before applying the workload root. Apply the
 [Flux AppRole root](../approle/README.md) to register the UI callback and
-the [Flux DNS root](../dns/README.md) to publish the LAN hostname.
+the [Flux DNS root](../dns/README.md) to publish the Operator hostname.
 
 ```sh
 bazel run //infra/flux/tf:tf.plan
@@ -37,33 +37,25 @@ when changing its template so Terraform plans a Helm upgrade.
 
 ## Operator ingress
 
-The workload root also installs the [shared gateways’ discovery chart](../../ingress/README.md#external-traefik-discovery).
+The workload root also installs the [public gateway’s discovery chart](../../ingress/README.md#external-traefik-discovery).
 
 Open https://operator.flux.alwaldend.com and sign in with Vault OIDC.
 The Flux user group receives the Kubernetes `view` role.
 
-Both gateways terminate TLS and verify the Operator certificate when
-connecting to the worker NodePort (30443) over HTTPS. DC1 clients must
-trust the Vault server CA. Public clients must present a trusted client
-certificate.
+Public Traefik verifies the worker's certificate against the Operator
+hostname over HTTPS on NodePort 30443. All browsers, including DC1 clients,
+must present a trusted client certificate to the public gateway.
 
 ### Cut over the Operator URL
 
-1. Apply the [ingress certificate role](../../ingress/approle/README.md)
-   and complete the [split DNS checks](../../ingress/README.md#split-dns).
-   Verify that both gateways can reach the worker over HTTPS with the
-   Operator hostname for TLS verification.
-2. Publish the Flux DNS alias. Wait until the DC1 resolver used by Vault
-   returns the LAN gateway and public DNS returns the public gateway.
-   Allow cached worker answers to expire. Both ACME issuers need port 80
-   on their respective gateways for HTTP-01 validation.
-3. Deploy the Traefik routes on both gateways. Verify the Vault and
-   Let's Encrypt certificates for the Operator hostname. If an earlier
-   challenge failed, check DNS and port 80 before reactivating the route
-   through Ansible. Confirm issuance before testing login.
-4. Update the Vault callback and the UI base URL together. Sign in from
-   both views and check that public ingress rejects clients without a
-   certificate.
+1. Check that the public gateway can reach the worker over WireGuard and
+   verify its TLS certificate using the Operator hostname.
+2. Publish the Operator alias. Check that both DNS views resolve the
+   ingress name to the public address. Keep TCP 80 reachable for HTTP-01.
+3. Deploy the public route. Verify the Let's Encrypt certificate and
+   check that connections without a client certificate fail.
+4. Keep the Vault callback and UI base URL in sync. Test login from
+   both views.
 
 The [Flux AppRole root](../approle/README.md) supplies the Vault OIDC client.
 cert-manager uses a short-lived Flux service account token to renew the

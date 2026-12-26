@@ -3,12 +3,18 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+) + [
+    "//infra/nas/dns:dnsconfig",
+    "//projects/tf_modules/truenas_dataset",
+]
+
 al_terraform_package(
     name = "tf",
     configs = ["//infra/nas:al"],
-    data = glob(["*.tf"]) + [
-        "//projects/tf_modules/truenas_dataset",
-    ],
+    data = _CONFIG + ["backend.tf"],
     plugin_labels = {
         "tf": "truenas",
         "truenas": "",
@@ -27,14 +33,13 @@ al_terraform_package(
                 "-check",
                 "-recursive",
             ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
             "validate": ["validate"],
         },
-        "data": glob(
-            ["*.tf"],
-            exclude = ["backend.tf"],
-        ) + [
-            "//projects/tf_modules/truenas_dataset",
-        ],
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
     },
 )
 

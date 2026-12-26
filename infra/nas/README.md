@@ -1,7 +1,7 @@
 ---
 title: Nas
 date: 2026-08-23
-description: TrueNAS pools, datasets, and storage namespaces
+description: TrueNAS storage, management networking and Nextcloud
 tags:
   - nas
   - truenas
@@ -9,8 +9,8 @@ tags:
 
 The [DNS Terraform package](dns/README.md) manages this owner's DNS records through
 its dedicated Vault AppRole. The separate [TrueNAS root](truenas/README.md)
-manages the existing pool, filesystem datasets, and Nextcloud lifecycle
-metadata with its own state. Existing NAS resources are
+manages the pool, datasets, network settings and
+[Nextcloud HTTPS](truenas/README.md#nextcloud-https) in its own state. Existing NAS resources are
 adopted through that root; appliance installation remains outside these roots.
 The [TrueNAS root](truenas/README.md) creates the AppRole namespaces, with
 the [development namespace](approles/src_infra_dev/README.md) in its existing

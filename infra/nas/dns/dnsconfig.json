@@ -17,7 +17,7 @@
         "cloud_dc1": {
             "A": {
                 "name": "dc1.cloud.alwaldend.com",
-                "address": "192.168.1.209"
+                "address": "192.168.1.9"
             },
             "dsp": ["all"]
         },
@@ -31,7 +31,7 @@
         "cloud_root_dc1": {
             "CNAME": {
                 "name": "cloud.alwaldend.com",
-                "target": "ingress.alwaldend.com."
+                "target": "dc1.cloud.alwaldend.com."
             },
             "dsp": ["dc1"]
         },
