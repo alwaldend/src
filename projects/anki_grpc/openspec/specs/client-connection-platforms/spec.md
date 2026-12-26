@@ -60,7 +60,13 @@ The optional ankigrpc/native package SHALL own the native C ABI bridge and serve
 
 ### Requirement: Executable-owned worker registration
 
-The library SHALL supply unregistered subprocess construction requiring an explicit executable. Only an executable or fixture owning its worker entrypoint SHALL register subprocess schemes and choose default worker arguments. Generic adapter ClientFactoryFunc[T] SHALL accept concrete client constructors while implementing the shared runtime factory contract.
+The library SHALL supply unregistered subprocess construction requiring an
+explicit executable. Only an executable or fixture owning its worker entrypoint
+SHALL register subprocess schemes and choose default worker arguments.
+ClientFactory SHALL be a func(string) (ankiclient.StartableClient, error).
+ToClientFactory[T] SHALL adapt concrete client constructors to this function
+type with contextual error wrapping and SHALL return nil for a nil constructor.
+Registration SHALL reject nil constructor functions.
 
 #### Scenario: Explicit owner registration
 
@@ -72,9 +78,21 @@ The library SHALL supply unregistered subprocess construction requiring an expli
 - **WHEN** the executable registers its worker constructor and supplies an explicit executable URL
 - **THEN** generated Anki calls succeed through that worker and zero argument values remain zero
 
+#### Scenario: Nil typed constructor
+
+- **WHEN** a caller adapts a nil typed constructor
+- **THEN** ToClientFactory returns nil
+- **AND** attempting to register that result panics
+
 ### Requirement: Configured factory isolation
 
-Configured factories SHALL snapshot package registrations and accept an explicit default address. Their registrations SHALL remain independent of other factories and package defaults. Explicit operation addresses SHALL override the default for only that construction. Routing SHALL preserve the original selected address for one constructor-owned parse. Client lifecycle SHALL remain Start, Connection and Stop; resource ownership SHALL be encapsulated by implementations.
+Concrete Factory values SHALL snapshot package registrations and accept an
+explicit default address. Their registrations SHALL remain independent of other
+factories and package defaults. Explicit operation addresses SHALL override the
+default for only that construction. Routing SHALL preserve the original selected
+address for one constructor-owned parse. Factory.NewClient SHALL be injectable as
+a ClientFactory method value. Returned transports SHALL implement StartableClient;
+resource ownership SHALL remain encapsulated by their implementations.
 
 #### Scenario: Private worker defaults
 
@@ -89,12 +107,14 @@ Configured factories SHALL snapshot package registrations and accept an explicit
 ### Requirement: Raw client callback scope
 
 The client library SHALL provide a raw addressed-client scope using an injected
-factory. It SHALL start the selected client, lend its prepared connection and
-attempt cleanup after startup failure, callback error, cancellation or panic
-unwinding. Cleanup SHALL use a bounded context independent of caller cancellation.
-Operation and cleanup error identities SHALL remain discoverable; cancellation
-checks SHALL preserve standard and custom cancellation causes. This scope SHALL
-NOT prepare collections, reserve source paths or own archive publication.
+constructor function. WithClient SHALL select the package NewClient constructor
+when that function is nil. The scope SHALL start the selected client, lend its
+prepared connection and attempt cleanup after startup failure, callback error,
+cancellation or panic unwinding. Cleanup SHALL use a bounded context independent
+of caller cancellation. Operation and cleanup error identities SHALL remain
+discoverable; cancellation checks SHALL preserve standard and custom cancellation
+causes. This scope SHALL NOT prepare collections, reserve source paths or own
+archive publication.
 
 #### Scenario: Failed scoped operation
 
@@ -104,5 +124,9 @@ NOT prepare collections, reserve source paths or own archive publication.
 #### Scenario: Cancellation or panic
 
 - **WHEN** the callback cancels its context or panics
-- **THEN** independent bounded cleanup still runs and the cancellation cause or
-  original panic remains observable
+- **THEN** independent bounded cleanup still runs and the cancellation cause or original panic remains observable
+
+#### Scenario: Default constructor
+
+- **WHEN** a caller invokes WithClient without an injected constructor
+- **THEN** the package NewClient constructor resolves the supplied address

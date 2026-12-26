@@ -46,7 +46,7 @@ planning this root.
 Unlock the encrypted root before provisioning namespaces or mounting shares.
 If a namespace predates this configuration, reconcile its ownership with the
 appropriate Terraform state before applying.
-The [authorized rollout](../../dev/openspec/changes/mount-runner-cache/deployment.md)
+The [authorized rollout](../../dev/openspec/changes/archive/2026-12-26-mount-runner-cache/deployment.md)
 provisioned the accounts and shared settings; the subsequent plan has no changes.
 
 ```sh

@@ -200,7 +200,7 @@ and apply recovery records available across restarts.
    for each write. Run `validate`, check the resulting group and verified
    assets against the plan, and build the registered binaries compatible with
    the host. For shfmt also run the version command on its supported host.
-   [Offline binary CLI contract](../../../../rules_binary_toolchain/openspec/changes/add-binary-toolchain-lock-cli/design.md)
+   [Offline binary CLI contract](../../../../rules_binary_toolchain/openspec/changes/archive/2026-12-26-add-binary-toolchain-lock-cli/design.md)
 
 2. **uv.** Use the owner-pinned uv for project inspection, candidate lookup
    and exact declaration edits, preserving the existing group and extras. Group

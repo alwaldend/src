@@ -16,7 +16,7 @@ changes Ingress-NGINX resource names. The prepared T3 host uses the file
 provider. Its network-isolated fixture confirmed native pairing, real T3
 routing through the new proxy, trusted-client success, rejection of missing
 and untrusted client certificates, rejection of wrong SNI, and HTTP redirect.
-See `infra/local_inference/openspec/changes/add-t3code-mtls/validation.md`.
+See `infra/local_inference/openspec/changes/archive/2026-12-26-add-t3code-mtls/validation.md`.
 
 Mandatory repository quality, affected-target lint, and owner OpenSpec checks
 are selected in guarded delivery; private receipts own their exact-candidate

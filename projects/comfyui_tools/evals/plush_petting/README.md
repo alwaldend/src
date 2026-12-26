@@ -45,7 +45,7 @@ The repaired asset is an opaque RGB PNG, 1297 by 1213 pixels, SHA-256
 `c19aa520a4cc2ee4c809921bd639a3987bcbbb93927958ad71e6fa037610176c`.
 
 Visual inspection confirms a single connected forearm/hand silhouette, one
-rounded crown and a continuous gap. The [native Qwen trial](../../openspec/changes/add-parallel-evaluations/design.md#retained-gpu-trial)
+rounded crown and a continuous gap. The [native Qwen trial](../../openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#retained-gpu-trial)
 records the subsequent GPU comparison: the default sketch-only reconstruction
 retains the gap and coherent anatomy, while adding the original restores its
 appearance but introduces unwanted crown folds. Preserve the two variants and
@@ -81,7 +81,7 @@ Fixed seeds and shared appearance references do not guarantee temporal stability
 Photographic pose guides are another input to `edit-pose-qwen`: prepare a
 clean background and a separate hand layer, place the hand at each target pose,
 then refine each guide with the original appearance reference. This preparation
-is separate from Qwen sampling. In the [visible-motion trial](../../openspec/changes/add-parallel-evaluations/design.md#photographic-pose-guides-and-visible-motion),
+is separate from Qwen sampling. In the [visible-motion trial](../../openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#photographic-pose-guides-and-visible-motion),
 the image editor prepares the layers and FFmpeg positions them. The earlier
 drawn sketch is not an input to that trial.
 

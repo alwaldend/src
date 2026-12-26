@@ -23,4 +23,4 @@ uses. Its `::ffff` AAAA record follows the existing RouterOS local IPv4 override
 
 The [website DNS root](../../../projects/alwaldend.com/dns/) routes the
 public apex and `www` to the production Nanos guest. Download retains the
-fallback site from the [earlier cutover](../../dns/openspec/changes/activate-public-download-site/evidence.md).
+fallback site from the [earlier cutover](../../dns/openspec/changes/archive/2026-12-26-activate-public-download-site/evidence.md).

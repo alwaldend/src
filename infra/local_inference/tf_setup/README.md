@@ -99,5 +99,5 @@ physical resource was unavailable.
 
 The last candidate requested a preemptible A100 in zone a. No VM was created
 or booted during those attempts. The supporting resources remain managed. The
-[change evidence](../openspec/changes/extract-local-inference-provisioning/evidence.md)
+[change evidence](../openspec/changes/archive/2026-12-26-extract-local-inference-provisioning/evidence.md)
 records the exact configurations and operation IDs.

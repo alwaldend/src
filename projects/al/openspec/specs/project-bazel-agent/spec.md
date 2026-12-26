@@ -2,48 +2,101 @@
 
 ## Purpose
 
-Describe the validated AL Bazel entry point and installation diagnostics used by repository agents.
+Describe how AL selects affected tests through Bazel and reports installation
+diagnostics.
 
 Sources: [project README](../../../README.md),
 [Bazel targets](../../../BUILD.bazel),
-[command and diagnostic implementation](../../../internal/bazelcmd/main.go),
+[affected tests](../../../internal/bazelcmd/test.go),
+[diagnostics](../../../internal/bazelcmd/main.go),
 and [runner tests](../../../internal/bazelcmd/main_test.go).
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
-observed 2026-09-08.
 
 ## Requirements
 
-### Requirement: Validate and preserve Bazel arguments
-
-`al bazel` SHALL require a recognized Bazel command and insert
-`--config=agent` immediately after that command. Subsequent options, targets,
-and arguments after a `run` separator SHALL pass through unchanged.
-
-#### Scenario: Run a target with application arguments
-
-- **WHEN** the caller invokes `al bazel run //path:target -- argument`
-- **THEN** the runner constructs `bazel run --config=agent //path:target -- argument`.
-
-### Requirement: Replace the runner with Bazel
-
-The Bazel entry point SHALL resolve `bazel` from `PATH` and replace the runner
-process with it, preserving the supplied environment without creating or
-injecting a host temporary directory.
-
-#### Scenario: Bazel receives a termination signal
-
-- **WHEN** a validated invocation starts Bazel
-- **THEN** Bazel owns the runner process and its resulting exit status directly.
-
 ### Requirement: Report bounded installation diagnostics
 
-`doctor` SHALL emit a read-only JSON report containing runner and available
-built-source identities, Bazelisk pins, platform, configured profile and rc
-paths, and task-scratch classification without dumping environment values.
-Unavailable built-source identity SHALL remain explicit.
+`doctor` SHALL emit a read-only JSON report containing AL and available
+built-source identities, Bazelisk pins, platform, declared rc paths, and task-scratch
+classification without dumping environment values. It SHALL NOT claim that a
+particular Bazel profile is active. Unavailable built-source identity SHALL
+remain explicit.
 
 #### Scenario: Inspect a workspace without a built runner artifact
 
-- **WHEN** `doctor` cannot find the expected Bazel output for the runner
-- **THEN** the source report records that it is unavailable rather than claiming
-  that the installed runner matches current source.
+- **WHEN** doctor cannot find the expected Bazel output for AL
+- **THEN** the source report records that it is unavailable rather than claiming that installed AL matches current source
+
+#### Scenario: Declare rc inputs
+
+- **WHEN** the operator supplies rc-file paths
+- **THEN** doctor reports the declared paths without claiming to inspect their contents or effective Bazel options
+
+### Requirement: Select affected tests with Bazel's dependency graph
+
+`al bazel test` SHALL use Git changes against an explicitly selected base to
+select affected tests through Bazel's dependency graph within the selected
+workspace and target scope. The comparison SHALL include committed branch
+changes since the merge base and staged, unstaged, and nonignored untracked
+files. Bazel SHALL own dependency interpretation, test execution, configuration,
+and caching. AL SHALL NOT infer dependencies from file proximity, maintain a
+parallel dependency graph, or require delivery preparation or publication state.
+
+#### Scenario: Select a transitive test dependency
+
+- **WHEN** a changed source file is a transitive dependency of a test in the selected scope
+- **THEN** the selected test list includes that test according to Bazel's graph
+- **AND** ordinary Bazel test execution determines whether cached results can be reused
+
+#### Scenario: Keep workspace coverage explicit
+
+- **WHEN** the operator selects one Bazel workspace and a target scope
+- **THEN** selection and test execution are limited to that scope
+- **AND** AL does not claim that tests in other standalone workspaces were covered
+
+#### Scenario: Include local edits
+
+- **WHEN** a relevant source change is staged, unstaged, or untracked and not ignored by Git
+- **THEN** it participates in the changed-path input before any test execution
+
+### Requirement: Do not silently narrow tests on incomplete graph evidence
+
+Affected-test selection SHALL widen to the complete selected test scope when
+deletions, build-configuration changes, or paths that cannot be mapped reliably
+prevent safe narrowing. It SHALL report that wider selection and its reason.
+A failed query or nonzero query with partial output SHALL fail the command
+without treating those partial labels as a complete test selection. A successful
+empty selection SHALL require complete successful selection evidence.
+
+#### Scenario: Delete a source file
+
+- **WHEN** a changed source file is absent from the current workspace graph
+- **THEN** selection includes the complete selected test scope
+- **AND** it does not assume that absence means the file had no dependents
+
+#### Scenario: Change build configuration
+
+- **WHEN** a changed build declaration or configuration can alter the selected dependency graph
+- **THEN** AL selects the complete requested test scope and lets Bazel evaluate it
+
+#### Scenario: Receive a partial query result
+
+- **WHEN** a Bazel query emits labels and then exits unsuccessfully
+- **THEN** AL fails selection without running that partial list or claiming that no tests were affected
+
+### Requirement: Keep affected-test execution independent
+
+Affected-test execution SHALL propagate test failures and cancellation and SHALL
+NOT write delivery validation records or publish source. A dry-run selection
+SHALL report the selected tests and selection scope without running tests.
+The command SHALL NOT restore arbitrary Bazel argument forwarding.
+
+#### Scenario: Inspect the selected tests
+
+- **WHEN** the operator requests a dry run
+- **THEN** AL reports changed paths, selected tests, scope, and whether selection widened
+- **AND** it does not execute tests or change delivery receipts
+
+#### Scenario: A selected test fails
+
+- **WHEN** Bazel reports failed test execution
+- **THEN** al bazel test fails and does not claim publication readiness

@@ -9,7 +9,7 @@ Sources: [project README](../../../README.md),
 [runtime targets](../../../BUILD.bazel),
 [pinned dependency integration](../../../include.MODULE.bazel),
 and [runtime integration tests](../../../test/runtime_test.mjs).
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
 observed 2026-09-08. Runtime availability requires a session observation;
 maintained work now follows the migrated OpenSpec change.
 
@@ -69,3 +69,27 @@ the timeout response settles.
 - **WHEN** gateway waiting expires before the handler completes
 - **THEN** the gateway reports the timeout while the handler's Fiber remains
   leased and can delay package reload or shutdown.
+
+### Requirement: Reuse checked repository context
+
+The context handler SHALL report the nearest ancestor README and OpenSpec configuration and omit previously received policy content only when the caller identifies its current digest at the same path.
+
+#### Scenario: An agent resumes in a component
+
+- **WHEN** a caller supplies the digest of a complete root instruction and selects a component with new local instructions
+- **THEN** the handler identifies the unchanged root and returns the local instructions and nearest observed documentation paths.
+
+#### Scenario: Git LFS cannot write its temporary file
+
+- **WHEN** Git status fails because the LFS filter cannot write in the repository’s LFS temporary directory
+- **THEN** the result preserves the failed status and supplies a recovery action for that checkout.
+
+### Requirement: Optional Codex startup
+
+The repository SHALL omit the Cordis registration while retaining the launcher
+for explicit use.
+
+#### Scenario: New session using the repository defaults
+
+- **WHEN** Codex loads the project configuration without overrides
+- **THEN** it finds no project registration for Cordis

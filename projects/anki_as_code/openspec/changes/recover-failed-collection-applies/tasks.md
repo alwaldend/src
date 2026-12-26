@@ -20,3 +20,8 @@ work; this planning request authorizes no collection or code changes.
       identities and retained history/media, plus unchanged source configuration.
 - [ ] 2.3 Document the supported recovery procedure and limitations; execute
       the documented steps on the disposable fixture and link the observed result.
+
+## Pending acceptance
+
+Recovery was explicitly deferred. Implement the five open tasks and
+demonstrate a partial apply, preservation of identities and a safe retry.

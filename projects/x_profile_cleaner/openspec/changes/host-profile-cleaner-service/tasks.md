@@ -57,3 +57,9 @@
 - [ ] 8.3 Run fixture-backed full browser/service acceptance in a disposable VM with real systemd limits and restart/restore exercises; inspect a repeatable acceptance report, screenshots, exact HTTP journal, and sanitized accounting export.
 - [ ] 8.4 Run the existing CLI/browser suites, hosted acceptance, strict OpenSpec validation, repository quality, and semantic lint against the candidate; inspect representative artifacts and resolve in-scope findings before implementation delivery.
 - [ ] 8.5 Complete implementation review and PR delivery with source/evidence references; verify publication receipts and report live OAuth enrollment, billing observations, and rollout as separate explicitly authorized operations.
+
+## Pending acceptance
+
+The local server does not establish hosted account separation, OAuth or
+budgets. Start with fake-provider end-to-end coverage and implement the open
+hosted tasks.

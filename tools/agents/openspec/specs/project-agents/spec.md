@@ -9,7 +9,7 @@ and requested authority remain at their own owners.
 Sources: [project README](../../../README.md),
 [project packaging](../../../BUILD.bazel), and
 [discovery declaration](../../../../../.agents/BUILD.bazel).
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`,
 observed 2026-09-08; durable-work routing includes this OpenSpec migration.
 
 ## Requirements
@@ -279,3 +279,169 @@ distinction between a question and authority to mutate state.
   answer-question or a stale link to its former package
 - **AND** the quality-assessment routing no longer overlaps a separate
   generic question-answering skill
+
+### Requirement: First-party nested modules are not new external dependencies
+
+Repository policy and dependency skills SHALL permit creating and registering
+first-party nested modules within the authorized task without separate dependency
+approval. Redeclaring software already used at existing repository pins in the
+module's manifests and generated locks SHALL NOT count as new external software.
+Genuinely new external software SHALL retain the existing approval requirement.
+
+#### Scenario: Create a nested rules project
+
+- **WHEN** an authorized project needs its own module using existing pinned tools
+- **THEN** the agent creates the module and its manifests and locks without
+  requesting redundant dependency approval
+- **AND** an explicitly selected project path takes precedence over placement defaults
+
+### Requirement: Repository secret-scan procedure
+
+The repository SHALL provide a discoverable `repo-secret-scan` skill for running
+the pinned scanner with an explicit scope, interpreting findings separately
+from scan failures, and retaining original local evidence for user inspection.
+It SHALL distinguish public source metadata and demonstrated synthetic fixtures
+from usable credentials. Redacting a report SHALL NOT be described as remediation
+of a credential already committed to public Git history.
+The procedure SHALL use scan-only execution without credential verification and
+describe exact detector/path/commit/line matching and suppressed/unmatched counts.
+
+#### Scenario: Scan repository history
+
+- **WHEN** the user requests a normal repository secret scan
+- **THEN** the procedure selects history reachable from `HEAD`, identifies
+  exclusions and working-tree coverage limits, and reports the revision and
+  total, suppressed and unmatched finding counts with credential verification disabled
+- **AND** an all-ref audit is selected explicitly rather than implied
+
+#### Scenario: Inspect a finding in public Git history
+
+- **WHEN** the operator needs to distinguish a real credential from a false positive
+- **THEN** the procedure retains the original values in a restricted local report
+  and provides its location together with detector, source path, commit, and line
+- **AND** credentials are not copied into a pull request or shared report
+- **AND** a public test fixture is not declared harmless solely from its file name
+
+#### Scenario: Scanner terminates with errors
+
+- **WHEN** a scan fails or has not demonstrably completed
+- **THEN** the procedure reports that limitation rather than claiming the repository
+  has no secrets
+
+### Requirement: Guide Terraform review without plan artifacts
+
+The repo-infra skill SHALL apply the root AGENTS.md Terraform review policy
+through the owning repository targets. It SHALL distinguish inspection from
+deployment authority and SHALL report incompatible saved-plan-only targets
+without bypassing their contract.
+
+#### Scenario: Inspect proposed changes
+
+- **WHEN** an agent is authorized to review a live Terraform plan
+- **THEN** it uses normal text output without saving a plan or requesting JSON
+- **AND** it retains only sanitized summaries as durable evidence
+
+#### Scenario: Apply an authorized change
+
+- **WHEN** an agent is authorized to apply changes in an owning Terraform root
+- **THEN** it reviews the plan displayed by the interactive apply and answers
+  yes only when that plan matches the authorized scope
+- **AND** an earlier standalone plan does not substitute for that review
+
+#### Scenario: A target accepts only a saved plan
+
+- **WHEN** the owning apply target requires a saved plan file
+- **THEN** the agent reports the incompatibility without consuming a saved
+  plan, bypassing the guard, or switching to a different target or raw Terraform
+
+#### Scenario: Evaluate agent guidance offline
+
+- **WHEN** the skill's offline evaluation configuration is validated
+- **THEN** its cases cover inspection, interactive approval, output retention,
+  incompatible targets, and recovery after partial failure
+- **AND** the result does not claim live infrastructure behavior was tested
+
+### Requirement: Review migrations for obsolete paths
+
+Repository review policy SHALL require review-agent to trace superseded
+execution paths through callers, configuration, and tests. A finding SHALL
+identify a reachable path and its consequence for the requested change.
+
+#### Scenario: A migration leaves a superseded path reachable
+
+- **WHEN** a migration establishes one entry point for a workflow
+- **AND** that workflow still invokes the superseded entry point
+- **THEN** the reviewer reports the active caller and the resulting mismatch
+- **AND** the reviewer preserves compatibility paths required by supported callers
+
+### Requirement: Check routing against managed discovery
+
+Repository quality checks SHALL compare skill routes with the discovery
+declaration, including operations delegated to the OpenSpec integration.
+
+#### Scenario: Change a skill name
+
+- **WHEN** a discovered skill is renamed without updating its route
+- **THEN** validation identifies both the missing and obsolete names
+
+#### Scenario: Select a delegated operation
+
+- **WHEN** an OpenSpec operation is available through the integration skill
+- **THEN** validation checks its route there without requiring a second entry
+  in the root table
+
+### Requirement: Blender skill discovery
+
+Repository discovery SHALL omit `blender-reference-fidelity` and retain
+`repo-blender`.
+
+#### Scenario: Supplied visual references
+
+- **WHEN** an agent opens a Blender file to match supplied photographs
+- **THEN** repository guidance selects `repo-blender` without requiring a
+  separate reference fidelity skill
+
+### Requirement: Document cognitive objectivity principles
+
+The root `AGENTS.md` SHALL require independent assessment of leading questions
+and direct correction of flawed premises. That guide SHALL remain canonical;
+the supporting research link SHALL be retained in agent-system documentation
+outside `AGENTS.md`.
+
+#### Scenario: Read the repository operating policy
+
+- **WHEN** an agent reads the root guide
+- **THEN** it finds guidance on leading questions,
+  independent premise verification, and direct rebuttals
+
+#### Scenario: Locate supporting research
+
+- **WHEN** a reader opens `tools/agents/README.md`
+- **THEN** the supplied Anthropic research link is available as an external
+  reference without embedding it in `AGENTS.md`
+
+### Requirement: Review visual iterations against the intended result
+
+Visual guidance SHALL distinguish intent, integration and execution, preserve approved constraints and challenge the assumption shared by repeatedly rejected alternatives.
+
+#### Scenario: An insert looks detached
+
+- **WHEN** four studies retain the same rejected opening
+- **THEN** decision review calls for a comparison that changes the construction and holds settled features fixed
+- **AND** quality assessment considers whether removing a distracting detail improves the result even if the geometry is correct
+
+#### Scenario: A saved scene opens with an obstruction
+
+- **WHEN** the render succeeds but a transparent layer hides the subject in the saved editing view
+- **THEN** Blender guidance requires checking the reopened view and final render separately
+
+#### Scenario: An animated contact fails between poses
+
+- **WHEN** a character passes a pose check but a gesture looks wrong in motion
+- **THEN** Blender guidance calls for checking the approach, contact and release in the shot and from a revealing angle
+- **AND** the artist compares playback with the supplied reference, including audible cues when relevant
+
+#### Scenario: An export changes the look
+
+- **WHEN** preview settings change the material response or visible geometry of a shot
+- **THEN** Blender guidance distinguishes the preview from the requested deliverable and checks representative frames and the export against the intended look

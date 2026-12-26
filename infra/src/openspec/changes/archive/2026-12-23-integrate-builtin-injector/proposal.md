@@ -13,7 +13,7 @@ merging PR #276. Repository config and fixtures must use the new Vault provider.
 
 ### New Capabilities
 
-None. Runtime behavior and protocol are owned by projects/al/openspec/changes/builtin-resource-injection.
+None. Runtime behavior and protocol are owned by projects/al/openspec/changes/archive/2026-12-26-builtin-resource-injection.
 
 ### Modified Capabilities
 

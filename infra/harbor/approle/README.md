@@ -8,5 +8,5 @@ and cross-component memberships. The [DNS root](../dns/README.md) keeps its
 separate backend and authenticates as `src_infra_harbor`.
 
 Review changes with `//infra/harbor/approle:tf.plan`. The
-[state transfer record](../openspec/changes/retain-harbor-dns-and-approle/design.md#state-transfer)
+[state transfer record](../openspec/changes/archive/2026-12-26-retain-harbor-dns-and-approle/design.md#state-transfer)
 documents the completed migration from shared Vault.

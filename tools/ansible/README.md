@@ -46,7 +46,7 @@ requires network access to PyPI.
 
 The current lock uses ansible-core 2.22 for Python 3.15 targets. Its matching
 Ansible community bundle is 15.0.0rc1, selected because the stable community
-bundle still requires an older core. The [compatibility change](openspec/changes/support-python-315-targets/design.md)
+bundle still requires an older core. The [compatibility change](openspec/changes/archive/2026-12-26-support-python-315-targets/design.md)
 records that release-candidate constraint and deployment validation.
 
 `bazel run //tools/ansible:molecule -- --version` runs the locked Molecule

@@ -3,7 +3,7 @@
 ## Purpose
 
 Download declared ISO images and expose explicit runnable flash targets. This
-source baseline was observed on 2026-09-08 at revision
+original source baseline was observed on 2026-09-08 at revision
 `550d7e79b1f5fdbc2b6017b75178471d6914082f`. It records rule behavior; a flash
 target's existence does not authorize writing any device.
 
@@ -49,3 +49,14 @@ paths, and invoke `dd` only after those checks pass.
 
 - **WHEN** the first argument names a regular file or nonexistent path
 - **THEN** the wrapper reports that the path is not a block device and exits with status 1.
+
+### Requirement: Consume a released ISO ruleset from a registry
+
+The ruleset SHALL provide a source archive and a matching module declaration
+for Bzlmod registry consumers.
+
+#### Scenario: A fresh workspace uses the release
+
+- **WHEN** a consumer declares a dependency on the registered archive version
+- **THEN** it can load `@rules_iso//pkg/bzl:iso_extension.bzl` and build the
+  resulting image and flash targets outside the monorepo

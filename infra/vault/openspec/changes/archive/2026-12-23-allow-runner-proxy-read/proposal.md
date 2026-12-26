@@ -22,5 +22,5 @@ None. This wires an existing deployment identity to an existing secret.
 ## Impact
 
 `approle_src_infra_dev.tf`; implementation and acceptance are linked from
-`infra/dev/openspec/changes/configure-runner-proxy`. Applying policy requires
+`infra/dev/openspec/changes/archive/2026-12-26-configure-runner-proxy`. Applying policy requires
 separate live-operation authorization.

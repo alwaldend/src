@@ -33,3 +33,11 @@ this task-state reconciliation.
 - [ ] 4.1 Build the site with the live download service unavailable and run relevant checks; verify the archive and listing assets are produced without infrastructure dependencies.
 - [ ] 4.2 Run browser acceptance against the actual Nginx fixture; retain screenshots, request outcomes, candidate identity, and repeatable commands for Downloads and release-page instances.
 - [ ] 4.3 Coordinate separately authorized site publication and apex DNS cutover with the hosting/DNS owners; verify both split-horizon destinations serve the same intended main hostname and preserve `www` TLS/redirects before retiring the production Pages dependency.
+
+## Pending acceptance
+
+The release archive exists, but the downloads page, shared listing widget and
+browser acceptance are absent. Implement and verify the browser before
+closure. The static site guest superseded the planned production SSH
+cutover in 3.3 and 4.3. Keep the existing SSH archive checks separate
+from production publication and verify the current serving paths.

@@ -14,7 +14,7 @@ the existing AppRole and Yandex folder conventions.
 
 No capability contracts change. This extends the existing component inventory;
 `skip_specs: true` records that distinction. Host behavior is owned by
-`infra/local_inference/openspec/changes/add-yandex-local-inference`.
+`infra/local_inference/openspec/changes/archive/2026-12-26-add-yandex-local-inference`.
 
 ## Impact
 

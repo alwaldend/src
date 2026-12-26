@@ -25,7 +25,7 @@ Comparison evidence: out/migrate-al-config/composition-equivalence.json.
 Source validation passes 204 selected root tests, including repository quality,
 37 offline Terraform format tests, AL/command/injector tests, skill configuration
 checks and OpenSpec validation. Affected semantic lint passes. The linked
-[AL evidence](../../../../../../projects/al/openspec/changes/native-configuration-targets/evidence.md)
+[AL evidence](../../../../../../projects/al/openspec/changes/archive/2026-12-26-native-configuration-targets/evidence.md)
 owns standalone and independent-consumer acceptance.
 Prepared-candidate quality, lint and local review remain required by al-delivery;
 Git and trusted delivery receipts own commit, publication and review status.

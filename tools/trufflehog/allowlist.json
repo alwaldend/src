@@ -115,6 +115,20 @@
         },
         {
             "detector": "Gitlab",
+            "path": "projects/mlops_2026/module_3/BUILD.bazel",
+            "commit": "68109df5b1c999126e0f3b7cc1cc499407f6f564",
+            "line": 17,
+            "reason": "Public filename of the Module 3 screenshot for GitLab pipeline 12023."
+        },
+        {
+            "detector": "Gitlab",
+            "path": "projects/mlops_2026/module_3/include.MODULE.bazel",
+            "commit": "68109df5b1c999126e0f3b7cc1cc499407f6f564",
+            "line": 28,
+            "reason": "Public filename of the Module 3 screenshot for GitLab pipeline 12023."
+        },
+        {
+            "detector": "Gitlab",
             "path": "projects/mlops_2026/openspec/changes/import-module-3-taxi-app/design.md",
             "commit": "3138371b411a7f9e71ed9458daf50920f4aeae7d",
             "line": 7,

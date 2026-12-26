@@ -98,13 +98,13 @@ been released. See the
 for the instance and verification results.
 
 The previous MiniMax H3 Video rollout provisioned a 48 GB ComfyUI rental. See the
-[deployment record](openspec/changes/add-minimax-h3-video/design.md#deployment-on-2026-11-21)
+[deployment record](openspec/changes/archive/2026-12-26-add-minimax-h3-video/design.md#deployment-on-2026-11-21)
 for the instance and verification results.
 
 The latest visible-motion trial created 48 GB Qwen instance 60921795 through
 Terraform and installed it through the shared Ansible role. It completed the
 owned trials and was retained under the operator's instruction. Its
-[deployment record](openspec/changes/add-parallel-evaluations/design.md#retained-visible-motion-trial-2026-11-16)
+[deployment record](openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#retained-visible-motion-trial-2026-11-16)
 owns the dated connection and cost observations. A later Vault authentication
 failure prevented a fresh provider check during PR completion; the record is
 not a live status guarantee. The preceding instance 60894930 was destroyed at
@@ -114,14 +114,14 @@ The preceding 48 GB Qwen trial completed four structural-reference still edits a
 then released test instance 60886376. The hand outline guided the pose, but
 contact, scene artifacts and duplicate anatomy prevented frame/GIF acceptance.
 That trial's connection outputs were cleared; its
-[deployment record](openspec/changes/add-parallel-evaluations/design.md#native-structural-reference-trial-2026-11-16)
+[deployment record](openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#native-structural-reference-trial-2026-11-16)
 records installation, results and teardown.
 
 An earlier rental used NoobAI on the 96 GB RTX PRO 6000 profile,
 with retention requested. The original ten workflows were uploaded. Its endpoint
 is now unavailable and the provider lookup no longer returns that instance;
 the two additional App variants remain packaged for import. The
-[current deployment record](openspec/changes/add-imagegen-rental/design.md#noobai-96-gb-sequence-demonstration)
+[current deployment record](openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#noobai-96-gb-sequence-demonstration)
 owns its instance identity, endpoint observations, in-place installation and
 sequence/GIF results. Earlier rental observations follow.
 
@@ -136,11 +136,11 @@ The requested MOSS-Image deployment created instance 60541185 on the named
 48 GB RTX PRO 5000 profile. All twelve examples, including six sequence variants,
 are staged; single-image SFT text-to-image and
 Base layout-guided generation completed. That trial left sequence and edit/control
-execution unverified. See [the historical MOSS deployment record](openspec/changes/add-moss-image-examples/design.md)
-and the [MOSS storyboard trial](openspec/changes/add-moss-reference-storyboards/design.md).
+execution unverified. See [the historical MOSS deployment record](openspec/changes/archive/2026-12-26-add-moss-image-examples/design.md)
+and the [MOSS storyboard trial](openspec/changes/archive/2026-12-26-add-moss-reference-storyboards/design.md).
 USO and UMO-UNO remain source-only alternatives. The
-[earlier NoobAI record](openspec/changes/add-parallel-evaluations/design.md)
-documents deployment and its verification limits; the [earlier Chroma acceptance](openspec/changes/add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
+[earlier NoobAI record](openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md)
+documents deployment and its verification limits; the [earlier Chroma acceptance](openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
 retains its historical workflow results. The component did not reuse personal state or credentials. Historical
 Vault versions can remain protected; the shared team and operator seed remain.
 

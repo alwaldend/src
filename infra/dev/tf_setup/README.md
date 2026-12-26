@@ -53,5 +53,5 @@ existing development AppRole permissions. Terraform owns this generated record;
 do not edit its values manually. The normal Ansible wrapper loads it from Vault,
 so deployment requires no Terraform output command or extra-vars handoff.
 See the [playbook guide](../ansible/README.md). The
-[rollout record](../openspec/changes/mount-runner-cache/deployment.md) records the
+[rollout record](../openspec/changes/archive/2026-12-26-mount-runner-cache/deployment.md) records the
 attached disk, saved metadata and no-change full plan.

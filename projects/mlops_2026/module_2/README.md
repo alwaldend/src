@@ -74,4 +74,4 @@ Adapted from `lesson-08-code-review` in the existing pinned
 The archive revision and integrity are owned by
 `third_party/com_github_yandex_practicum_mlops_course/include.MODULE.bazel`.
 The upstream MIT notice is retained in
-[the change record](../openspec/changes/copy-code-review-lesson/upstream.LICENSE.txt).
+[the change record](../openspec/changes/archive/2026-12-26-copy-code-review-lesson/upstream.LICENSE.txt).

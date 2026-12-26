@@ -2,33 +2,37 @@
 
 ### Requirement: Separate preview and publication
 
-`site_serve` SHALL serve built content on `127.0.0.1:1313`. Production site
-publication SHALL package the release-mode output as a website archive and
-explicitly deploy it through the release tool's SSH deployment to the selected
-environment. The archive SHALL contain `index.html` at its root and the assets
-needed by the complete rendered site, including its packaged project landing
-pages. Building or previewing the site SHALL NOT itself publish it. The
-rendered site SHALL consume the shared canvas styles provided
-by the reusable site shell rather than restating them.
+`site_serve` SHALL serve built content on `127.0.0.1:1313`. Building or
+previewing the site SHALL NOT publish it. Production publication SHALL use
+the release render and the static site publisher for `alwaldend.com`.
+The separate Pages fallback SHALL include the apex CNAME in its archive,
+write `.nojekyll` and push changed output to its configured Pages branch.
+The rendered site SHALL use the shared canvas stylesheet. The separate
+SSH release archive SHALL contain the release render with a root `index.html`,
+assets and project landing pages.
 
 #### Scenario: Preview a local candidate
 
 - **WHEN** the local `site_serve` target runs
-- **THEN** the rendered site is available on the loopback preview address without
-  executing the deployment target
+- **THEN** the rendered site is available on the loopback preview address without executing a deployment target
+
+#### Scenario: Publish the production site
+
+- **WHEN** the release directory is published for the apex through the static site publisher
+- **THEN** the static site guest serves the selected release after verifying its index
+- **AND** the staging and Pages copies remain independent
 
 #### Scenario: Render the shared canvas
 
 - **WHEN** the apex site is built
-- **THEN** the shared canvas style file is a declared input of its assets package
-  and the rendered pages use the shared background and foreground palette
+- **THEN** its assets package declares the shared canvas styles and the rendered pages use the common background and foreground palette
 
-#### Scenario: Explicitly publish the main website
+#### Scenario: Explicitly publish the SSH copy
 
 - **WHEN** an authorized operator selects a concrete release and SSH target
-- **THEN** the archive is published and its extracted release becomes selected
+- **THEN** the archive can be published, extracted and selected on the SSH host
 - **AND** the public site URL remains `https://alwaldend.com`
-- **AND** the production workflow does not require publishing a GitHub Pages branch
+- **AND** the SSH copy does not change the production origin or the Pages branch
 
 #### Scenario: Publish project landing pages
 

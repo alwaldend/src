@@ -52,7 +52,7 @@ bazel build //internal/vastai_sdk/pkg/client
 
 The [provider integration](https://github.com/alwaldend/src/pull/249) exercises
 this client through real Terraform CLI lifecycle fixtures against loopback API
-servers. The [rental acceptance](../../infra/image_gen/openspec/changes/add-imagegen-rental/design.md#authorized-comfyui-deployment)
+servers. The [rental acceptance](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#authorized-comfyui-deployment)
 also verifies live instance creation; other live API operations are not
 comprehensively verified. This internal library
 has no independent product release or landing page.

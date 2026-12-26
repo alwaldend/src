@@ -32,3 +32,9 @@
 - [ ] 3.3 Document the tested role inputs and acceptance evidence for the linked
       Nexus consumer; verify its integration references this owner contract and
       keeps Nexus-specific defaults outside the reusable role.
+
+## Pending acceptance
+
+All eight tasks remain open. The current role only installs packages and
+starts a service. Implement and fixture-test opt-in initialization, access and
+database management.

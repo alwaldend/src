@@ -71,3 +71,16 @@ pins SHALL be owned by third_party/terraform.
 
 - **WHEN** a test map needs no external command setup
 - **THEN** it runs the Terraform test rule without an AL dependency.
+
+### Requirement: Graceful command cancellation
+
+On SIGINT or SIGTERM, the launcher SHALL interrupt its active Terraform child with SIGINT,
+wait for that child, and retain a bounded forced-termination fallback. Callers
+SHALL be able to interrupt the launcher without leaving Terraform holding its
+output pipe and preventing caller cleanup.
+
+#### Scenario: Interrupt a nested invocation
+
+- **WHEN** the caller is cancelled while Terraform is running
+- **THEN** the active Terraform child receives a graceful interrupt and exits
+- **AND** the launcher waits for it before returning control for caller cleanup

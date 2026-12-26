@@ -31,3 +31,9 @@
 
 - [x] 5.1 Document the existing read-only team credit command, distinguish team from personal context and credit from balance, and link it from image-generation operations.
 - [x] 5.2 Execute the documented command with filtered output and validate the documentation before delivery. Unrelated pending team deletion remains outside this follow-up.
+
+## Pending acceptance
+
+Task 2.3 records refused deletion of two imported teams without management
+credentials. Recover authorized credentials and verify both deletions through
+the owning workflow.

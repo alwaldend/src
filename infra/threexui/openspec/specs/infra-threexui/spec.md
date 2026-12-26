@@ -6,7 +6,7 @@ Describe 3x-ui provisioning, host deployment, node routing configuration, and
 the subscription URL transformer. The transformer accepts host-only inputs
 and reads local subscriptions only when a file path is supplied.
 
-Baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
+Original baseline source revision: `550d7e79b1f5fdbc2b6017b75178471d6914082f`.
 Observation date: 2026-09-08. Sources are linked in full; no excerpts are used.
 
 Sources: [component documentation](../../../README.md),
@@ -55,8 +55,9 @@ Terraform SHALL configure the `njalla1` and `yc1` nodes through the shared node
 module. The node routing declaration SHALL block the advertising category and
 private IP destinations before routing the freedom inbound directly and each
 `mullvad_min` or `http_proxy` inbound through its named WireGuard outbound.
-The enabled `mullvad_min_lb` inbound has no active dedicated balancing rule;
-commented balancing rules SHALL NOT be treated as enabled routing behavior.
+The `mullvad_min_lb` inbound SHALL route through the node's Mullvad balancer.
+The observatory SHALL probe the balancer's Mullvad WireGuard outbounds, and
+the balancer SHALL use the `blocked` fallback when it has no healthy candidate.
 
 #### Scenario: Inspect a configured Mullvad inbound route
 
@@ -64,6 +65,14 @@ commented balancing rules SHALL NOT be treated as enabled routing behavior.
 - **THEN** the inbound listens on loopback
 - **AND** its routing rule selects the matching `out-mullvad-min-` outbound tag
 - **AND** the node declaration supplies its own relay selection to the module
+
+#### Scenario: Route an eligible load-balanced connection
+
+- **WHEN** a connection reaches the Mullvad load-balancing inbound and passes
+  the blocking rules
+- **THEN** Xray uses the node's Mullvad balancer for that connection
+- **AND** the balancer selects from healthy observed Mullvad WireGuard outbounds
+- **AND** the balancer selects `blocked` when no healthy candidate is available
 
 ### Requirement: Normalize subscription URLs from readable inputs
 
@@ -77,3 +86,17 @@ return a nonzero exit status when input reading or URL parsing fails.
 - **WHEN** `fix_subs` receives a readable `--sub_file` containing subscription URLs
 - **THEN** output URL queries contain `security=tls` and the matching hostname SNI
 - **AND** output is ordered by URL fragment with blank and comment lines omitted
+
+### Requirement: Provide a dedicated load-balanced HTTP proxy on yc1
+
+The yc1 node SHALL provide an authenticated HTTP proxy over TLS on a dedicated port. It SHALL use the existing Mullvad balancer and its health selection and blocked fallback.
+
+#### Scenario: Route an eligible HTTP proxy connection
+
+- **WHEN** an eligible connection authenticates to the dedicated yc1 HTTP proxy
+- **THEN** Xray routes the connection through the same Mullvad balancer used by the VLESS load-balancing inbound
+
+#### Scenario: Route a connection to a relay-specific HTTP proxy
+
+- **WHEN** an eligible connection authenticates to an existing relay-specific HTTP proxy
+- **THEN** Xray routes the connection through the corresponding WireGuard outbound

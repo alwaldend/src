@@ -232,7 +232,7 @@ not introduce additional acceptance criteria beyond the current specifications.
 | [infra/download/add-static-hosting](../../../../../download/openspec/changes/add-static-hosting)                                                              | 27/35                                      |
 | [infra/nexus/add-nexus-deployment](../../../../../nexus/openspec/changes/add-nexus-deployment)                                                                | 0/24                                       |
 | [projects/alwaldend.com/add-download-browser-and-ssh-hosting](../../../../../../projects/alwaldend.com/openspec/changes/add-download-browser-and-ssh-hosting) | 2/14                                       |
-| [projects/alwaldend.com/site-staging-environment](../../../../../../projects/alwaldend.com/openspec/changes/site-staging-environment)                         | 21/22                                      |
+| [projects/alwaldend.com/site-staging-environment](../../../../../../projects/alwaldend.com/openspec/changes/archive/2026-12-26-site-staging-environment)      | 21/22                                      |
 | [projects/ansible_collection/add-qemu-molecule-role-tests](../../../../../../projects/ansible_collection/openspec/changes/add-qemu-molecule-role-tests)       | 0/14                                       |
 | [projects/ansible_collection/extend-native-postgresql-role](../../../../../../projects/ansible_collection/openspec/changes/extend-native-postgresql-role)     | 0/8                                        |
 | [projects/renders/reimu-fumo-finish](../../../../../../projects/media/openspec/changes/reimu-fumo-finish)                                                     | 2/14                                       |
