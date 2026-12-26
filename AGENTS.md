@@ -91,7 +91,7 @@ OpenSpec operations through the table in `al-openspec`.
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Before the first write or on a Git status failure cleaning a hydrated LFS file    | `al-workspace`                                                                        |
 | Assessing quality or accuracy, including "is this good/accurate?"                 | `quality-assessment`                                                                  |
-| Material, consequential, or repeatedly failing choice                             | `decision-review`                                                                     |
+| Explicit decision review, consequential choice, or repeatedly failing approach    | `decision-review`                                                                     |
 | Creating or moving source, or choosing a directory layout                         | `project-layout`                                                                      |
 | Running an existing Bazel target or selecting affected tests                      | `al-bazel`                                                                            |
 | Changing BUILD, Starlark, Bzlmod, toolchains, or the build graph                  | `al-bazel`, `repo-bazel`                                                              |
@@ -121,7 +121,7 @@ OpenSpec operations through the table in `al-openspec`.
 | Host Codex model, provider, authentication, or shared-config migration            | `codex-migration`                                                                     |
 | Every repository change, specifications, or continuation state                    | `al-openspec`                                                                         |
 | Adding or updating a repository skill                                             | `bazel-rules-skill`                                                                   |
-| Proofreading, polishing or rewriting supplied prose without content review        | `spellcheck`                                                                          |
+| Readability, proofreading, polishing or rewriting prose without content review    | `spellcheck`                                                                          |
 | Proofreading with a content review or fact-check                                  | `spellcheck-and-review`                                                               |
 | Publishing an article to the blog                                                 | `alwaldend-blog`                                                                      |
 | Uploading a blog post to X as an Article draft, or a 429 from X                   | `x-article-upload`                                                                    |

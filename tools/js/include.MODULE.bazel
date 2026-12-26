@@ -1,6 +1,6 @@
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
 node.toolchain(
-    node_version = "24.13.0",
+    node_version = "24.22.1",
 )
 
 pnpm = use_extension("@aspect_rules_js//npm:extensions.bzl", "pnpm")
@@ -62,7 +62,7 @@ use_repo(npm, "rules_openspec_npm")
 npm.npm_translate_lock(
     name = "rules_promptfoo_npm",
     data = [
-        "//tools/rules_promptfoo:patches/promptfoo@0.125.1.patch",
+        "//tools/rules_promptfoo:patches/promptfoo@0.128.0.patch",
         "//tools/rules_promptfoo:pnpm-workspace.yaml",
     ],
     no_optional = True,

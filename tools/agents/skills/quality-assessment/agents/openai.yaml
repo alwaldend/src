@@ -1,4 +1,4 @@
 interface:
   display_name: "Quality Assessment"
-  short_description: "Assess quality and accuracy with evidence"
+  short_description: "Assess whether a claim or message is good or accurate"
   default_prompt: "Use $quality-assessment to assess this work and its accuracy."

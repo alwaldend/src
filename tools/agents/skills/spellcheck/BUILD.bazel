@@ -34,7 +34,7 @@ promptfoo_test(
     timeout = "eternal",
     cases = "evals/cases.yaml",
     config = "//tools/agents/evals/codex:promptfooconfig.yaml",
-    config_profile = "behavior",
+    config_profile = "judged",
     env = _EVAL_ENV,
     env_inherit = [
         "ALL_PROXY",
@@ -52,7 +52,7 @@ promptfoo_validate_test(
     name = "eval_config_test",
     cases = "evals/cases.yaml",
     config = "//tools/agents/evals/codex:promptfooconfig.yaml",
-    config_profile = "behavior",
+    config_profile = "judged",
     data = [
         "evals/README.md",
     ],

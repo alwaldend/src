@@ -57,6 +57,7 @@ providers:
   - id: openai:codex-sdk
     config:
       codex_path_override: "{{ env.CODEX_PATH_OVERRIDE }}"
+      skip_codex_version_check: true
       working_dir: "{{ env.PROMPTFOO_SKILL_WORKSPACE }}"
       cli_env:
         CODEX_HOME: "{{ env.PROMPTFOO_SUBJECT_CODEX_HOME }}"
@@ -101,10 +102,18 @@ provider's `codex_path_override` from `CODEX_PATH_OVERRIDE`:
 
 ```sh
 bazel test //path/to:quality_assessment_eval \
-  --test_env=CODEX_HOME=/absolute/path/to/.codex \
-  --test_env=CODEX_PATH_OVERRIDE=/absolute/path/to/codex \
-  --test_output=errors
+  --test_tmpdir="$(bazel info output_base)/skill-eval-tests" \
+  --test_env=CODEX_HOME="${CODEX_HOME:-$HOME/.codex}" \
+  --test_env=CODEX_PATH_OVERRIDE="$(command -v codex)"
 ```
+
+The [repository skill suites](../agents/README.md#run-live-skill-evaluations)
+use the selected local CLI with the pinned SDK. Promptfoo's exact CLI version
+probe starts a Node subprocess without the environment required by Bazel's
+wrapper. The shared configuration skips that probe. Promptfoo still checks
+the SDK version. Use a CLI that supports the SDK's `exec --experimental-json`
+protocol. On managed hosts the shared configuration defines the required
+`host-bot` profile as read-only within each eval process.
 
 If that Codex installation reaches OpenAI through host proxy variables, pass
 only the needed names as well (for example, `--test_env=HTTPS_PROXY` and
@@ -124,25 +133,20 @@ the subject, no-skill control, or judge. This reuses the caller's existing
 login state; it does not mint or export a token. An API-key-backed target may
 instead inherit `OPENAI_API_KEY` without enabling login reuse.
 
-For this purpose, compatible means that file-backed auth updates open and
-truncate `$CODEX_HOME/auth.json`, preserving the symlink. The bundled Codex
-0.144.0 implementation and the tested host Codex 0.150.1 do this. Do not
-override the executable with an implementation that atomically replaces the
-isolated `auth.json` path: that would replace the symlink, split subject and
-judge state, and fail to persist a rotated refresh token. See the corresponding
-OpenAI Codex file-storage implementations for
-[0.144.0](https://github.com/openai/codex/blob/rust-v0.144.0/codex-rs/login/src/auth/storage.rs)
-and
-[0.150.1](https://github.com/openai/codex/blob/rust-v0.150.1/codex-rs/login/src/auth/storage.rs).
+Use a CLI that preserves the symlink when saving file-backed credentials.
+Codex [0.172.0](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/login/src/auth/storage.rs)
+and [0.177.3](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/login/src/auth/storage.rs)
+resolve the link before replacing its target. Replacing the link itself
+would strand refreshed credentials in the temporary home.
 
 Login reuse also forces Promptfoo's CLI, assertion-worker, and prompt-suggestion
 concurrency to one, overriding higher configuration values so subject and judge
 Codex processes cannot race the same single-use refresh token within one test.
 
-Do not run another Codex process against the same `auth.json` concurrently;
-unrelated processes do not honor the runner's advisory lock. ChatGPT-managed
-auth can rotate its refresh token, so the refreshed file must remain persistent
-and have a single serialized user. The local-login mode is unsuitable for
+The runner's advisory lock coordinates repository evals only. Keep the
+login file persistent so that refreshes are visible to other local sessions.
+Avoid running independent automation against copies of the same refresh
+token. The local-login mode is unsuitable for
 shared or untrusted CI; use an API key or supported workload identity there.
 In this public repository it is strictly a manual, trusted-developer workflow;
 never seed or persist ChatGPT-managed auth in repository CI or artifacts.
@@ -200,9 +204,13 @@ does not currently expose a libc constraint. Other Promptfoo providers that
 rely on omitted optional packages or install scripts must be reviewed and
 promoted explicitly before use.
 
+The offline `//tools/rules_promptfoo/tests/fake_cli:codex_provider_test` runs
+the real Promptfoo provider and Codex SDK against a local CLI fixture. It
+checks that the SDK starts and returns a graded answer without a login.
+
 The pinned Promptfoo distribution is patched so
 `PROMPTFOO_DISABLE_TELEMETRY=1` also suppresses its best-effort request to
-`r.promptfoo.app`. The upstream 0.125.1 telemetry implementation otherwise
+`r.promptfoo.app`. The upstream telemetry implementation otherwise
 records a "telemetry disabled" event through that separate endpoint. The same
 patch makes Promptfoo's otherwise hard-coded prompt-suggestion concurrency
 honor the runner's serialization setting.

@@ -1,0 +1,17 @@
+description: Exercise the installed Codex SDK without a login or network
+prompts:
+  - offline probe
+providers:
+  - id: openai:codex-sdk
+    config:
+      codex_path_override: "{{ env.TEST_SRCDIR }}/{{ env.TEST_WORKSPACE }}/{{ env.CODEX_FIXTURE_PACKAGE }}/fake_codex.sh"
+      # The fixture speaks the event protocol and has no CLI release number.
+      skip_codex_version_check: true
+      working_dir: "{{ env.PROMPTFOO_SKILL_WORKSPACE }}"
+      skip_git_repo_check: true
+      sandbox_mode: read-only
+      persist_threads: false
+tests:
+  - assert:
+      - type: equals
+        value: offline response

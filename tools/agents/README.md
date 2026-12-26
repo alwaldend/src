@@ -74,6 +74,40 @@ may be omitted when representative coverage requires tool calls or external
 state that cannot be provided safely and reproducibly, with the gap documented
 beside the eval configuration.
 
+## Run live skill evaluations
+
+Use the local CLI and the home for which `codex login status` reports a
+ChatGPT login. These tests use plan credits. The subject and rubric judge
+share the login while keeping their workspaces and settings separate.
+The live profiles disable connected apps, plugins and web search so the
+models use the supplied evidence. The eval catalog includes the staged
+skills' descriptions. A local session that lists only skill names may
+select different skills for the same request.
+
+Routing suites check Promptfoo's skill-use signal, which infers reads
+from paths in successful commands. Behavioral suites grade the answer.
+For rubric assertions the judge receives the request, answer and rubric
+in an empty workspace. A good answer alone cannot establish skill use.
+
+Run all manual suites from a trusted checkout with the following command.
+
+```sh
+bazel test --keep_going --local_test_jobs=1 \
+  --test_tmpdir="$(bazel info output_base)/skill-eval-tests" \
+  --test_env=CODEX_HOME="${CODEX_HOME:-$HOME/.codex}" \
+  --test_env=CODEX_PATH_OVERRIDE="$(command -v codex)" \
+  //tools/agents/skills/decision-review:eval \
+  //tools/agents/skills/decision-review:eval_routing \
+  //tools/agents/skills/product-description:eval \
+  //tools/agents/skills/quality-assessment:eval \
+  //tools/agents/skills/quality-assessment:eval_routing \
+  //tools/agents/skills/spellcheck:eval
+```
+
+The scratch directory sits outside the Bazel execution root, which can
+contain a link to the checkout's `.agents` directory. For proxy settings,
+login handling and result files, see the [runner guide](../rules_promptfoo/README.md).
+
 ## External references
 
 - Anthropic: [Towards understanding sycophancy in language models](https://www.anthropic.com/research/towards-understanding-sycophancy-in-language-models).

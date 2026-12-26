@@ -17,14 +17,8 @@ skill routing are separate observations.
 The manual `eval` and `eval_routing` targets run those suites with the isolated
 Codex provider described in [rules_promptfoo](../../../../rules_promptfoo/README.md).
 Behavioral judgments run in an empty workspace; the subject receives this skill.
-Use the credential and scratch isolation requirements from that owning README:
-
-```sh
-bazel test //tools/agents/skills/quality-assessment:eval \
-  //tools/agents/skills/quality-assessment:eval_routing \
-  --test_env=CODEX_HOME=/absolute/path/to/.codex \
-  --test_env=CODEX_PATH_OVERRIDE=/absolute/path/to/codex
-```
+Use the [live evaluation command](../../../README.md#run-live-skill-evaluations)
+with the quality-assessment targets to run both suites.
 
 The cases use self-contained public fixtures. They do not exercise live research
 or domain-specific tool use and cannot establish the quality of real-world source

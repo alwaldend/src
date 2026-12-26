@@ -71,3 +71,12 @@ promptfoo_runner_test(
     reuse_codex_login = True,
     workspace = ":eval_workspace",
 )
+
+promptfoo_runner_test(
+    name = "codex_provider_test",
+    command = "eval",
+    config = "codex.yaml",
+    data = ["fake_codex.sh"],
+    env = {"CODEX_FIXTURE_PACKAGE": package_name()},
+    workspace = ":eval_workspace",
+)
