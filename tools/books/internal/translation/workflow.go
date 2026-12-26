@@ -40,7 +40,11 @@ type Options struct {
 	LocalRepair bool
 	// FullRead attests that the reviewer read the entire validated pair directly.
 	FullRead bool
-	// Request identifies the exact reviewed pair needing corrections.
+	// Dismiss identifies a blind objection the reviewer resolved without a change.
+	Dismiss string
+	// RequireSamples makes current blind checks a prerequisite for release.
+	RequireSamples bool
+	// Request identifies the inspected pair, sample or decision needing corrections.
 	Request string
 	// Reopen withdraws approval of an unpublished pair for a late correction.
 	Reopen bool
@@ -130,6 +134,19 @@ func digest(b []byte) string {
 // component restricts source and target names to individual path components.
 var component = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
+// lockBook serializes changes to publication and independent review authority.
+func lockBook(book string) (*os.File, error) {
+	dir, err := os.Open(book)
+	if err != nil {
+		return nil, fmt.Errorf("open book directory: %w", err)
+	}
+	if err := syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		dir.Close()
+		return nil, fmt.Errorf("lock book %s for publication or correction: %w", book, err)
+	}
+	return dir, nil
+}
+
 // Run dispatches one local workflow operation or an explicitly requested upload.
 func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	if !fs.ValidPath(o.Book) || o.Book == "." || !component.MatchString(o.From) || !component.MatchString(o.To) || strings.EqualFold(o.From, o.To) {
@@ -145,15 +162,12 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	// through the last receipt. The directory survives files.json replacement.
 	publishes := op == "publish" || (op == "normalize" || op == "replace") && o.Accept
 	withdraws := o.Reopen || op == "prepare" && o.Input != "" && !o.Stage
-	if publishes || withdraws {
-		dir, err := os.Open(o.Book)
+	if publishes || withdraws || o.Dismiss != "" || op == "review" && !o.Next && o.Approve != "" {
+		dir, err := lockBook(o.Book)
 		if err != nil {
-			return fmt.Errorf("open book directory: %w", err)
+			return fmt.Errorf("protect book changes: %w", err)
 		}
 		defer dir.Close()
-		if err := syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-			return fmt.Errorf("lock book %s for publication or correction: %w", o.Book, err)
-		}
 	}
 	w := workflow{Options: o, out: out}
 	data, err := os.ReadFile(filepath.Join(o.Book, "files.json"))
@@ -188,6 +202,9 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	}
 	if o.LocalRepair && (op != "prepare" || o.Entry == "" || o.Input == "" || o.Stage) {
 		return fmt.Errorf("--local-repair requires prepare --entry ID --input FILE without --stage")
+	}
+	if o.Dismiss != "" && (op != "review" || o.Next || o.Entry == "" || o.Reopen || o.FullRead || o.Approve != "" || o.Request != "" || len(o.Findings) != 0) {
+		return fmt.Errorf("--dismiss requires manual review of one --entry without another decision")
 	}
 	if o.Reopen && (op != "review" || o.Next || o.Entry == "" || o.Request == "" || len(o.Findings) == 0 || w.pin(o.Entry, o.To) != "") {
 		return fmt.Errorf("--reopen requires manual review of an unpublished --entry with --request and --finding")
@@ -418,6 +435,18 @@ func (w *workflow) reviewPair() error {
 	if n, stale := w.pending(id); stale || n != 0 && !inspectApproved {
 		return fmt.Errorf("%s has pending findings or missing validation", id)
 	}
+	if alreadyApproved {
+		flag, err := w.currentObjection(id, pair)
+		if err != nil {
+			return fmt.Errorf("check blind findings: %w", err)
+		}
+		if flag.pending() {
+			return w.resolveObjection(id, pair, flag)
+		}
+	}
+	if w.Dismiss != "" {
+		return fmt.Errorf("stale objection for %s", id)
+	}
 	if w.Request != "" || len(w.Findings) > 0 {
 		return w.requestEdits(id, pair)
 	}
@@ -491,7 +520,7 @@ func (w *workflow) recordFirstApproval(id string, alreadyApproved bool) {
 func (w *workflow) progress() {
 	published, reviewed, words, missing := 0, 0, 0, 0
 	readingWords, readingMissing := 0, 0
-	var waiting, prepared []string
+	var waiting, prepared, objections []string
 	findings, unchecked := 0, 0
 	next := ""
 	for _, id := range w.ids {
@@ -499,8 +528,14 @@ func (w *workflow) progress() {
 		if w.pin(id, w.To) == "" || w.matches(id, "base", w.base(id)) {
 			pair := w.pair(id)
 			data = pair.target
-			if data != nil && !w.approved(id, pair) {
-				waiting = append(waiting, id)
+			if data != nil {
+				if !w.approved(id, pair) {
+					waiting = append(waiting, id)
+				} else if flag, err := w.currentObjection(id, pair); err != nil {
+					fmt.Fprintln(w.out, "Blind review unavailable for", id, err)
+				} else if flag.pending() {
+					objections = append(objections, id)
+				}
 			}
 			pending, stale := w.pending(id)
 			findings += pending
@@ -545,6 +580,9 @@ func (w *workflow) progress() {
 	fmt.Fprintf(w.out, "Archive words: %d (unavailable entries: %d)\nReading words: %d (excluded: %d, unavailable entries: %d)\n", words, missing, readingWords, len(w.excluded), readingMissing)
 	if len(prepared) > 0 {
 		fmt.Fprintln(w.out, "Prepared locally:", strings.Join(prepared, ", "))
+	}
+	if len(objections) > 0 {
+		fmt.Fprintln(w.out, "Pending blind objections:", strings.Join(objections, ", "))
 	}
 	if len(waiting) > 0 {
 		fmt.Fprintln(w.out, "Awaiting bilingual review:", strings.Join(waiting, ", "))

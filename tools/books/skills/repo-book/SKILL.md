@@ -182,7 +182,9 @@ for flags, recovery and examples.
   milestones. Let `--wait 3m` block inside a single tool call. In Codex,
   use `// @exec: {"yield_time_ms": 190000}` and await any returned shell
   session with `write_stdin` inside that call. Resume saved work after
-  timeout or compaction.
+  timeout or compaction. Resume from the CLI checkpoint and matching
+  passages. Avoid replaying full notes, chapters or earlier tool output
+  unless coverage or meaning is uncertain.
 - **Reviewer before drafting.** Use `book preview --context --entry FIRST
 --limit N` on the first staged group for continuity, opening terms and
   previous endings. Omit `--context` for later previews. Check likely new
@@ -226,10 +228,15 @@ for flags, recovery and examples.
   Run `book sample --entry FIRST --limit COUNT --wait 3m` for the full batch.
   Compare each returned sample immediately, without earlier findings or
   performance data. Pass `--checked TOKEN` only after verifying the sample.
-  Report errors by entry and block to the reviewer. Have the reviewer
-  reopen the current approval with `review --entry ID --reopen --request
-FINGERPRINT --finding ...`. Recheck the new sample after reapproval.
-  Sampling supplements full bilingual review.
+  For a problem, use `--flag TOKEN --finding 'BLOCK=problem'` instead of
+  confirming. Continue with the returned sample. Recheck after a dismissal
+  or a new approval. Escalate unresolved disagreements to the operator.
+- **Reviewer during blind checks.** Keep `review --next --wait 3m` active
+  through the last sample. For an `Objection`, inspect the displayed pairs
+  and neighbors. Use `review --entry ID --reopen --request TOKEN` with
+  numbered findings to send corrections, or `review --entry ID --dismiss TOKEN`
+  for a false alarm. Return to the queue. An independent sample supplements
+  full bilingual review.
 - **Parent at delivery.** Every ten entries and at the end, run
   `book validate --batch`. Check overlap ranges against both originals,
   voice, terminology, relationships and continuity. Keep both pins and
@@ -239,8 +246,11 @@ FINGERPRINT --finding ...`. Recheck the new sample after reapproval.
   independent approval and repeat batch validation. For a benchmark verify
   `Samples checked: COUNT/COUNT` for the current pairs before uploading.
 - Require approval of every current pair before the first upload. Publish
-  only when authorized through `book publish` and the owning writer, then
-  rebuild both languages and run `book readback --entry FIRST --limit N`.
+  only when authorized with `book publish --entry FIRST --limit COUNT`
+  and the owning writer. Add `--require-samples` for benchmarks. Use the same
+  bounds and flags on retry, including any pinned prefix. A partial batch
+  check cannot release the whole group. Rebuild both languages and run
+  `book readback --entry FIRST --limit COUNT`.
   For individual pins use section 2. Every fifty entries and at delivery,
   rebuild and inspect both EPUBs with `book verify`. Pass the generated
   `--duplicates` map when applicable. Run `book package --target-epub PATH`
@@ -257,8 +267,10 @@ FINGERPRINT --finding ...`. Recheck the new sample after reapproval.
   legacy counters and disclose missing data and mixed sessions. Separate
   first approval from latest approval and measure the time between the last
   initial submission and the latest approval anywhere in the batch.
-  Report uncached input per 1,000 delivered words, separate waits from
-  other calls, and count reopened chapters and repeated reading.
+  Report measured compaction time and coverage, blind finding to reviewer
+  decision time, and uncached input per 1,000 delivered words. Keep waits
+  separate from other calls. Count reopened entries and repeated reading.
+  Avoid adding overlapping durations to elapsed time.
   Distinguish fidelity, terminology and stylistic corrections.
 
 ## 4. Verify stored Markdown and any requested build targets

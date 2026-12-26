@@ -321,7 +321,9 @@ Check the full text for fidelity, voice, broken links and omissions.
 The reviewer compares every paragraph, heading and transition, including
 all corrections in context. Approve only the exact inspected pair in
 order. Use one of the following commands with the displayed decision.
-Both return the next available task. Omit `--wait` at the end.
+Both return the next available task. Keep waiting until the last review
+and any benchmark checks finish. Resume with `review --next --wait 3m`
+after a timeout, without repeating a saved decision.
 
 ```bash
 "$book" review "${pair[@]}" --next --entry "$id" --request "$decision" \
@@ -336,9 +338,10 @@ blocks approval until corrected and rechecked. The CLI verifies the
 snapshot and coverage. It cannot verify the reader’s identity. The
 translator must never issue an approval.
 
-If an independent check finds an error after approval and before
-publication, the reviewer can reopen that exact pair. Get the current
-`Fingerprint` from the first command and use it in the second.
+If another check finds an error after approval and before publication,
+the reviewer can reopen that exact pair. Use the current `Fingerprint`
+from the first command in the second. For a queued blind finding use
+the [objection token](#check-a-rolling-blind-sample) instead.
 
 ```bash
 "$book" review "${pair[@]}" --entry "$id"
@@ -399,10 +402,32 @@ notes. The book path and stable entry ID seed the selection. Only the
 original structure affects the positions. Each displayed revision stays
 in `$work/<entry>/samples/` for comparison.
 
-Send any error to the bilingual reviewer with its entry ID and block
-number. Withhold confirmation and use the reopening procedure above.
-After withdrawal the blind reader can continue with other approved entries.
-Check the revised pair again after approval. Repeat `sample` without
+For a problem in an unpublished sample, replace the confirmation with a
+finding for a displayed block. Use zero for a heading and repeat
+`--finding` as needed in the same call. For edits to a published pair use
+the manual revision workflow.
+
+```bash
+"$book" sample "${samples[@]}" --flag "$token" --finding '18=Check the negation' --wait 3m
+```
+
+The blind reader can check other entries immediately. The CLI keeps
+the report with this approval and wakes the bilingual reviewer's
+`review --next --wait 3m`. The reviewer inspects the flagged blocks with
+their neighbors and uses the returned `Objection` token for one decision.
+Use the first command for a correction or the second for a false alarm.
+
+```bash
+"$book" review "${pair[@]}" --entry "$id" --reopen --request "$objection" \
+  --finding '18=Restore the missing negation'
+"$book" review "${pair[@]}" --entry "$id" --dismiss "$objection"
+```
+
+Return to `review --next`. Pending objections appear in `status` and block
+publication. A dismissal preserves the translation and returns the sample
+to the blind reader for explicit confirmation. Escalate disagreements that
+remain after a dismissal. A correction requires fresh bilingual approval
+and a new sample. Repeat `sample` without
 `--checked` or `--wait` before benchmark delivery. Require `Samples checked:
 N/N` over the selected range. A timeout or `No work` leaves entries pending.
 Blind checks cannot approve text or upload files.
@@ -449,6 +474,14 @@ deltas across that window, including coordination. For example,
   --session "reviewer=$reviewer" --session "source=$editor" --session "sample=$reader"
 ```
 
+`blind_to_reviewer` measures each recorded objection from filing to
+reopening or dismissal. Pending reports have no measured delay yet.
+`compaction_elapsed` sums timed local context compactions wholly inside
+the selected window. `timed_compactions` reports coverage over distinct
+local completion events in that window. Completion events and metered
+requests can differ. Missing endpoints never count as zero elapsed time.
+These intervals can overlap drafting and each other.
+
 Identify mixed sessions and missing counters. Keep session logs out of
 the repository and S3. Report the translator-to-approval interval
 separately. Overlapping review time belongs to the same elapsed interval.
@@ -460,23 +493,30 @@ recheck the current glossary and repetitions across chapters. Inspect new
 findings before acknowledging the batch and publishing. For a benchmark,
 finish the [rolling blind check](#check-a-rolling-blind-sample)
 and resolve any errors through the same review path.
-Set `first` and `count` to the full range being published.
+Keep the original `first` and `count` including author notes throughout
+delivery. Use `--require-samples` for a benchmark. Omit that flag for
+an ordinary release without a blind reader.
 
 ```bash
 bazel run //tools/books/cmd/book -- validate "${pair[@]}" --batch
 bazel run //tools/books/cmd/book -- validate "${pair[@]}" --batch --accept
 bazel run //tools/books/cmd/book -- status "${pair[@]}" "${reading[@]}"
-bazel run //tools/books/cmd/book -- publish "${pair[@]}" --writer "$writer" --limit "$count"
+bazel run //tools/books/cmd/book -- publish "${pair[@]}" --writer "$writer" \
+  --entry "$first" --limit "$count" --require-samples
 bazel build "//$pkg" "//$pkg:english"
 bazel run //tools/books/cmd/book -- readback "${pair[@]}" --entry "$first" --limit "$count"
 ```
 
 Five or more matching blocks from a chapter pair appear as one finding
-with block ranges. Publication of a new translation requires a current
-batch check with no outstanding findings and an independent approval for
-every entry before the first upload. Changes to the glossary, pins
-or reviewed text require a fresh batch check. A partial upload can resume
-with the same reviewed content.
+with block ranges. An intermediate batch check may stop at the first gap.
+For publication, `--entry` is required and `--limit` is the exact number
+of consecutive entries, defaulting to one. The CLI checks the entire
+range before the first upload. New translations must start at the first
+unpublished entry and have current batch validation, independent approval
+and no outstanding findings. Changes to the glossary, pins or reviewed
+text require a fresh batch check. Retry an interrupted release with the
+same bounds and flags. The CLI verifies and skips a matching pinned prefix
+without extending the range.
 
 The CLI verifies writer receipts before updating the entry’s manifest
 pins. `readback` checks both rebuilt files against their pins, the exact

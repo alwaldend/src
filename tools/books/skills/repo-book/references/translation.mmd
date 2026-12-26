@@ -3,6 +3,5 @@ flowchart LR
     editor -->|checked originals| cli[Book CLI]
     cli <-->|reads and publishes| bucket[(S3 bucket)]
     cli <-->|source and drafts| translator([Translator])
-    cli <-->|drafts and decisions| reviewer([Reviewer])
-    cli <-.->|samples and checks| blind([Blind reader])
-    blind -.->|late findings| reviewer
+    cli <-->|drafts, findings and decisions| reviewer([Reviewer])
+    cli <-.->|samples, checks and findings| blind([Blind reader])

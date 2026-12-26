@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"math/rand/v2"
 	"os"
 	"slices"
 	"strings"
+	"time"
 )
 
 // sample waits only for currently approved pairs. Feedback goes through the
@@ -22,38 +24,102 @@ func (w *workflow) sample(ctx context.Context) error {
 		return fmt.Errorf("sample requires a nonnegative wait")
 	}
 	w.Role = "blind reader"
-	if w.Checked != "" {
-		id, _, ok := strings.Cut(w.Checked, ":")
+	if (w.Request != "") != (len(w.Findings) != 0) || w.Request != "" && w.Checked != "" {
+		return fmt.Errorf("use --flag with numbered findings separately from --checked")
+	}
+	token := w.Checked
+	if w.Request != "" {
+		token = w.Request
+	}
+	if token != "" {
+		id, _, ok := strings.Cut(token, ":")
 		if !ok || !slices.Contains(ids, id) {
 			return fmt.Errorf("sample must belong to the requested range")
 		}
-		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("confirm sample: %w", err)
+		if err := w.respondToSample(ctx, id, token); err != nil {
+			return fmt.Errorf("record sample response: %w", err)
 		}
-		if err := w.checkPins(); err != nil {
-			return fmt.Errorf("check pins before confirming sample: %w", err)
+	}
+	// A partial release changes the base pins. Count only matching verified
+	// samples in that prefix, and never offer already published text again.
+	for len(ids) > 0 && w.pin(ids[0], w.To) != "" && !w.matches(ids[0], "base", w.base(ids[0])) {
+		if err := w.checkPublishedEntry(ids[0], true); err != nil {
+			return fmt.Errorf("verify prior sample: %w", err)
 		}
-		pair, key, err := w.samplePair(id)
-		if err != nil {
-			return fmt.Errorf("verify sample %s: %w", id, err)
-		}
-		if key != w.Checked {
-			return fmt.Errorf("stale sample for %s, inspect the current approval", id)
-		}
-		data, err := w.excerpt(id, pair, key)
-		if err != nil {
-			return fmt.Errorf("verify excerpt %s: %w", id, err)
-		}
-		if !w.matches(id, sampleFile(key), data) {
-			return fmt.Errorf("missing or changed sample for %s", id)
-		}
-		if err := save(w.local(id, "sample.checked"), []byte(key)); err != nil {
-			return fmt.Errorf("confirm sample %s: %w", id, err)
-		}
+		ids = ids[1:]
 	}
 	return w.waitForTask(ctx, func() (bool, error) {
 		return w.nextSample(ids)
 	})
+}
+
+// respondToSample releases the publication lock before waiting for another task.
+func (w *workflow) respondToSample(ctx context.Context, id, token string) error {
+	dir, err := lockBook(w.Book)
+	if err != nil {
+		return fmt.Errorf("protect sample: %w", err)
+	}
+	defer dir.Close()
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("confirm sample: %w", err)
+	}
+	if err := w.checkPins(); err != nil {
+		return fmt.Errorf("check pins before confirming sample: %w", err)
+	}
+	pair, key, err := w.samplePair(id)
+	if err != nil {
+		return fmt.Errorf("verify sample %s: %w", id, err)
+	}
+	if key != token {
+		return fmt.Errorf("stale sample for %s, inspect the current approval", id)
+	}
+	data, err := w.excerpt(id, pair, key, nil)
+	if err != nil {
+		return fmt.Errorf("verify excerpt %s: %w", id, err)
+	}
+	if !w.matches(id, sampleFile(key), data) {
+		return fmt.Errorf("missing or changed sample for %s", id)
+	}
+	objection, err := w.readObjection(id, key)
+	if err != nil {
+		return fmt.Errorf("check sample response: %w", err)
+	}
+	if objection.pending() {
+		return fmt.Errorf("%s has a pending blind objection", id)
+	}
+	if w.Checked != "" {
+		if err := save(w.local(id, "sample.checked"), []byte(key)); err != nil {
+			return fmt.Errorf("confirm sample %s: %w", id, err)
+		}
+		return nil
+	}
+	if w.matches(id, "sample.checked", key) || objection != nil {
+		return fmt.Errorf("sample for %s was already checked or resolved", id)
+	}
+	if w.pin(id, w.To) != "" {
+		return fmt.Errorf("%s is already published, use manual review for this revision", id)
+	}
+	doc, err := parse(pair.source)
+	if err != nil {
+		return fmt.Errorf("read sample source: %w", err)
+	}
+	lines := blocks.Split(doc.body, -1)
+	issues, err := mergeFindings(nil, w.Findings, doc.Title, lines)
+	if err != nil {
+		return fmt.Errorf("check sample findings: %w", err)
+	}
+	shown := sampleIndices(w.Book, id, doc.isAuthorNote(), len(lines))
+	for _, issue := range issues {
+		if issue.Block != 0 && !slices.Contains(shown, issue.Block-1) {
+			return fmt.Errorf("block %d outside the sample for %s", issue.Block, id)
+		}
+	}
+	flag := blindObjection{Token: key, Base: digest([]byte(w.base(id))), Findings: w.Findings, Raised: time.Now().UTC()}
+	if err := w.saveObjection(id, flag); err != nil {
+		return fmt.Errorf("queue findings: %w", err)
+	}
+	fmt.Fprintln(w.out, "Flagged", id)
+	return nil
 }
 
 // samplePair binds each confirmation to the validated pair and this particular
@@ -73,8 +139,13 @@ func (w *workflow) samplePair(id string) (validatedPair, string, error) {
 	if _, stale := w.pending(id); stale {
 		return validatedPair{}, "", fmt.Errorf("missing current validation for %s", id)
 	}
+	return pair, sampleKey(id, pair, info), nil
+}
+
+// sampleKey changes even when identical wording receives a new approval.
+func sampleKey(id string, pair validatedPair, info os.FileInfo) string {
 	stamp := fmt.Sprintf("sample-v1\n%s\n%d", pair.fingerprint, info.ModTime().UnixNano())
-	return pair, fmt.Sprintf("%s:%x", id, sha256.Sum256([]byte(stamp))), nil
+	return fmt.Sprintf("%s:%x", id, sha256.Sum256([]byte(stamp)))
 }
 
 // sampleFile names a retained packet using only a locally generated key.
@@ -95,7 +166,14 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 		if key == "" {
 			continue
 		}
-		data, err := w.excerpt(id, pair, key)
+		flag, err := w.readObjection(id, key)
+		if err != nil {
+			return false, fmt.Errorf("inspect sample %s: %w", id, err)
+		}
+		if flag.pending() {
+			continue
+		}
+		data, err := w.excerpt(id, pair, key, nil)
 		if err != nil {
 			return false, fmt.Errorf("prepare sample %s: %w", id, err)
 		}
@@ -115,14 +193,15 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 		return true, nil
 	}
 	if checked == len(ids) {
-		fmt.Fprintf(w.out, "Samples checked: %d/%d\n", checked, len(ids))
+		fmt.Fprintf(w.out, "Samples checked: %d/%d\n", w.Limit, w.Limit)
 		return true, nil
 	}
 	return false, nil
 }
 
-// excerpt selects only the paired text, never reviewer notes or diagnostics.
-func (w *workflow) excerpt(id string, pair validatedPair, key string) (string, error) {
+// excerpt gives the blind reader only the sample. A reviewer resolving
+// findings gets the relevant paired passages with one neighbor on each side.
+func (w *workflow) excerpt(id string, pair validatedPair, key string, findings []string) (string, error) {
 	src, err := parse(pair.source)
 	if err != nil {
 		return "", fmt.Errorf("parse source: %w", err)
@@ -137,10 +216,31 @@ func (w *workflow) excerpt(id string, pair validatedPair, key string) (string, e
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "Entry: %s\n%s: %s\n%s: %s\n", id, w.From, src.Title, w.To, dst.Title)
-	for _, i := range sampleIndices(w.Book, id, src.isAuthorNote(), len(a)) {
-		fmt.Fprintf(&out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
+	label := "Sample"
+	if len(findings) == 0 {
+		for _, i := range sampleIndices(w.Book, id, src.isAuthorNote(), len(a)) {
+			fmt.Fprintf(&out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
+		}
+	} else {
+		label = "Objection"
+		issues, err := mergeFindings(nil, findings, dst.Title, b)
+		if err != nil {
+			return "", fmt.Errorf("read numbered findings: %w", err)
+		}
+		show := make([]bool, len(a))
+		for _, issue := range issues {
+			fmt.Fprintln(&out, "Blind finding:", issue.Finding)
+			for i := max(0, issue.Block-2); i < min(len(a), issue.Block+1); i++ {
+				show[i] = true
+			}
+		}
+		for i, visible := range show {
+			if visible {
+				fmt.Fprintf(&out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
+			}
+		}
 	}
-	fmt.Fprintf(&out, "Sample: %s\n", key)
+	fmt.Fprintf(&out, "%s: %s\n", label, key)
 	return out.String(), nil
 }
 
@@ -162,4 +262,126 @@ func sampleIndices(book, id string, note bool, count int) []int {
 	}
 	slices.Sort(selected)
 	return selected
+}
+
+// blindObjection preserves one blind reader's report and the independent response.
+type blindObjection struct {
+	// Token identifies the displayed approval, including its timestamp.
+	Token string `json:"sample"`
+	// Base scopes historical timings to the selected translation.
+	Base string `json:"base"`
+	// Findings contains numbered problems for the bilingual reviewer.
+	Findings []string `json:"findings"`
+	// Raised starts the handoff clock.
+	Raised time.Time `json:"raised"`
+	// Decision distinguishes withdrawal from a dismissal.
+	Decision string `json:"decision,omitempty"`
+	// Resolved measures when the reviewer acted on the report.
+	Resolved time.Time `json:"resolved"`
+}
+
+// pending excludes absent and explicitly resolved objections.
+func (f *blindObjection) pending() bool { return f != nil && f.Decision == "" }
+
+// showObjection supplies the reviewer with the current paired text and decision token.
+func (w *workflow) showObjection(id string, pair validatedPair, f *blindObjection) error {
+	data, err := w.excerpt(id, pair, f.Token, f.Findings)
+	if err != nil {
+		return fmt.Errorf("prepare blind findings: %w", err)
+	}
+	if _, err := fmt.Fprint(w.out, data); err != nil {
+		return fmt.Errorf("display blind findings: %w", err)
+	}
+	return nil
+}
+
+// saveObjection only receives locally derived tokens.
+func (w *workflow) saveObjection(id string, f blindObjection) error {
+	data, err := json.Marshal(f)
+	if err != nil {
+		return fmt.Errorf("encode blind objection: %w", err)
+	}
+	if err := save(w.local(id, sampleFile(f.Token)+".json"), data); err != nil {
+		return fmt.Errorf("record blind objection: %w", err)
+	}
+	return nil
+}
+
+// readObjection refuses to treat a damaged report as permission to publish.
+func (w *workflow) readObjection(id, key string) (*blindObjection, error) {
+	data, err := os.ReadFile(w.local(id, sampleFile(key)+".json"))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read blind objection: %w", err)
+	}
+	var f blindObjection
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, fmt.Errorf("decode blind objection: %w", err)
+	}
+	if f.Token != key || f.Base != digest([]byte(w.base(id))) || len(f.Findings) == 0 || f.Raised.IsZero() ||
+		(f.Decision == "") != f.Resolved.IsZero() || f.Decision != "" && f.Decision != "dismissed" {
+		return nil, fmt.Errorf("invalid blind objection for %s", id)
+	}
+	return &f, nil
+}
+
+// currentObjection checks an already verified pair without reloading chapter text.
+func (w *workflow) currentObjection(id string, pair validatedPair) (*blindObjection, error) {
+	info, err := os.Stat(w.local(id, "bilingual.review"))
+	if err != nil {
+		return nil, fmt.Errorf("locate current approval: %w", err)
+	}
+	return w.readObjection(id, sampleKey(id, pair, info))
+}
+
+// checkSampleRelease blocks unresolved objections even outside a benchmark.
+func (w *workflow) checkSampleRelease(id string) error {
+	_, key, err := w.samplePair(id)
+	if err != nil {
+		return fmt.Errorf("check sample approval %s: %w", id, err)
+	}
+	if key == "" {
+		return fmt.Errorf("%s needs independent bilingual review", id)
+	}
+	f, err := w.readObjection(id, key)
+	if err != nil {
+		return fmt.Errorf("check blind objection %s: %w", id, err)
+	}
+	if f.pending() {
+		return fmt.Errorf("%s has a pending blind objection", id)
+	}
+	if w.RequireSamples && !w.matches(id, "sample.checked", key) {
+		return fmt.Errorf("%s needs a current blind check", id)
+	}
+	return nil
+}
+
+// resolveObjection requires an explicit reviewer decision on this exact sample.
+func (w *workflow) resolveObjection(id string, pair validatedPair, f *blindObjection) error {
+	switch {
+	case w.Dismiss == f.Token:
+		f.Decision = "dismissed"
+	case w.Reopen && w.Request == f.Token:
+		w.Request = pair.fingerprint
+		if err := w.requestEdits(id, pair); err != nil {
+			return fmt.Errorf("reopen flagged pair: %w", err)
+		}
+		f.Decision = "reopened"
+	case w.Dismiss != "" || w.Request != "":
+		return fmt.Errorf("stale objection for %s, use the displayed Objection token", id)
+	case w.Approve != "" || w.FullRead || len(w.Findings) != 0:
+		return fmt.Errorf("%s has a pending blind objection", id)
+	default:
+		return w.showObjection(id, pair, f)
+	}
+	f.Resolved = time.Now().UTC()
+	if err := w.saveObjection(id, *f); err != nil {
+		return fmt.Errorf("record reviewer decision: %w", err)
+	}
+	if f.Decision == "dismissed" {
+		fmt.Fprintln(w.out, "Dismissed blind objection for", id)
+	}
+	return nil
 }
