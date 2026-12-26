@@ -81,6 +81,18 @@ variable "bootstrap_node" {
   }
 }
 
+variable "single_node" {
+  description = "Allow workloads on the sole control plane. Requires exactly one node."
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.single_node || length(var.nodes) == 1
+    error_message = "Set single_node to true only with one control plane and no workers."
+  }
+}
+
 variable "talos_version" {
   type        = string
   description = "Talos machine configuration version matching the NoCloud template."
