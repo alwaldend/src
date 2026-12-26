@@ -101,6 +101,8 @@ bazel run //third_party/io_fluxcd_flux:pull
 bazel run //third_party/io_fluxcd_flux:push
 bazel run //third_party/io_controlplane_flux_operator:pull
 bazel run //third_party/io_controlplane_flux_operator:push
+bazel run //third_party/io_metallb_metallb:pull
+bazel run //third_party/io_metallb_metallb:push
 ```
 
 Each pair uses `out/artifact-mirror` by default. Pass
@@ -111,5 +113,5 @@ Each package stages only its pinned Helm archive. Push uses the
 [Forgejo Helm repository](https://forgejo.alwaldend.com/api/packages/alwaldend/helm).
 
 The [Images project](../infra/images/README.md#oci-images) owns OCI image
-pins and publication for Flux, Flux Operator, cert-manager and Traefik.
+pins and publication for Flux, Flux Operator, cert-manager, MetalLB and Traefik.
 Publish both the chart and its images before installing a release.
