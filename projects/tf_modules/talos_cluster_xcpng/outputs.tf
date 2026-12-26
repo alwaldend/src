@@ -9,6 +9,6 @@ output "kubernetes_ca" {
 }
 
 output "flux_username" {
-  description = "Authenticated User subject for namespace RoleBindings, or null when Flux trust is disabled."
-  value       = var.flux_disabled ? null : "${local.flux_prefix}${local.flux_subject}"
+  description = "Mapped Flux Kubernetes user, or null when Flux trust is disabled."
+  value       = local.flux_username
 }
