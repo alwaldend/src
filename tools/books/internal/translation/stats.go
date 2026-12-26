@@ -10,6 +10,85 @@ import (
 	"time"
 )
 
+// draftChunk measures one accepted append, independently of concurrent work.
+type draftChunk struct {
+	// First is the first translated source block, numbered from one.
+	First int `json:"first"`
+	// Last is the final block supplied in this append.
+	Last int `json:"last"`
+	// Words counts whitespace-separated tokens in the new Markdown body.
+	Words int `json:"words"`
+	// Elapsed spans range delivery through input receipt. Zero means unavailable.
+	Elapsed time.Duration `json:"elapsed_ns"`
+}
+
+// startDrafting timestamps the latest display of the exact source and draft position.
+func (w *workflow) startDrafting(id, at string) {
+	record := at + "\n" + time.Now().UTC().Format(time.RFC3339Nano)
+	if err := save(w.local(id, "drafting.start"), []byte(record)); err != nil {
+		fmt.Fprintln(w.out, "Drafting start unavailable:", err)
+	}
+}
+
+// draftChunks ignores missing, damaged or superseded local timing data.
+func (w *workflow) draftChunks(id string, frozen []byte) []draftChunk {
+	data, err := os.ReadFile(w.local(id, "drafting"))
+	if err != nil {
+		return nil
+	}
+	body, ok := bytes.CutPrefix(data, []byte(digest(frozen)+"\n"))
+	var chunks []draftChunk
+	if !ok || json.Unmarshal(body, &chunks) != nil {
+		return nil
+	}
+	return chunks
+}
+
+// recordDrafting keeps timing optional so an unmeasured append remains recoverable.
+func (w *workflow) recordDrafting(u update, received time.Time) {
+	if data, err := os.ReadFile(w.local(u.id, "drafting.start")); err == nil {
+		at, stamp, _ := strings.Cut(string(data), "\n")
+		start, err := time.Parse(time.RFC3339Nano, stamp)
+		if at == w.At && err == nil && !start.IsZero() && received.After(start) {
+			u.chunk.Elapsed = received.Sub(start)
+		}
+	}
+	frozen := []byte(w.sourceRecord(u.id, u.raw))
+	chunks := w.draftChunks(u.id, frozen)
+	for len(chunks) > 0 && chunks[len(chunks)-1].Last >= u.chunk.First {
+		chunks = chunks[:len(chunks)-1]
+	}
+	data, err := json.Marshal(append(chunks, u.chunk))
+	if err == nil {
+		err = save(w.local(u.id, "drafting"), append([]byte(digest(frozen)+"\n"), data...))
+	}
+	if err != nil {
+		fmt.Fprintln(w.out, "Drafting timing unavailable:", err)
+	}
+}
+
+// showDrafting keeps observed drafting speeds separate from the batch window.
+func (w *workflow) showDrafting(id string) {
+	frozen, err := os.ReadFile(w.local(id, "frozen"))
+	chunks := w.draftChunks(id, frozen)
+	if err != nil || len(chunks) == 0 {
+		fmt.Fprintln(w.out, id, "drafting unavailable")
+		return
+	}
+	for _, c := range chunks {
+		fmt.Fprintf(w.out, "%s drafting blocks=%d-%d words=%d", id, c.First, c.Last, c.Words)
+		if c.Elapsed <= 0 {
+			fmt.Fprintln(w.out, " elapsed=unavailable wpm=unavailable")
+			continue
+		}
+		elapsed := c.Elapsed
+		if elapsed >= time.Millisecond {
+			elapsed = elapsed.Round(time.Millisecond)
+		}
+		fmt.Fprintf(w.out, " elapsed=%s wpm=%.1f\n", elapsed, float64(c.Words)/c.Elapsed.Minutes())
+	}
+}
+
 // counters mirrors cumulative Codex usage. Cached input is a subset of input.
 type counters struct {
 	// Input includes cached tokens.
@@ -118,6 +197,7 @@ func (w *workflow) stats() error {
 			}
 		}
 		fmt.Fprintln(w.out)
+		w.showDrafting(id)
 	}
 	if start.IsZero() {
 		return fmt.Errorf("no local timing data")

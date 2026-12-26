@@ -200,12 +200,32 @@ func TestReview(t *testing.T) {
 	run(t, o, "validate", "repeats 0037", false)
 	run(t, o, "status", "Pending findings: 1", false)
 	o.Accept = true
-	run(t, o, "validate", "Checked: 2", false)
+	if out := turn(t, o, "validate"); !strings.Contains(out, "Unchanged batch findings: 1") || strings.Contains(out, "repeats 0037") {
+		t.Fatal(out)
+	}
 	o.Accept = false
 	run(t, o, "validate", "Checked: 2", false)
 	run(t, o, "status", "Pending findings: 0", false)
 	put(t, "out/test/notes.md", "- [ ] Which speaker?\n- [x] Done\n")
 	run(t, o, "status", "Open questions: 1", false)
+}
+
+// TestUsageAliases includes familiar forms without pulling in unrelated glossary rows.
+func TestUsageAliases(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", `| 李追遠 | Li Zhuiyuan | 小遠 and 小遠侯 are Little Yuan. |
+| 李三江 | Li Sanjiang | 太爺 is Great-Grandpa. |
+| 劉遠 | Liu Yuan | 遠 means distant. |
+| 遠子 | Yuanzi | Also 小遠 at home.
+| 小遠, 李小遠 | Yuan | 小遠 is a nickname. |
+`)
+	run(t, o, "prepare", "0037", false)
+	o.Role, o.Limit = "translator", 1
+	out := turn(t, o, "next")
+	if !strings.Contains(out, "Little Yuan") || !strings.Contains(out, "Yuanzi") || strings.Contains(out, "Grandpa") ||
+		strings.Contains(out, "distant") || strings.Count(out, "nickname") != 1 {
+		t.Fatal(out)
+	}
 }
 
 // TestPairedNames checks that grouped glossary rows still flag omitted names.
@@ -337,11 +357,31 @@ func TestFindings(t *testing.T) {
 	run(t, o, "status", "Pending findings: 3", false)
 	run(t, o, "status", "Open questions: 0", false)
 	o.Accept = true
-	run(t, o, "validate", "0037", false)
+	if out := turn(t, o, "validate"); !strings.Contains(out, "Unchanged entry findings: 3") || strings.Contains(out, "Review block") {
+		t.Fatal(out)
+	}
 	run(t, o, "status", "Pending findings: 0", false)
 	put(t, "out/test/0037/en.md", "# Title\n\nYuanzi said he did not have three books.")
 	o.Accept = false
 	run(t, o, "validate", "dialogue", false)
+}
+
+// TestChangedFindings keeps changed diagnostics and a new draft visible on acceptance.
+func TestChangedFindings(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Story\n\nThe boy ran.\n\nHe had three books.")
+	run(t, o, "validate", "Little Yuan", false)
+	put(t, "books/story/glossary.md", "| 小遠 | Yuanzi | nickname |\n")
+	o.Accept = true
+	run(t, o, "validate", "Yuanzi", false)
+	o.Accept = false
+	put(t, "out/test/0037/en.md", "# Story\n\nThe boy fled.\n\nHe had three books.")
+	run(t, o, "validate", "Yuanzi", false)
+	put(t, "out/test/0037/en.md", "# Story\n\nThe boy left.\n\nHe had three books.")
+	o.Accept = true
+	run(t, o, "validate", "Yuanzi", false)
 }
 
 // TestContext keeps legitimate inflections and quote continuation out of the review queue.
@@ -1160,6 +1200,117 @@ func TestNextInOrder(t *testing.T) {
 	run(t, o, "review", "Approved", false)
 	o.Entry, o.Approve = "", ""
 	run(t, o, "next", "No work", false)
+}
+
+// TestReviewerReadAhead checks that later reads preserve earlier edits and approval order.
+func TestReviewerReadAhead(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		run(t, o, "prepare", id, false)
+		put(t, "out/test/"+id+"/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	}
+	o.Accept = true
+	run(t, o, "validate", "0038", false)
+	o.Entry, o.Role, o.Accept = "", "reviewer", false
+	o.Entry, o.Checkpoint = "0037", lastThrough(t, turn(t, o, "next"))
+	o.Findings = []string{"1=Use sprinted"}
+	run(t, o, "next", "Entry: 0038", false)
+	o.Checkpoint, o.Findings = "", nil
+	run(t, o, "next", "No work", false)
+
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	o.Entry, o.Accept = "", false
+	later := turn(t, o, "next")
+	if !strings.Contains(later, "Entry: 0038") {
+		t.Fatal(later)
+	}
+	const first = "out/test/0037/en.md"
+	put(t, first, "# New title\n\nLittle Yuan sprinted.\n\nHe had 3 books.")
+	run(t, o, "next", "stale reader checkpoint", true)
+	put(t, first, "# Story\n\nLittle Yuan sprinted.\n\nHe had 3 books.")
+	o.Entry, o.Checkpoint = "0038", lastThrough(t, later)
+	revised := turn(t, o, "next")
+	if !strings.Contains(revised, "Entry: 0037") || !strings.Contains(revised, "Changed [1]") {
+		t.Fatal(revised)
+	}
+	o.Entry, o.Checkpoint = "0037", lastThrough(t, revised)
+	run(t, o, "next", "No work", false)
+
+	o.Checkpoint, o.Accept = "", true
+	run(t, o, "validate", "0037", false)
+	o.Entry, o.Accept = "", false
+	_, key, _ := strings.Cut(turn(t, o, "next"), "Fingerprint: ")
+	o.Entry, o.Approve = "0037", strings.TrimSpace(key)
+	run(t, o, "review", "Approved 0037", false)
+	o.Entry, o.Approve = "", ""
+	run(t, o, "next", "Fingerprint: ", false)
+}
+
+// TestPendingReadAhead keeps new validation findings from blocking another reading.
+func TestPendingReadAhead(t *testing.T) {
+	o := fixture(t)
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		run(t, o, "prepare", id, false)
+		put(t, "out/test/"+id+"/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	}
+	o.Entry, o.Accept = "0037", true
+	run(t, o, "validate", "0037", false)
+	o.Role, o.Accept = "reviewer", false
+	through := lastThrough(t, turn(t, o, "next"))
+	put(t, "books/story/glossary.md", "| 小遠 | Yuanzi | nickname |\n")
+	run(t, o, "validate", "Yuanzi", false)
+	run(t, o, "review", "pending findings", true)
+	o.Checkpoint = through
+	run(t, o, "next", "Entry: 0038", false)
+	o.Checkpoint, o.Accept = "", true
+	run(t, o, "validate", "0037", false)
+	o.Entry, o.Accept = "", false
+	run(t, o, "next", "Fingerprint: ", false)
+}
+
+// TestReviewerGap stops at missing sources but can read past an unstarted draft.
+func TestReviewerGap(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0038"
+	run(t, o, "prepare", "0038", false)
+	put(t, "out/test/0038/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "0038", false)
+	o.Entry, o.Role, o.Accept = "", "reviewer", false
+	run(t, o, "next", "No work", false)
+	run(t, o, "prepare", "0037", false)
+	o.Entry, o.Checkpoint = "0038", lastThrough(t, turn(t, o, "next"))
+	run(t, o, "next", "No work", false)
+}
+
+// TestRevisionCheckpoint keeps the next range of an explicitly selected published revision.
+func TestRevisionCheckpoint(t *testing.T) {
+	o := fixture(t)
+	const draft = "# Story\n\nLittle Yuan ran.\n\nHe had 3 books."
+	put(t, "bazel-bin/books/story/0037/en.md", draft)
+	put(t, "books/story/files.json", `{"integrity":{"0037/en.md":"`+digest([]byte(draft))+`"}}`)
+	replaceSource(t, "0037", "# 第37章\n\n小遠跑了。\n\n他有3本書。")
+	o.Entry, o.Role, o.Limit = "0037", "reviewer", 1
+	run(t, o, "prepare", "0037", false)
+	o.Checkpoint = lastThrough(t, turn(t, o, "next"))
+	run(t, o, "next", "Through 2:", false)
+}
+
+// TestMissingCheckpointDraft refuses to switch tasks when a checkpoint cannot be saved.
+func TestMissingCheckpointDraft(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0038"
+	run(t, o, "prepare", "0038", false)
+	put(t, "out/test/0038/en.md", "# Story\n\nLittle Yuan ran.")
+	o.Role, o.Wait = "reviewer", time.Second
+	o.Checkpoint = lastThrough(t, turn(t, o, "next"))
+	if err := os.Remove("out/test/0038/en.md"); err != nil {
+		t.Fatal(err)
+	}
+	run(t, o, "next", "checkpoint 0038", true)
 }
 
 // TestChunkFeedback keeps a request alive across appends while the reviewer continues reading.
