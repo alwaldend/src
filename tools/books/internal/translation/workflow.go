@@ -66,6 +66,8 @@ type Options struct {
 	Work string
 	// Entry selects a single stable ID, including an intentional revision.
 	Entry string
+	// ThroughEntry ends a coordinated batch after blind checks through this ID.
+	ThroughEntry string
 	// Start selects the first block in a draft comparison.
 	Start int
 	// Wait bounds the time to wait for the first requested block. Zero reads immediately.
@@ -76,6 +78,8 @@ type Options struct {
 	Checked string
 	// Continuity includes the opening context for a new reviewer's first preview.
 	Continuity bool
+	// Recover offers the last unconfirmed display for explicit reviewer recovery.
+	Recover bool
 	// Resume compares edits and new blocks with the last saved prefix.
 	Resume bool
 	// Hints includes optional language diagnostics.
@@ -200,6 +204,11 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	if o.Entry != "" && (!component.MatchString(o.Entry) || w.pin(o.Entry, o.From) == "") {
 		return fmt.Errorf("unknown entry %q", o.Entry)
 	}
+	if o.ThroughEntry != "" {
+		if err := w.boundBatch(op); err != nil {
+			return fmt.Errorf("--through-entry %q: %w", o.ThroughEntry, err)
+		}
+	}
 	if o.LocalRepair && (op != "prepare" || o.Entry == "" || o.Input == "" || o.Stage) {
 		return fmt.Errorf("--local-repair requires prepare --entry ID --input FILE without --stage")
 	}
@@ -208,6 +217,9 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	}
 	if o.Reopen && (op != "review" || o.Next || o.Entry == "" || o.Request == "" || len(o.Findings) == 0 || w.pin(o.Entry, o.To) != "") {
 		return fmt.Errorf("--reopen requires manual review of an unpublished --entry with --request and --finding")
+	}
+	if o.Recover && (op != "review" || !o.Next) {
+		return fmt.Errorf("--recover requires review --next")
 	}
 	switch op {
 	case "prepare":
@@ -323,6 +335,31 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 		}
 	default:
 		return fmt.Errorf("unknown workflow operation %q", op)
+	}
+	return nil
+}
+
+// boundBatch retains the published prefix for continuity but removes later
+// entries from both task selection and advance's preflight of every edit.
+func (w *workflow) boundBatch(op string) error {
+	if !(op == "next" && w.Role == "translator" || op == "advance" || op == "review" && w.Next) {
+		return fmt.Errorf("requires next --role translator, advance or review --next")
+	}
+	if w.Entry != "" && (op != "review" || w.Entry > w.ThroughEntry || w.pin(w.Entry, w.To) != "") {
+		return fmt.Errorf("--entry is only for review within the unpublished batch")
+	}
+	last := sort.SearchStrings(w.ids, w.ThroughEntry)
+	if last == len(w.ids) || w.ids[last] != w.ThroughEntry || w.pin(w.ThroughEntry, w.To) != "" {
+		return fmt.Errorf("expected an unpublished source entry")
+	}
+	w.ids = w.ids[:last+1]
+	started := false
+	for _, id := range w.ids {
+		if w.pin(id, w.To) == "" {
+			started = true
+		} else if started {
+			return fmt.Errorf("published entry %s interrupts the unpublished batch", id)
+		}
 	}
 	return nil
 }

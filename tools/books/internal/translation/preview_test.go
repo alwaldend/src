@@ -6,6 +6,102 @@ import (
 	"testing"
 )
 
+// TestTranslatorHistory checks the next range against current bilingual approvals.
+func TestTranslatorHistory(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Story\n\n夢幻谷失火。\n\n小遠跑了。\n\n小遠去了夢幻谷。")
+	replaceSource(t, "0038", "# Journey\n\n小遠。\n\n他們去夢幻谷。")
+	o.Entry, o.Limit = "0037", 1
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Story\n\nDream Valley burned.\n\nLittle Yuan ran.\n\nLittle Yuan went.")
+	o.Accept = true
+	turn(t, o, "validate")
+	o.Entry, o.Accept = "0038", false
+	turn(t, o, "prepare")
+	o.Role = "translator"
+	first := turn(t, o, "next")
+	if strings.Contains(first, "Earlier usage") || !strings.Contains(first, "|小遠|Little Yuan|") {
+		t.Fatal(first)
+	}
+	o.At, o.Chunk = cursor(t, first), strings.NewReader("# Journey\n\nLittle Yuan.")
+	if got := turn(t, o, "advance"); strings.Contains(got, "Dream Valley") {
+		t.Fatalf("used unapproved translation: %s", got)
+	}
+	o.At, o.Chunk = "", nil
+	approve(t, o, "0037")
+	got := turn(t, o, "next")
+	if strings.Contains(got, "Little Yuan went.") {
+		t.Fatal(got)
+	}
+	for _, want := range []string{"Earlier usage", "0037", "夢幻谷失火。", "Dream Valley burned.", "[2] 他們去夢幻谷。"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q from %s", want, got)
+		}
+	}
+	put(t, o.Work+"/0037/en.md", "# Changed\n\nDream Valley burned.\n\nLittle Yuan ran.")
+	if stale := turn(t, o, "next"); strings.Contains(stale, "Dream Valley") || cursor(t, stale) != cursor(t, got) {
+		t.Fatalf("stale usage or changed cursor: %s", stale)
+	}
+}
+
+// TestTranslatorHistoryPins checks both language pins, glossary precedence and
+// the output budget without relying on the previous chapter's ending.
+func TestTranslatorHistoryPins(t *testing.T) {
+	o := fixture(t)
+	names := []string{"小遠", "青蓮寺", "夢幻谷", "黃河村", "天安門", "張大夫", "北海城", "金山寺", "大王山"}
+	replaceSource(t, "0037", "# Story\n\n"+strings.Join(names, "。\n\n")+"。")
+	replaceSource(t, "0038", "# Journey\n\n第一天。\n\n"+strings.Join(names, "，")+"。")
+	target := "# Story\n\nOld name.\n\nLotus Temple.\n\nDream Valley.\n\nYellow River Village.\n\nTiananmen.\n\nDoctor Zhang.\n\nNorth Sea City.\n\nGold Mountain Temple.\n\nKing Mountain."
+	path := "bazel-bin/" + o.Book + "/0037/en.md"
+	put(t, path, target)
+	manifest := o.Book + "/files.json"
+	put(t, manifest, strings.Replace(groupFile(t, manifest), `"integrity":{`, `"integrity":{"0037/en.md":"`+digest([]byte(target))+`",`, 1))
+	o.Entry, o.Role = "0038", "translator"
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0038/en.md", "# Journey\n\nDay one.")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "Lotus Temple.") || strings.Contains(got, "Old name.") ||
+		!strings.Contains(got, "|小遠|Little Yuan|") || strings.Count(got, "0037") != 4 {
+		t.Fatal(got)
+	}
+	put(t, path, target+" changed")
+	if stale := turn(t, o, "next"); strings.Contains(stale, "Earlier usage") {
+		t.Fatal(stale)
+	}
+	put(t, path, target)
+	put(t, "bazel-bin/"+o.Book+"/0037/zh-Hant.md", "# Changed\n\n青蓮寺。")
+	if stale := turn(t, o, "next"); strings.Contains(stale, "Earlier usage") {
+		t.Fatal(stale)
+	}
+}
+
+// TestTranslatorHistoryShortName keeps a repeated two-character city name
+// even when its rendering is a single word at the start of a sentence.
+func TestTranslatorHistoryShortName(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n廣州。")
+	replaceSource(t, "0038", "# New\n\n去廣州。\n\n廣州很遠。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nGuangzhou.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "廣州。 → Guangzhou.") {
+		t.Fatal(got)
+	}
+	sample := o
+	sample.Entry, sample.Role, sample.Limit = "0037", "", 1
+	sample.Request = sampleToken(t, turn(t, sample, "sample"))
+	sample.Findings = []string{"1=Check city name"}
+	turn(t, sample, "sample")
+	if got := turn(t, o, "next"); strings.Contains(got, "Earlier usage") {
+		t.Fatalf("included a disputed precedent: %s", got)
+	}
+}
+
 // TestPreviewContinuity starts an independent reader without advancing the translator.
 func TestPreviewContinuity(t *testing.T) {
 	o := fixture(t)

@@ -222,6 +222,10 @@ blocks, matching glossary rows and an `Advance` token for the exact position.
 For Chinese sources, a name or phrase of two or more Han characters
 in the third (usage) column can also bring a row into view. These matches
 provide context. Only the source and target columns drive terminology checks.
+For Chinese sources, the translator can also see up to four examples of
+unlisted phrases from the last 24 entries. Examples use aligned paragraphs
+from verified pins or current local approvals. Check them against the
+glossary and the current scene.
 Use `--limit` to change the size of the **next** range. At chapter boundaries
 the command includes the previous ending, plus the preceding narrative ending
 after a note. Keep one summary per line in `notes.md`. The last three lines and
@@ -234,7 +238,10 @@ notes and glossary for indirect references.
 
 Pass the value following `Advance: ` as `$at`. Send just the new paragraphs on
 stdin, separated by blank lines without the block numbers. Include a localized
-H1 or YAML title and optional author on the first chunk only. Validation
+H1 or YAML title and optional author on the first chunk only. On omission,
+`advance` looks for the most recent localized credit for the same source
+author in the last 24 entries. Supply the author explicitly for a new credit or
+a different rendering. Verify both headers when reviewing. Validation
 carries over provenance and entry kind. For example, a two-block opening
 could use
 
@@ -298,6 +305,13 @@ Changing a flagged block retires that request. Reissue it if needed.
 A stale or damaged checkpoint can require rereading from the start.
 Resume after a timeout with the first command. Saved work persists.
 
+After an interruption, `review --next --recover` can offer the exact
+`Through` line and block numbers from an unconfirmed display. Use that
+checkpoint only when you have already read the entire range and still
+have its findings. Otherwise run `review --next` without `--recover` to
+see the text again. A changed range needs a fresh read. Edits before the
+range remain visible when you submit the recovered checkpoint.
+
 On a complete, submitted and fully inspected draft, the command runs
 validation and shows both sets of metadata, any findings with their
 aligned text, the final digest and a `Decision` token. Review them before
@@ -314,6 +328,10 @@ only the affected block numbers and unresolved questions.
 For Chinese to English, inspect
 flags for possible changes in negation, dialogue, named speakers and
 numbers, including common written quantities. These checks are heuristic.
+Once a two-person exchange is established, straightforward alternating
+turns can continue without an explicit name on each English line. Check
+speaker changes and interruptions closely, particularly when a third
+person joins. Use `--hints` to investigate routine turns.
 Check the full text for fidelity, voice, broken links and omissions.
 
 ### Decide on the complete pair
@@ -381,6 +399,13 @@ each revised pair.
 
 For a benchmark, start a separate reader while translation is underway.
 Set `first` and `count` to the entire requested range including notes.
+For a new batch starting at the first unpublished entry, pass the same
+`--through-entry "$last"` to every translator `next`, `advance` and
+`review --next` invocation, including corrections and decisions. Set
+`last` to the final entry ID. Continue after `No work` and let both
+workers finish when the current approvals and samples cover that range.
+Omit this option for a workflow without blind sampling. The worker
+boundary does not select or authorize a publication.
 Give the reader only the sample, relevant glossary entries and any original
 text needed to resolve context. Keep earlier decisions and metrics private.
 

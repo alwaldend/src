@@ -304,11 +304,13 @@ func (w *workflow) next(ctx context.Context) error {
 		w.Checkpoint = ""
 		w.Findings = nil
 	}
-	return w.waitForTask(ctx, w.nextTask)
+	return w.waitForTask(ctx, w.ThroughEntry != "", w.nextTask)
 }
 
 // waitForTask observes one book snapshot until work arrives or the bounded wait ends.
-func (w *workflow) waitForTask(ctx context.Context, task func() (bool, error)) error {
+// A batch worker can report an idle poll, but caller cancellation always wins.
+func (w *workflow) waitForTask(ctx context.Context, batch bool, task func() (bool, error)) error {
+	caller := ctx
 	if w.Wait > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, w.Wait)
@@ -316,6 +318,13 @@ func (w *workflow) waitForTask(ctx context.Context, task func() (bool, error)) e
 	}
 	for {
 		if err := ctx.Err(); err != nil {
+			if batch && err == context.DeadlineExceeded && caller.Err() == nil {
+				if err := w.checkPins(); err != nil {
+					return fmt.Errorf("check pins after waiting: %w", err)
+				}
+				fmt.Fprintln(w.out, "No work")
+				return nil
+			}
 			return fmt.Errorf("wait for %s: %w", w.Role, err)
 		}
 		if err := w.checkPins(); err != nil {
@@ -331,7 +340,6 @@ func (w *workflow) waitForTask(ctx context.Context, task func() (bool, error)) e
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("wait for %s: %w", w.Role, ctx.Err())
 		case <-time.After(time.Second):
 		}
 	}
@@ -341,6 +349,7 @@ func (w *workflow) waitForTask(ctx context.Context, task func() (bool, error)) e
 func (w *workflow) nextTask() (bool, error) {
 	feedback := false
 	readAhead := false
+	sampled := w.ThroughEntry != ""
 	for i, id := range w.ids {
 		if w.Entry != "" && w.Entry != id || w.Entry == "" && w.pin(id, w.To) != "" {
 			continue
@@ -356,17 +365,19 @@ func (w *workflow) nextTask() (bool, error) {
 		}
 		pair := w.pair(id)
 		if w.approved(id, pair) {
-			if w.Role == "reviewer" {
-				flag, err := w.currentObjection(id, pair)
+			if w.Role == "reviewer" || sampled {
+				key, flag, err := w.currentSample(id, pair)
 				if err != nil {
 					return false, fmt.Errorf("check blind findings for %s: %w", id, err)
 				}
-				if flag.pending() {
+				if flag.pending() && w.Role == "reviewer" {
 					return true, w.showObjection(id, pair, flag)
 				}
+				sampled = sampled && !flag.pending() && w.matches(id, "sample.checked", key)
 			}
 			continue
 		}
+		sampled = false
 		if pair.fingerprint != "" && w.Role == "uploader" {
 			continue
 		}
@@ -418,6 +429,9 @@ func (w *workflow) nextTask() (bool, error) {
 			}
 			readAhead = true
 		}
+	}
+	if sampled {
+		return w.finishBatch()
 	}
 	return feedback, nil
 }
@@ -525,7 +539,8 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 		fmt.Fprintf(w.out, "Draft ending: %s\n%s\n", dst.Title, strings.Join(done[max(0, start-3):], "\n\n"))
 	}
 	end := start + min(w.Limit, len(lines)-start)
-	w.showTerms(glossary, src.Title+"\n"+strings.Join(lines[start:end], "\n"))
+	unlisted := w.showTerms(glossary, src.Title+"\n"+strings.Join(lines[start:end], "\n"))
+	w.showHistory(i, unlisted, glossary)
 	fmt.Fprintln(w.out, "Source:", src.Title)
 	if src.Author != "" {
 		fmt.Fprintln(w.out, "Author:", src.Author)
@@ -633,11 +648,13 @@ func (w *workflow) showNotes() error {
 // usageAlias extracts Chinese names and phrases in usage notes, ignoring isolated characters.
 var usageAlias = regexp.MustCompile(`\p{Han}{2,}`)
 
-// showTerms includes usage aliases as context without making them validation rules.
-func (w *workflow) showTerms(glossary, text string) {
+// showTerms includes usage aliases as context and masks known terms before
+// looking for historical examples so that fragments cannot outrank the glossary.
+func (w *workflow) showTerms(glossary, text string) string {
 	fmt.Fprintln(w.out, "Glossary:")
 	language, _, _ := strings.Cut(w.From, "-")
 	chinese := strings.EqualFold(language, "zh")
+	var mask []string
 	for _, row := range strings.Split(glossary, "\n") {
 		cells := strings.Split(row, "|")
 		if len(cells) < 4 || cells[0] != "" {
@@ -647,16 +664,24 @@ func (w *workflow) showTerms(glossary, text string) {
 		if chinese {
 			terms = append(terms, usageAlias.FindAllString(cells[3], -1)...)
 		}
+		matched := false
 		for _, term := range terms {
 			if term != "" && strings.Contains(text, term) {
-				for i := range cells {
-					cells[i] = strings.TrimSpace(cells[i])
-				}
-				fmt.Fprintln(w.out, strings.Join(cells, "|"))
-				break
+				matched = true
+				mask = append(mask, term, " ")
 			}
 		}
+		if matched {
+			for i := range cells {
+				cells[i] = strings.TrimSpace(cells[i])
+			}
+			fmt.Fprintln(w.out, strings.Join(cells, "|"))
+		}
 	}
+	if !chinese {
+		return ""
+	}
+	return strings.NewReplacer(mask...).Replace(text)
 }
 
 // endings includes the previous entry and the preceding story after author notes.

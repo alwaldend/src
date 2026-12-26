@@ -21,6 +21,10 @@ var (
 	speechStart = regexp.MustCompile(`(?:^|[：:])[「『“"]`)
 	// quoted identifies complete speech so speaker names must occur outside it.
 	quoted = regexp.MustCompile(`“[^”]*”|"[^"]*"`)
+	// directSpeech restricts alternation to simple named turns with one complete quote.
+	directSpeech = regexp.MustCompile(`^(\p{Han}+?)(?:[說说問问答]道?|道)?[：:](?:「[^「」]+」|『[^『』]+』|“[^“”]+”)$`)
+	// quoteOnly excludes attribution, narration and multiple or broken quotations.
+	quoteOnly = regexp.MustCompile(`^(?:“[^“”"]+”|"[^“”"]+")$`)
 	// affirmative selects short, explicit positive assertions.
 	affirmative = regexp.MustCompile("(?:^|[「『：，。！？])[他她我你](?:會|能|要|有|想|願意|喜欢|喜歡)[^？?，。！]{0,12}[。！]")
 	// speakerTag selects explicit attributions next to a Chinese quotation.
@@ -176,9 +180,60 @@ func hasTerm(line, forms string) bool {
 	return false
 }
 
+// alternatingSpeakers leaves both opening turns for the normal speaker checks.
+// A third voice or conflicting attribution disqualifies the entire exchange.
+func alternatingSpeakers(src, dst []string, terms [][2]string) []string {
+	names := make(map[string]string, len(terms))
+	for _, term := range terms {
+		if _, duplicate := names[term[0]]; duplicate {
+			names[term[0]] = ""
+		} else {
+			names[term[0]] = term[1]
+		}
+	}
+	routine := make([]string, len(src))
+	var pair [2]string
+	start := 0
+	ambiguous := false
+	for i, line := range src {
+		match := directSpeech.FindStringSubmatch(line)
+		if match == nil {
+			start = i + 1
+			ambiguous = false
+			continue
+		}
+		if ambiguous {
+			continue
+		}
+		name := match[1]
+		forms := names[name]
+		turn := i - start
+		if turn < 2 {
+			pair[turn] = name
+		}
+		// Different source spellings may refer to a single person.
+		sameSpeaker := turn == 1 && hasTerm(names[pair[0]], forms)
+		bare := quoteOnly.MatchString(dst[i])
+		if bare {
+			ambiguous = hasTerm(dst[i], forms) || strings.Count(line, name) != 1
+		} else {
+			ambiguous = !quoted.MatchString(dst[i]) || !hasTerm(quoted.ReplaceAllString(dst[i], " "), forms)
+		}
+		if ambiguous || forms == "" || pair[turn%2] != name || sameSpeaker {
+			clear(routine[start:i])
+			ambiguous = true
+			continue
+		}
+		if turn >= 2 && bare {
+			routine[i] = name
+		}
+	}
+	return routine
+}
+
 // checkMeaning flags explicit changes in polarity, speech, quantities and names.
 // Optional stylistic hints can be shown without becoming outstanding findings.
-func (w *workflow) checkMeaning(src, dst string, terms [][2]string, block int, english bool, warn func(string)) {
+func (w *workflow) checkMeaning(src, dst string, terms [][2]string, block int, english bool, routine string, warn func(string)) {
 	zhEn := english && strings.EqualFold(strings.Split(w.From, "-")[0], "zh")
 	if quantityChange(src, dst, zhEn) {
 		warn("number changed or spelled out")
@@ -215,7 +270,11 @@ func (w *workflow) checkMeaning(src, dst string, terms [][2]string, block int, e
 		}
 		if zhEn && attributesSpeech(text, term[0]) {
 			attribution := quoted.ReplaceAllString(dst, " ")
-			if !hasTerm(attribution, term[1]) {
+			if term[0] == routine {
+				if w.Hints && !w.Batch {
+					fmt.Fprintf(w.out, "Hint block %d: alternating speaker %s → %s\n", block, term[0], term[1])
+				}
+			} else if !hasTerm(attribution, term[1]) {
 				warn("check speaker " + term[0] + " → " + term[1])
 			}
 			continue

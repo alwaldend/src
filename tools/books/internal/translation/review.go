@@ -312,6 +312,7 @@ func (w *workflow) inspect(result *assessment) error {
 	if english && strings.ContainsFunc(dst.Title, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
 		return fmt.Errorf("untranslated Chinese heading")
 	}
+	routine := alternatingSpeakers(a, b, terms)
 	for i, line := range b {
 		if unexpectedHeading(a[i], line) {
 			return fmt.Errorf("block %d: unexpected heading", i+1)
@@ -340,7 +341,7 @@ func (w *workflow) inspect(result *assessment) error {
 		if utf8.RuneCountInString(a[i]) >= 40 && len(strings.Fields(line)) < 4 && english {
 			warn("unusually short translation")
 		}
-		w.checkMeaning(a[i], line, terms, i+1, english, warn)
+		w.checkMeaning(a[i], line, terms, i+1, english, routine[i], warn)
 		if j, ok := seen[line]; ok && a[j] != a[i] && len(strings.Fields(line)) >= 6 {
 			warn(fmt.Sprintf("repeats block %d", j+1))
 		}
@@ -582,6 +583,9 @@ func (w *workflow) compareRange(id string) (bool, error) {
 		return false, fmt.Errorf("start skips unavailable draft blocks")
 	}
 	fmt.Fprintf(w.out, "%s: %s\n%s: %s\nDraft blocks: %d/%d\n", w.From, src.Title, w.To, dst.Title, len(b), len(a))
+	if w.Recover && original == nil && w.offerDisplay(id, raw, dst.Title, previous, b) {
+		return true, nil
+	}
 	if changed {
 		w.showEdits(previous, original, a, b)
 	} else if start > 0 {
@@ -601,6 +605,24 @@ func (w *workflow) compareRange(id string) (bool, error) {
 		fmt.Fprintln(w.out, key)
 	}
 	return true, nil
+}
+
+// offerDisplay recovers an interrupted read without saving coverage. An edit
+// before the displayed range stays visible after the old wording is confirmed.
+func (w *workflow) offerDisplay(id string, source []byte, title string, confirmed, draft []string) bool {
+	shown, err := w.readPrefix(id, "reader.displayed", source, title, "")
+	start, end := len(confirmed), len(shown)
+	if err != nil || end <= start || end > len(draft) ||
+		!slices.Equal(shown[:start], confirmed) || !slices.Equal(shown[start:], draft[start:end]) {
+		return false
+	}
+	fmt.Fprintf(w.out, "Confirmed through %d. Unconfirmed blocks %d–%d from the last display.\n", start, start+1, end)
+	fmt.Fprintln(w.out, "Confirm only if you read the entire range and retained its findings. Otherwise replay with review --next without --recover.")
+	if !slices.Equal(confirmed, draft[:start]) {
+		fmt.Fprintln(w.out, "Earlier blocks changed. They still require review after this checkpoint.")
+	}
+	fmt.Fprintln(w.out, through(source, title, shown))
+	return true
 }
 
 // showEdits merges adjacent context and leaves new blocks to the range printer.

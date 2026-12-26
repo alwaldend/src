@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -122,6 +123,21 @@ func (w *workflow) advance(ctx context.Context) error {
 	return nil
 }
 
+// localizedAuthor finds the most recent trusted credit for this exact source name.
+func (w *workflow) localizedAuthor(id, author string) string {
+	if strings.TrimSpace(author) == "" {
+		return ""
+	}
+	start, _ := slices.BinarySearch(w.ids, id)
+	for i := start - 1; i >= max(0, start-historyEntries); i-- {
+		src, dst, ok := w.earlierTranslation(w.ids[i])
+		if ok && src.Author == author && strings.TrimSpace(dst.Author) != "" {
+			return dst.Author
+		}
+	}
+	return ""
+}
+
 // planUpdate checks every requested edit against active feedback before saving any entry.
 func (w *workflow) planUpdate(id, chunk string, fixes map[string]string) (update, error) {
 	u := update{id: id}
@@ -182,6 +198,9 @@ func (w *workflow) planUpdate(id, chunk string, fixes map[string]string) (update
 			dst, err = parse([]byte(chunk))
 			if err != nil {
 				return u, fmt.Errorf("read first chunk: %w", err)
+			}
+			if dst.Author == "" {
+				dst.Author = w.localizedAuthor(id, src.Author)
 			}
 			chunk = dst.body
 		}

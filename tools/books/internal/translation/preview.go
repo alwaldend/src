@@ -6,9 +6,47 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
+
+// historyEntries bounds optional lookups to roughly one translation batch.
+const historyEntries = 24
+
+// earlierTranslation reads only verified pins or a currently approved local
+// pair. Missing, disputed or damaged examples cannot block a new draft.
+func (w *workflow) earlierTranslation(id string) (src, dst document, ok bool) {
+	var raw, data []byte
+	var err error
+	if w.pin(id, w.To) != "" {
+		raw, err = w.readPinned(id, w.From)
+		if err != nil {
+			return src, dst, false
+		}
+		data, err = w.readPinned(id, w.To)
+		if err != nil {
+			return src, dst, false
+		}
+	} else {
+		pair := w.pair(id)
+		if !w.approved(id, pair) {
+			return src, dst, false
+		}
+		flag, err := w.currentObjection(id, pair)
+		if err != nil || flag.pending() {
+			return src, dst, false
+		}
+		raw, data = pair.source, pair.target
+	}
+	src, err = parse(raw)
+	if err != nil {
+		return src, dst, false
+	}
+	dst, err = parse(data)
+	return src, dst, err == nil
+}
 
 // preview identifies repeated Han phrases worth checking before the translator
 // reaches a new entry. Only the readers decide how to render them.
@@ -81,31 +119,42 @@ type phrase struct {
 	count int
 }
 
-// recurringTerms gives longer phrases priority over fragments with equal support.
-func recurringTerms(lines []string, known string) []phrase {
-	counts := make(map[string]phrase)
-	for i, line := range lines {
-		for _, span := range usageAlias.FindAllString(line, -1) {
-			chars := []rune(span)
-			for start := range chars {
-				for n := 2; n <= 4 && start+n <= len(chars); n++ {
-					text := string(chars[start : start+n])
-					term := counts[text]
-					if term.last == i+1 {
-						continue
-					}
-					if term.count == 0 {
-						term.text, term.first = text, i+1
-					}
-					term.count++
-					term.last = i + 1
-					counts[text] = term
-				}
+// eachPhrase enumerates the same Han sequences for previews and prior usage.
+func eachPhrase(line string, visit func(string)) {
+	for _, span := range usageAlias.FindAllString(line, -1) {
+		chars := []rune(span)
+		for start := range chars {
+			for n := 2; n <= 4 && start+n <= len(chars); n++ {
+				visit(string(chars[start : start+n]))
 			}
 		}
 	}
+}
+
+// phraseCounts measures distinct blocks rather than repetitions in one sentence.
+func phraseCounts(lines []string) map[string]phrase {
+	counts := make(map[string]phrase)
+	for i, line := range lines {
+		eachPhrase(line, func(text string) {
+			term := counts[text]
+			if term.last == i+1 {
+				return
+			}
+			if term.count == 0 {
+				term.text, term.first = text, i+1
+			}
+			term.count++
+			term.last = i + 1
+			counts[text] = term
+		})
+	}
+	return counts
+}
+
+// recurringTerms gives longer phrases priority over fragments with equal support.
+func recurringTerms(lines []string, known string) []phrase {
 	var ranked []phrase
-	for _, term := range counts {
+	for _, term := range phraseCounts(lines) {
 		if term.count >= 3 && !strings.Contains(known, term.text) {
 			ranked = append(ranked, term)
 		}
@@ -126,4 +175,114 @@ func recurringTerms(lines []string, known string) []phrase {
 		}
 	}
 	return result
+}
+
+// usageExample identifies one complete aligned paragraph, never an inferred
+// word-for-word translation.
+type usageExample struct {
+	// term records the match in the new range.
+	term phrase
+	// id identifies the earlier entry.
+	id string
+	// block is its one-based paragraph number.
+	block int
+	// source is the original passage containing the match.
+	source string
+	// target is the verified rendering of the entire passage.
+	target string
+	// score favors recurring phrases and probable names.
+	score int
+}
+
+// properName finds capitalized words away from the start of a sentence.
+var properName = regexp.MustCompile(`\p{L} (\p{Lu}\p{Ll}+)`)
+
+// collectUsage finds compact aligned examples. Prefer passages containing
+// an unfamiliar name over those mentioning only characters already listed.
+func collectUsage(best map[string]usageExample, terms map[string]phrase, id, glossary string, src, dst document) {
+	a, b := blocks.Split(src.body, -1), blocks.Split(dst.body, -1)
+	if len(a) != len(b) {
+		return
+	}
+	for k, line := range a {
+		if utf8.RuneCountInString(line)+utf8.RuneCountInString(b[k]) > 200 {
+			continue
+		}
+		nameScore := 0
+		for _, match := range properName.FindAllStringSubmatch(b[k], -1) {
+			nameScore = 1
+			if !strings.Contains(glossary, match[1]) {
+				nameScore = 2
+				break
+			}
+		}
+		eachPhrase(line, func(text string) {
+			term, ok := terms[text]
+			if !ok {
+				return
+			}
+			size := utf8.RuneCountInString(text)
+			// A two-character match in a long sentence rarely identifies
+			// which name in the translation corresponds to it.
+			if size == 2 && (nameScore == 0 && term.count < 2 || utf8.RuneCountInString(line) > 10) {
+				return
+			}
+			score := size + min(term.count, 3) + nameScore
+			old := best[text]
+			if old.score > score || old.score == score && len(old.target) <= len(b[k]) {
+				return
+			}
+			best[text] = usageExample{term, id, k + 1, line, b[k], score}
+		})
+	}
+}
+
+// showHistory offers compact precedents for unlisted Chinese terms. Keep
+// entire pairs so a truncated passage cannot hide the actual rendering.
+func (w *workflow) showHistory(i int, unlisted, glossary string) {
+	if i == 0 || !usageAlias.MatchString(unlisted) {
+		return
+	}
+	terms := phraseCounts(strings.Split(unlisted, "\n"))
+	// Suppress fragments of longer glossary entries and common prose.
+	eachPhrase(glossary, func(text string) { delete(terms, text) })
+	for text := range terms {
+		if strings.ContainsAny(text, "的了著着這这那個个是在有我你他她它們们就不也與与和把") {
+			delete(terms, text)
+		}
+	}
+	if len(terms) == 0 {
+		return
+	}
+	best := make(map[string]usageExample)
+	for j := i - 1; j >= max(0, i-historyEntries); j-- {
+		src, dst, ok := w.earlierTranslation(w.ids[j])
+		if ok {
+			collectUsage(best, terms, w.ids[j], glossary, src, dst)
+		}
+	}
+	ranked := make([]usageExample, 0, len(best))
+	for _, example := range best {
+		ranked = append(ranked, example)
+	}
+	slices.SortFunc(ranked, func(a, b usageExample) int {
+		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.term.first, b.term.first),
+			cmp.Compare(b.id, a.id), cmp.Compare(a.block, b.block), cmp.Compare(a.term.text, b.term.text))
+	})
+	var shown []usageExample
+	for _, item := range ranked {
+		if slices.ContainsFunc(shown, func(old usageExample) bool {
+			return strings.Contains(old.source, item.term.text) || strings.Contains(item.source, old.term.text)
+		}) {
+			continue
+		}
+		if len(shown) == 0 {
+			fmt.Fprintln(w.out, "Earlier usage (examples only):")
+		}
+		fmt.Fprintf(w.out, "  %s (%s #%d) %s → %s\n", item.term.text, item.id, item.block, item.source, item.target)
+		shown = append(shown, item)
+		if len(shown) == 4 {
+			break
+		}
+	}
 }

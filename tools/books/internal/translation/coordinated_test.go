@@ -605,3 +605,75 @@ func TestRevertedLocalRepair(t *testing.T) {
 	run(t, confirm, "review", "checkpoint", true)
 	run(t, queue, "review", "[1] 甲", false)
 }
+
+// TestRecoverDisplay checks recovery after a range was displayed but not yet confirmed.
+func TestRecoverDisplay(t *testing.T) {
+	queue := reviewQueue(t, "0037")
+	queue.Limit = 1
+	first := turn(t, queue, "review")
+	read := queue
+	read.Entry, read.Checkpoint = "0037", lastThrough(t, first)
+	second := turn(t, read, "review")
+	if !strings.Contains(second, "[2] 他有3本書。") {
+		t.Fatal(second)
+	}
+	// The writer fixes an earlier block while the reviewer is interrupted.
+	put(t, "out/test/0037/en.md", "# Afterword\n\nLittle Yuan ran.\n\nHe had three books.")
+	recovering := queue
+	recovering.Recover = true
+	result := turn(t, recovering, "review")
+	if !strings.Contains(result, "Confirmed through 1") || !strings.Contains(result, "Unconfirmed blocks 2–2") ||
+		lastThrough(t, result) != lastThrough(t, second) || strings.Contains(result, "He had three books.") {
+		t.Fatal(result)
+	}
+	// The reader can replay if their summary retained no proof of the reading.
+	replay := turn(t, queue, "review")
+	if !strings.Contains(replay, "Changed [1]") || !strings.Contains(replay, "[2] 他有3本書。") {
+		t.Fatal(replay)
+	}
+}
+
+// TestRecoverExplicitConfirmation preserves findings and never approves from a display.
+func TestRecoverExplicitConfirmation(t *testing.T) {
+	queue := reviewQueue(t, "0037")
+	shown := turn(t, queue, "review")
+	queue.Recover = true
+	result := turn(t, queue, "review")
+	if !strings.Contains(result, "Confirmed through 0") || !strings.Contains(result, "Unconfirmed blocks 1–2") ||
+		lastThrough(t, result) != lastThrough(t, shown) || strings.Contains(result, "Decision:") {
+		t.Fatal(result)
+	}
+	for _, name := range []string{"reader.checkpoint", "bilingual.review", "review"} {
+		if _, err := os.Stat("out/test/0037/" + name); !os.IsNotExist(err) {
+			t.Fatalf("recovery advanced %s: %v", name, err)
+		}
+	}
+	queue.Entry, queue.Checkpoint = "0037", lastThrough(t, result)
+	queue.Findings = []string{"1=Use the name"}
+	run(t, queue, "review", "Requested corrections", false)
+	queue.Entry, queue.Checkpoint, queue.Findings = "", "", nil
+	run(t, queue, "review", "No work", false)
+}
+
+// TestRecoverStaleDisplay falls back to fresh text for uncertain evidence.
+func TestRecoverStaleDisplay(t *testing.T) {
+	for _, changed := range []string{"draft", "receipt", "title"} {
+		t.Run(changed, func(t *testing.T) {
+			queue := reviewQueue(t, "0037")
+			previous := lastThrough(t, turn(t, queue, "review"))
+			queue.Recover = true
+			switch changed {
+			case "draft":
+				put(t, "out/test/0037/en.md", "# Afterword\n\nLittle Yuan ran.\n\nHe had three books.")
+			case "receipt":
+				put(t, "out/test/0037/reader.displayed", previous)
+			case "title":
+				put(t, "out/test/0037/en.md", "# New title\n\nThe boy ran.\n\nHe had three books.")
+			}
+			result := turn(t, queue, "review")
+			if strings.Contains(result, "Unconfirmed blocks") || !strings.Contains(result, "[1] 小遠跑了。") {
+				t.Fatal(result)
+			}
+		})
+	}
+}
