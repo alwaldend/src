@@ -288,3 +288,68 @@ run "patch_precedence" {
     error_message = "Apply common, role and node patches in order without leaking overrides to peers."
   }
 }
+
+run "lone_control_plane_keeps_default_taint" {
+  command = apply
+  variables {
+    nodes = { alpha = { machine_type = "controlplane", address = "192.0.2.10" } }
+  }
+  assert {
+    condition = one([
+      for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+      yamldecode(doc).taints["node-role.kubernetes.io/control-plane"] if try(yamldecode(doc).kind, "") == "KubeNodeConfig"
+    ]) == "NoSchedule"
+    error_message = "A lone control plane must keep its scheduling taint unless the caller opts in."
+  }
+}
+
+run "single_node" {
+  command = apply
+  variables {
+    single_node = true
+    nodes       = { alpha = { machine_type = "controlplane", address = "192.0.2.10" } }
+  }
+  assert {
+    condition = (
+      keys(output.vm_ids) == ["alpha"] &&
+      toset(talos_cluster.this.control_plane_nodes) == toset([talos_cluster.this.node]) &&
+      one([
+        for node in [for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) : yamldecode(doc)] :
+        contains(keys(node.labels), "node-role.kubernetes.io/control-plane") &&
+        contains(keys(node.labels), "node.kubernetes.io/exclude-from-external-load-balancers") &&
+        !can(node.taints["node-role.kubernetes.io/control-plane"]) if try(node.kind, "") == "KubeNodeConfig"
+      ])
+    )
+    error_message = "The only VM must bootstrap the cluster and allow workloads while retaining its control-plane labels."
+  }
+}
+
+run "single_node_caller_precedence" {
+  command = apply
+  variables {
+    single_node = true
+    nodes       = { alpha = { machine_type = "controlplane", address = "192.0.2.10" } }
+    patches = {
+      common = [<<-PATCH
+        apiVersion: v1alpha1
+        kind: KubeNodeConfig
+        taints:
+          node-role.kubernetes.io/control-plane: PreferNoSchedule
+      PATCH
+      ]
+    }
+  }
+  assert {
+    condition = one([
+      for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+      yamldecode(doc).taints["node-role.kubernetes.io/control-plane"] if try(yamldecode(doc).kind, "") == "KubeNodeConfig"
+    ]) == "PreferNoSchedule"
+    error_message = "Caller patches must still be able to customize scheduling on the single node."
+  }
+}
+
+run "reject_single_node_with_worker" {
+  command = plan
+  variables { single_node = true }
+  expect_failures = [var.single_node]
+}

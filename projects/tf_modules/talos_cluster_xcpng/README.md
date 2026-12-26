@@ -47,6 +47,30 @@ module "cluster" {
 }
 ```
 
+## Single-node cluster
+
+To run workloads on one VM, use these settings in the module call above.
+Point the API endpoint at this VM and adjust the example firewall to the
+single node and your deployment host.
+
+```hcl
+single_node    = true
+bootstrap_node = "alpha"
+nodes = {
+  alpha = { machine_type = "controlplane", address = "192.0.2.10" }
+}
+```
+
+`single_node` defaults to `false`. Enabling it requires exactly one node,
+the bootstrap control plane. The module removes the
+[Talos 1.14 scheduling taint](https://docs.siderolabs.com/talos/v1.14/deploy-and-manage-workloads/workloads-on-controlplane)
+before applying caller patches. The control-plane and external load
+balancer exclusion labels stay in place.
+
+The Kubernetes API and all workloads share the same downtime during a
+reboot. Back up the sole etcd member and keep persistent application data
+outside the disposable VM disks. Disable `single_node` when adding workers.
+
 ## Machine configuration
 
 The module sets the hostname, disk layout and static NoCloud network.

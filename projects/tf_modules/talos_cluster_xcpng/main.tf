@@ -99,6 +99,7 @@ data "talos_machine_configuration" "node" {
         grow    = true
       }
     })],
+    var.single_node ? [file("${path.module}/config/single-node.yaml")] : [],
     var.patches.common,
     var.patches[each.value.machine_type],
     each.value.patches,
