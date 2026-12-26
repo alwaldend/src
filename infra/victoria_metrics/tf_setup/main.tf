@@ -31,16 +31,15 @@ locals {
   ]))
 }
 
-resource "xenorchestra_vm" "victoria_metrics" {
+module "victoria_metrics" {
+  source = "../../../projects/tf_modules/xenorchestra_vm"
+
   name_label       = local.hostname
   name_description = "VictoriaMetrics single-node guest managed by infra/victoria_metrics"
   template         = data.xenorchestra_template.guest.id
   resource_set     = data.xenorchestra_resource_set.guest.id
-  cpus             = 2
-  memory_max       = 4 * 1024 * 1024 * 1024
-  memory_min       = 4 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = 1024
+  memory_max_mib   = 4096
   tags             = ["victoria_metrics", "src_infra_victoria_metrics"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -66,21 +65,13 @@ resource "xenorchestra_vm" "victoria_metrics" {
     }]
   })
 
-  network {
-    network_id       = data.xenorchestra_network.guest.id
-    mac_address      = local.mac
-    expected_ip_cidr = "${local.guest_address}/32"
-  }
+  network_id       = data.xenorchestra_network.guest.id
+  mac_address      = local.mac
+  expected_ip_cidr = "${local.guest_address}/32"
 
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${local.hostname} boot and metrics"
-    size       = 40 * 1024 * 1024 * 1024
-  }
-
-  timeouts {
-    create = "20m"
-  }
+  sr_id                = data.xenorchestra_sr.guest.id
+  boot_disk_name_label = "${local.hostname} boot and metrics"
+  boot_disk_size_gib   = 40
 }
 
 output "guest_address" {

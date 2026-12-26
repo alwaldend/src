@@ -5,7 +5,6 @@ terraform {
       version = "0.41.0"
     }
   }
-  backend "http" {}
 }
 
 provider "xenorchestra" {
@@ -39,16 +38,15 @@ locals {
   mac      = join(":", concat(["02"], [for i in range(5) : substr(sha256(local.hostname), i * 2, 2)]))
 }
 
-resource "xenorchestra_vm" "download" {
+module "download" {
+  source = "../../../projects/tf_modules/xenorchestra_vm/protected"
+
   name_label       = local.hostname
   name_description = "Static hosting managed by infra/download/local"
   template         = data.xenorchestra_template.download.id
   resource_set     = data.xenorchestra_resource_set.download.id
-  cpus             = 2
-  memory_max       = 2 * 1024 * 1024 * 1024
-  memory_min       = 2 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = 2048
+  memory_max_mib   = 2048
   tags             = ["download", "src_infra_download"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -65,25 +63,14 @@ resource "xenorchestra_vm" "download" {
       }]
     }]
   })
-  network {
-    network_id  = data.xenorchestra_network.download.id
-    mac_address = local.mac
-  }
-  disk {
-    sr_id      = data.xenorchestra_sr.download.id
-    name_label = "${local.hostname} boot"
-    size       = 20 * 1024 * 1024 * 1024
-  }
-  disk {
-    sr_id      = data.xenorchestra_sr.download.id
-    name_label = "${local.hostname} content"
-    size       = 100 * 1024 * 1024 * 1024
-  }
-  lifecycle {
-    # This provider owns disks with the VM; never silently delete content.
-    prevent_destroy = true
-  }
-  timeouts { create = "20m" }
+
+  network_id  = data.xenorchestra_network.download.id
+  mac_address = local.mac
+
+  sr_id = data.xenorchestra_sr.download.id
+  data_disks = [
+    { name_label = "${local.hostname} content", size_gib = 100 },
+  ]
 }
 
 output "address" { value = local.address }

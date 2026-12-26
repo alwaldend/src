@@ -6,6 +6,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 _DATA = glob(["*.tf"]) + [
     "//infra/cloud_init:xen_linux",
     "//infra/dev/dns:dnsconfig",
+    "//projects/tf_modules/xenorchestra_vm",
 ]
 
 al_terraform_package(

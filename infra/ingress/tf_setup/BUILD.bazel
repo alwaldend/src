@@ -17,6 +17,7 @@ _CONFIG = glob(
     "//infra/ingress/ansible:flux_pods",
     "//infra/ingress/ansible:inventory",
     "//infra/ingress/dns:dnsconfig",
+    "//projects/tf_modules/xenorchestra_vm",
 ]
 
 al_terraform_package(

@@ -1,0 +1,4 @@
+# These Terraform overrides define versioned lifecycle policies.
+!first_boot/override.tf
+!protected/override.tf
+!seeded/override.tf

@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -17,7 +18,15 @@ _CONFIG = [
     "//infra/ingress/dns:dnsconfig",
     "//infra/vault/dns:dnsconfig",
     "//infra/victoria_metrics/dns:dnsconfig",
+    "//projects/tf_modules/xenorchestra_vm",
 ]
+
+copy_file(
+    name = "test_cluster_id",
+    testonly = True,
+    src = "tests/cluster_id.tf",
+    out = "test_cluster_id.tf",
+)
 
 al_terraform_package(
     name = "tf_setup",
@@ -47,7 +56,7 @@ al_terraform_package(
             ],
             "validate": ["validate"],
         },
-        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
+        "data": _CONFIG + [":test_cluster_id"] + glob(["tests/*.tftest.hcl"]),
     },
 )
 

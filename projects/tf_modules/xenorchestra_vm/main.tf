@@ -124,8 +124,8 @@ variable "boot_disk_size_gib" {
   nullable = false
 
   validation {
-    condition     = var.boot_disk_size_gib > 0 && floor(var.boot_disk_size_gib) == var.boot_disk_size_gib
-    error_message = "Boot disk capacity must be a positive whole number of GiB."
+    condition     = var.boot_disk_size_gib > 0 && (var.boot_disk_size_gib * 1024) % 1 == 0
+    error_message = "Boot disk capacity must be a positive whole number of MiB."
   }
 }
 

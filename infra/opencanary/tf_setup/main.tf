@@ -5,8 +5,6 @@ terraform {
       version = "0.41.0"
     }
   }
-
-  backend "http" {}
 }
 
 provider "xenorchestra" {
@@ -37,16 +35,14 @@ locals {
   ]))
 }
 
-resource "xenorchestra_vm" "opencanary" {
+module "opencanary" {
+  source = "../../../projects/tf_modules/xenorchestra_vm"
+
   name_label       = local.hostname
   name_description = "OpenCanary honeypot managed by infra/opencanary"
   template         = data.xenorchestra_template.guest.id
   resource_set     = data.xenorchestra_resource_set.guest.id
-  cpus             = 2
-  memory_max       = 2 * 1024 * 1024 * 1024
-  memory_min       = 2 * 1024 * 1024 * 1024
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_max_mib   = 2048
   tags             = ["opencanary", "src_infra_opencanary"]
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -73,21 +69,11 @@ resource "xenorchestra_vm" "opencanary" {
     }]
   })
 
-  network {
-    network_id       = data.xenorchestra_network.guest.id
-    mac_address      = local.mac
-    expected_ip_cidr = "${local.record.address}/32"
-  }
+  network_id       = data.xenorchestra_network.guest.id
+  mac_address      = local.mac
+  expected_ip_cidr = "${local.record.address}/32"
 
-  disk {
-    sr_id      = data.xenorchestra_sr.guest.id
-    name_label = "${local.hostname} boot"
-    size       = 20 * 1024 * 1024 * 1024
-  }
-
-  timeouts {
-    create = "20m"
-  }
+  sr_id = data.xenorchestra_sr.guest.id
 }
 
 output "address" {

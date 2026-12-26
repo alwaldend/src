@@ -2,18 +2,20 @@ locals {
   dns    = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
   server = var.vms["server"]
 
+  hostnames = { for name, vm in var.vms : name => "${local.dns[vm.dns_key].A.name}.alwaldend.com" }
   vms = {
     for name, vm in var.vms : name => {
-      hostname = "${local.dns[vm.dns_key].A.name}.alwaldend.com"
-      address  = local.dns[vm.dns_key].A.address
+      hostname = local.hostnames[name]
+      mac = join(":", concat(["02"], [
+        for i in range(5) : substr(sha256(local.hostnames[name]), i * 2, 2)
+      ]))
+      address = local.dns[vm.dns_key].A.address
     }
   }
 }
 
-# Every host signs its own host key with the shared OpenHands SSH role, so the
-# MAC address is derived from the fully qualified hostname to stay stable and
-# unique per component without a separate registry.
-resource "xenorchestra_vm" "openhands" {
+module "openhands" {
+  source   = "../../../projects/tf_modules/xenorchestra_vm"
   for_each = var.vms
 
   name_label       = local.vms[each.key].hostname
@@ -21,10 +23,8 @@ resource "xenorchestra_vm" "openhands" {
   template         = data.xenorchestra_template.openhands.id
   resource_set     = data.xenorchestra_resource_set.openhands.id
   cpus             = each.value.cpus
-  memory_max       = each.value.memory_bytes
-  memory_min       = each.value.memory_bytes
-  auto_poweron     = true
-  power_state      = "Running"
+  memory_min_mib   = each.value.memory_bytes / (1024 * 1024)
+  memory_max_mib   = each.value.memory_bytes / (1024 * 1024)
   tags             = each.value.tags
 
   cloud_config = "#cloud-config\n${yamlencode(merge(
@@ -35,11 +35,9 @@ resource "xenorchestra_vm" "openhands" {
   cloud_network_config = yamlencode({
     version = 1
     config = [{
-      type = "physical"
-      name = var.xoa_guest_interface
-      mac_address = join(":", concat(["02"], [
-        for i in range(5) : substr(sha256(local.vms[each.key].hostname), i * 2, 2)
-      ]))
+      type        = "physical"
+      name        = var.xoa_guest_interface
+      mac_address = local.vms[each.key].mac
       subnets = [{
         type            = "static"
         address         = "${local.vms[each.key].address}/24"
@@ -49,25 +47,11 @@ resource "xenorchestra_vm" "openhands" {
     }]
   })
 
-  network {
-    network_id = data.xenorchestra_network.openhands.id
-    mac_address = join(":", concat(["02"], [
-      for i in range(5) : substr(sha256(local.vms[each.key].hostname), i * 2, 2)
-    ]))
-  }
+  network_id  = data.xenorchestra_network.openhands.id
+  mac_address = local.vms[each.key].mac
 
-  # A single-disk cloud template maps its boot disk to xvda. The agent server
-  # carries the conversations, workspaces and bash events for every backend
-  # conversation, so it gets a larger root disk than the other components.
-  disk {
-    sr_id      = data.xenorchestra_sr.openhands.id
-    name_label = "${local.vms[each.key].hostname} boot"
-    size       = each.value.disk_bytes
-  }
-
-  timeouts {
-    create = "20m"
-  }
+  sr_id              = data.xenorchestra_sr.openhands.id
+  boot_disk_size_gib = each.value.disk_bytes / (1024 * 1024 * 1024)
 }
 
 output "vm_addresses" {

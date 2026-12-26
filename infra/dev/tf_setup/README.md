@@ -16,7 +16,7 @@ Ansible then configures the runner and its UUID-mounted cache filesystem.
 Bootstrap the development OIDC identity and apply its resource-set assignment
 through infra/xcp_ng before running `:tf.apply`. The XO session is scoped to
 this owner and revoked at exit; no shared administrator token is injected.
-For an explicitly authorized recreation, use `:tf.apply -- -replace=xenorchestra_vm.secure1`
+For an explicitly authorized recreation, use `:tf.apply -- -replace=module.secure1.xenorchestra_vm.this`
 and review its interactive replacement plan before confirming.
 
 The existing private-key injector seeds the initial Ed25519 host key. Cloud-init
@@ -40,7 +40,7 @@ disk's position null during planning. Initialize the VM disk first, then apply
 the complete root to publish its observed device:
 
 ```sh
-bazel run //infra/dev/tf_setup:tf.apply -- -target=xenorchestra_vm.secure1
+bazel run //infra/dev/tf_setup:tf.apply -- -target=module.secure1.xenorchestra_vm.this
 bazel run //infra/dev/tf_setup:tf.apply
 ```
 

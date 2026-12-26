@@ -14,5 +14,6 @@ Ansible formats and mounts the second disk at `/srv/download` without force.
 provider owns disks with the VM. There is no automatic retained-disk replacement
 workflow on XCP-ng. Do not remove that guard as a routine upgrade step.
 
-`tf.plan` and `tf.apply` are live operations. `tf_tests.fmt_test` and the
-`offline` entry point with backend-disabled initialization validate source.
+`tf.plan` and `tf.apply` are live operations. `tf_tests.fmt_test`,
+`tf_tests.validate_test` and `tf_tests.test_test` run offline. The
+`offline` entry point also supports backend-disabled initialization.

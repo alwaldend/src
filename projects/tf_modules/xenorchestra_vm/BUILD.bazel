@@ -5,7 +5,17 @@ package(transitive_visibility = "//projects:transitive_consumers")
 
 filegroup(
     name = "xenorchestra_vm",
-    srcs = ["main.tf"],
+    srcs = [
+        "first_boot/main.tf",
+        "first_boot/outputs.tf",
+        "first_boot/override.tf",
+        "main.tf",
+        "protected/main.tf",
+        "protected/override.tf",
+        "seeded/main.tf",
+        "seeded/outputs.tf",
+        "seeded/override.tf",
+    ],
     visibility = ["//infra:__subpackages__"],
 )
 
