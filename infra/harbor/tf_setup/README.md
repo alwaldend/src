@@ -12,7 +12,10 @@ disks and back up the single etcd member before replacing the node.
 
 ## Provisioning order
 
-1. Verify the [AppRole](../approle/README.md) and [DC1 DNS](../dns/README.md).
+1. Complete [Flux discovery](../../flux/tf_setup/README.md#service-account-discovery)
+   and the [FluxInstance release](../../flux/tf/README.md#remote-deployment-identities).
+   Reconcile the [AppRole](../approle/README.md) for read access to the
+   public issuer record and verify [DC1 DNS](../dns/README.md).
    Check that the API alias resolves to the node address from dev1 and Flux.
 2. Verify the [Xen Orchestra resource set](../../xcp_ng/tf/README.md)
    for `src_infra_harbor`. The synchronized Harbor identity needs the
@@ -34,7 +37,16 @@ disks and back up the single etcd member before replacing the node.
 
 ## Flux access
 
-The Kubernetes API firewall admits the Harbor node, its pod network,
-dev1 and the Flux node. The [central Flux deployment](../README.md#planned-registry-deployment)
-still needs a trusted deployment identity and namespace-scoped RBAC.
-Cluster setup gives Flux no administrator binding and installs no charts.
+The module's default Flux trust adds the Flux node to the API firewall
+alongside the Harbor node, its pod network and dev1. The API accepts
+tokens issued by `https://flux.alwaldend.com:6443` for audience `harbor`
+with subject `system:serviceaccount:harbor:harbor-deployer`. It maps this
+identity to the Kubernetes user `flux:system:serviceaccount:harbor:harbor-deployer`
+without importing groups. Vault administrators keep their existing binding.
+
+After rollout, verify that a token with this audience authenticates as that
+user and that a token for another audience fails. Workload writes must remain
+forbidden until a namespace RoleBinding is in place. The
+[central Flux deployment](../README.md#planned-registry-deployment) still
+needs the Harbor namespace, workload permissions and a remote HelmRelease.
+This root installs no charts.

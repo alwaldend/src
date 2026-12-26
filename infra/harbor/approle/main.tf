@@ -11,6 +11,21 @@ data "vault_identity_group" "shared" {
   group_name = each.key
 }
 
+locals {
+  flux_issuer = jsondecode(file("${path.module}/../../../projects/tf_modules/talos_cluster_xcpng/flux.json"))
+}
+
+resource "vault_policy" "flux_issuer" {
+  name = "src_infra_harbor_flux_issuer"
+  policy = jsonencode({
+    path = {
+      "${local.flux_issuer.mount}/data/${local.flux_issuer.name}" = {
+        capabilities = ["read"]
+      }
+    }
+  })
+}
+
 module "src_infra_harbor_dns" {
   source  = "../../vault/tf/dns_access"
   name    = "src_infra_harbor"
@@ -28,6 +43,7 @@ module "src_infra_harbor_approle" {
   policies = [
     module.src_infra_harbor_dns.policy_name,
     module.src_infra_harbor_ssh.policy,
+    vault_policy.flux_issuer.name,
   ]
   backend          = data.vault_auth_backend.approle.path
   backend_accessor = data.vault_auth_backend.approle.accessor

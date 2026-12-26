@@ -119,6 +119,7 @@ resource "helm_release" "instance" {
   atomic    = true
 
   values = [yamlencode({
+    deploymentTargets = jsondecode(file("${path.module}/../deployment-targets.json"))
     distribution = {
       version  = local.flux_version
       registry = local.registry

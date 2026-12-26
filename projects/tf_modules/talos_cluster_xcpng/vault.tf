@@ -12,11 +12,12 @@ variable "vault" {
 }
 
 locals {
+  kubernetes_ca = base64decode(talos_machine_secrets.this.machine_secrets.certs.k8s.cert)
   access_config = jsonencode({
     talos_ca      = talos_machine_secrets.this.client_configuration.ca_certificate
     talos_crt     = talos_machine_secrets.this.client_configuration.client_certificate
     talos_key     = talos_machine_secrets.this.client_configuration.client_key
-    kubernetes_ca = base64decode(talos_machine_secrets.this.machine_secrets.certs.k8s.cert)
+    kubernetes_ca = local.kubernetes_ca
   })
 }
 

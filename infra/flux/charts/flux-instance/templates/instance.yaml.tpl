@@ -19,3 +19,12 @@ spec:
   cluster:
     type: kubernetes
     networkPolicy: true
+  kustomize:
+    patches:
+      - target:
+          kind: Deployment
+          name: helm-controller
+        patch: |
+          - op: add
+            path: /spec/template/spec/containers/0/args/-
+            value: --feature-gates=ObjectLevelWorkloadIdentity=true

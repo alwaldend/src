@@ -1,6 +1,16 @@
 # Generate real machine configurations locally. No VM, Vault or Talos API calls.
 mock_provider "xenorchestra" {}
-mock_provider "vault" {}
+mock_provider "vault" {
+  mock_data "vault_kv_secret_v2" {
+    defaults = {
+      data = {
+        issuer        = "https://flux.example.org:6443"
+        address       = "192.0.2.60"
+        kubernetes_ca = "test-flux-ca"
+      }
+    }
+  }
+}
 
 override_resource {
   target = talos_cluster.this
@@ -437,4 +447,90 @@ run "per_node_memory_limits" {
     )
     error_message = "Use the requested 2–4 GiB range and preserve fixed 6 GiB RAM on the other node."
   }
+}
+
+run "trust_flux_by_default" {
+  command = apply
+  variables {
+    patches = {}
+    kubernetes_api = {
+      allowed_subnets = ["192.0.2.10/32", "10.244.0.0/16"]
+      vault_oidc      = { issuer = "https://vault.example.org", audience = "client" }
+    }
+  }
+  assert {
+    condition = (
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+        [for jwt in yamldecode(doc).configuration.jwt : jwt if jwt.issuer.url == "https://flux.example.org:6443"]
+        if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
+        ]) == [{
+        issuer               = { url = "https://flux.example.org:6443", audiences = ["lab"], certificateAuthority = "test-flux-ca" }
+        claimValidationRules = [{ claim = "sub", requiredValue = "system:serviceaccount:lab:lab-deployer" }]
+        claimMappings        = { username = { claim = "sub", prefix = "flux:" } }
+      }] &&
+      !strcontains(data.talos_machine_configuration.node["beta"].machine_configuration, "flux.example.org")
+    )
+    error_message = "Only control planes may trust the exact cluster-specific Flux subject and audience without mapping groups."
+  }
+  assert {
+    condition = one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+      one([for jwt in yamldecode(doc).configuration.jwt : jwt if jwt.issuer.url == "https://vault.example.org"])
+      if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
+      ]) == {
+      issuer = {
+        url                  = "https://vault.example.org"
+        audiences            = ["client"]
+        certificateAuthority = file("../../../data/ssl/alwaldend.com/pki_ca_servers.crt")
+      }
+      claimMappings = {
+        username = { claim = "sub", prefix = "vault:" }
+        groups   = { claim = "groups", prefix = "vault:" }
+      }
+    }
+    error_message = "Keep the separate Vault client, CA and administrator group mapping when Flux is enabled."
+  }
+  assert {
+    condition = (
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+        toset(yamldecode(doc).ingress[*].subnet)
+        if try(yamldecode(doc).name == "kubernetes-api" && yamldecode(doc).portSelector == { protocol = "tcp", ports = [6443] }, false)
+      ]) == toset(["192.0.2.10/32", "10.244.0.0/16", "192.0.2.60/32"]) &&
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+        yamldecode(doc).configuration.anonymous.conditions[*].path if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
+      ]) == ["/livez", "/readyz"]
+    )
+    error_message = "Append just the Flux host and keep anonymous requests limited to health."
+  }
+}
+
+run "issuer_discovery_without_self_trust" {
+  command = apply
+  variables {
+    flux_disabled = true
+    patches       = {}
+    kubernetes_api = {
+      allowed_subnets  = ["192.0.2.10/32"]
+      vault_oidc       = { issuer = "https://vault.example.org", audience = "client" }
+      issuer_discovery = true
+    }
+  }
+  assert {
+    condition = (
+      length(data.vault_kv_secret_v2.flux) == 0 &&
+      !strcontains(data.talos_machine_configuration.node["alpha"].machine_configuration, "192.0.2.60/32") &&
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+        yamldecode(doc).configuration.anonymous.conditions[*].path if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
+      ]) == ["/livez", "/readyz", "/.well-known/openid-configuration", "/openid/v1/jwks"] &&
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+        one(yamldecode(doc).configuration.jwt).issuer.url if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
+      ]) == "https://vault.example.org"
+    )
+    error_message = "The hub must bootstrap independently, keep Vault login and expose only health and service account discovery."
+  }
+}
+
+run "reject_reserved_target_namespace" {
+  command = plan
+  variables { cluster_name = "kube-system" }
+  expect_failures = [var.flux_disabled]
 }

@@ -1,0 +1,4 @@
+# Replace the generated authentication document so anonymous paths stay explicit.
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+$patch: delete

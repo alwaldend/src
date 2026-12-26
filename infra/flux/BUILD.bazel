@@ -1,3 +1,4 @@
+load("@rules_python//python:defs.bzl", "py_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//infra:al_config.bzl", "infra_xo_login")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
@@ -26,6 +27,22 @@ al_helm_chart_package(
     deps = ["//projects/helm_charts:default"],
 )
 
+py_test(
+    name = "flux_instance_test",
+    size = "small",
+    srcs = ["test/flux_instance_test.py"],
+    args = [
+        "$(rootpath //tools/helm)",
+        "$(rootpath charts/flux-instance/Chart.yaml)",
+    ],
+    data = [
+        "charts/flux-instance/Chart.yaml",
+        ":flux_instance",
+        "//tools/helm",
+    ],
+    deps = ["@com_alwaldend_src_pip//pyyaml"],
+)
+
 sh_test(
     name = "operator_ingress_test",
     srcs = ["test/operator_ingress.sh"],
@@ -49,6 +66,12 @@ filegroup(
         ":operator_ingress_archive",
     ],
     visibility = ["//infra/flux/tf:__pkg__"],
+)
+
+filegroup(
+    name = "deployment_targets",
+    srcs = ["deployment-targets.json"],
+    visibility = ["//infra/flux:__subpackages__"],
 )
 
 filegroup(
@@ -152,7 +175,7 @@ infra_terraform_dns_config(
 
 docs_filegroup(
     name = "docs",
-    srcs = glob(["*.md"]),
+    srcs = [":deployment_targets"] + glob(["*.md"]),
     visibility = ["//infra:__pkg__"],
     deps = subpackages(
         include = ["*"],

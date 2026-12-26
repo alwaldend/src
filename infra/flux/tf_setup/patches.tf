@@ -1,45 +1,35 @@
 locals {
-  server_ca = file("${path.module}/../../../data/ssl/alwaldend.com/pki_ca_servers.crt")
-  authentication = {
-    apiVersion = "v1alpha1"
-    kind       = "KubeAuthenticationConfig"
-    configuration = {
-      apiVersion = "apiserver.config.k8s.io/v1"
-      kind       = "AuthenticationConfiguration"
-      anonymous = {
-        enabled    = true
-        conditions = [{ path = "/livez" }, { path = "/readyz" }]
-      }
-      jwt = [{
-        issuer = {
-          url                  = var.oidc_issuer
-          audiences            = [var.oidc_client_id]
-          certificateAuthority = local.server_ca
-        }
-        claimMappings = {
-          username = { claim = "sub", prefix = "vault:" }
-          groups   = { claim = "groups", prefix = "vault:" }
-        }
-      }]
-    }
-  }
-
+  flux_path     = jsondecode(file("${path.module}/../../../projects/tf_modules/talos_cluster_xcpng/flux.json"))
+  targets       = jsondecode(file("${path.module}/../deployment-targets.json"))
   ingress_hosts = yamldecode(file("${path.module}/../../ingress/ansible/inventory.yaml")).ingress.hosts
-  api_clients = [
-    local.node.address,
-    jsondecode(file("${path.module}/../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address,
-    jsondecode(file("${path.module}/../../vault/dns/dnsconfig.json")).records.host1.A.address,
-    jsondecode(file("${path.module}/../../victoria_metrics/dns/dnsconfig.json")).records.local.A.address,
-    split("/", local.ingress_hosts["host1.ingress.alwaldend.com"].wg_ip)[0],
+  target_subnets = [
+    for target in local.targets :
+    "${jsondecode(file("${path.module}/../../${target}/dns/dnsconfig.json")).records.controlplane1.A.address}/32"
   ]
-  api_rule = {
-    apiVersion   = "v1alpha1"
-    kind         = "NetworkRuleConfig"
-    name         = "kubernetes-api"
-    portSelector = { protocol = "tcp", ports = [6443] }
-    ingress = concat(
-      [for address in local.api_clients : { subnet = "${address}/32" }],
-      [{ subnet = "10.244.0.0/16" }], # Talos pod network
-    )
+  kubernetes_api = {
+    issuer_discovery = length(local.targets) > 0
+    vault_oidc = {
+      issuer   = var.oidc_issuer
+      audience = var.oidc_client_id
+    }
+    allowed_subnets = concat(local.target_subnets, [
+      "${local.node.address}/32",
+      "${jsondecode(file("${path.module}/../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address}/32",
+      "${jsondecode(file("${path.module}/../../vault/dns/dnsconfig.json")).records.host1.A.address}/32",
+      "${jsondecode(file("${path.module}/../../victoria_metrics/dns/dnsconfig.json")).records.local.A.address}/32",
+      "${split("/", local.ingress_hosts["host1.ingress.alwaldend.com"].wg_ip)[0]}/32",
+      "10.244.0.0/16", # Talos pod network
+    ])
   }
+}
+
+# Only the public discovery metadata is readable by managed clusters.
+resource "vault_kv_secret_v2" "flux_issuer" {
+  mount = local.flux_path.mount
+  name  = local.flux_path.name
+  data_json = jsonencode({
+    issuer        = local.endpoint
+    address       = local.node.address
+    kubernetes_ca = module.cluster.kubernetes_ca
+  })
 }

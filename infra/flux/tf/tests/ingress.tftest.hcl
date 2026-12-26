@@ -10,6 +10,15 @@ run "single_node_https" {
   }
 
   assert {
+    condition = try(
+      yamldecode(one(helm_release.instance.values)).deploymentTargets == jsondecode(file("../deployment-targets.json")) &&
+      contains(yamldecode(one(helm_release.instance.values)).deploymentTargets, "harbor"),
+      false
+    )
+    error_message = "Supply all registered deployment targets, including Harbor, to the FluxInstance release."
+  }
+
+  assert {
     condition = (
       local.dns_records.ingress.dsp == ["dc1"] &&
       local.dns_records.ingress.A.name == "ingress.flux" &&

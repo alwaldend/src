@@ -10,6 +10,7 @@ _CONFIG = [
     "operator_ingress.tf",
     "//data/ssl/alwaldend.com:ica_servers",
     "//infra/flux:charts",
+    "//infra/flux:deployment_targets",
     "//infra/flux:operator_issuer",
     "//infra/flux/dns:dnsconfig",
     "//infra/images/defs/cert_manager:images.json",

@@ -53,6 +53,21 @@ The Operator exchanges the authorization code with Vault.
 See the
 [diagram source](docs/network-access.mmd) and [certificate setup](tf/README.md#operator-ingress).
 
+## Remote cluster authentication
+
+[Harbor](../harbor/tf_setup/README.md#flux-access) is the first registered
+target. Its Kubernetes API trusts short-lived tokens from the Flux cluster.
+The [Flux setup](tf_setup/README.md#service-account-discovery) opens issuer
+discovery to the target node. The [FluxInstance release](tf/README.md#remote-deployment-identities)
+owns the deployment account. Harbor still needs workload authorization and a
+remote release.
+
+For each additional single-node target, add its cluster name to
+[deployment-targets.json](deployment-targets.json) and its DNS inventory
+to the setup root's Bazel data. The firewall reads the target's
+`controlplane1` address. Grant its setup identity read access to the
+public issuer record as in the [Harbor AppRole](../harbor/approle/README.md).
+
 ## Proposed project deployments to existing clusters
 
 Each team owns its Helm chart in `alwaldend/src`. The platform owns the
@@ -72,8 +87,8 @@ access to the Flux cluster.
 2. **Project registration.** The Operator creates a `GitRepository` and a
    `Kustomization` that applies only the platform manifests under
    `infra/flux/sync/` to the central cluster. In each project's namespace,
-   these manifests define a `GitRepository`, a `HelmRelease`, a target
-   ConfigMap and a service account.
+   these manifests define a `GitRepository`, a `HelmRelease` and a target
+   ConfigMap referencing the deployment account created by the platform.
 3. **Chart updates.** Teams sign in to Forgejo with Vault OIDC and submit
    changes under `projects/<project>/deploy/`. Both project sources fetch
    the same branch. Each `HelmRelease` selects its chart directory.
@@ -143,7 +158,7 @@ would send it to the remote API, where it would need its own Flux controller.
   `provider: generic`, the target API address, CA and a target-specific
   audience in the platform-owned ConfigMap. Set `data.serviceAccountName`
   to a dedicated service account in `project-a` with no local workload
-  permissions. Enable object-level workload identity on helm-controller.
+  permissions. The instance enables object-level workload identity on helm-controller.
   Each target needs the Flux cluster's [OIDC discovery document][discovery]
   and public signing keys. Verify API access, discovery and key rotation
   before onboarding. Accept only the expected issuer, audience and service

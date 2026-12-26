@@ -5,12 +5,12 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 _CONFIG = [
     "config/administrators.yaml",
-    "config/reset-authentication.yaml",
     "main.tf",
     "patches.tf",
-    "//data/ssl/alwaldend.com:ica_servers",
     "//infra/dev/dns:dnsconfig",
+    "//infra/flux:deployment_targets",
     "//infra/flux/dns:dnsconfig",
+    "//infra/harbor/dns:dnsconfig",
     "//infra/ingress/ansible:inventory",
     "//infra/vault/dns:dnsconfig",
     "//infra/victoria_metrics/dns:dnsconfig",
