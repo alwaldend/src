@@ -6,7 +6,7 @@ description: Provision Talos NoCloud guests and bootstrap Kubernetes through Xen
 Use `//projects/tf_modules/talos_cluster_xcpng` in the calling Terraform
 package's data. Supply the repository's Talos, Vault and Xen Orchestra providers,
 authenticated provider sessions, and a protected state backend.
-The caller owns DNS, the Kubernetes API endpoint, the NoCloud template
+The caller owns DNS records, the Kubernetes API endpoint, the NoCloud template
 with Xen guest tools, and the Xen Orchestra resource set.
 
 ## Example
@@ -14,9 +14,8 @@ with Xen guest tools, and the Xen Orchestra resource set.
 From a root at `infra/<project>/tf_setup`, replace the example labels and
 addresses with the project's inventory. Provide a stable endpoint that
 resolves to the control plane or a load balancer before first boot. Copy
-[resolver.yaml](examples/resolver.yaml) and [firewall.yaml](examples/firewall.yaml)
-into that root's `config/` directory, adapt them to the cluster and include
-them in the root's Bazel data.
+[firewall.yaml](examples/firewall.yaml) into that root's `config/` directory,
+adapt it to the cluster and include it in the root's Bazel data.
 
 ```hcl
 module "cluster" {
@@ -37,7 +36,6 @@ module "cluster" {
     prefix_length = 25
   }
   patches = {
-    common       = [file("${path.module}/config/resolver.yaml")]
     controlplane = [file("${path.module}/config/firewall.yaml")]
   }
   nodes = {
@@ -78,6 +76,14 @@ Each node's key is its hostname unless you set `hostname`. Use distinct
 cluster names on a shared LAN. The cluster name and hostname determine
 each VM's MAC address, so keep both stable.
 
+Every node uses `network.gateway` for DNS by default. Set
+`network.nameservers` to an ordered list of addresses to replace the
+gateway, or to `[]` to supply your own `ResolverConfig` patch.
+
+Talos trusts the repository's server CA for image pulls from
+`forgejo.alwaldend.com` only. Set `trust_forgejo_registry = false` to
+omit this `RegistryTLSConfig` patch.
+
 Talos applies the caller's [configuration patches](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching)
 after the module defaults in this order.
 
@@ -90,7 +96,7 @@ contain several YAML documents. Use separate list entries to patch the same
 document twice. For example, add `patches = [file("${path.module}/config/beta.yaml")]`
 inside `beta` to override a worker setting on that node.
 
-The caller owns DNS and API firewall policy. Ensure every node can resolve
+The caller owns API firewall policy. Ensure every node can resolve
 the endpoint during bootstrap. The example allows TCP 6443 from the two
 nodes, the pod subnet and a deployment host. Update the rule when adding
 nodes or clients. The module supplies no Kubernetes API allowlist if you
@@ -124,6 +130,12 @@ repository too. A full repository affects all its guests.
 
 The defaults target Talos v1.14 and Kubernetes 1.37.1. Each node gets two
 vCPUs and 4 GiB of fixed RAM unless overridden with `cpus` or `memory_gib`.
+To request ballooning, set the node's `memory_min_gib` below `memory_gib`.
+Omitting the minimum keeps RAM fixed at the configured maximum.
+
+Verify guest balloon support and size the minimum for all workloads.
+[XCP-ng can shrink a VM to its minimum during live migration](https://docs.xcp-ng.org/vms/).
+[Talos 1.14 requires at least 2 GiB for a control plane](https://docs.siderolabs.com/talos/v1.14/getting-started/system-requirements).
 
 NoCloud seeds each VM. Terraform submits subsequent machine configuration
 changes through the Talos API in `no_reboot` mode. Template changes apply

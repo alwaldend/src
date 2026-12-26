@@ -108,8 +108,15 @@ optional and preserve the caller's patch order.
 
 #### Scenario: Use only the module defaults
 
-- **WHEN** no patches are supplied
-- **THEN** the module generates the hostname, static NoCloud network and role-specific disk layout without adding site DNS or API rules
+- **WHEN** the caller supplies no patches or network overrides
+- **THEN** every node gets its hostname, static network, role-specific disks and gateway DNS without an API firewall rule
+- **AND** the internal server CA is scoped to the Forgejo registry
+
+#### Scenario: Customize node networking
+
+- **WHEN** the caller supplies nameservers
+- **THEN** those addresses replace the gateway default in order and an empty list omits the resolver patch
+- **AND** disabling Forgejo trust independently omits the registry CA patch
 
 ### Requirement: Talos network identities
 
@@ -142,3 +149,19 @@ running workloads on a single control plane.
 
 - **WHEN** the caller omits the option
 - **THEN** Talos keeps its default scheduling policy even for a lone control plane
+
+### Requirement: Talos VM memory limits
+
+The Talos module SHALL accept an optional minimum memory per node and
+keep the existing maximum and fixed RAM defaults.
+
+#### Scenario: Request ballooning selectively
+
+- **WHEN** a caller supplies a lower `memory_min_gib` on one node
+- **THEN** the seeded VM receives that minimum and the `memory_gib` maximum in MiB
+- **AND** other nodes without a minimum retain fixed memory at their own maximum
+
+#### Scenario: Reject invalid bounds
+
+- **WHEN** the requested minimum is below 1 GiB or above the maximum
+- **THEN** Terraform rejects the configuration before provisioning

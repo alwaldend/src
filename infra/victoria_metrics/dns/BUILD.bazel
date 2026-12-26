@@ -21,6 +21,7 @@ filegroup(
     name = "dnsconfig",
     srcs = ["dnsconfig.json"],
     visibility = [
+        "//infra/flux/tf_setup:__pkg__",
         "//infra/grafana/tf:__pkg__",
         "//infra/victoria_metrics:__subpackages__",
     ],

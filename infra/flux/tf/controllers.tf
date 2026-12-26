@@ -59,9 +59,6 @@ resource "helm_release" "traefik" {
       repository = "${local.mirror_owner}/${basename(local.traefik_image.repository)}"
       tag        = "${local.traefik_image.tag}@${local.traefik_image.digest}"
     }
-    nodeSelector = {
-      "kubernetes.io/hostname" = split(".", local.dns_records.worker1.A.name)[0]
-    }
     ports = {
       web       = null
       websecure = { nodePort = local.ingress_access.nodePort }

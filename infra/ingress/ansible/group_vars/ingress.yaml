@@ -38,7 +38,7 @@ traefik_services:
     target: "{{ nas_dns_records.cloud_dc1.A.address }}:443"
   flux:
     hostname: "{{ flux_records.operator.CNAME.name }}"
-    target: "{{ flux_records.worker1.A.address }}:{{ flux_access.nodePort }}"
+    target: "{{ flux_records.controlplane1.A.address }}:{{ flux_access.nodePort }}"
   t3code-dev1:
     hostname: t3code.dev1.dev.alwaldend.com
     target: "dc1.t3code.dev1.dev.alwaldend.com"

@@ -8,9 +8,9 @@ flowchart TB
         vault["Vault OIDC<br/>vault.alwaldend.com:8200"]
 
         subgraph cluster[" "]
-            worker["Flux cluster · Traefik<br/>worker1.flux.alwaldend.com:30443"]
+            ingress["Flux cluster · Traefik<br/>controlplane1.flux.alwaldend.com:30443"]
             operator["Flux Operator<br/>operator.flux.alwaldend.com"]
-            worker -->|"Proxy UI requests"| operator
+            ingress -->|"Proxy UI requests"| operator
         end
 
         lan -.->|"Direct HTTPS"| vault
@@ -18,5 +18,5 @@ flowchart TB
     end
 
     lan -->|"mTLS · 443"| publicGW
-    publicGW -->|"Verified HTTPS<br/>over WireGuard"| worker
+    publicGW -->|"Verified HTTPS<br/>over WireGuard"| ingress
     publicGW -.->|"Vault login<br/>HTTPS over WireGuard"| vault

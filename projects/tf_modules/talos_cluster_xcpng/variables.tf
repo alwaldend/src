@@ -24,10 +24,11 @@ variable "xcpng" {
 }
 
 variable "network" {
-  description = "Static IPv4 network shared by the guests."
+  description = "Static IPv4 network shared by the guests. Nameservers default to the gateway. Set nameservers to [] to omit the resolver patch."
   type = object({
     prefix_length = number
     gateway       = string
+    nameservers   = optional(list(string))
   })
 
   validation {
@@ -40,15 +41,23 @@ variable "network" {
   }
 }
 
+variable "trust_forgejo_registry" {
+  description = "Trust the internal server CA for image pulls from forgejo.alwaldend.com."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "nodes" {
   description = "Hostnames default to VM keys. Each node can override the hostname, sizing and Talos configuration."
   type = map(object({
-    machine_type = string
-    hostname     = optional(string)
-    address      = string
-    cpus         = optional(number, 2)
-    memory_gib   = optional(number, 4)
-    patches      = optional(list(string), [])
+    machine_type   = string
+    hostname       = optional(string)
+    address        = string
+    cpus           = optional(number, 2)
+    memory_gib     = optional(number, 4)
+    memory_min_gib = optional(number)
+    patches        = optional(list(string), [])
   }))
 
   validation {
@@ -68,6 +77,13 @@ variable "nodes" {
       ])
     )
     error_message = "Use distinct names and usable IPv4 addresses on the guest subnet, positive sizing and controlplane or worker roles."
+  }
+
+  validation {
+    condition = alltrue([for node in var.nodes :
+      node.memory_min_gib == null ? true : node.memory_min_gib >= 1 && node.memory_min_gib <= node.memory_gib
+    ])
+    error_message = "Each memory_min_gib must be at least 1 GiB and no greater than memory_gib."
   }
 }
 
