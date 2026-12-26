@@ -151,8 +151,18 @@ func (w *workflow) prepare(id string) error {
 			return fmt.Errorf("stale workspace %s, preserve the draft and prepare in fresh scratch", dir)
 		}
 	}
+	var priorFrozen []byte
+	if w.Input != "" {
+		priorFrozen, _ = os.ReadFile(w.local(id, "frozen"))
+		if err := w.stageRepair(id, staged, priorFrozen); err != nil {
+			return fmt.Errorf("prepare revised review: %w", err)
+		}
+	}
 	if err := w.freezeSource(id, staged, w.Input != ""); err != nil {
 		return fmt.Errorf("prepare handoff: %w", err)
+	}
+	if w.Input != "" {
+		w.preserveDrafting(id, priorFrozen)
 	}
 	draft := w.local(id, w.To+".md")
 	if _, err := os.Stat(draft); os.IsNotExist(err) && w.pin(id, w.To) != "" {
@@ -541,10 +551,17 @@ func (w *workflow) compareRange(id string) (bool, error) {
 	if w.Checkpoint != "" {
 		return true, w.checkpoint(id, raw, dst.Title, b)
 	}
-	var previous []string
+	var previous, original []string
 	if w.Resume {
 		previous, err = w.readCheckpoint(id, raw, dst.Title)
-		if err != nil {
+		if w.Next && err == errStaleCheckpoint {
+			previous, original = w.repairPrefix(id, raw, src, dst.Title, b)
+			if previous == nil {
+				fmt.Fprintln(w.out, "Stale checkpoint, reread from block 1")
+			} else {
+				fmt.Fprintf(w.out, "Local repair, recheck changes through block %d and read new blocks\n", len(previous))
+			}
+		} else if err != nil {
 			return false, err
 		}
 		start = len(previous)
@@ -552,7 +569,7 @@ func (w *workflow) compareRange(id string) (bool, error) {
 			return false, fmt.Errorf("draft shorter than checkpoint, reconcile the removed blocks")
 		}
 	}
-	changed := previous != nil && !slices.Equal(previous, b[:start])
+	changed := original != nil || previous != nil && !slices.Equal(previous, b[:start])
 	if w.Wait > 0 && len(b) <= start && start < len(a) && !changed {
 		return false, nil
 	}
@@ -561,7 +578,7 @@ func (w *workflow) compareRange(id string) (bool, error) {
 	}
 	fmt.Fprintf(w.out, "%s: %s\n%s: %s\nDraft blocks: %d/%d\n", w.From, src.Title, w.To, dst.Title, len(b), len(a))
 	if changed {
-		w.showEdits(previous, a, b)
+		w.showEdits(previous, original, a, b)
 	} else if start > 0 {
 		fmt.Fprintln(w.out, through(raw, dst.Title, b[:start]))
 	}
@@ -582,15 +599,25 @@ func (w *workflow) compareRange(id string) (bool, error) {
 }
 
 // showEdits merges adjacent context and leaves new blocks to the range printer.
-func (w *workflow) showEdits(previous, source, draft []string) {
+func (w *workflow) showEdits(previous, original, source, draft []string) {
+	if original == nil {
+		original = source
+	}
 	next := 0
 	for i, old := range previous {
-		if old == draft[i] {
+		if old == draft[i] && original[i] == source[i] {
 			continue
 		}
 		next = max(next, i-1)
 		for ; next < min(i+2, len(previous)); next++ {
-			if previous[next] != draft[next] {
+			if original[next] != source[next] {
+				fmt.Fprintf(w.out, "Changed [%d]\n    Source before: %s\n    Source after: %s\n", next+1, original[next], source[next])
+				if previous[next] != draft[next] {
+					fmt.Fprintf(w.out, "    Before: %s\n    After: %s\n", previous[next], draft[next])
+				} else {
+					fmt.Fprintf(w.out, "    %s\n", draft[next])
+				}
+			} else if previous[next] != draft[next] {
 				fmt.Fprintf(w.out, "Changed [%d] %s\n    Before: %s\n    After: %s\n", next+1, source[next], previous[next], draft[next])
 			} else {
 				fmt.Fprintf(w.out, "[%d] %s\n    %s\n", next+1, source[next], draft[next])

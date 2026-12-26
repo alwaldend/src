@@ -130,8 +130,11 @@ check the manifest before resuming the same pair.
 
 ### Freeze each local source
 
-Stage three to five inspected entries at a time, staying within the
-requested range. Set `first` to the stable starting ID and `count` to
+For damaged originals, compare each affected chapter in full against a
+second readable edition. Resolve isolated recognition errors in context
+and preserve genuine variants. Keep three to five verified entries ahead
+of the translator, replenishing the buffer as drafts arrive. Stay within
+the requested range. Set `first` to the stable starting ID and `count` to
 the number of entries, including any intervening notes. For example,
 
 ```bash
@@ -175,9 +178,22 @@ For a single unchanged entry or an explicit repair, use one of
 
 Check the staged source against the original before handing it off.
 `status` lists prepared IDs separately from validated drafts. Keep the
-reference frozen. If a repair is necessary, notify both readers and
-repeat the second command. A changed reference invalidates existing
-validation and approval. Reconcile the draft and repeat both checks.
+reference frozen. If a repair is necessary, pause that entry and notify
+both readers. Use the second command for a full reread. If a correction
+is strictly local and preserves paragraph alignment, use
+
+```bash
+"$book" prepare "${pair[@]}" --entry "$id" --input "$corrected_markdown" --local-repair
+```
+
+Resolve outstanding requests first. The operator must check the scope
+of the edit. Use a full reread for moved passages, changes to identities
+or relationships, or uncertainty about context. The command checks the
+old coverage and falls back to a full read when it cannot verify reuse.
+Reconcile the draft, refresh any brief and resubmit. The reviewer checks
+the old and new readings, target edits, surrounding passages and unread
+text with `review --next` before checkpointing again. A changed reference
+always requires fresh validation and explicit independent approval.
 Publish the corrected source with the translation after
 batch review. Both pins are recorded together after receipt verification.
 
@@ -248,7 +264,9 @@ The independent reviewer can start as soon as the first chunk lands.
 Use one command per handoff. After reading all displayed text, pass the
 exact final `Through N` line as `$through`. Include corrections with
 repeated `--finding '18=Restore the missing negation'` arguments. Use
-zero for the title. Confirm only the last displayed prefix.
+zero for the title. Send meaning and continuity problems promptly. Bundle
+style edits into the same checkpoint and avoid a second pass for equivalent
+word choices. Confirm only the last displayed prefix.
 
 ```bash
 "$book" review "${pair[@]}" --next --wait 3m
@@ -302,6 +320,26 @@ blocks approval until corrected and rechecked. The CLI verifies the
 snapshot and coverage. It cannot verify the reader’s identity. The
 translator must never issue an approval.
 
+If an independent check finds an error after approval and before
+publication, the reviewer can reopen that exact pair. Get the current
+`Fingerprint` from the first command and use it in the second.
+
+```bash
+"$book" review "${pair[@]}" --entry "$id"
+"$book" review "${pair[@]}" --entry "$id" --reopen --request "$fingerprint" \
+  --finding '18=Restore the missing negation'
+```
+
+This withdraws approval and queues the correction for the translator.
+You can inspect and reopen an approved pair with new batch findings
+without accepting them. Pending findings still block approval and publication.
+Publication, reopening and source restaging take an exclusive lock on the
+book directory. If the lock is busy, check the pins after the other command
+finishes before retrying.
+Use `advance --fix` and `review --next` as usual, then repeat the batch
+check before publishing. Use the published revision workflow for entries
+already in the manifest.
+
 ### Manual recovery and published revisions
 
 For a single entry use `compare --entry "$id" --start 1 --limit 125`
@@ -332,10 +370,9 @@ minute. Timing runs from the latest display of the matching range to
 receipt of the translated text. It includes lookups, corrections written
 alongside the new text and model latency. Only new blocks count toward
 words. A correction alone adds no range. Missing timing data cannot
-establish a generation rate. Before restaging a repaired original, save
-the entry’s `stats` output if you need its initial drafting rates.
-Restaging changes the source receipt, so the current report omits
-timings that belong to the previous text.
+establish a generation rate. Explicit source repairs preserve earlier
+measurements as `superseded drafting` revisions. Count each delivered
+word once when reporting throughput, even when a passage was redrafted.
 
 The report also gives UTC receipt times, elapsed intervals and the observed
 span for consecutive entries. Preparation can overlap earlier work. File
@@ -345,8 +382,21 @@ elapsed time, not agent utilization. For token deltas, add one
 only the sessions for the requested work. The CLI reads cumulative
 counters immediately before and within the observed window. Cached input
 is included in input. Missing counters or baselines report unavailable.
-The window excludes later packaging and may include other work in a
-shared session. Keep session logs out of the repository and S3.
+The default window excludes later packaging. For a full run, record the
+UTC time before source preparation and after verified delivery. Supply
+both RFC 3339 timestamps to report the selected span and measure token
+deltas across that window, including coordination. For example,
+
+```bash
+"$book" stats "${pair[@]}" --entry "$first" --limit "$count" \
+  --start-time "$started" --end-time "$delivered" \
+  --session "coordinator=$operator" --session "translator=$translator" \
+  --session "reviewer=$reviewer" --session "source=$editor" --session "sample=$reader"
+```
+
+Identify mixed sessions and missing counters. Keep session logs out of
+the repository and S3. Report the translator-to-approval interval
+separately. Overlapping review time belongs to the same elapsed interval.
 
 ### Check and publish a batch
 

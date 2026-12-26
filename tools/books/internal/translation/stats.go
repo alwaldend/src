@@ -12,6 +12,8 @@ import (
 
 // draftChunk measures one accepted append, independently of concurrent work.
 type draftChunk struct {
+	// Revision numbers superseded sources in drafting order. Zero is current.
+	Revision int `json:"revision,omitempty"`
 	// First is the first translated source block, numbered from one.
 	First int `json:"first"`
 	// Last is the final block supplied in this append.
@@ -30,7 +32,7 @@ func (w *workflow) startDrafting(id, at string) {
 	}
 }
 
-// draftChunks ignores missing, damaged or superseded local timing data.
+// draftChunks accepts only timing history bound to the supplied frozen receipt.
 func (w *workflow) draftChunks(id string, frozen []byte) []draftChunk {
 	data, err := os.ReadFile(w.local(id, "drafting"))
 	if err != nil {
@@ -41,7 +43,42 @@ func (w *workflow) draftChunks(id string, frozen []byte) []draftChunk {
 	if !ok || json.Unmarshal(body, &chunks) != nil {
 		return nil
 	}
+	for _, c := range chunks {
+		if c.Revision < 0 || c.Revision > len(chunks) || c.First < 1 || c.Last < c.First || c.Words < 1 || c.Elapsed < 0 {
+			return nil
+		}
+	}
 	return chunks
+}
+
+// preserveDrafting moves measured appends into history after an explicit repair.
+// A retry with an identical source leaves the active range and its clock alone.
+func (w *workflow) preserveDrafting(id string, priorFrozen []byte) {
+	frozen, err := os.ReadFile(w.local(id, "frozen"))
+	if err != nil || bytes.Equal(frozen, priorFrozen) {
+		return
+	}
+	if err := os.Remove(w.local(id, "drafting.start")); err != nil && !os.IsNotExist(err) {
+		fmt.Fprintln(w.out, "Could not retire drafting start:", err)
+	}
+	var chunks []draftChunk
+	if bytes.HasPrefix(priorFrozen, []byte(w.base(id))) {
+		chunks = w.draftChunks(id, priorFrozen)
+	}
+	// A restored source must not revive a receipt from an interrupted restage.
+	// Replace such a receipt with empty history when no prior work can be verified.
+	if len(chunks) == 0 && len(w.draftChunks(id, frozen)) == 0 {
+		return
+	}
+	revision := 1
+	for i, c := range chunks {
+		if c.Revision == 0 {
+			chunks[i].Revision = revision
+		} else {
+			revision = c.Revision + 1
+		}
+	}
+	w.saveDrafting(id, frozen, chunks)
 }
 
 // recordDrafting keeps timing optional so an unmeasured append remains recoverable.
@@ -55,12 +92,17 @@ func (w *workflow) recordDrafting(u update, received time.Time) {
 	}
 	frozen := []byte(w.sourceRecord(u.id, u.raw))
 	chunks := w.draftChunks(u.id, frozen)
-	for len(chunks) > 0 && chunks[len(chunks)-1].Last >= u.chunk.First {
+	for len(chunks) > 0 && chunks[len(chunks)-1].Revision == 0 && chunks[len(chunks)-1].Last >= u.chunk.First {
 		chunks = chunks[:len(chunks)-1]
 	}
-	data, err := json.Marshal(append(chunks, u.chunk))
+	w.saveDrafting(u.id, frozen, append(chunks, u.chunk))
+}
+
+// saveDrafting replaces only the optional measurements for this source.
+func (w *workflow) saveDrafting(id string, frozen []byte, chunks []draftChunk) {
+	data, err := json.Marshal(chunks)
 	if err == nil {
-		err = save(w.local(u.id, "drafting"), append([]byte(digest(frozen)+"\n"), data...))
+		err = save(w.local(id, "drafting"), append([]byte(digest(frozen)+"\n"), data...))
 	}
 	if err != nil {
 		fmt.Fprintln(w.out, "Drafting timing unavailable:", err)
@@ -76,7 +118,12 @@ func (w *workflow) showDrafting(id string) {
 		return
 	}
 	for _, c := range chunks {
-		fmt.Fprintf(w.out, "%s drafting blocks=%d-%d words=%d", id, c.First, c.Last, c.Words)
+		if c.Revision > 0 {
+			fmt.Fprintf(w.out, "%s superseded drafting revision=%d", id, c.Revision)
+		} else {
+			fmt.Fprintf(w.out, "%s drafting", id)
+		}
+		fmt.Fprintf(w.out, " blocks=%d-%d words=%d", c.First, c.Last, c.Words)
 		if c.Elapsed <= 0 {
 			fmt.Fprintln(w.out, " elapsed=unavailable wpm=unavailable")
 			continue
@@ -86,6 +133,9 @@ func (w *workflow) showDrafting(id string) {
 			elapsed = elapsed.Round(time.Millisecond)
 		}
 		fmt.Fprintf(w.out, " elapsed=%s wpm=%.1f\n", elapsed, float64(c.Words)/c.Elapsed.Minutes())
+	}
+	if chunks[len(chunks)-1].Revision != 0 {
+		fmt.Fprintln(w.out, id, "drafting unavailable")
 	}
 }
 
@@ -203,6 +253,24 @@ func (w *workflow) stats() error {
 		return fmt.Errorf("no local timing data")
 	}
 	fmt.Fprintln(w.out, "Observed span:", end.Sub(start).Round(time.Second))
+	if w.StartTime != "" || w.EndTime != "" {
+		if w.StartTime == "" || w.EndTime == "" {
+			return fmt.Errorf("supply both --start-time and --end-time")
+		}
+		var err error
+		start, err = time.Parse(time.RFC3339, w.StartTime)
+		if err != nil {
+			return fmt.Errorf("parse --start-time: %w", err)
+		}
+		end, err = time.Parse(time.RFC3339, w.EndTime)
+		if err != nil {
+			return fmt.Errorf("parse --end-time: %w", err)
+		}
+		if !end.After(start) {
+			return fmt.Errorf("--end-time must be after --start-time")
+		}
+		fmt.Fprintln(w.out, "Selected span:", end.Sub(start))
+	}
 	if len(w.Sessions) == 0 {
 		fmt.Fprintln(w.out, "Tokens unavailable (supply --session role=path)")
 	}

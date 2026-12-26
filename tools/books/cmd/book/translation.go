@@ -38,10 +38,13 @@ func translationCommand(op, description string) *cobra.Command {
 	}
 	if op == "stats" {
 		flags.StringArrayVar(&o.Sessions, "session", nil, "role=path to a dedicated Codex session JSONL (repeatable)")
+		flags.StringVar(&o.StartTime, "start-time", "", "begin measuring elapsed time and token usage at this RFC 3339 timestamp")
+		flags.StringVar(&o.EndTime, "end-time", "", "measure through this RFC 3339 timestamp (requires --start-time)")
 		flags.IntVar(&o.Limit, "limit", 10, "number of entries starting at --entry")
 	}
 	if op == "prepare" {
 		flags.BoolVar(&o.Stage, "stage", false, "prepare a reviewed group from --entry, with optional --input directory of corrections")
+		flags.BoolVar(&o.LocalRepair, "local-repair", false, "preserve verified reading for an aligned, local correction supplied with --entry and --input")
 	}
 	if op == "prepare" || op == "readback" || op == "preview" {
 		flags.IntVar(&o.Limit, "limit", 1, "number of consecutive entries starting at --entry")
@@ -80,6 +83,7 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.BoolVar(&o.Next, "next", false, "check submitted text locally and return the next independent review task")
 		flags.BoolVar(&o.FullRead, "full-read", false, "attest an independent full read instead of checkpoint coverage")
 		flags.StringVar(&o.Request, "request", "", "fingerprint or coordinated decision requiring corrections")
+		flags.BoolVar(&o.Reopen, "reopen", false, "withdraw an unpublished approval with --entry, --request and --finding")
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for --request, zero for heading (repeatable)")
 		flags.StringVar(&o.Approve, "approve", "", "fingerprint or coordinated decision checked by the independent reviewer")
 	}

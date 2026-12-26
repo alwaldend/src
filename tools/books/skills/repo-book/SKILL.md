@@ -139,7 +139,8 @@ or repair. The [actor diagram](references/translation.mmd) shows the
 handoffs. Use the [book commands](../../README.md#sequential-translation)
 for flags, recovery and examples.
 
-- **Parent.** Build the CLI and pinned inputs once. Use `book status`
+- **Parent.** Build the CLI and pinned inputs once. For a benchmark record
+  the UTC start before source preparation. Use `book status`
   with the reading duplicate map to resume. Keep credentials, writer
   receipts and build logs out of the readers’ contexts. Use
   `book normalize --limit N` to scan the requested range. Count author
@@ -151,18 +152,23 @@ for flags, recovery and examples.
   record the question. Never invent dialogue or a pause. Mark notes with
   `kind: author-note`. Preserve both URLs for a replacement edition. Record
   block numbers, witness URLs for restorations and any contextual repairs.
-  Keep deliberate overrides separate from generated previews. If a
-  chapter has frequent recognition errors, check the whole chapter
-  against a second text before release. Scattered errors can escape
-  the scan, and source changes require a fresh read.
-- **Parent.** Release the first inspected entries promptly and keep three
-  to five ahead using `book prepare --stage --entry FIRST --limit N`.
+  Keep deliberate overrides separate from generated previews. For a
+  damaged edition, compare each affected chapter in full against a second
+  readable text before release, even when the scan is quiet. Distinguish
+  edition variants from damage. Flag missing evidence and unresolved
+  passages for the operator before handing off that entry.
+- **Parent.** Release the first verified entries promptly. Refill a rolling
+  buffer of three to five verified entries as the translator consumes them
+  using `book prepare --stage --entry FIRST --limit N`.
   Pass `--input DIR` for overrides. Check the staged diff and freeze each
   reference. For later damage, pause the affected entry, alert both readers,
-  save initial range timings for benchmarks, restage explicitly with
-  `prepare --entry ID --input PATH`, preserve drafts
-  and reconcile alignment. Refresh briefs, validation and independent
-  review. Use standalone `replace` or `normalize --accept` for source-only
+  preserve drafts and restage with `prepare --entry ID --input PATH`.
+  Add `--local-repair` only after confirming unchanged alignment and
+  strictly local meaning. Check the returned scope. For moved passages,
+  story-wide implications or uncertainty, use ordinary preparation and
+  reread in full. Reconcile alignment, refresh briefs and resubmit for
+  fresh validation and independent approval. Use standalone `replace` or
+  `normalize --accept` for source-only
   publication. Keep paired repairs together through publication.
 - **Both readers.** Keep durable terminology, relationships and voice in
   the book glossary. Keep current events and unresolved references in
@@ -187,14 +193,21 @@ for flags, recovery and examples.
   corrections with the next range using repeated `--fix 'TOKEN=replacement'`
   arguments from the returned `Fix` tokens. For corrections alone omit
   `--at` and stdin. Reuse an unchanged range. Continue drafting immediately.
+  After the last submission, use `next --role translator --wait 3m` for
+  late requests until the reviewer confirms final approval. Agent messages
+  alone miss corrections queued by the CLI.
   Reserve manual `submit` for separately edited drafts and recovery.
 - **Reviewer during drafting.** Start or recover with `book review --next --wait 3m`.
   Read every heading, paragraph and transition for omissions, additions,
   speaker, tone, names, idioms, negation, numbers and links. Attach the
   exact last `Through N` line via `--entry ID --checkpoint` and repeated
   `--finding 'block=correction'` arguments as needed. Use zero for the
-  title. Follow the returned entry, read ahead and revisit changed blocks
-  with neighbors. Reassess skipped findings on concurrent edits. Reread
+  title. Send fidelity and continuity problems promptly. Bundle stylistic
+  improvements with the range's findings and avoid separate rounds for
+  interchangeable wording. Follow the returned entry and read ahead.
+  Inspect changed source and target passages with their neighbors and all
+  unread blocks. Reuse verified coverage elsewhere. Look up only missing
+  context. Reassess skipped findings on concurrent edits. Reread
   when coverage is uncertain. After a complete checkpoint, inspect the
   validated metadata and every diagnostic. With the same `review --next`
   command and `--entry ID`, use `--request DECISION` with findings or
@@ -210,7 +223,9 @@ for flags, recovery and examples.
   before `book validate --batch --accept`. Recheck after changes. For a
   workflow benchmark, preselect a reproducible sample across chapters and
   have a fresh reader compare it without earlier findings or performance
-  data. Resolve material issues through the normal revision path. Sampling
+  data. For a late finding on an approved, unpublished entry, have the
+  reviewer use `review --entry ID --reopen --request FINGERPRINT --finding ...`.
+  Correct, recheck, approve again and repeat batch validation. Sampling
   supplements full bilingual review.
 - Require approval of every current pair before the first upload. Publish
   only when authorized through `book publish` and the owning writer, then
@@ -222,12 +237,15 @@ for flags, recovery and examples.
   the chapter list and S3.
 - Report progress every five entries, blockers and delivery. Use
   `book status` for counts, next ID, findings and separate manual questions.
-  Use `book stats --entry FIRST --limit N` for observed range rates. Measure
-  batch speed from translator start through last approval less explicit
-  pauses. Separate preparation and delivery. Count dedicated readers,
-  source editing and any blind assessment, disclosing missing counters,
-  cached input and significant stalls. Distinguish fidelity corrections,
-  terminology and stylistic edits.
+  Use `book stats --entry FIRST --limit N` for observed range rates and
+  superseded drafts. Report translator start through last approval less
+  explicit pauses separately from source preparation through verified
+  delivery. Use `--start-time` and `--end-time` for the full window.
+  Include coordinator, source editor, readers and blind assessment usage
+  by role. Disclose missing counters and unrelated work in shared sessions.
+  Report uncached input per 1,000 delivered words, separate waits from
+  other calls, and count reopened chapters and repeated reading.
+  Distinguish fidelity, terminology and stylistic corrections.
 
 ## 4. Verify stored Markdown and any requested build targets
 

@@ -104,6 +104,51 @@ func approve(t *testing.T, o Options, id string) string {
 	return o.Approve
 }
 
+// beforePins exercises a concurrent command after upload and before pin replacement.
+type beforePins func()
+
+// Write runs the competing commands while the original publisher still owns its receipt.
+func (check beforePins) Write(data []byte) (int, error) {
+	if bytes.HasPrefix(data, []byte("Verified receipt ")) {
+		check()
+	}
+	return len(data), nil
+}
+
+// TestPublishProtectsApproval keeps a verified writer receipt tied to its approved pair.
+func TestPublishProtectsApproval(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Writer = "0037", "./writer"
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	run(t, o, "validate", "0037", false)
+	key := approve(t, o, o.Entry)
+	batch := o
+	batch.Entry, batch.Batch = "", true
+	run(t, batch, "validate", "Checked: 1", false)
+	ready := groupFile(t, "out/test/0037/ready.md")
+	put(t, o.Writer, `#!/bin/sh
+echo 'path = "books/story/0037/en.md", integrity = "`+digest([]byte(ready))+`",'
+`)
+	request := o
+	request.Accept, request.Reopen, request.Request = false, true, key
+	request.Findings = []string{"1=Use the name"}
+	repair := o
+	repair.Input = "repair.md"
+	put(t, repair.Input, strings.Replace(groupFile(t, "out/test/0037/source.md"), "跑", "走", 1))
+	checked := false
+	check := beforePins(func() {
+		checked = true
+		t.Run("withdraw", func(t *testing.T) { run(t, request, "review", "lock book", true) })
+		t.Run("restage", func(t *testing.T) { run(t, repair, "prepare", "lock book", true) })
+	})
+	if err := Run(t.Context(), check, "publish", o); err != nil || !checked {
+		t.Fatalf("publication failed or skipped writer: %v", err)
+	}
+	run(t, request, "review", "unpublished", true)
+}
+
 // TestPublish retries a partial batch without replacing unrelated pins.
 func TestPublish(t *testing.T) {
 	o := fixture(t)
@@ -1156,9 +1201,23 @@ func TestSubmissionGuard(t *testing.T) {
 	run(t, o, "next", "No work", false)
 }
 
+// TestRepairScope prevents opting into local review for implicit or grouped inputs.
+func TestRepairScope(t *testing.T) {
+	o := fixture(t)
+	o.LocalRepair = true
+	run(t, o, "prepare", "--local-repair requires", true)
+	o.Entry = "0037"
+	run(t, o, "prepare", "--local-repair requires", true)
+	o.Stage, o.Input, o.Limit = true, "edits", 1
+	run(t, o, "prepare", "--local-repair requires", true)
+	if _, err := os.Stat("out/test/0037"); !os.IsNotExist(err) {
+		t.Fatal("invalid repair arguments must not stage anything")
+	}
+}
+
 // TestSessionWindow counts cumulative deltas only within the selected batch.
 func TestSessionWindow(t *testing.T) {
-	t.Chdir(t.TempDir())
+	o := fixture(t)
 	put(t, "usage.jsonl", `{"timestamp":"2026-01-01T00:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"cached_input_tokens":50,"output_tokens":10}}}}
 {"timestamp":"2026-01-01T00:00:02Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":150,"cached_input_tokens":90,"output_tokens":20}}}}
 {"timestamp":"2026-01-01T00:00:04Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":500,"cached_input_tokens":400,"output_tokens":200}}}}`)
@@ -1167,6 +1226,18 @@ func TestSessionWindow(t *testing.T) {
 	if err != nil || !ok || got.Input != 50 || got.Cached != 40 || got.Output != 10 {
 		t.Fatal(got, ok, err)
 	}
+	o.Entry, o.Limit = "0037", 1
+	run(t, o, "prepare", "0037", false)
+	o.Sessions = []string{"coordinator=usage.jsonl"}
+	o.StartTime = "2026-01-01T00:00:01Z"
+	run(t, o, "stats", "--start-time and --end-time", true)
+	o.EndTime = "2026-01-01T00:00:05Z"
+	run(t, o, "stats", "Selected span: 4s", false)
+	run(t, o, "stats", "coordinator input=400 cached=350 uncached=50 output=190 total=590", false)
+	o.StartTime = "2026-01-01T00:00:06Z"
+	run(t, o, "stats", "after", true)
+	o.StartTime = "yesterday"
+	run(t, o, "stats", "--start-time", true)
 }
 
 // TestNextInOrder covers continuity before validation, approval and duplicate work.

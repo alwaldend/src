@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"git.alwaldend.com/alwaldend/src/tools/books/internal/epub"
@@ -35,14 +36,22 @@ type Options struct {
 	Next bool
 	// Stage prepares a group of reviewed source previews.
 	Stage bool
+	// LocalRepair attests that a single correction preserves alignment and has local scope.
+	LocalRepair bool
 	// FullRead attests that the reviewer read the entire validated pair directly.
 	FullRead bool
 	// Request identifies the exact reviewed pair needing corrections.
 	Request string
+	// Reopen withdraws approval of an unpublished pair for a late correction.
+	Reopen bool
 	// Findings contains numbered correction requests.
 	Findings []string
 	// Sessions lists dedicated role logs for optional local statistics.
 	Sessions []string
+	// StartTime begins an optional RFC 3339 measurement window.
+	StartTime string
+	// EndTime includes activity through the specified delivery time.
+	EndTime string
 	// Book is the repository-relative package containing files.json.
 	Book string
 	// From identifies the source language filename.
@@ -128,6 +137,20 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	if o.Work == "" {
 		o.Work = filepath.Join("out", "translation", o.Book, o.From+"-"+o.To)
 	}
+	// Serialize pin changes and approval withdrawals from the first pin read
+	// through the last receipt. The directory survives files.json replacement.
+	publishes := op == "publish" || (op == "normalize" || op == "replace") && o.Accept
+	withdraws := o.Reopen || op == "prepare" && o.Input != "" && !o.Stage
+	if publishes || withdraws {
+		dir, err := os.Open(o.Book)
+		if err != nil {
+			return fmt.Errorf("open book directory: %w", err)
+		}
+		defer dir.Close()
+		if err := syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+			return fmt.Errorf("lock book %s for publication or correction: %w", o.Book, err)
+		}
+	}
 	w := workflow{Options: o, out: out}
 	data, err := os.ReadFile(filepath.Join(o.Book, "files.json"))
 	if err != nil {
@@ -158,6 +181,12 @@ func Run(ctx context.Context, out io.Writer, op string, o Options) error {
 	}
 	if o.Entry != "" && (!component.MatchString(o.Entry) || w.pin(o.Entry, o.From) == "") {
 		return fmt.Errorf("unknown entry %q", o.Entry)
+	}
+	if o.LocalRepair && (op != "prepare" || o.Entry == "" || o.Input == "" || o.Stage) {
+		return fmt.Errorf("--local-repair requires prepare --entry ID --input FILE without --stage")
+	}
+	if o.Reopen && (op != "review" || o.Next || o.Entry == "" || o.Request == "" || len(o.Findings) == 0 || w.pin(o.Entry, o.To) != "") {
+		return fmt.Errorf("--reopen requires manual review of an unpublished --entry with --request and --finding")
 	}
 	switch op {
 	case "prepare":
@@ -376,7 +405,10 @@ func (w *workflow) reviewPair() error {
 	if key == "" {
 		return fmt.Errorf("%s needs current validation", id)
 	}
-	if n, stale := w.pending(id); n != 0 || stale {
+	// A new batch finding can be the reason to reopen a current approval.
+	// Inspection and withdrawal must not acknowledge it or admit a stale pair.
+	inspectApproved := w.Approve == "" && w.approved(id, pair)
+	if n, stale := w.pending(id); stale || n != 0 && !inspectApproved {
 		return fmt.Errorf("%s has pending findings or missing validation", id)
 	}
 	if w.Request != "" || len(w.Findings) > 0 {

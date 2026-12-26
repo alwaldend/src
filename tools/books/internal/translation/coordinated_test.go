@@ -77,6 +77,76 @@ func TestCoordinatedReview(t *testing.T) {
 	run(t, idle, "review", "No work", false)
 }
 
+// TestReopenApproval sends a blind finding through normal corrections before publication.
+func TestReopenApproval(t *testing.T) {
+	queue := reviewQueue(t, "0037")
+	decide := queue
+	decide.Entry, decide.Checkpoint = "0037", lastThrough(t, turn(t, queue, "review"))
+	decide.Approve, decide.Checkpoint = decisionToken(t, turn(t, decide, "review")), ""
+	run(t, decide, "review", "Approved", false)
+
+	request := queue
+	request.Next, request.Entry = false, "0037"
+	_, key, _ := strings.Cut(turn(t, request, "review"), "Fingerprint: ")
+	request.Request = strings.TrimSpace(key)
+	request.Findings = []string{"1=Use the name"}
+	run(t, request, "review", "fingerprint", true)
+	request.Reopen = true
+	combined := request
+	combined.Next = true
+	run(t, combined, "review", "manual review", true)
+	stale := request
+	stale.Request = "old"
+	run(t, stale, "review", "fingerprint", true)
+	bad := request
+	bad.Findings = []string{"9=No such block"}
+	run(t, bad, "review", "block", true)
+	run(t, queue, "review", "No work", false)
+	run(t, request, "review", "Requested corrections", false)
+	run(t, decide, "review", "corrections", true)
+	writer := queue
+	writer.Next, writer.Role = false, "translator"
+	writer.Fixes = []string{replacement(t, turn(t, writer, "next"), "0037:1", "Little Yuan ran.")}
+	run(t, writer, "advance", "Submitted", false)
+	changed := turn(t, queue, "review")
+	if !strings.Contains(changed, "Changed [1]") {
+		t.Fatal(changed)
+	}
+	decide.Checkpoint, decide.Approve = lastThrough(t, changed), ""
+	decide.Approve, decide.Checkpoint = decisionToken(t, turn(t, decide, "review")), ""
+	run(t, decide, "review", "Approved", false)
+	run(t, request, "review", "fingerprint", true)
+	manifest := groupFile(t, "books/story/files.json")
+	put(t, "books/story/files.json", strings.Replace(manifest, `"integrity":{`, `"integrity":{"0037/en.md":"published",`, 1))
+	run(t, request, "review", "unpublished", true)
+}
+
+// TestReopenPending lets the reviewer act on a new diagnostic without accepting it.
+func TestReopenPending(t *testing.T) {
+	o := reviewQueue(t, "0037")
+	o.Entry, o.Checkpoint = "0037", lastThrough(t, turn(t, o, "review"))
+	o.Approve, o.Checkpoint = decisionToken(t, turn(t, o, "review")), ""
+	run(t, o, "review", "Approved", false)
+	put(t, "books/story/glossary.md", "| 小遠 | Yuanzi | nickname |\n")
+	batch := o
+	batch.Next, batch.Entry, batch.Approve, batch.Batch = false, "", "", true
+	run(t, batch, "validate", "Yuanzi", false)
+	o.Next, o.Approve = false, ""
+	_, key, _ := strings.Cut(turn(t, o, "review"), "Fingerprint: ")
+	o.Approve = strings.TrimSpace(key)
+	run(t, o, "review", "pending findings", true)
+	o.Reopen, o.Request, o.Approve = true, o.Approve, ""
+	o.Findings = []string{"1=Use Yuanzi"}
+	report := groupFile(t, "out/test/0037/entry.pending")
+	put(t, "out/test/0037/entry.pending", "stale")
+	run(t, o, "review", "missing validation", true)
+	put(t, "out/test/0037/entry.pending", report)
+	run(t, o, "review", "Requested corrections", false)
+	batch.Batch, batch.Writer = false, "./writer"
+	run(t, batch, "publish", "pending findings", true)
+	run(t, batch, "status", "Validated locally: 1", false)
+}
+
 // TestCoordinatedReadAhead keeps corrections and approvals ordered while another draft is readable.
 func TestCoordinatedReadAhead(t *testing.T) {
 	o := reviewQueue(t, "0037", "0038")
@@ -212,4 +282,183 @@ func TestCoordinatedWait(t *testing.T) {
 			})
 		})
 	}
+}
+
+// repairSource is a correction with enough context on either side to check range selection.
+const repairSource = "---\ntitle: T\nsource: https://example.org/37\n---\n\n甲\n\n乙\n\n丙改\n\n丁\n\n戊\n\n己\n\n庚"
+
+// repairDraft covers the entire source, including text the reviewer may not yet have seen.
+const repairDraft = "# Story\n\nOne\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n\nSeven"
+
+// repairQueue confirms a prefix and returns separate reviewer and editor inputs.
+func repairQueue(t *testing.T, count int) (Options, Options, string) {
+	t.Helper()
+	edit := fixture(t)
+	edit.Entry = "0037"
+	replaceSource(t, edit.Entry, strings.Replace(repairSource, "丙改", "丙", 1))
+	run(t, edit, "prepare", edit.Entry, false)
+	put(t, "out/test/0037/en.md", repairDraft)
+	run(t, edit, "submit", "Submitted", false)
+	queue := edit
+	queue.Entry, queue.Next, queue.Limit = "", true, count
+	first := queue
+	first.Entry, first.Checkpoint = edit.Entry, lastThrough(t, turn(t, queue, "review"))
+	result := turn(t, first, "review")
+	edit.Input, edit.LocalRepair = "repair.md", true
+	put(t, edit.Input, repairSource)
+	return queue, edit, result
+}
+
+// TestLocalRepair requires fresh confirmation and validation even when only the source changed.
+func TestLocalRepair(t *testing.T) {
+	queue, edit, result := repairQueue(t, 7)
+	decision := queue
+	decision.Entry, decision.Approve = edit.Entry, decisionToken(t, result)
+	run(t, decision, "review", "Approved", false)
+	run(t, edit, "prepare", "0037", false)
+	run(t, queue, "status", "Validated locally: 0", false)
+	run(t, decision, "review", "submission", true)
+	edit.Input, edit.LocalRepair = "", false
+	run(t, edit, "submit", "Submitted", false)
+	out := turn(t, queue, "review")
+	for _, want := range []string{"[2] 乙", "Changed [3]", "Source before: 丙\n", "Source after: 丙改", "Three", "[4] 丁"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %s in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "[1]") || strings.Contains(out, "[5]") || strings.Contains(out, "Decision:") {
+		t.Fatal(out)
+	}
+	run(t, decision, "review", "checkpoint", true)
+	confirm := queue
+	confirm.Entry, confirm.Checkpoint = edit.Entry, lastThrough(t, out)
+	fresh := decisionToken(t, turn(t, confirm, "review"))
+	run(t, decision, "review", "stale decision", true)
+	decision.Approve = fresh
+	run(t, decision, "review", "Approved", false)
+}
+
+// TestPartialLocalRepair keeps target edits and unread blocks visible without double counting context.
+func TestPartialLocalRepair(t *testing.T) {
+	queue, edit, unconfirmed := repairQueue(t, 5)
+	run(t, edit, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", strings.Replace(repairDraft, "Four", "Fourth", 1))
+	stale := queue
+	stale.Entry, stale.Checkpoint = edit.Entry, lastThrough(t, unconfirmed)
+	run(t, stale, "review", "checkpoint", true)
+	out := turn(t, queue, "review")
+	for _, item := range []string{"[2]", "Changed [3]", "Changed [4]", "Before: Four", "After: Fourth", "[5]", "[6]", "[7]", "Through 7:"} {
+		if strings.Count(out, item) != 1 {
+			t.Fatalf("expected one %q in %s", item, out)
+		}
+	}
+	if strings.Contains(out, "[1]") {
+		t.Fatal(out)
+	}
+}
+
+// TestLocalRepairFallback never reuses a damaged, incompatible or unrequested prefix.
+func TestLocalRepairFallback(t *testing.T) {
+	for _, change := range []string{"ordinary", "source metadata", "reordered", "inserted", "target title", "target moved", "reader.checkpoint", "frozen"} {
+		t.Run(change, func(t *testing.T) {
+			queue, edit, _ := repairQueue(t, 7)
+			switch change {
+			case "ordinary":
+				edit.LocalRepair = false
+			case "source metadata":
+				put(t, edit.Input, strings.Replace(repairSource, "title: T", "title: T\nkind: author-note", 1))
+			case "reordered":
+				put(t, edit.Input, strings.Replace(repairSource, "甲\n\n乙", "乙\n\n甲", 1))
+			case "inserted":
+				put(t, edit.Input, repairSource+"\n\n辛")
+			case "target title":
+				put(t, "out/test/0037/en.md", strings.Replace(repairDraft, "Story", "New", 1))
+			case "target moved":
+				put(t, "out/test/0037/en.md", strings.Replace(repairDraft, "Three\n\nFour", "Four\n\nThree", 1))
+			default:
+				put(t, "out/test/0037/"+change, "broken")
+			}
+			run(t, edit, "prepare", "0037", false)
+			run(t, queue, "review", "[1]", false)
+		})
+	}
+}
+
+// TestCancelLocalRepair invalidates an unconfirmed display even if the corrected bytes stay identical.
+func TestCancelLocalRepair(t *testing.T) {
+	queue, edit, _ := repairQueue(t, 7)
+	run(t, edit, "prepare", "0037", false)
+	confirm := queue
+	confirm.Entry, confirm.Checkpoint = edit.Entry, lastThrough(t, turn(t, queue, "review"))
+	edit.LocalRepair = false
+	run(t, edit, "prepare", "0037", false)
+	run(t, confirm, "review", "checkpoint", true)
+	run(t, queue, "review", "[1] 甲", false)
+}
+
+// TestReopenLocalRepair requires a full reread when a confirmed local edit proves broader.
+func TestReopenLocalRepair(t *testing.T) {
+	queue, edit, _ := repairQueue(t, 7)
+	run(t, edit, "prepare", "0037", false)
+	writer := edit
+	writer.Input, writer.LocalRepair = "", false
+	run(t, writer, "submit", "Submitted", false)
+	confirm := queue
+	confirm.Entry, confirm.Checkpoint = edit.Entry, lastThrough(t, turn(t, queue, "review"))
+	confirm.Approve, confirm.Checkpoint = decisionToken(t, turn(t, confirm, "review")), ""
+	run(t, confirm, "review", "Approved", false)
+	run(t, edit, "prepare", "0037", false)
+	run(t, queue, "review", "No work", false)
+
+	edit.LocalRepair = false
+	run(t, edit, "prepare", "0037", false)
+	run(t, queue, "status", "Validated locally: 0", false)
+	run(t, confirm, "review", "submission", true)
+	run(t, writer, "submit", "Submitted", false)
+	run(t, confirm, "review", "checkpoint", true)
+	full := turn(t, queue, "review")
+	if !strings.Contains(full, "[1] 甲") || !strings.Contains(full, "[7] 庚") {
+		t.Fatal(full)
+	}
+	confirm.Checkpoint, confirm.Approve = lastThrough(t, full), ""
+	run(t, edit, "prepare", "0037", false)
+	run(t, confirm, "review", "Decision:", false)
+}
+
+// TestLocalRepairPending refuses to lose an unresolved request on an otherwise unchanged block.
+func TestLocalRepairPending(t *testing.T) {
+	queue, edit, result := repairQueue(t, 7)
+	queue.Entry, queue.Request, queue.Findings = edit.Entry, decisionToken(t, result), []string{"1=Still open"}
+	run(t, queue, "review", "Requested corrections", false)
+	run(t, edit, "prepare", "corrections", true)
+	edit.LocalRepair, edit.Input = false, ""
+	run(t, edit, "submit", "Still open", false)
+}
+
+// TestRevertedLocalRepair requires fresh confirmation even if the previous source is restored.
+func TestRevertedLocalRepair(t *testing.T) {
+	edit := fixture(t)
+	edit.Entry, edit.Input = "0037", "repair.md"
+	replaceSource(t, edit.Entry, strings.Replace(repairSource, "丙改", "丙", 1))
+	put(t, edit.Input, repairSource)
+	run(t, edit, "prepare", edit.Entry, false)
+	put(t, "out/test/0037/en.md", repairDraft)
+	writer := edit
+	writer.Input = ""
+	run(t, writer, "submit", "Submitted", false)
+	queue := writer
+	queue.Entry, queue.Next = "", true
+	confirm := queue
+	confirm.Entry, confirm.Checkpoint = edit.Entry, lastThrough(t, turn(t, queue, "review"))
+	confirm.Approve, confirm.Checkpoint = decisionToken(t, turn(t, confirm, "review")), ""
+	run(t, confirm, "review", "Approved", false)
+	edit.LocalRepair = true
+	put(t, edit.Input, strings.Replace(repairSource, "丙改", "丙另", 1))
+	run(t, edit, "prepare", edit.Entry, false)
+	put(t, edit.Input, repairSource)
+	run(t, edit, "prepare", edit.Entry, false)
+	run(t, queue, "status", "Validated locally: 0", false)
+	run(t, writer, "submit", "Submitted", false)
+	run(t, confirm, "review", "checkpoint", true)
+	run(t, queue, "review", "[1] 甲", false)
 }
