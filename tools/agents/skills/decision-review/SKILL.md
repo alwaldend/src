@@ -1,32 +1,44 @@
 ---
 name: decision-review
 description: >-
-  Review a material proposal or implementation choice before commitment using
-  quality-assessment, credible alternatives, and an explicit decision verdict.
-  Use for consequential design, security, operational, costly, irreversible,
-  or repeatedly failing decisions; do not use for routine reversible details
-  or standalone questions about an artifact's quality or accuracy.
+  Use for explicit decision reviews and for consequential, costly,
+  irreversible, or repeatedly failing choices. Compare credible alternatives
+  using quality-assessment and give a verdict. Keep requested reviews of
+  routine details brief. Leave standalone questions about an artifact's
+  quality or accuracy to quality-assessment.
 ---
 
 # Review a decision
 
-Read and apply [quality-assessment](../quality-assessment/SKILL.md) for the
-shared assessment method, evidence standards, bias control, and authority
-boundaries. This skill adds the decision-specific work below. The primary
-agent owns the final decision verdict.
+First check the stakes. For a routine, easily reversed choice, give a short
+recommendation and the practical reason, then stop. Even a request for
+adversarial scrutiny can be answered briefly when there is no material
+trade-off. Avoid hypothetical complications without evidence.
+
+For a consequential or repeatedly failing choice, read and apply
+[quality-assessment](../quality-assessment/SKILL.md) for the shared method,
+evidence standards, bias control, and authority boundaries. The primary
+agent owns the final verdict.
 
 ## Test the proposal
 
 Before committing to the choice:
 
-1. State the actual outcome, acceptance criteria, constraints, and relevant
-   authorization. Separate the user's goal from their suggested method.
-2. Apply quality-assessment to the proposal and credible alternatives,
-   including doing nothing when it is a real option. Compare outcome quality,
-   risk, reversibility, cost, and time against the same criteria.
-3. Issue one verdict: **proceed**, **revise**, **ask**, or **refuse**. State
+1. Separate the user's goal and constraints from the proposed method.
+   State the strongest concrete benefit of the method itself. What would
+   make it a good fit? Test that assumption against contrary evidence.
+2. Compare the proposal with credible alternatives, including doing nothing
+   when it is a real option. Use the same criteria for outcome quality,
+   risk, reversibility, cost, and time.
+3. Give one verdict of **proceed**, **revise**, **ask**, or **refuse**. State
    the decisive evidence, material trade-offs, and conditions that would
    change the verdict.
+
+If the user also requests action, explicitly distinguish the recommendation
+from permission to act. State what the user authorized and whether any
+conditions on execution are met. A favorable review alone grants no
+authority. Respect existing authorization within its scope and report
+what actually changed, including when no action was taken.
 
 During iterative design, preserve the user's settled semantics and constraints
 in the existing task record or a compact working summary. Evaluate a proposed
@@ -50,8 +62,7 @@ Return early from the current implementation when continuing would only make a
 known-wrong approach more expensive. Preserve useful evidence and explain what
 must change before resuming.
 
-Do not relitigate settled preferences without new evidence or burden routine
-low-risk work with a formal decision review.
+Do not relitigate settled preferences without new evidence.
 
 ## Compare creative alternatives
 

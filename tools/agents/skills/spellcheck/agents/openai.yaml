@@ -1,5 +1,5 @@
 interface:
   display_name: "Spellcheck"
-  short_description: "Proofread, polish, or freely rewrite prose"
+  short_description: "Check readability, proofread, polish tone, or rewrite prose"
   default_prompt: "Use $spellcheck to proofread this text with minimal
     corrections."

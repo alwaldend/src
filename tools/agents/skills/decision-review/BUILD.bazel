@@ -1,6 +1,7 @@
 # The evaluation stages a second skill and an additional routing fixture.
 # gazelle:ignore
 
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(
     "//tools/rules_promptfoo/promptfoo:defs.bzl",
     "promptfoo_test",
@@ -54,6 +55,21 @@ promptfoo_test(
         ":skill",
         "//tools/agents/skills/quality-assessment:skill",
     ],
+)
+
+sh_test(
+    name = "judge_context_test",
+    size = "small",
+    srcs = ["evals/judge_context_test.sh"],
+    args = [
+        "$(rootpath :eval)",
+        "$(rootpath evals/fake_codex.sh)",
+    ],
+    data = [
+        "evals/fake_codex.sh",
+        ":eval",
+    ],
+    env = _EVAL_ENV,
 )
 
 promptfoo_validate_test(

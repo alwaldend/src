@@ -80,3 +80,13 @@ profile from a shared configuration and a separate case file.
 
 - **WHEN** both targets select the same shared profile and different case files
 - **THEN** each invocation loads the common settings and its own cases
+
+### Requirement: Check Codex provider startup offline
+
+Ordinary tests SHALL exercise the packaged Promptfoo Codex SDK provider
+with a local CLI fixture without using developer credentials or a model.
+
+#### Scenario: Promptfoo cannot load the selected SDK
+
+- **WHEN** the installed SDK falls outside the provider's supported versions
+- **THEN** the offline provider test fails before any live evaluation is necessary

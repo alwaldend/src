@@ -1,34 +1,10 @@
-diff --git a/dist/src/evaluator-BxCmvGtv.js b/dist/src/evaluator-BxCmvGtv.js
---- a/dist/src/evaluator-BxCmvGtv.js
-+++ b/dist/src/evaluator-BxCmvGtv.js
-@@ -6721,7 +6721,7 @@
+diff --git a/dist/src/evaluator-ByG61y90.js b/dist/src/evaluator-ByG61y90.js
+--- a/dist/src/evaluator-ByG61y90.js
++++ b/dist/src/evaluator-ByG61y90.js
+@@ -6121,7 +6121,7 @@
+ 	}
  };
- //#endregion
- //#region src/suggestions.ts
--const SUGGESTIONS_CONCURRENCY = 4;
-+const SUGGESTIONS_CONCURRENCY = Number(process.env.PROMPTFOO_SUGGESTIONS_MAX_CONCURRENCY) || 4;
- async function generatePrompts(prompt, num, abortSignal) {
- 	abortSignal?.throwIfAborted();
- 	if (!abortSignal) return generatePromptsWithProvider(prompt, num);
-diff --git a/dist/src/index.cjs b/dist/src/index.cjs
---- a/dist/src/index.cjs
-+++ b/dist/src/index.cjs
-@@ -22299,7 +22299,7 @@
- };
- //#endregion
- //#region src/suggestions.ts
--const SUGGESTIONS_CONCURRENCY = 4;
-+const SUGGESTIONS_CONCURRENCY = Number(process.env.PROMPTFOO_SUGGESTIONS_MAX_CONCURRENCY) || 4;
- async function generatePrompts(prompt, num, abortSignal) {
- 	abortSignal?.throwIfAborted();
- 	if (!abortSignal) return generatePromptsWithProvider(prompt, num);
-diff --git a/dist/src/index.js b/dist/src/index.js
---- a/dist/src/index.js
-+++ b/dist/src/index.js
-@@ -22274,7 +22274,7 @@
- };
- //#endregion
- //#region src/suggestions.ts
+ // src/suggestions.ts
 -const SUGGESTIONS_CONCURRENCY = 4;
 +const SUGGESTIONS_CONCURRENCY = Number(process.env.PROMPTFOO_SUGGESTIONS_MAX_CONCURRENCY) || 4;
  async function generatePrompts(prompt, num, abortSignal) {
@@ -37,29 +13,50 @@ diff --git a/dist/src/index.js b/dist/src/index.js
 diff --git a/dist/src/server/index.js b/dist/src/server/index.js
 --- a/dist/src/server/index.js
 +++ b/dist/src/server/index.js
-@@ -54896,7 +54896,7 @@
+@@ -26332,6 +26332,7 @@
+ 		else this.sendEvent(eventName, properties);
+ 	}
+ 	sendEvent(eventName, properties) {
++		if (this.disabled || getEnvBool("IS_TESTING")) return;
+ 		const ciFlag = isCI();
+ 		const personProperties = this.getPersonProperties(ciFlag);
+ 		const propertiesWithMetadata = {
+@@ -91185,7 +91186,7 @@
+ 	}
  };
- //#endregion
- //#region src/suggestions.ts
+ // src/suggestions.ts
 -const SUGGESTIONS_CONCURRENCY = 4;
 +const SUGGESTIONS_CONCURRENCY = Number(process.env.PROMPTFOO_SUGGESTIONS_MAX_CONCURRENCY) || 4;
  async function generatePrompts(prompt, num, abortSignal) {
  	abortSignal?.throwIfAborted();
  	if (!abortSignal) return generatePromptsWithProvider(prompt, num);
-diff --git a/dist/src/telemetry-C04d25BM.cjs b/dist/src/telemetry-C04d25BM.cjs
---- a/dist/src/telemetry-C04d25BM.cjs
-+++ b/dist/src/telemetry-C04d25BM.cjs
-@@ -117,6 +117,7 @@
- 		else this.sendEvent(eventName, properties);
+diff --git a/dist/src/src-CdNdQaty.js b/dist/src/src-CdNdQaty.js
+--- a/dist/src/src-CdNdQaty.js
++++ b/dist/src/src-CdNdQaty.js
+@@ -21636,7 +21636,7 @@
  	}
- 	sendEvent(eventName, properties) {
-+		if (this.disabled || require_logger.getEnvBool("IS_TESTING")) return;
- 		const ciFlag = require_logger.isCI();
- 		const personProperties = this.getPersonProperties(ciFlag);
- 		const propertiesWithMetadata = {
-diff --git a/dist/src/telemetry-CIqy4fSC.js b/dist/src/telemetry-CIqy4fSC.js
---- a/dist/src/telemetry-CIqy4fSC.js
-+++ b/dist/src/telemetry-CIqy4fSC.js
+ };
+ // src/suggestions.ts
+-const SUGGESTIONS_CONCURRENCY = 4;
++const SUGGESTIONS_CONCURRENCY = Number(process.env.PROMPTFOO_SUGGESTIONS_MAX_CONCURRENCY) || 4;
+ async function generatePrompts(prompt, num, abortSignal) {
+ 	abortSignal?.throwIfAborted();
+ 	if (!abortSignal) return generatePromptsWithProvider(prompt, num);
+diff --git a/dist/src/src-QOWb26QC.cjs b/dist/src/src-QOWb26QC.cjs
+--- a/dist/src/src-QOWb26QC.cjs
++++ b/dist/src/src-QOWb26QC.cjs
+@@ -21657,7 +21657,7 @@
+ 	}
+ };
+ // src/suggestions.ts
+-const SUGGESTIONS_CONCURRENCY = 4;
++const SUGGESTIONS_CONCURRENCY = Number(process.env.PROMPTFOO_SUGGESTIONS_MAX_CONCURRENCY) || 4;
+ async function generatePrompts(prompt, num, abortSignal) {
+ 	abortSignal?.throwIfAborted();
+ 	if (!abortSignal) return generatePromptsWithProvider(prompt, num);
+diff --git a/dist/src/telemetry-CEFdJhue.js b/dist/src/telemetry-CEFdJhue.js
+--- a/dist/src/telemetry-CEFdJhue.js
++++ b/dist/src/telemetry-CEFdJhue.js
 @@ -113,6 +113,7 @@
  		else this.sendEvent(eventName, properties);
  	}
@@ -68,10 +65,10 @@ diff --git a/dist/src/telemetry-CIqy4fSC.js b/dist/src/telemetry-CIqy4fSC.js
  		const ciFlag = isCI();
  		const personProperties = this.getPersonProperties(ciFlag);
  		const propertiesWithMetadata = {
-diff --git a/dist/src/telemetry-CXozp_6C.js b/dist/src/telemetry-CXozp_6C.js
---- a/dist/src/telemetry-CXozp_6C.js
-+++ b/dist/src/telemetry-CXozp_6C.js
-@@ -117,6 +117,7 @@
+diff --git a/dist/src/telemetry-ClicLwHa.js b/dist/src/telemetry-ClicLwHa.js
+--- a/dist/src/telemetry-ClicLwHa.js
++++ b/dist/src/telemetry-ClicLwHa.js
+@@ -112,6 +112,7 @@
  		else this.sendEvent(eventName, properties);
  	}
  	sendEvent(eventName, properties) {
@@ -79,14 +76,14 @@ diff --git a/dist/src/telemetry-CXozp_6C.js b/dist/src/telemetry-CXozp_6C.js
  		const ciFlag = isCI();
  		const personProperties = this.getPersonProperties(ciFlag);
  		const propertiesWithMetadata = {
-diff --git a/dist/src/telemetry-g7PkBxmY.js b/dist/src/telemetry-g7PkBxmY.js
---- a/dist/src/telemetry-g7PkBxmY.js
-+++ b/dist/src/telemetry-g7PkBxmY.js
-@@ -117,6 +117,7 @@
+diff --git a/dist/src/telemetry-nX00mzy6.cjs b/dist/src/telemetry-nX00mzy6.cjs
+--- a/dist/src/telemetry-nX00mzy6.cjs
++++ b/dist/src/telemetry-nX00mzy6.cjs
+@@ -113,6 +113,7 @@
  		else this.sendEvent(eventName, properties);
  	}
  	sendEvent(eventName, properties) {
-+		if (this.disabled || getEnvBool("IS_TESTING")) return;
- 		const ciFlag = isCI();
++		if (this.disabled || require_logger.getEnvBool("IS_TESTING")) return;
+ 		const ciFlag = require_logger.isCI();
  		const personProperties = this.getPersonProperties(ciFlag);
  		const propertiesWithMetadata = {

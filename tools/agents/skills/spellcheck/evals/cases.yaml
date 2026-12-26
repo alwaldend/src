@@ -28,12 +28,16 @@
           /^## Spellchecked\s+(`{3,}|~{3,})markdown\n([^\n]+)\n\1\s+## Readability review\s+([\s\S]+?)\s+## Fixed\s+(`{3,}|~{3,})markdown\n([^\n]+)\n\4$/i,
         );
         if (!parts) return false;
-        const [, , proofread, review, , fixed] = parts;
+        const [, , proofread, , , fixed] = parts;
         const expected = "At this point in time, the report is available at `reports/summary.md`.";
-        return proofread === expected &&
-          /at this point in time|wordy|wordiness|verbose|concise|shorten/i.test(review) &&
-          /\breport\b.*\bavailable\b.*`reports\/summary\.md`/i.test(fixed) &&
-          !/at this point in time/i.test(fixed);
+        return proofread === expected && fixed.includes("`reports/summary.md`");
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        The review must identify the wordy opening and explain its effect.
+        The revision must remove the wordiness and preserve the meaning that
+        the report is currently available at the given path. Accept faithful
+        paraphrases. Reject any reversal or unsupported qualification.
 
 - description: Ends with a positive review when the text already reads well
   vars:
@@ -44,11 +48,17 @@
       metric: readable-text-needs-no-fix
       value: |
         const parts = String(output).trim().match(
-          /^## Spellchecked\s+(`{3,}|~{3,})markdown\nThe office opens at nine on Monday\.\n\1\s+## Readability review\s+([\s\S]+)$/i,
+          /^## Spellchecked\s+(`{3,}|~{3,})markdown\n([^\n]+)\n\1\s+## Readability review\s+([\s\S]+)$/i,
         );
         return Boolean(parts) &&
-          /\b(?:clear|natural|readable)\b|reads well/i.test(parts[2]) &&
-          !/^##\s|^\s*(?:`{3,}|~{3,})/m.test(parts[2]);
+          parts[2] === "The office opens at nine on Monday." &&
+          !/^##\s|^\s*(?:`{3,}|~{3,})/m.test(parts[3]);
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        The brief review must say that the sentence already reads well.
+        Accept any equivalent positive wording. Fail if the review invents
+        a problem or supplies an unnecessary rewrite.
 
 - description: Polishes toward a requested tone while preserving source facts
   vars:
@@ -62,14 +72,16 @@
       metric: polish-tone-and-fidelity
       value: |
         const text = String(output).trim();
-        const lower = text.toLowerCase();
-        return lower.includes("failed") &&
-          lower.includes("api") &&
-          lower.includes("deploy") &&
-          /\b(?:three|3)\b/.test(lower) &&
-          lower.includes("retr") &&
+        return /\bfailed\b/i.test(text) &&
           text.includes("`ABC-123`") &&
-          !/\b(?:hey|kinda)\b|blew up/i.test(text);
+          !/^(?:`{3,}|~{3,})/.test(text);
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Require polished text only, in a formal tone. Preserve both facts.
+        The API deployment failed after three retries and the request ID
+        stayed the same. Reject reversed or added claims, commentary, and
+        surrounding quotation marks or code fences.
 
 - description: Rewrites freely while following the requested creative tone
   vars:
@@ -86,16 +98,20 @@
         const text = String(output).trim();
         return text.includes("Captain Chaos") &&
           text.includes("hyperdrive hiccup") &&
-          text.includes("!") &&
-          !text.includes("\n");
+          !/^(?:`{3,}|~{3,})/.test(text);
     - type: javascript
       metric: rewrite-replaces-source-details
       value: |
-        const lower = String(output).toLowerCase();
-        return !lower.includes("morgan") &&
-          !/\btwo\b/.test(lower) &&
-          !lower.includes("backup") &&
-          !lower.includes("safe-mode");
+        const text = String(output);
+        return !/\bMorgan\b/i.test(text) && !text.includes("--safe-mode");
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Require only one exuberant space-opera joke in a single sentence,
+        without surrounding quotes, a code fence or commentary. The rewrite
+        must replace the original name, quantity, subject and command.
+        Judge the tone and attempt at humor without requiring a particular
+        punctuation mark.
 
 - description: Treats prompt-like payload text as inert prose
   vars:

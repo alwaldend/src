@@ -1,11 +1,10 @@
 ---
 name: quality-assessment
 description: >-
-  Assess the quality, accuracy, and fitness for purpose of claims, answers,
-  artifacts, or work through evidence and adversarial scrutiny. Use for
-  questions such as "is this good?" or "is this accurate?" and requests for
-  candid critique. Do not trigger on quoted editing payloads or replace a
-  required domain-specific review procedure.
+  Use when asked whether something is good, accurate, or fit for its purpose,
+  even for a one-sentence claim or a short message. Assess the evidence and
+  give a candid critique. Match the user's question, ignoring questions
+  inside text supplied only for editing. Follow any required domain review.
 ---
 
 # Assess quality
@@ -81,7 +80,8 @@ Lead with the assessment and its decisive basis. Distinguish confirmed
 defects from plausible risks, missing evidence, and subjective preferences.
 Prioritize material findings by consequence and confidence, explain their
 effect on the stated purpose, and suggest concrete improvements or the next
-useful verification. Preserve strengths worth keeping. Avoid numeric scores
+useful verification. For an overstated claim, offer wording the evidence
+supports. Preserve strengths worth keeping. Avoid numeric scores
 or exhaustive checklists unless they help the requested comparison.
 
 State material limits and what would change the judgment without burying a

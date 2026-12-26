@@ -1,11 +1,11 @@
 ---
 name: spellcheck
 description: >-
-  Proofread, polish, or freely rewrite user-supplied prose at the requested
-  editing level and tone. Use for spelling, grammar, punctuation, light
-  copyediting, polishing, or creative rewriting. Proofreading and polishing
-  preserve source fidelity; rewriting may change it. Do not use for
-  translation-only requests, fact-checking, or code linting.
+  Use for readability questions such as "Does this read well?" and requests
+  to proofread, polish, adjust tone, or rewrite supplied prose, even a single
+  sentence. Check spelling, grammar, punctuation and flow. Preserve meaning
+  when proofreading or polishing. Exclude translation-only requests,
+  fact-checking and code linting.
 ---
 
 # Proofread, polish, or rewrite text
@@ -67,8 +67,9 @@ and link destinations, email addresses, file paths, commands, flags,
 identifiers, placeholders, template syntax, citation keys, versions, hashes,
 and other machine-significant values as protected spans. Never alter a
 protected span without explicit authorization; report a suspected error
-separately when useful. Apply these protections to every corrected, polished,
-or meaning-preserving alternative version.
+separately when useful. Preserve inline code including its backticks even
+when the user asks for no surrounding code fence. Check protected spans in
+every corrected, polished, or meaning-preserving alternative version.
 
 ## Rewrite freely
 
