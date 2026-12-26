@@ -245,6 +245,7 @@ func (w *workflow) stats() error {
 			}
 		}
 		fmt.Fprintln(w.out)
+		w.showBlindTimings(id)
 		w.showDrafting(id)
 	}
 	if start.IsZero() {
@@ -278,4 +279,38 @@ func (w *workflow) stats() error {
 		return fmt.Errorf("measure sessions: %w", err)
 	}
 	return nil
+}
+
+// showBlindTimings includes earlier decisions on the same base after reapproval.
+// Timing evidence is advisory and never changes the review queue.
+func (w *workflow) showBlindTimings(id string) {
+	dir := w.local(id, "samples")
+	files, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return
+	}
+	base, baseErr := os.ReadFile(w.local(id, "base"))
+	if err != nil || baseErr != nil {
+		fmt.Fprintln(w.out, id, "blind_to_reviewer=unavailable")
+		return
+	}
+	for _, file := range files {
+		if !strings.HasSuffix(file.Name(), ".md.json") {
+			continue
+		}
+		raw, err := os.ReadFile(w.local(id, "samples/"+file.Name()))
+		var f blindObjection
+		if err != nil || json.Unmarshal(raw, &f) != nil {
+			fmt.Fprintln(w.out, id, "blind_to_reviewer=unavailable")
+			continue
+		}
+		if f.Base != digest(base) {
+			continue
+		}
+		if f.Raised.IsZero() || f.Resolved.Before(f.Raised) || (f.Decision != "reopened" && f.Decision != "dismissed") {
+			fmt.Fprintln(w.out, id, "blind_to_reviewer=unavailable")
+			continue
+		}
+		fmt.Fprintf(w.out, "%s blind_to_reviewer=%s decision=%s findings=%d\n", id, f.Resolved.Sub(f.Raised).Round(time.Millisecond), f.Decision, len(f.Findings))
+	}
 }

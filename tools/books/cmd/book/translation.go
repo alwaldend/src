@@ -53,6 +53,8 @@ func translationCommand(op, description string) *cobra.Command {
 		flags.IntVar(&o.Limit, "limit", 1, "number of consecutive entries starting at --entry")
 	}
 	if op == "sample" {
+		flags.StringVar(&o.Request, "flag", "", "send findings for this Sample token to the independent reviewer")
+		flags.StringArrayVar(&o.Findings, "finding", nil, "block=problem for the flagged sample (repeatable)")
 		flags.StringVar(&o.Checked, "checked", "", "confirm a verified Sample token before requesting the next pair")
 		flags.DurationVar(&o.Wait, "wait", 0, "wait up to this duration for the next approved sample")
 	}
@@ -89,7 +91,8 @@ func translationCommand(op, description string) *cobra.Command {
 	if op == "review" {
 		flags.BoolVar(&o.Next, "next", false, "check submitted text locally and return the next independent review task")
 		flags.BoolVar(&o.FullRead, "full-read", false, "attest an independent full read instead of checkpoint coverage")
-		flags.StringVar(&o.Request, "request", "", "fingerprint or coordinated decision requiring corrections")
+		flags.StringVar(&o.Request, "request", "", "fingerprint, blind objection or coordinated decision requiring corrections")
+		flags.StringVar(&o.Dismiss, "dismiss", "", "resolve a blind Objection token without changing the approved translation")
 		flags.BoolVar(&o.Reopen, "reopen", false, "withdraw an unpublished approval with --entry, --request and --finding")
 		flags.StringArrayVar(&o.Findings, "finding", nil, "block=correction for --request, zero for heading (repeatable)")
 		flags.StringVar(&o.Approve, "approve", "", "fingerprint or coordinated decision checked by the independent reviewer")
@@ -115,7 +118,11 @@ func translationCommand(op, description string) *cobra.Command {
 	if op == "publish" || op == "normalize" || op == "replace" {
 		flags.StringVar(&o.Writer, "writer", "", "executable script from the owning upload target")
 	}
-	if op == "publish" || op == "normalize" {
+	if op == "publish" {
+		flags.IntVar(&o.Limit, "limit", 1, "exact entry count starting at --entry, including any already published prefix")
+		flags.BoolVar(&o.RequireSamples, "require-samples", false, "require current blind checks for the entire release")
+	}
+	if op == "normalize" {
 		flags.IntVar(&o.Limit, "limit", 10, "maximum entries in this batch")
 	}
 	return cmd

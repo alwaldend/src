@@ -58,6 +58,12 @@ type sessionUsage struct {
 	requests int
 	// compactions counts selected responses identified by compaction receipts.
 	compactions int
+	// completions counts distinct local compaction items completed in the window.
+	completions int
+	// timed counts completions with both endpoints in the window.
+	timed int
+	// compactionElapsed sums only measured intervals, independent of token costs.
+	compactionElapsed time.Duration
 }
 
 // requestRecord selects just the session, response and compaction fields.
@@ -80,7 +86,52 @@ type requestRecord struct {
 		Usage json.RawMessage `json:"usage"`
 		// Compaction links a summary to an already metered response.
 		Compaction string `json:"compaction_response_id"`
+		// Type distinguishes item completions from other events.
+		Type string `json:"type"`
+		// Item identifies the operation independently of its provider response.
+		Item struct {
+			// Type identifies context compactions.
+			Type string `json:"type"`
+			// ID identifies repeated copies of one item in this thread.
+			ID string `json:"id"`
+		} `json:"item"`
+		// StartedAtMS is the optional start time in Unix milliseconds.
+		StartedAtMS *int64 `json:"started_at_ms"`
+		// CompletedAtMS is the optional completion time in Unix milliseconds.
+		CompletedAtMS *int64 `json:"completed_at_ms"`
 	} `json:"payload"`
+}
+
+// countCompaction uses item times for elapsed work. The log timestamp can
+// locate an untimed completion, but cannot supply a missing endpoint.
+func (u *sessionUsage) countCompaction(row requestRecord, start, end time.Time, seen map[string]bool) {
+	p := row.Payload
+	if p.Type != "item_completed" || p.Item.Type != "ContextCompaction" ||
+		u.thread == "" || p.Thread != u.thread || p.Item.ID == "" || seen[p.Item.ID] {
+		return
+	}
+	seen[p.Item.ID] = true
+	completed := row.Timestamp
+	if p.CompletedAtMS != nil {
+		completed = time.UnixMilli(*p.CompletedAtMS)
+	}
+	if completed.Before(start) || completed.After(end) {
+		return
+	}
+	u.completions++
+	if p.StartedAtMS == nil || p.CompletedAtMS == nil {
+		return
+	}
+	started := time.UnixMilli(*p.StartedAtMS)
+	if started.Before(start) || started.After(completed) {
+		return
+	}
+	elapsed := completed.Sub(started)
+	if elapsed >= math.MaxInt64-u.compactionElapsed {
+		return
+	}
+	u.compactionElapsed += elapsed
+	u.timed++
 }
 
 // countRequest deduplicates before applying the window. A copy with a later
@@ -134,13 +185,16 @@ func usage(path string, start, end time.Time, seen map[string]requestUsage) (ses
 	var result sessionUsage
 	var inherited int
 	compacted := make(map[string]bool)
+	completions := make(map[string]bool)
 	for ordinal := 0; scanner.Scan(); ordinal++ {
 		line := scanner.Bytes()
 		if ordinal > 0 {
 			if ordinal <= inherited {
 				continue
 			}
-			if !bytes.Contains(line, []byte(`"token_usage_record"`)) && !bytes.Contains(line, []byte(`"compaction_response_id"`)) {
+			if !bytes.Contains(line, []byte(`"token_usage_record"`)) &&
+				!bytes.Contains(line, []byte(`"compaction_response_id"`)) &&
+				!bytes.Contains(line, []byte(`"ContextCompaction"`)) {
 				continue
 			}
 		}
@@ -161,6 +215,8 @@ func usage(path string, start, end time.Time, seen map[string]requestUsage) (ses
 			if p.Compaction != "" {
 				compacted[p.Compaction] = true
 			}
+		case "event_msg":
+			result.countCompaction(row, start, end, completions)
 		case "token_usage_record":
 			selected := !row.Timestamp.Before(start) && !row.Timestamp.After(end)
 			if err := result.countRequest(row, selected, seen); err != nil {
@@ -293,12 +349,15 @@ func (w *workflow) showUsage(start, end time.Time) error {
 			fmt.Fprint(w.out, role, " tokens unavailable")
 		}
 		if u.records {
-			fmt.Fprintf(w.out, " source=token_usage_record requests=%d compactions=%d\n", u.requests, u.compactions)
+			fmt.Fprintf(w.out, " source=token_usage_record requests=%d compactions=%d", u.requests, u.compactions)
 		} else if u.available {
-			fmt.Fprintln(w.out, " source=legacy-cumulative")
-		} else {
-			fmt.Fprintln(w.out)
+			fmt.Fprint(w.out, " source=legacy-cumulative")
 		}
+		elapsed := "unavailable"
+		if u.timed > 0 {
+			elapsed = u.compactionElapsed.String()
+		}
+		fmt.Fprintf(w.out, " compaction_elapsed=%s timed_compactions=%d/%d\n", elapsed, u.timed, u.completions)
 	}
 	return nil
 }

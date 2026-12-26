@@ -264,7 +264,7 @@ func TestReopenPending(t *testing.T) {
 	run(t, o, "review", "missing validation", true)
 	put(t, "out/test/0037/entry.pending", report)
 	run(t, o, "review", "Requested corrections", false)
-	batch.Batch, batch.Writer = false, "./writer"
+	batch.Batch, batch.Entry, batch.Limit, batch.Writer = false, "0037", 1, "./writer"
 	run(t, batch, "publish", "pending findings", true)
 	run(t, batch, "status", "Validated locally: 1", false)
 }

@@ -498,3 +498,42 @@ func TestAdvanceHeading(t *testing.T) {
 	o.Chunk = strings.NewReader("# Title\n\nOne\n\n# Section II\n\nTwo")
 	run(t, o, "advance", "Submitted", false)
 }
+
+// TestSessionCompactionTime counts distinct local completions independently of response costs.
+func TestSessionCompactionTime(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	run(t, o, "prepare", "0037", false)
+	o.Sessions = []string{"translator=usage.jsonl"}
+	o.StartTime, o.EndTime = "1970-01-01T00:00:01Z", "1970-01-01T00:00:04Z"
+	const event = `{"timestamp":"1970-01-01T00:00:02.020Z","type":"event_msg","payload":{"type":"item_completed","thread_id":"local","item":{"type":"ContextCompaction","id":"one"},"started_at_ms":1000,"completed_at_ms":2000}}`
+	rows := []string{
+		`{"type":"session_meta","payload":{"id":"local","subagent_history_start_ordinal":1}}`,
+		strings.Replace(event, "one", "inherited", 1),
+		strings.NewReplacer("local", "parent", "one", "other").Replace(event),
+		strings.NewReplacer("item_completed", "item_started", "one", "started").Replace(event),
+		`{"timestamp":"1970-01-01T00:00:02Z","type":"token_usage_record","payload":{"thread_id":"local","response_id":"summary","usage":{"input_tokens":10,"cached_input_tokens":4,"output_tokens":2}}}`,
+		`{"type":"compacted","payload":{"compaction_response_id":"summary"}}`,
+		event, event,
+		strings.NewReplacer("one", "two", "1000", "3500", "2000", "4000", "02.020Z", "04.020Z").Replace(event),
+		strings.NewReplacer("one", "later", "2000", "4100", "02.020Z", "04.120Z").Replace(event),
+		strings.NewReplacer("one", "missing", `"started_at_ms":1000,`, "").Replace(event),
+	}
+	put(t, "usage.jsonl", strings.Join(rows, "\n"))
+	run(t, o, "stats", "total=12 source=token_usage_record requests=1 compactions=1 compaction_elapsed=1.5s timed_compactions=2/3", false)
+
+	// Elapsed time can be measured without token counters. Missing evidence is distinct from zero.
+	const meta = `{"type":"session_meta","payload":{"id":"local"}}` + "\n"
+	put(t, "usage.jsonl", meta+strings.Replace(event, "1000", "2000", 1))
+	run(t, o, "stats", "translator tokens unavailable compaction_elapsed=0s timed_compactions=1/1", false)
+	for _, incomplete := range []string{
+		strings.Replace(event, "1000", "3000", 1), // Ends before starting.
+		strings.Replace(event, "1000", "999", 1),  // Starts outside the selected window.
+		strings.Replace(event, "2000", "null", 1), // Log time cannot supply a missing finish.
+	} {
+		put(t, "usage.jsonl", meta+incomplete)
+		run(t, o, "stats", "compaction_elapsed=unavailable timed_compactions=0/1", false)
+	}
+	put(t, "usage.jsonl", meta)
+	run(t, o, "stats", "compaction_elapsed=unavailable timed_compactions=0/0", false)
+}

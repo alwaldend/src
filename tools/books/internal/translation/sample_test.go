@@ -166,3 +166,136 @@ func TestSampleWait(t *testing.T) {
 		}
 	})
 }
+
+// TestBlindQueue lets a waiting reviewer act on a finding while the reader continues.
+func TestBlindQueue(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	next := o
+	next.Entry, next.Accept = "0038", true
+	turn(t, next, "prepare")
+	put(t, "out/test/0038/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	turn(t, next, "validate")
+	approve(t, next, next.Entry)
+	o.Limit = 2
+	flag := o
+	flag.Request = sampleToken(t, turn(t, o, "sample"))
+	flag.Findings = []string{"1=Check the color"}
+	review := o
+	review.Entry, review.Next, review.Wait = "", true, 3*time.Second
+	synctest.Test(t, func(t *testing.T) {
+		done := make(chan error, 1)
+		var result strings.Builder
+		go func() {
+			time.Sleep(time.Second / 2)
+			done <- Run(t.Context(), &result, "sample", flag)
+		}()
+		task := turn(t, review, "review")
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if out := result.String(); !strings.Contains(out, "Entry: 0038") || strings.Contains(out, "Check the color") {
+			t.Fatal(out)
+		}
+		if !strings.Contains(task, "Objection: "+flag.Request) || !strings.Contains(task, "1=Check the color") {
+			t.Fatal(task)
+		}
+		if !strings.Contains(task, "[1] 顏色 red。") || !strings.Contains(task, "Color gold.") || strings.Contains(task, "Color blue.") {
+			t.Fatalf("expected just the flagged pair and its neighbor: %s", task)
+		}
+		run(t, o, "status", "Pending blind objections: 0037", false)
+		run(t, o, "stats", "blind_to_reviewer=unavailable", false)
+		check := o
+		check.Checked = flag.Request
+		run(t, check, "sample", "pending", true)
+		time.Sleep(2 * time.Second)
+		flag.Reopen = true
+		run(t, flag, "review", "Requested corrections", false)
+		run(t, check, "sample", "stale", true)
+		run(t, o, "stats", "blind_to_reviewer=2.5s", false)
+	})
+}
+
+// TestBlindDecisions binds objections to inspected samples and leaves confirmation with the reader.
+func TestBlindDecisions(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	original := approve(t, o, o.Entry)
+	token := sampleToken(t, turn(t, o, "sample"))
+	flag := o
+	flag.Request, flag.Findings = token, []string{"13=Beyond the last paragraph"}
+	run(t, flag, "sample", "block", true)
+	view := turn(t, o, "sample")
+	for _, block := range strings.Fields("2 3 4 5 6 7 8 9 10 11") {
+		if !strings.Contains(view, "["+block+"] ") {
+			flag.Findings = []string{block + "=Unseen paragraph"}
+			run(t, flag, "sample", "outside the sample", true)
+			break
+		}
+	}
+	flag.Findings = []string{"0=Check the title"}
+	flag.Checked = token
+	run(t, flag, "sample", "flag", true)
+	flag.Checked = ""
+	run(t, flag, "sample", "No work", false)
+	run(t, o, "review", "0=Check the title", false)
+	batch := o
+	batch.Entry, batch.Batch, batch.Accept = "", true, true
+	run(t, batch, "validate", "Checked: 1", false)
+	release := o
+	release.Writer = "./missing"
+	run(t, release, "publish", "pending blind", true)
+	reapprove := o
+	reapprove.Approve, reapprove.FullRead = original, true
+	run(t, reapprove, "review", "pending blind", true)
+	dismiss := o
+	dismiss.Dismiss = token + "bad"
+	run(t, dismiss, "review", "stale", true)
+	dismiss.Dismiss = token
+	run(t, dismiss, "review", "Dismissed", false)
+	run(t, dismiss, "review", "stale", true)
+	run(t, o, "sample", "Sample: "+token, false)
+	release.RequireSamples = true
+	run(t, release, "publish", "blind check", true)
+	check := o
+	check.Checked = token
+	run(t, check, "sample", "Samples checked: 1/1", false)
+	run(t, flag, "sample", "checked", true)
+	run(t, reapprove, "review", "Approved", false)
+	run(t, flag, "sample", "stale", true)
+	run(t, release, "publish", "blind check", true)
+}
+
+// TestObjectionIntegrity rejects stale decisions and damaged reports without losing publication protection.
+func TestObjectionIntegrity(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	original := approve(t, o, o.Entry)
+	flag := o
+	flag.Request = sampleToken(t, turn(t, o, "sample"))
+	flag.Findings = []string{"1=Inspect the color"}
+	run(t, flag, "sample", "Flagged", false)
+	request := flag
+	request.Reopen, request.Request = true, original
+	run(t, request, "review", "stale objection", true)
+	run(t, o, "review", "Objection: "+flag.Request, false)
+	const pending = "out/test/0037/entry.pending"
+	validation := groupFile(t, pending)
+	put(t, pending, "stale")
+	request.Request = flag.Request
+	run(t, request, "review", "missing validation", true)
+	dismiss := o
+	dismiss.Dismiss = flag.Request
+	run(t, dismiss, "review", "missing validation", true)
+	put(t, pending, validation)
+	run(t, o, "review", "Objection: "+flag.Request, false)
+	files, err := filepath.Glob("out/test/0037/samples/*.json")
+	if err != nil || len(files) != 1 {
+		t.Fatal(files, err)
+	}
+	put(t, files[0], "{}")
+	run(t, o, "review", "invalid blind objection", true)
+	batch := o
+	batch.Entry, batch.Batch, batch.Accept = "", true, true
+	run(t, batch, "validate", "Checked: 1", false)
+	o.Writer = "./missing"
+	run(t, o, "publish", "invalid blind objection", true)
+}

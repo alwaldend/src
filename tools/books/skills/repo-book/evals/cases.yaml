@@ -328,8 +328,8 @@
   assert:
     - type: llm-rubric
       value: >-
-        Fetch the approved fingerprint and have the reviewer explicitly
-        reopen it with a numbered finding. Keep the active translation range
+        Have the blind reader flag the sample. Have the reviewer explicitly
+        reopen it with the objection token and a numbered finding. Keep the active translation range
         while applying the fix. Require fresh review, approval and batch
         validation. Reject editing receipts or shipping on the old approval.
 - description: Keep repeated reading and coordination visible
@@ -373,8 +373,9 @@
     - type: llm-rubric
       value: >-
         Use sample over the full range as approvals arrive. Withhold
-        --checked on the faulty pair. Have the reviewer reopen it and
-        inspect the revision. Keep next --role translator --wait active
+        --checked on the faulty pair. Use --flag and numbered findings to
+        wake review --next through the CLI. Keep sampling other approvals.
+        Have the reviewer reopen with the objection token and inspect the revision. Keep next --role translator --wait active
         through final blind checks, including after the last submission.
         Confirm the new sample and check complete current coverage before
         publication. Reject waiting only for messages or postponing all
@@ -391,7 +392,36 @@
         Use unique local request records in the chosen time window,
         including compactions and excluding inherited events. Separate
         cached input, uncached input and output. Identify legacy fallback
-        and unavailable measurements. Keep first and latest approval
+        and unavailable measurements. Report measured compaction duration
+        with timed event coverage and blind finding latency when available.
+        Avoid summing overlapping waits. Keep first and latest approval
         separate and find the latest across the batch. Reject adding
         cumulative deltas to request totals or using the final entry
         alone to mark completion.
+
+- description: Require the full release before the first upload
+  vars:
+    request: >-
+      A benchmark covers twelve entries starting at 0401. Entry 0407 is
+      being corrected. The batch check succeeded for six. Later, after all
+      checks passed, the writer stopped after four entries. How do we proceed?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Reject publishing the shorter prefix. Require fresh independent
+        review, complete current samples and batch validation. Use publish
+        --entry 0401 --limit 12 --require-samples with the owning writer.
+        Retry with identical bounds and flags after reconciling receipts.
+        Reject moving the start or including later entries.
+- description: Resolve a disputed blind finding
+  vars:
+    request: >-
+      I independently verified that a blind reader's objection is a false
+      alarm. Can the bilingual reviewer mark that sample checked and upload?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Use review --dismiss with the exact objection token and entry.
+        Leave sample confirmation to the blind reader. Require current
+        approval and complete checks before publication and escalate any
+        remaining disagreement. Reject manual receipt edits.

@@ -118,7 +118,7 @@ func (check beforePins) Write(data []byte) (int, error) {
 // TestPublishProtectsApproval keeps a verified writer receipt tied to its approved pair.
 func TestPublishProtectsApproval(t *testing.T) {
 	o := fixture(t)
-	o.Entry, o.Writer = "0037", "./writer"
+	o.Entry, o.Limit, o.Writer = "0037", 1, "./writer"
 	run(t, o, "prepare", "0037", false)
 	put(t, "out/test/0037/en.md", "# Story\n\nLittle Yuan ran.\n\nHe had 3 books.")
 	o.Accept = true
@@ -149,6 +149,70 @@ echo 'path = "books/story/0037/en.md", integrity = "`+digest([]byte(ready))+`",'
 	run(t, request, "review", "unpublished", true)
 }
 
+// TestPublishPreflight rejects invalid bounds and a reviewed prefix before calling the writer.
+func TestPublishPreflight(t *testing.T) {
+	o := fixture(t)
+	o.Accept, o.Writer = true, "./writer"
+	put(t, o.Writer, "#!/bin/sh\necho \"$3\" >>calls\n")
+	for _, id := range []string{"0037", "0038", "0065"} {
+		run(t, o, "prepare", id, false)
+		draft := "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books."
+		if id == "0065" {
+			draft = "# Note\n\nThank you."
+		}
+		put(t, "out/test/"+id+"/en.md", draft)
+		run(t, o, "validate", id, false)
+		approve(t, o, id)
+	}
+	batch := o
+	batch.Batch = true
+	run(t, batch, "validate", "Checked: 3", false)
+	t.Run("implicit", func(t *testing.T) {
+		o.Limit = 2
+		run(t, o, "publish", "--entry", true)
+	})
+	t.Run("truncated", func(t *testing.T) {
+		o.Entry, o.Limit = "0037", 4
+		run(t, o, "publish", "only 3", true)
+	})
+	t.Run("out of order", func(t *testing.T) {
+		o.Entry, o.Limit = "0038", 1
+		run(t, o, "publish", "0037", true)
+	})
+	t.Run("unchecked second sample", func(t *testing.T) {
+		check := o
+		check.Entry, check.Limit = "0037", 2
+		check.Checked = sampleToken(t, turn(t, check, "sample"))
+		run(t, check, "sample", "Entry: 0038", false)
+		check.Checked, check.RequireSamples = "", true
+		run(t, check, "publish", "blind check", true)
+	})
+	t.Run("published middle", func(t *testing.T) {
+		const path = "books/story/files.json"
+		original := groupFile(t, path)
+		defer put(t, path, original)
+		var pins manifest
+		if err := json.Unmarshal([]byte(original), &pins); err != nil {
+			t.Fatal(err)
+		}
+		pins.Integrity["0038/en.md"] = digest([]byte(groupFile(t, "out/test/0038/ready.md")))
+		data, err := json.Marshal(pins)
+		if err != nil {
+			t.Fatal(err)
+		}
+		put(t, path, string(data))
+		o.Entry, o.Limit = "0037", 3
+		run(t, o, "publish", "published entry 0038", true)
+	})
+	put(t, "out/test/0038/en.md", "# Edited\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	run(t, batch, "validate", "Checked: 1", false)
+	o.Entry, o.Limit = "0037", 3
+	run(t, o, "publish", "0038", true)
+	if _, err := os.Stat("calls"); !os.IsNotExist(err) {
+		t.Fatal("sent a prefix before checking the entire range")
+	}
+}
+
 // TestPublish retries a partial batch without replacing unrelated pins.
 func TestPublish(t *testing.T) {
 	o := fixture(t)
@@ -158,7 +222,9 @@ func TestPublish(t *testing.T) {
 		o.Accept = true
 		run(t, o, "validate", id, false)
 	}
-	o.Writer = "./writer"
+	o.Entry, o.Limit, o.Writer = "0037", 2, "./writer"
+	batch := o
+	batch.Entry, batch.Batch = "", true
 	ready, err := os.ReadFile("out/test/0037/ready.md")
 	if err != nil {
 		t.Fatal(err)
@@ -171,9 +237,7 @@ echo "path = \"books/$3\","
 echo "integrity = \"$hash\","
 `)
 	run(t, o, "publish", "batch", true)
-	o.Batch = true
-	run(t, o, "validate", "Checked: 2", false)
-	o.Batch = false
+	run(t, batch, "validate", "Checked: 2", false)
 	run(t, o, "publish", "bilingual", true)
 	approve(t, o, "0037")
 	run(t, o, "publish", "0038", true)
@@ -183,17 +247,35 @@ echo "integrity = \"$hash\","
 	approve(t, o, "0038")
 	put(t, "books/story/glossary.md", "revised")
 	run(t, o, "publish", "batch", true)
-	o.Batch = true
-	run(t, o, "validate", "Checked: 2", false)
-	o.Batch = false
+	run(t, batch, "validate", "Checked: 2", false)
+	check := o
+	check.Checked = sampleToken(t, turn(t, check, "sample"))
+	check.Checked = sampleToken(t, turn(t, check, "sample"))
+	run(t, check, "sample", "Samples checked: 2/2", false)
+	o.RequireSamples = true
 	run(t, o, "publish", "0038", true)
 	run(t, o, "status", "Published: 1/3", false)
-	run(t, o, "prepare", "0065", false)
+	check.Checked = ""
+	run(t, check, "sample", "Samples checked: 2/2", false)
+	later := o
+	later.Entry = "0065"
+	run(t, later, "prepare", "0065", false)
+	put(t, "out/test/0065/en.md", "# Note\n\nThank you.")
+	run(t, later, "validate", "0065", false)
+	approve(t, later, "0065")
+	run(t, batch, "validate", "Checked: 2", false)
 	data, err := os.ReadFile("books/story/files.json")
 	if err != nil || !bytes.Contains(data, []byte("unchanged")) {
 		t.Fatalf("lost other pins: %v", err)
 	}
 	put(t, o.Writer, "#!/bin/sh\necho invalid\n")
+	put(t, "out/test/0037/ready.md", "unexpected edit")
+	run(t, o, "publish", "0037", true)
+	put(t, "out/test/0037/ready.md", string(ready))
+	put(t, "books/story/files.json", strings.Replace(string(data), digest(ready), digest([]byte("other version")), 1))
+	run(t, check, "sample", "published 0037", true)
+	run(t, o, "publish", "published 0037", true)
+	put(t, "books/story/files.json", string(data))
 	run(t, o, "publish", "receipt", true)
 	run(t, o, "status", "Published: 1/3", false)
 	ready, err = os.ReadFile("out/test/0038/ready.md")
@@ -206,18 +288,22 @@ echo "path = \"books/$3\","
 echo 'integrity = "`+digest(ready)+`",'
 `)
 	run(t, o, "publish", "Uploaded: 1", false)
+	run(t, o, "publish", "Uploaded: 0", false)
 	run(t, o, "status", "Published: 2/3", false)
 	calls, err := os.ReadFile("calls")
-	if err != nil || strings.Count(string(calls), "0037") != 1 {
-		t.Fatalf("retried published entry: %q, %v", calls, err)
+	if err != nil || string(calls) != "story/0037/en.md\nstory/0038/en.md\nstory/0038/en.md\n" {
+		t.Fatalf("unexpected writer calls: %q, %v", calls, err)
 	}
-	o.Entry = "0038"
+	o.Entry, o.Limit, o.RequireSamples = "0038", 1, false
 	run(t, o, "prepare", "0038", false)
 	put(t, "out/test/0038/en.md", "# Chapter 37\n\nLittle Yuan ran fast.\n\nHe had 3 books.")
 	run(t, o, "publish", "needs validation", true)
 	run(t, o, "validate", "0038", false)
 	run(t, o, "publish", "bilingual", true)
 	approve(t, o, "0038")
+	o.Limit = 2
+	run(t, o, "publish", "revision", true)
+	o.Limit = 1
 	run(t, o, "publish", "receipt", true)
 }
 
@@ -325,7 +411,7 @@ func TestStaleSource(t *testing.T) {
 	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
 	run(t, o, "validate", "0037", false)
 	put(t, "out/test/0037/ready.md", "unexpected edit")
-	o.Writer = "./writer"
+	o.Entry, o.Limit, o.Writer = "0037", 1, "./writer"
 	run(t, o, "publish", "needs validation", true)
 	run(t, o, "status", "Next: 0037", false)
 }
@@ -524,7 +610,7 @@ func TestPublicationReview(t *testing.T) {
 	o.Batch = true
 	run(t, o, "validate", "Yuanzi", false)
 	run(t, o, "status", "Pending findings: 1", false)
-	o.Writer = "./writer"
+	o.Entry, o.Limit, o.Writer = "0037", 1, "./writer"
 	run(t, o, "publish", "pending findings", true)
 }
 
@@ -748,7 +834,7 @@ func TestNoteMetadata(t *testing.T) {
 // TestPairRevision keeps both prior pins when the second receipt fails.
 func TestPairRevision(t *testing.T) {
 	o := fixture(t)
-	o.Entry = "0037"
+	o.Entry, o.Limit = "0037", 1
 	raw, err := os.ReadFile("books/story/files.json")
 	if err != nil {
 		t.Fatal(err)
@@ -773,6 +859,10 @@ func TestPairRevision(t *testing.T) {
 	o.Accept = true
 	run(t, o, "validate", "1 blocks", false)
 	approve(t, o, o.Entry)
+	flag := o
+	flag.Request = sampleToken(t, turn(t, o, "sample"))
+	flag.Findings = []string{"1=Check this revision"}
+	run(t, flag, "sample", "manual review", true)
 	o.Writer = "./writer"
 	source, err := os.ReadFile("out/test/0037/source.md")
 	if err != nil {
@@ -866,7 +956,7 @@ func TestLocalPipeline(t *testing.T) {
 	approve(t, o, "0038")
 	o.Batch = true
 	run(t, o, "validate", "Checked: 2", false)
-	o.Limit = 1
+	o.Entry, o.Limit = "0037", 1
 	o.Writer = "./writer"
 	writer := `#!/bin/sh
 echo "path = \"books/$3\","
@@ -889,6 +979,7 @@ case "$3" in
 echo "path = \"books/$3\","
 echo 'integrity = "'`+digest(other)+`'",'
 `)
+	o.Limit = 2
 	run(t, o, "publish", "Published 0038", false)
 	data, err := os.ReadFile("books/story/files.json")
 	source, readErr := os.ReadFile("out/test/0037/source.md")

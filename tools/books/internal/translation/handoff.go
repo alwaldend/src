@@ -142,17 +142,13 @@ func (w *workflow) activeEdits(id string, source []byte, title string, lines []s
 	return active, nil
 }
 
-// recordEdits merges a range's corrections into the outstanding list.
-func (w *workflow) recordEdits(id string, source []byte, title string, lines []string) error {
-	edits, err := w.activeEdits(id, source, title, lines)
-	if err != nil {
-		return err
-	}
-	for _, item := range w.Findings {
+// mergeFindings validates numbered messages against the exact displayed wording.
+func mergeFindings(edits []edit, findings []string, title string, lines []string) ([]edit, error) {
+	for _, item := range findings {
 		index, text, ok := strings.Cut(item, "=")
 		n, err := strconv.Atoi(index)
 		if !ok || err != nil || n < 0 || n > len(lines) || strings.TrimSpace(text) == "" || strings.ContainsAny(item, "\r\n") {
-			return fmt.Errorf("expected block=correction for blocks 0 to %d", len(lines))
+			return nil, fmt.Errorf("expected block=correction for blocks 0 to %d", len(lines))
 		}
 		original := title
 		if n > 0 {
@@ -162,6 +158,19 @@ func (w *workflow) recordEdits(id string, source []byte, title string, lines []s
 		if !slices.Contains(edits, e) {
 			edits = append(edits, e)
 		}
+	}
+	return edits, nil
+}
+
+// recordEdits merges a range's corrections into the outstanding list.
+func (w *workflow) recordEdits(id string, source []byte, title string, lines []string) error {
+	edits, err := w.activeEdits(id, source, title, lines)
+	if err != nil {
+		return err
+	}
+	edits, err = mergeFindings(edits, w.Findings, title, lines)
+	if err != nil {
+		return fmt.Errorf("check edits: %w", err)
 	}
 	data, err := json.Marshal(edits)
 	if err != nil {
@@ -347,6 +356,15 @@ func (w *workflow) nextTask() (bool, error) {
 		}
 		pair := w.pair(id)
 		if w.approved(id, pair) {
+			if w.Role == "reviewer" {
+				flag, err := w.currentObjection(id, pair)
+				if err != nil {
+					return false, fmt.Errorf("check blind findings for %s: %w", id, err)
+				}
+				if flag.pending() {
+					return true, w.showObjection(id, pair, flag)
+				}
+			}
 			continue
 		}
 		if pair.fingerprint != "" && w.Role == "uploader" {
