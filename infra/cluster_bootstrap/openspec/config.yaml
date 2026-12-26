@@ -1,0 +1,7 @@
+schema: spec-driven
+
+context: |
+  This workspace belongs to infra/cluster_bootstrap.
+  Keep cluster-specific changes here. Service configuration belongs to
+  the individual service projects. Specifications describe repository
+  content and do not authorize deployment.
