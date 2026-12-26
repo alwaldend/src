@@ -16,7 +16,10 @@ filegroup(
         "seeded/outputs.tf",
         "seeded/override.tf",
     ],
-    visibility = ["//infra:__subpackages__"],
+    visibility = [
+        "//infra:__subpackages__",
+        "//projects/tf_modules/talos_cluster_xcpng:__pkg__",
+    ],
 )
 
 terraform_test_map(

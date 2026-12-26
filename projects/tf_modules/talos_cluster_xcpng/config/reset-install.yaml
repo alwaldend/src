@@ -1,0 +1,4 @@
+# Clear the generated installer image so reinstall uses the running Talos version and extensions.
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+$patch: delete

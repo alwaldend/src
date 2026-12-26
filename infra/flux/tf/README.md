@@ -15,16 +15,14 @@ and images from Forgejo. Publish the
 the workload root. The image inventories also supply the Flux CLI version
 used to select the controller distribution.
 
-Apply the [VM setup root](../tf_setup/README.md) to bootstrap Kubernetes
-and check API readiness before using this root. Talos installs the cluster
-administrator binding for the Flux AppRole's Vault group during bootstrap.
-Run the workload targets from dev1, which can reach the private Kubernetes API on TCP 6443.
-Terraform reads the API endpoint from the shared cluster declaration.
-AL injects the Kubernetes CA published by the VM root to Vault.
-Helm connects directly and authenticates with a Vault OIDC ID token.
+The dedicated Flux VMs are retired. Before applying this root, the cluster
+owner must supply a reachable API at the Flux DNS endpoint on TCP 6443,
+configure the Vault OIDC issuer and audience, and bind
+`vault:src_infra_flux_admins` to the cluster administrator role. Publish
+the Kubernetes CA in the Flux AppRole's Talos KV record for AL.
+Run the workload targets from dev1. Helm uses the CA and a Vault OIDC ID token.
 
-The control plane retains the default `NoSchedule` taint. Verify that
-`worker1` is Ready before applying the workload root. Apply the
+Verify that `worker1` is Ready before applying the workload root. Apply the
 [Flux AppRole root](../approle/README.md) to register the UI callback and
 the [Flux DNS root](../dns/README.md) to publish the LAN hostname.
 

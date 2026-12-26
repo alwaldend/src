@@ -1,0 +1,14 @@
+apiVersion: v1alpha1
+kind: NetworkRuleConfig
+name: kubernetes-api
+portSelector:
+  protocol: tcp
+  ports: [6443]
+ingress:
+  # Control plane and worker
+  - subnet: 192.0.2.10/32
+  - subnet: 192.0.2.11/32
+  # Pod network
+  - subnet: 10.244.0.0/16
+  # Deployment host
+  - subnet: 198.51.100.10/32

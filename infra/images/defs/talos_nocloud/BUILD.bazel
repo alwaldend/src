@@ -22,7 +22,6 @@ talos_image(
     named_extensions = _EXTENSIONS,
     platform = "nocloud",
     tags = ["manual"],
-    visibility = ["//infra/flux:__pkg__"],
 )
 
 talos_image(

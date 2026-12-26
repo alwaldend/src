@@ -27,5 +27,6 @@ bazel run //infra/images/defs/talos_nocloud:publish
 ```
 
 Publication uses the [Images AppRole](../../approle/README.md) to copy the
-local layout to Forgejo and verify its digest. The [Flux upgrade](../../../flux/tf_setup/README.md#upgrade-talos-in-place)
-uses the same inventory. Publishing leaves running nodes unchanged.
+local layout to Forgejo and verify its digest. A cluster owner can use the
+same inventory for [Talos upgrades](../../../../tools/talos/README.md#roll-out-patch-releases).
+Publishing leaves running nodes unchanged.

@@ -1,6 +1,6 @@
 variable "kubernetes_ca" {
   type        = string
-  description = "PEM-encoded Kubernetes API CA published by the Talos VM root."
+  description = "PEM-encoded Kubernetes API CA published by the target cluster owner."
 }
 
 variable "operator_oidc_client_id" {
@@ -19,7 +19,7 @@ provider "vault" {
 }
 
 locals {
-  kubernetes_endpoint = jsondecode(file("${path.module}/../cluster.json")).kubernetesEndpoint
+  kubernetes_endpoint = "https://${local.dns_records.ha1.A.name}.alwaldend.com:6443"
   dns_records         = jsondecode(file("${path.module}/../dns/dnsconfig.json")).records
   operator_hostname   = local.dns_records.operator.CNAME.name
   operator_issuer     = jsondecode(file("${path.module}/../operator-issuer.json"))

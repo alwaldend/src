@@ -24,6 +24,9 @@ The [TrueNAS dataset module](truenas_dataset/README.md) creates a protected chil
 from `parent` and inline `config`, with shared defaults, private account ownership
 and optional standard SMB exports.
 
+The [Talos cluster module](talos_cluster_xcpng/README.md) provisions XCP-ng
+guests through Xen Orchestra and bootstraps Kubernetes with Talos.
+
 ## Links
 
 - Source code: https://github.com/alwaldend/src/tree/master/projects/tf_modules
