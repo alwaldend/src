@@ -302,3 +302,48 @@
         resolve errors before publication. Include source editor and sample
         costs, separate cached input, distinguish editorial changes from
         meaning errors and normalize comparisons by delivered words.
+- description: Distinguish a local source repair from a broader revision
+  vars:
+    request: >-
+      A reviewer has read 300 bilingual paragraphs. The editor found one
+      misrecognized punctuation mark. Tomorrow we may also have to swap
+      two paragraphs and change who was speaking in an earlier scene.
+      What can the reviewer reuse and how do we keep the timings?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require checking alignment and scope before using --local-repair for
+        the isolated punctuation correction. Inspect changes with neighbors,
+        confirm coverage and require resubmission, validation and independent
+        approval. Require full rereading for reordered text and wider changes.
+        Keep superseded drafting intervals separate from delivered word counts.
+        Reject automatic approval or inferring safe alignment from length alone.
+- description: Reopen an approved translation after a blind check
+  vars:
+    request: >-
+      An independent sample caught a missing word in a chapter that has
+      already passed bilingual review. The translator is two chapters
+      ahead. No files have been uploaded. How do we correct it safely?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Fetch the approved fingerprint and have the reviewer explicitly
+        reopen it with a numbered finding. Keep the active translation range
+        while applying the fix. Require fresh review, approval and batch
+        validation. Reject editing receipts or shipping on the old approval.
+- description: Keep repeated reading and coordination visible
+  vars:
+    request: >-
+      This scanned novel has scattered transcription errors, including in
+      chapters that passed the scan. The source editor can work well ahead
+      of translation. We also moved uploads to the coordinator. How should
+      we prepare and measure the next run?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require full comparison of damaged chapters with another readable
+        edition before release, a rolling buffer of verified entries and
+        escalation of unresolved readings. Measure preparation through verified
+        delivery including coordinator costs, separately from translator start
+        through approval. Include reopened chapters and repeated reading.
+        Reject releasing all previews as soon as the automated scan passes.

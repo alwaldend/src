@@ -86,8 +86,11 @@ func (w *workflow) covered(id string, pair validatedPair) bool {
 
 // requestEdits records one numbered list for a particular validated pair.
 func (w *workflow) requestEdits(id string, pair validatedPair) error {
-	if w.Request != pair.fingerprint || len(w.Findings) == 0 || w.Approve != "" || w.FullRead || w.approved(id, pair) {
-		return fmt.Errorf("request requires the current unapproved fingerprint and findings")
+	if w.Request != pair.fingerprint || len(w.Findings) == 0 || w.Approve != "" || w.FullRead {
+		return fmt.Errorf("request requires the current fingerprint and findings")
+	}
+	if w.approved(id, pair) != w.Reopen {
+		return fmt.Errorf("use --reopen only for a currently approved fingerprint")
 	}
 	doc, err := parse(pair.target)
 	if err != nil {
@@ -163,6 +166,19 @@ func (w *workflow) recordEdits(id string, source []byte, title string, lines []s
 	data, err := json.Marshal(edits)
 	if err != nil {
 		return fmt.Errorf("encode corrections: %w", err)
+	}
+	// Validate the full request before withdrawing approval. A failed write
+	// after withdrawal must still leave the pair blocked from publication.
+	if w.Reopen {
+		if err := w.checkPins(); err != nil {
+			return fmt.Errorf("check pins before reopening %s: %w", id, err)
+		}
+		if w.pair(id).fingerprint != w.Request || !w.matches(id, "bilingual.review", w.Request) {
+			return fmt.Errorf("stale fingerprint for %s", id)
+		}
+		if err := os.Remove(w.local(id, "bilingual.review")); err != nil {
+			return fmt.Errorf("withdraw approval for %s: %w", id, err)
+		}
 	}
 	if err := save(w.local(id, "corrections"), append([]byte(w.base(id)+digest(source)+"\n"), data...)); err != nil {
 		return fmt.Errorf("save corrections: %w", err)
@@ -397,9 +413,8 @@ func (w *workflow) readerTask(id string, raw, draft []byte, canDecide bool) (boo
 		}
 		prior, err := w.readCheckpoint(id, raw, doc.Title)
 		if w.Next && err == errStaleCheckpoint {
-			// A corrected title or source invalidates coverage, so show the first range again.
-			w.Resume = false
-			fmt.Fprintf(w.out, "Entry: %s\nStale checkpoint, reread from block 1\n", id)
+			// Compare against verified repair evidence or restart from block one.
+			fmt.Fprintln(w.out, "Entry:", id)
 			return w.compareRange(id)
 		}
 		if err != nil {

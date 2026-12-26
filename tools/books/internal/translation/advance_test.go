@@ -310,6 +310,88 @@ func TestDraftingTime(t *testing.T) {
 	})
 }
 
+// TestDraftingRepair keeps measured work separate across repeated source repairs.
+func TestDraftingRepair(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Limit = "0037", "translator", 1
+	run(t, o, "prepare", "0037", false)
+	repair := o
+	repair.Input = "repair.md"
+	const header = "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n"
+	const first = "0037 superseded drafting revision=1 blocks=1-1 words=3 elapsed=30s wpm=6.0"
+	const second = "blocks=2-2 words=4 elapsed=15s wpm=16.0"
+	synctest.Test(t, func(t *testing.T) {
+		o.At = cursor(t, turn(t, o, "next"))
+		time.Sleep(30 * time.Second)
+		o.Chunk = strings.NewReader("# Run\n\nLittle Yuan ran.")
+		run(t, o, "advance", "Shared", false)
+
+		put(t, repair.Input, header+"他跑了。\n\n他有3本書。")
+		run(t, repair, "prepare", "0037", false)
+		stats := turn(t, o, "stats")
+		if !strings.Contains(stats, first) || !strings.Contains(stats, "0037 drafting unavailable") ||
+			strings.Count(stats, "blocks=") != 1 {
+			t.Fatalf("previous drafting lost or counted as current after repair: %s", stats)
+		}
+		o.At = cursor(t, turn(t, repair, "next"))
+		time.Sleep(15 * time.Second)
+		o.Chunk = strings.NewReader("He had 3 books.")
+		run(t, o, "advance", "Submitted", false)
+		run(t, repair, "prepare", "0037", false)
+		stats = turn(t, o, "stats")
+		if !strings.Contains(stats, first) || !strings.Contains(stats, "0037 drafting "+second) ||
+			strings.Count(stats, "blocks=") != 2 {
+			t.Fatalf("retry changed drafting history: %s", stats)
+		}
+		put(t, repair.Input, header+"小遠跑了。\n\n他有三本書。")
+		run(t, repair, "prepare", "0037", false)
+		stats = turn(t, o, "stats")
+		if !strings.Contains(stats, first) || !strings.Contains(stats, "0037 superseded drafting revision=2 "+second) ||
+			!strings.Contains(stats, "0037 drafting unavailable") || strings.Count(stats, "blocks=") != 2 {
+			t.Fatalf("second repair conflated drafting revisions: %s", stats)
+		}
+	})
+}
+
+// TestDraftingRepairStale rejects a pre-repair receipt left behind by an interrupted
+// restage, even if a later correction restores the same source bytes.
+func TestDraftingRepairStale(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Limit = "0037", "translator", 1
+	repair := o
+	repair.Input = "repair.md"
+	const original = "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n他跑了。\n\n他有3本書。"
+	put(t, repair.Input, original)
+	run(t, repair, "prepare", "0037", false)
+	o.At = cursor(t, turn(t, o, "next"))
+	o.Chunk = strings.NewReader("# Run\n\nHe ran.")
+	run(t, o, "advance", "Shared", false)
+	const path = "out/test/0037/drafting"
+	stale, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, repair.Input, original+"\n\n他回來了。")
+	run(t, repair, "prepare", "0037", false)
+	put(t, path, string(stale))
+	put(t, repair.Input, original)
+	run(t, repair, "prepare", "0037", false)
+	stats := turn(t, o, "stats")
+	if strings.Contains(stats, "blocks=") || !strings.Contains(stats, "0037 drafting unavailable") {
+		t.Fatalf("reused a stale drafting receipt: %s", stats)
+	}
+	put(t, path, string(stale))
+	put(t, "out/test/0037/frozen", "broken")
+	put(t, "out/test/0037/drafting.start", "interrupted")
+	run(t, repair, "prepare", "0037", false)
+	if stats := turn(t, o, "stats"); strings.Contains(stats, "blocks=") {
+		t.Fatalf("restoring a damaged freeze revived a stale drafting receipt: %s", stats)
+	}
+	if _, err := os.Stat("out/test/0037/drafting.start"); !os.IsNotExist(err) {
+		t.Fatal("damaged freeze retained its old drafting clock")
+	}
+}
+
 // TestDraftingRecovery permits a valid append without trusting stale timing data.
 func TestDraftingRecovery(t *testing.T) {
 	for _, issue := range []string{"missing", "stale", "malformed", "future"} {

@@ -228,6 +228,12 @@ func TestRepairAfterPublication(t *testing.T) {
 				return
 			}
 			put(t, o.Input, updated)
+			// Simulate an interruption before the new base can be installed.
+			w := workflow{Options: o, pins: pins}
+			frozen := []byte(groupFile(t, "out/test/0037/frozen"))
+			if err := w.stageRepair(o.Entry, []byte(updated), frozen); err != nil {
+				t.Fatal(err)
+			}
 			run(t, o, "prepare", "0037", false)
 			if groupFile(t, "out/test/0037/source.md") != updated {
 				t.Fatal("follow-up repair missing")
