@@ -2,8 +2,10 @@
 
 This root owns secure1's Xen Orchestra VM and uses the development AppRole's
 own resource set and Vault backend at `src_infra_dev/tf_backend/tf_setup`.
-Its 500 GiB boot disk, 8 CPUs and 16 GiB RAM match the prior allocation. A separate
-800-GiB cache disk uses the `Runner cache` NAS-backed storage repository.
+Secure1 has 8 CPUs, a 500 GiB boot disk and 4–16 GiB of dynamic RAM. A separate
+800 GiB cache disk uses the `Runner cache` NAS-backed storage repository.
+The host can reclaim up to 12 GiB through ballooning. Monitor memory pressure
+during builds because jobs can exceed the 4 GiB minimum.
 The [NAS AppRole project](../../nas/approles/src_infra_dev/README.md) owns the
 namespace and cache in separate state using NAS operator authentication.
 This VM root has no TrueNAS provider or NAS credentials;
