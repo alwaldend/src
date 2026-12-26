@@ -1,0 +1,42 @@
+# The scene test runs in Blender's embedded Python.
+# gazelle:python_extension disabled
+load("@asset_media_ibm_bob//:files.bzl", "FILES")
+load("@org_blender_blender//:defs.bzl", "blender_test")
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "bucket_assets",
+    files = FILES,
+)
+
+blender_test(
+    name = "scene_test",
+    size = "medium",
+    arguments = [
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "$(rootpath ibm_bob.blend)",
+        "--python-exit-code",
+        "2",
+        "--python",
+        "$(rootpath scene_test.py)",
+    ],
+    data = [
+        "ibm_bob.blend",
+        "scene_test.py",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = [
+        "README.md",
+        "full_length.png",
+        "portrait.png",
+    ],
+    visibility = ["//projects/media:__pkg__"],
+)

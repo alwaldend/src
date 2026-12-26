@@ -18,4 +18,8 @@ docs_filegroup(
     visibility = [
         "//projects:__pkg__",
     ],
+    deps = [
+        "//projects/media/ibm_bob:docs",
+        "//projects/media/ibm_bob_killer_bean_dance:docs",
+    ],
 )

@@ -29,6 +29,14 @@ rclone.file(
     integrity = "sha256-nUNYSnVAyBtZ53u6/iNeHng0FvzTUCcXgWFm9Iz+eVw=",
     path = "projects/media/series_of_tubes/series_of_tubes.blend",
 )
+rclone.manifest(
+    name = "asset_media_ibm_bob",
+    src = "//projects/media/ibm_bob:files.json",
+)
+rclone.manifest(
+    name = "asset_media_ibm_bob_killer_bean_dance",
+    src = "//projects/media/ibm_bob_killer_bean_dance:files.json",
+)
 use_repo(
     rclone,
     "asset_media_2026_w47_assets_pencil_poses",
@@ -36,5 +44,7 @@ use_repo(
     "asset_media_2026_w48_assets_photographic_glass",
     "asset_media_2026_w48_assets_pippa_enter_atlas",
     "asset_media_2026_w48_registration_projection_rgba",
+    "asset_media_ibm_bob",
+    "asset_media_ibm_bob_killer_bean_dance",
     "asset_media_series_of_tubes_series_of_tubes",
 )
