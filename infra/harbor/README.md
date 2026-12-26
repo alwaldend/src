@@ -1,22 +1,22 @@
 ---
 title: Harbor
 date: 2026-06-26
-description: Private registry planned for deployment by Flux on a single Talos node
+description: Single-node Talos infrastructure for a private Harbor registry
 tags:
   - flux
   - harbor
   - talos
 ---
 
-This project currently defines Harbor's [Vault AppRoles](approle/README.md)
-and [DC1 DNS records](dns/README.md). Cluster provisioning and the Harbor
-release are still pending.
+This project defines Harbor's [Vault AppRoles](approle/README.md),
+[DC1 DNS](dns/README.md) and [Talos cluster setup](tf_setup/README.md).
+Each Terraform root has independent state.
 
-## Planned deployment
+The [single-node Talos module](../../projects/tf_modules/talos_cluster_xcpng/README.md#single-node-cluster)
+provisions one XCP-ng VM. The control plane also schedules workloads.
+Node maintenance will interrupt registry access.
 
-Harbor will run on its own [single-node Talos cluster](../../projects/tf_modules/talos_cluster_xcpng/README.md#single-node-cluster)
-on XCP-ng. The control plane will also run the registry workloads. During
-node maintenance the registry will be unavailable.
+## Planned registry deployment
 
 The [central Flux cluster](../flux/README.md#proposed-project-deployments-to-existing-clusters)
 will reconcile Harbor through a remote `HelmRelease`. Its target will be
@@ -24,4 +24,5 @@ will reconcile Harbor through a remote `HelmRelease`. Its target will be
 Harbor namespace. Flux will own chart installation and upgrades. Terraform
 will handle infrastructure only.
 
-Registry clients will continue to use `https://harbor.alwaldend.com`.
+The registry release and persistent storage are still pending. Clients
+will use `https://harbor.alwaldend.com`.
