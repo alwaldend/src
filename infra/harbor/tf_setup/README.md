@@ -41,12 +41,17 @@ The module's default Flux trust adds the Flux node to the API firewall
 alongside the Harbor node, its pod network and dev1. The API accepts
 tokens issued by `https://flux.alwaldend.com:6443` for audience `harbor`
 with subject `system:serviceaccount:harbor:harbor-deployer`. It maps this
-identity to the Kubernetes user `flux:system:serviceaccount:harbor:harbor-deployer`
-without importing groups. Vault administrators keep their existing binding.
+identity to the Kubernetes user `flux-admin:system:serviceaccount:harbor:harbor-deployer`
+without importing groups.
 
-After rollout, verify that a token with this audience authenticates as that
-user and that a token for another audience fails. Workload writes must remain
-forbidden until a namespace RoleBinding is in place. The
+Harbor opts in to [`flux_admin`](../../../projects/tf_modules/talos_cluster_xcpng/README.md#flux-authentication).
+Talos creates the `flux-deployer` ClusterRoleBinding for that user alone.
+It grants `cluster-admin` on Harbor. Vault administrators keep their own
+binding. The deployer has no workload permissions on the Flux cluster.
+
+After rollout, verify the binding's subject and role, then check that the
+deployer authenticates as that user and can administer the cluster. Tokens
+for another audience or service account must fail authentication. The
 [central Flux deployment](../README.md#planned-registry-deployment) still
-needs the Harbor namespace, workload permissions and a remote HelmRelease.
+needs the Harbor namespace and a remote HelmRelease.
 This root installs no charts.

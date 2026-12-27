@@ -2,11 +2,11 @@ flowchart LR
     vault["Vault<br/>OIDC"]
     tf["Terraform"]
 
-    subgraph master["Forgejo · alwaldend/src · master"]
+    subgraph master["alwaldend/src"]
         direction LR
         chartA["Team A · Chart A<br/>projects/project-a/<br/>deploy/"]
         platform["Platform · Manifests<br/>infra/flux/sync/"]
-        chartB["Team B · Chart B<br/>projects/project-b/<br/>deploy/"]
+        harborChart["Harbor chart and values<br/>Planned"]
     end
 
     subgraph flux["Central Flux cluster · Managed by the platform team"]
@@ -14,10 +14,10 @@ flowchart LR
         sync["GitRepository<br/>Kustomization<br/>Applies only<br/>infra/flux/sync/"]
         operator -.-> sync
 
-        subgraph nsB["Namespace · project-b"]
-            releaseB["HelmRelease<br/>Selects Chart B"]
-            sourceB["GitRepository<br/>Branch · master"] --> releaseB
-            targetB["Target ConfigMap<br/>ServiceAccount B"] -.-> releaseB
+        subgraph harborHub["Namespace · harbor"]
+            harborRelease["HelmRelease · Harbor<br/>Planned"]
+            harborSource["GitRepository<br/>Branch · master"] --> harborRelease
+            harborTarget["Target ConfigMap<br/>ServiceAccount<br/>harbor-deployer"] -.-> harborRelease
         end
 
         subgraph nsA["Namespace · project-a"]
@@ -27,8 +27,10 @@ flowchart LR
         end
     end
 
-    subgraph clusterB["Cluster B"]
-        appB["App B<br/>applications<br/>namespace"]
+    subgraph harbor["Harbor · api.harbor.alwaldend.com:6443"]
+        binding["Talos · flux_admin<br/>ClusterRoleBinding<br/>cluster-admin"]
+        registry["Namespace · harbor<br/>Registry and Helm history<br/>Planned"]
+        binding -.->|Cluster-wide access| registry
     end
 
     subgraph clusterA["Cluster A"]
@@ -36,14 +38,14 @@ flowchart LR
     end
 
     vault -.->|ID token| tf
-    vault -.->|User sign-in| master
+    vault -.->|Forgejo sign-in| master
     master ----> sourceA
     master -.-> sync
     tf -..->|Bootstrap| operator
-    master ----> sourceB
+    master ----> harborSource
     sync -..-> nsA
-    sync -..-> nsB
-    releaseB ---->|Deploy chart| appB
+    sync -..-> harborHub
+    harborRelease ---->|Deploy chart| registry
     releaseA ---->|Deploy chart| appA
-    flux -...->|"Service account<br/>OIDC"| clusterB
+    flux -...->|"Service account OIDC<br/>Audience · harbor"| harbor
     flux -...->|"Service account<br/>OIDC"| clusterA

@@ -53,9 +53,25 @@ and on independent clusters to skip this dependency entirely.
 
 The cluster name supplies the JWT audience and the namespace on Flux.
 For `lab`, the only accepted Flux subject is
-`system:serviceaccount:lab:lab-deployer`. The `flux_username` output
-gives the prefixed Kubernetes user for a separate RoleBinding. The module
-grants no deployment rights. Set `kubernetes_api.vault_oidc` with
+`system:serviceaccount:lab:lab-deployer`. By default, `flux_admin = false`
+authenticates this account as `flux:system:serviceaccount:lab:lab-deployer`
+without granting deployment rights. Use the `flux_username` output for
+separate RoleBindings when access should be limited to specific namespaces.
+
+Set `flux_admin = true` only for trusted deployments on a dedicated cluster.
+Talos creates a `flux-deployer` ClusterRoleBinding that grants `cluster-admin`
+to the mapped user `flux-admin:system:serviceaccount:lab:lab-deployer`.
+This includes all namespaces, Secrets and RBAC. Anyone who controls a chart
+deployed with this identity can administer the destination cluster.
+The module rejects `flux_admin = true` together with `flux_disabled = true`.
+
+When disabling admin access, apply the change to every control plane and
+verify the mapped username and permissions using a fresh request. Once the
+API servers reload, the ordinary `flux:` user no longer matches the admin
+binding. Talos can retain the binding until [manifest synchronization](https://docs.siderolabs.com/kubernetes-guides/advanced-guides/upgrading-kubernetes#kubernetes-manifest-synchronization).
+Review any independent grants or credentials the administrator created.
+
+Set `kubernetes_api.vault_oidc` with
 `issuer` and `audience` to retain Vault login alongside Flux.
 Only the issuer cluster needs `kubernetes_api.issuer_discovery` and a
 corresponding discovery role binding.
@@ -168,7 +184,8 @@ The module writes the base64 Talos client fields (`talos_ca`, `talos_crt`,
 `talos_key`) and PEM `kubernetes_ca` to Vault KV v2. Set `vault.path` to a
 dedicated cluster path relative to `vault.mount` (default `secrets`).
 The Vault write uses `data_json_wo` and a content-derived revision. The
-only module output is `vm_ids`, keyed by node.
+module returns `vm_ids` keyed by node, the public `kubernetes_ca` and
+`flux_username` (null when Flux trust is disabled).
 
 Protect Terraform state and Xen Orchestra access. The Talos provider stores
 machine secrets in state and the NoCloud seed contains credentials.

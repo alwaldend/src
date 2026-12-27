@@ -53,6 +53,7 @@ module "cluster" {
   cluster_endpoint = local.endpoint
   bootstrap_node   = "controlplane1"
   single_node      = true
+  flux_admin       = true
   kubernetes_api   = local.kubernetes_api
   vault            = { path = var.talos_config_path }
 

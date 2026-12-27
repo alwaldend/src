@@ -449,6 +449,40 @@ run "per_node_memory_limits" {
   }
 }
 
+run "bootstrap_flux_admin" {
+  command = apply
+  variables {
+    flux_admin = true
+    patches    = {}
+  }
+  assert {
+    condition = (
+      output.flux_username == "flux-admin:system:serviceaccount:lab:lab-deployer" &&
+      one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+        yamldecode(yamldecode(doc).manifest) if try(yamldecode(doc).kind, "") == "KubeInlineManifestConfig"
+        ]) == {
+        apiVersion = "rbac.authorization.k8s.io/v1"
+        kind       = "ClusterRoleBinding"
+        metadata   = { name = "flux-deployer" }
+        roleRef    = { apiGroup = "rbac.authorization.k8s.io", kind = "ClusterRole", name = "cluster-admin" }
+        subjects   = [{ apiGroup = "rbac.authorization.k8s.io", kind = "User", name = output.flux_username }]
+      } &&
+      !strcontains(data.talos_machine_configuration.node["beta"].machine_configuration, "ClusterRoleBinding")
+    )
+    error_message = "Bind only the mapped deployment user to cluster-admin on the control plane."
+  }
+  assert {
+    condition = one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
+      one(yamldecode(doc).configuration.jwt) if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
+      ]) == {
+      issuer               = { url = "https://flux.example.org:6443", audiences = ["lab"], certificateAuthority = "test-flux-ca" }
+      claimValidationRules = [{ claim = "sub", requiredValue = "system:serviceaccount:lab:lab-deployer" }]
+      claimMappings        = { username = { claim = "sub", prefix = "flux-admin:" } }
+    }
+    error_message = "Administrator mode must preserve the issuer, audience and exact deployment account check."
+  }
+}
+
 run "trust_flux_by_default" {
   command = apply
   variables {
@@ -468,7 +502,10 @@ run "trust_flux_by_default" {
         claimValidationRules = [{ claim = "sub", requiredValue = "system:serviceaccount:lab:lab-deployer" }]
         claimMappings        = { username = { claim = "sub", prefix = "flux:" } }
       }] &&
-      !strcontains(data.talos_machine_configuration.node["beta"].machine_configuration, "flux.example.org")
+      !strcontains(data.talos_machine_configuration.node["beta"].machine_configuration, "flux.example.org") &&
+      !strcontains(data.talos_machine_configuration.node["alpha"].machine_configuration, "ClusterRoleBinding") &&
+      output.flux_username == "flux:system:serviceaccount:lab:lab-deployer" &&
+      output.flux_username != run.bootstrap_flux_admin.flux_username
     )
     error_message = "Only control planes may trust the exact cluster-specific Flux subject and audience without mapping groups."
   }
@@ -517,6 +554,8 @@ run "issuer_discovery_without_self_trust" {
   assert {
     condition = (
       length(data.vault_kv_secret_v2.flux) == 0 &&
+      output.flux_username == null &&
+      !strcontains(data.talos_machine_configuration.node["alpha"].machine_configuration, "ClusterRoleBinding") &&
       !strcontains(data.talos_machine_configuration.node["alpha"].machine_configuration, "192.0.2.60/32") &&
       one([for doc in split("\n---\n", data.talos_machine_configuration.node["alpha"].machine_configuration) :
         yamldecode(doc).configuration.anonymous.conditions[*].path if try(yamldecode(doc).kind, "") == "KubeAuthenticationConfig"
@@ -527,6 +566,15 @@ run "issuer_discovery_without_self_trust" {
     )
     error_message = "The hub must bootstrap independently, keep Vault login and expose only health and service account discovery."
   }
+}
+
+run "reject_admin_without_trust" {
+  command = plan
+  variables {
+    flux_disabled = true
+    flux_admin    = true
+  }
+  expect_failures = [var.flux_admin]
 }
 
 run "reject_reserved_target_namespace" {

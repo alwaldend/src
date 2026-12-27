@@ -20,11 +20,11 @@ Node maintenance will interrupt registry access.
 
 The [central Flux cluster](../flux/README.md#proposed-project-deployments-to-existing-clusters)
 will reconcile Harbor through a remote `HelmRelease`. Its target will be
-`https://api.harbor.alwaldend.com:6443`, with permissions scoped to the
-Harbor namespace. Flux will own chart installation and upgrades. Terraform
-will handle infrastructure only.
+`https://api.harbor.alwaldend.com:6443`. Flux will own chart installation
+and upgrades.
 
-The [cluster setup](tf_setup/README.md#flux-access) authenticates the
-Harbor deployer. Namespace permissions, the registry release and persistent
-storage are still pending. Clients
-will use `https://harbor.alwaldend.com`.
+The [cluster setup](tf_setup/README.md#flux-access) grants the Harbor
+deployer `cluster-admin` on this dedicated cluster. Only trusted platform
+releases should use that identity. The Harbor namespace, registry release
+and persistent storage are still pending. Clients will use
+`https://harbor.alwaldend.com`.

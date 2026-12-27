@@ -37,7 +37,7 @@ flowchart LR
         operator -->|Deploys and updates| controllers
     end
 
-    subgraph kubernetes["Single-node Talos cluster"]
+    subgraph kubernetes["Flux · Single-node Talos cluster"]
         api["Kubernetes API<br/>flux.alwaldend.com:6443"]
         node["Control plane and workloads<br/>controlplane1.flux.alwaldend.com"]
         node -->|Hosts| api
@@ -46,3 +46,11 @@ flowchart LR
     helm -->|Authenticates with Vault OIDC| api
     ingress -->|Runs on| node
     operator -->|Runs on| node
+
+    subgraph harbor["Harbor · Single-node Talos cluster"]
+        harborAPI["Kubernetes API<br/>api.harbor.alwaldend.com:6443"]
+        access["ClusterRoleBinding<br/>flux-deployer → cluster-admin"]
+        harborAPI -.->|Checks permissions| access
+    end
+    api -.->|Serves OIDC metadata and keys| harborAPI
+    controllers -.->|"Planned deployment<br/>as harbor-deployer"| harborAPI

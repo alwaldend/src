@@ -14,6 +14,18 @@ variable "flux_disabled" {
   }
 }
 
+variable "flux_admin" {
+  description = "Grant the dedicated Flux deployer cluster-admin on this destination."
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.flux_admin || !var.flux_disabled
+    error_message = "Flux administration requires Flux trust. Do not enable both flux_admin and flux_disabled."
+  }
+}
+
 variable "kubernetes_api" {
   description = "Control-plane API settings. An empty allowlist leaves firewall policy to caller patches."
   type = object({
@@ -35,11 +47,14 @@ data "vault_kv_secret_v2" "flux" {
 }
 
 locals {
-  flux_subject = "system:serviceaccount:${var.cluster_name}:${var.cluster_name}-deployer"
-  flux_prefix  = "flux:"
-  flux_path    = jsondecode(file("${path.module}/flux.json"))
-  flux         = var.flux_disabled ? null : data.vault_kv_secret_v2.flux[0].data
-  vault_oidc   = var.kubernetes_api.vault_oidc
+  # Talos can retain inline bindings until manifest sync. Keep the ordinary user
+  # distinct so it cannot match an old administrator binding after a downgrade.
+  flux_prefix   = var.flux_admin ? "flux-admin:" : "flux:"
+  flux_subject  = "system:serviceaccount:${var.cluster_name}:${var.cluster_name}-deployer"
+  flux_username = var.flux_disabled ? null : "${local.flux_prefix}${local.flux_subject}"
+  flux_path     = jsondecode(file("${path.module}/flux.json"))
+  flux          = var.flux_disabled ? null : data.vault_kv_secret_v2.flux[0].data
+  vault_oidc    = var.kubernetes_api.vault_oidc
   anonymous_paths = concat(
     ["/livez", "/readyz"],
     var.kubernetes_api.issuer_discovery ? ["/.well-known/openid-configuration", "/openid/v1/jwks"] : [],
@@ -92,6 +107,18 @@ locals {
         }
       }),
     ],
+    var.flux_admin ? [yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeInlineManifestConfig"
+      name       = "flux-deployer"
+      manifest = yamlencode({
+        apiVersion = "rbac.authorization.k8s.io/v1"
+        kind       = "ClusterRoleBinding"
+        metadata   = { name = "flux-deployer" }
+        roleRef    = { apiGroup = "rbac.authorization.k8s.io", kind = "ClusterRole", name = "cluster-admin" }
+        subjects   = [{ apiGroup = "rbac.authorization.k8s.io", kind = "User", name = local.flux_username }]
+      })
+    })] : [],
     length(var.kubernetes_api.allowed_subnets) == 0 ? [] : [yamlencode({
       apiVersion   = "v1alpha1"
       kind         = "NetworkRuleConfig"

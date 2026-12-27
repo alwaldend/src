@@ -26,9 +26,10 @@ Terraform provisions `controlplane1.flux.alwaldend.com` with the shared
 Helm installs the Flux Operator and creates the `flux` FluxInstance through
 the private Kubernetes API. The Operator watches that resource and reconciles
 the Flux controller deployments. Each arrow starts at the component taking
-the named action.
+the named action. Harbor trusts the Flux API as its service account
+issuer. The registry deployment path is planned.
 
-[![Kubernetes node placement and Flux deployment, reconciliation, and access](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+[![Flux deployment, Operator access and Harbor's trust in the Flux service account issuer](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
 ## Operator network access
 
@@ -59,8 +60,17 @@ See the
 target. Its Kubernetes API trusts short-lived tokens from the Flux cluster.
 The [Flux setup](tf_setup/README.md#service-account-discovery) opens issuer
 discovery to the target node. The [FluxInstance release](tf/README.md#remote-deployment-identities)
-owns the deployment account. Harbor still needs workload authorization and a
-remote release.
+owns the `harbor-deployer` ServiceAccount in the hub's `harbor` namespace.
+It has no local workload permissions. On the dedicated Harbor cluster,
+[`flux_admin = true`](../harbor/tf_setup/README.md#flux-access) gives
+that identity `cluster-admin`. The registry HelmRelease is still planned.
+
+Reserve this identity for trusted releases. Each release can choose its own
+`targetNamespace` and `storageNamespace`. Those fields do not limit access.
+To restrict a release on this cluster, the platform can create a scoped
+ServiceAccount on Harbor in a namespace matching the HelmRelease's namespace
+on Flux. Enforce [impersonation][remote] with `spec.serviceAccountName` and
+keep that field and the target under platform control.
 
 For each additional single-node target, add its cluster name to
 [deployment-targets.json](deployment-targets.json) and its DNS inventory
@@ -77,7 +87,7 @@ When a change to `projects/project-a/deploy/values.yaml` merges into
 namespace on cluster A. The team needs neither a kubeconfig nor write
 access to the Flux cluster.
 
-[![Vault authenticates Forgejo users and Terraform. The Flux Operator sets up a sync of platform manifests from master. Each project's HelmRelease selects its team's chart from the same branch and deploys to its cluster using a separate service account identity.](docs/assets/project-deployments.svg)](docs/assets/project-deployments.svg)
+[![Proposed releases for project A and Harbor. Harbor grants its dedicated Flux deployer administrator access on the destination cluster.](docs/assets/project-deployments.svg)](docs/assets/project-deployments.svg)
 
 1. **Bootstrap.** The [Terraform workload root](tf/README.md) uses a Vault
    OIDC token and the cluster CA from Vault to install the Flux Operator and
@@ -167,9 +177,9 @@ would send it to the remote API, where it would need its own Flux controller.
   they reference the assigned `target` ConfigMap. Omitting `spec.kubeConfig`
   selects the local cluster. Give project accounts no rights to modify
   the release, its source or its connection.
-- **Target cluster.** Bind the authenticated project identity to a Role in
-  `applications` that permits only the required workload resources and
-  Secrets for Helm storage. Exclude RBAC changes and cluster-wide grants.
+- **Restricted targets.** Leave `flux_admin` off. Use a RoleBinding in each
+  approved namespace to grant only the required workload permissions and
+  access to Secrets for Helm storage. Exclude RBAC changes and cluster-wide grants.
   Enforce restricted Pod Security and keep privileged service accounts and
   unrelated Secrets out of the namespace. Workloads can mount its Secrets.
 

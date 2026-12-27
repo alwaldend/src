@@ -44,13 +44,13 @@ run "bootstrap" {
 
   assert {
     condition = (
-      module.cluster.flux_username == "flux:system:serviceaccount:harbor:harbor-deployer" &&
+      module.cluster.flux_username == "flux-admin:system:serviceaccount:harbor:harbor-deployer" &&
       toset(local.kubernetes_api.allowed_subnets) == toset([
         "${local.node.address}/32", "10.244.0.0/16",
         "${jsondecode(file("../../dev/dns/dnsconfig.json")).records.dev1_dc1.A.address}/32",
       ])
     )
-    error_message = "Only add the Harbor node, its pods and dev1 to the module's Flux allowlist."
+    error_message = "Use the dedicated Harbor admin identity and preserve the existing API allowlist."
   }
 
   assert {
@@ -59,6 +59,6 @@ run "bootstrap" {
       yamldecode(yamldecode(file("config/administrators.yaml")).manifest).roleRef.name == "cluster-admin" &&
       one(yamldecode(yamldecode(file("config/administrators.yaml")).manifest).subjects).name == "vault:src_infra_harbor_admins"
     )
-    error_message = "Trust the Harbor Vault client and grant cluster administration only to Harbor administrators."
+    error_message = "Preserve the Harbor Vault client and the separate Harbor administrator group binding."
   }
 }
