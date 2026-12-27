@@ -143,6 +143,32 @@ next command. Whether the desktop can finish booting without those settings
 remains unverified. When testing the guest, check the boot log for subsequent
 APEX activation failures.
 
+## Build the Cuttlefish host package
+
+On Linux x86-64, build the host tools from the same locked checkout and
+desktop product as the guest images. The `hosttar` goal builds the tools
+independently of the images. It uses a separate directory for intermediates
+under the same worker state directory.
+
+```sh
+bazel build \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:cuttlefish_host
+```
+
+The archive is at
+`bazel-bin/projects/graphenebook/cuttlefish_host/host/linux-x86/cvd-host_package.tar.gz`.
+Run `bazel test //projects/graphenebook:cuttlefish_host_test` with the same
+worker and job options to extract the archive, check the launcher and
+desktop input configuration, and run `crosvm version` and `adb version`.
+
+Complete the [Cuttlefish host setup](https://source.android.com/docs/devices/cuttlefish/get-started)
+before launching a guest. When invoked directly, the packaged
+`bin/launch_cvd` calls `/usr/bin/cvd`. The host must provide that executable
+separately.
+
 ## Generate the generic Android product graph
 
 ```sh
