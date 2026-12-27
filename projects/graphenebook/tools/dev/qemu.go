@@ -37,6 +37,25 @@ func qemuCommand() *cobra.Command {
 	return cmd
 }
 
+// qemuBaseArgs shares the KVM resource limits, serial console and display policy.
+func qemuBaseArgs(machine string, headless bool) []string {
+	// GTK advertises its initial 640x480 window to the guest during boot.
+	display := "sdl"
+	if headless || os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+		display = "none"
+	}
+	return []string{
+		"qemu-system-x86_64", "-no-user-config", "-nodefaults", "-no-reboot",
+		"-machine", machine, "-cpu", "host", "-smp", "4", "-m", "6144",
+		"-serial", "stdio", "-monitor", "none", "-display", display,
+	}
+}
+
+// qemuPath escapes literal commas in QEMU's comma-separated device options.
+func qemuPath(path string) string {
+	return strings.ReplaceAll(path, ",", ",,")
+}
+
 // qemuArgs places the two virtio disks at the PCI addresses in Android's bootconfig.
 func qemuArgs(inputs []string, headless bool) ([]string, error) {
 	for _, slot := range inputs[4:] {
@@ -44,24 +63,21 @@ func qemuArgs(inputs []string, headless bool) ([]string, error) {
 			return nil, fmt.Errorf("parse PCI slot %q: %w", slot, err)
 		}
 	}
-	// QEMU separates properties with commas. A doubled comma denotes a literal one.
-	path := func(s string) string { return strings.ReplaceAll(s, ",", ",,") }
-	args := []string{
-		"qemu-system-x86_64", "-no-user-config", "-nodefaults", "-no-reboot",
-		"-machine", "pc,accel=kvm,pflash0=uboot,pflash1=vars", "-cpu", "host", "-smp", "4", "-m", "6144",
-		"-nic", "none", "-serial", "stdio", "-monitor", "none",
-		"-blockdev", "driver=file,filename=" + path(inputs[0]) + ",node-name=uboot,read-only=on",
+	args := qemuBaseArgs("pc,accel=kvm,pflash0=uboot,pflash1=vars", headless)
+	args = append(args,
+		"-nic", "none",
+		"-blockdev", "driver=file,filename="+qemuPath(inputs[0])+",node-name=uboot,read-only=on",
 		"-blockdev", "driver=null-co,read-zeroes=on,size=2097152,node-name=vars",
-		"-drive", "if=none,id=os,file=" + path(inputs[1]) + ",format=raw,snapshot=on",
-		"-drive", "if=none,id=state,file=" + path(inputs[2]) + ",format=raw,snapshot=on",
-		"-device", "virtio-blk-pci-non-transitional,drive=os,addr=" + inputs[4] + ",bootindex=1",
-		"-device", "virtio-blk-pci-non-transitional,drive=state,addr=" + inputs[5],
+		"-drive", "if=none,id=os,file="+qemuPath(inputs[1])+",format=raw,snapshot=on",
+		"-drive", "if=none,id=state,file="+qemuPath(inputs[2])+",format=raw,snapshot=on",
+		"-device", "virtio-blk-pci-non-transitional,drive=os,addr="+inputs[4]+",bootindex=1",
+		"-device", "virtio-blk-pci-non-transitional,drive=state,addr="+inputs[5],
 		"-device", "virtio-gpu-rutabaga-pci,gfxstream-vulkan=on,x-gfxstream-composer=on,hostmem=256M,addr=02,xres=1280,yres=720",
 		"-device", "virtio-serial-pci-non-transitional,id=serial,max_ports=31,addr=03",
 		"-device", "virtio-rng-pci-non-transitional",
 		"-device", "virtio-keyboard-pci,disable-legacy=on",
 		"-device", "virtio-tablet-pci,disable-legacy=on",
-	}
+	)
 	// U-Boot probes all 31 ports. Keep the Linux hvc numbers stable.
 	for i := range 31 {
 		id := "hvc" + strconv.Itoa(i)
@@ -73,12 +89,7 @@ func qemuArgs(inputs []string, headless bool) ([]string, error) {
 		}
 		args = append(args, "-chardev", backend+",id="+id, "-device", "virtconsole,bus=serial.0,chardev="+id)
 	}
-	// GTK advertises its initial 640x480 window to the guest during boot.
-	display := "sdl"
-	if headless || os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
-		display = "none"
-	}
-	return append(args, "-display", display), nil
+	return args, nil
 }
 
 // consolePorts is the order of the inherited sockets for OEM lock and sensor discovery.
