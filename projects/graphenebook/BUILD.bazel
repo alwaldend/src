@@ -244,6 +244,33 @@ soong_build(
 )
 
 soong_build(
+    name = "cuttlefish_host",
+    artifacts = ["host/linux-x86/cvd-host_package.tar.gz"],
+    build_datetime = _BUILD_DATETIME,
+    build_number = _BUILD_NUMBER,
+    checkout_lock = _CHECKOUT,
+    go_memory_limit = _GO_MEMORY_LIMIT,
+    goals = [
+        "--no-soong-only",
+        "hosttar",
+    ],
+    product = _DESKTOP_PRODUCT,
+    release = _RELEASE,
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
+    tools = _PLATFORM_TOOLS,
+    variant = _DESKTOP_VARIANT,
+)
+
+sh_test(
+    name = "cuttlefish_host_test",
+    srcs = ["test/cuttlefish_host_test.sh"],
+    args = ["$(rootpath :cuttlefish_host)"],
+    data = [":cuttlefish_host"],
+    tags = ["manual"],
+)
+
+soong_build(
     name = "image",
     artifacts = [
         "target/product/generic_x86_64/system.img",
