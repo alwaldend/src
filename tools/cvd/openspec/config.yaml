@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the shared Cuttlefish CLI entry point under tools.
+  The third-party package owns the upstream client and its version.

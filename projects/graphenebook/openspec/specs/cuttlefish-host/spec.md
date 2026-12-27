@@ -22,3 +22,13 @@ product, release, variant and locked sources.
 
 - **WHEN** a developer tests the host package
 - **THEN** the test checks the extracted files and runs the packaged crosvm and ADB version commands without starting a virtual device
+
+### Requirement: Cuttlefish client
+
+GrapheneBook SHALL provide a runnable CLI independently of the Android build.
+
+#### Scenario: Inspect available commands
+
+- **WHEN** a developer runs the client with `help` on Linux x86-64
+- **THEN** the CLI lists the command to create an instance group
+- **AND** the client target requires neither guest images nor the Android checkout

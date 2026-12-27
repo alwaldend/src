@@ -1,0 +1,5 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the pinned Google Cuttlefish CLI for Linux x86-64.
+  Host configuration and virtual device images belong to consumers.
