@@ -33,7 +33,7 @@ func diskGUID(name string) []byte {
 
 // writeGPT completes a newly populated disk using the geometry from
 // device/google/cuttlefish/host/libs/image_aggregator/image_aggregator.cc.
-func writeGPT(out *os.File, partitions []partition) error {
+func writeGPT(out *os.File, identity string, partitions []partition) error {
 	const (
 		sector        = 512
 		entrySize     = 128
@@ -97,7 +97,7 @@ func writeGPT(out *os.File, partitions []partition) error {
 		le.PutUint64(h[32:], backup)
 		le.PutUint64(h[40:], firstPartitionOffset/sector)
 		le.PutUint64(h[48:], uint64(end/sector-1))
-		copy(h[56:], diskGUID("disk"))
+		copy(h[56:], diskGUID(identity))
 		le.PutUint64(h[72:], table)
 		le.PutUint32(h[80:], entryCount)
 		le.PutUint32(h[84:], entrySize)

@@ -1,3 +1,6 @@
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
+load("@rules_python//python:defs.bzl", "py_binary")
+
 # Match device/generic/goldfish/board/kernel/x86_64.mk in the locked checkout.
 filegroup(
     name = "kernel_x86_64",
@@ -15,5 +18,47 @@ filegroup(
 filegroup(
     name = "gbl_info",
     srcs = ["checkout/bootable/prebuilts/prebuilt-info.txt"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+py_binary(
+    name = "avbtool",
+    srcs = ["checkout/external/avb/avbtool.py"],
+    main = "checkout/external/avb/avbtool.py",
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+# Public development fixtures matching Cuttlefish's QEMU firmware.
+filegroup(
+    name = "avb_test_key",
+    srcs = ["checkout/external/avb/test/data/testkey_rsa4096.pem"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+filegroup(
+    name = "avb_test_pubkey",
+    srcs = ["checkout/device/google/cuttlefish_prebuilts/bootloader/testkey_rsa4096.avbpubkey"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+filegroup(
+    name = "qemu_firmware",
+    srcs = ["checkout/device/google/cuttlefish_prebuilts/bootloader/qemu_x86_64/u-boot.rom"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+# Use Android's gfxstream-enabled Rutabaga with the desktop's Vulkan decoder.
+# The decoder shipped next to QEMU lacks extensions used by this guest's ANGLE.
+copy_file(
+    name = "qemu_rutabaga",
+    src = "checkout/device/google/cuttlefish_vmm/qemu/x86_64-linux-gnu/bin/librutabaga_gfx_ffi.so.0",
+    out = "qemu-libs/librutabaga_gfx_ffi.so.0",
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+copy_file(
+    name = "qemu_gfxstream",
+    src = "checkout/device/google/cuttlefish_vmm/x86_64-linux-gnu/bin/libgfxstream_backend.so",
+    out = "qemu-libs/libgfxstream_backend.so.0",
     visibility = ["@//projects/graphenebook:__pkg__"],
 )

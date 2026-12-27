@@ -54,8 +54,16 @@ func main() {
 		}
 		return
 	}
+	if err := devCommand().ExecuteContext(ctx); err != nil {
+		os.Exit(1)
+	}
+}
+
+// devCommand accepts the original Cuttlefish arguments alongside the QEMU subcommand.
+func devCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "run HOST_ARCHIVE CVD INPUT ALLOCATOR IMAGES... -- [--offline] [CLIENT ...]",
+		Args:         cobra.ArbitraryArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			n := cmd.ArgsLenAtDash()
@@ -68,9 +76,8 @@ func main() {
 			return nil
 		},
 	}
-	if err := cmd.ExecuteContext(ctx); err != nil {
-		os.Exit(1)
-	}
+	cmd.AddCommand(qemuCommand())
+	return cmd
 }
 
 // foreground keeps the client attached to the invoking terminal.

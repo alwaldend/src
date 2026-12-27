@@ -16,6 +16,7 @@ go_library(
         "esp.go",
         "gpt.go",
         "main.go",
+        "persistent.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/projects/graphenebook/tools/build",
     visibility = ["//visibility:private"],

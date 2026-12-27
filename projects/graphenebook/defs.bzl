@@ -168,3 +168,56 @@ def graphenebook_dev(name, host, cvd, desktop):
         data = data,
         **_LINUX
     )
+
+# PCI device numbers in the signed bootconfig must match QEMU's virtio devices.
+_QEMU_SLOTS = ["05", "06"]
+
+_AVBTOOL = "@grapheneos//:avbtool"
+_OPENSSL = "@grapheneos//checkout/prebuilts/build-tools:openssl"
+_TEST_KEY = "@grapheneos//:avb_test_key"
+_TEST_PUBKEY = "@grapheneos//:avb_test_pubkey"
+
+def _persistent_impl(ctx):
+    args = ctx.actions.args()
+    args.add("persistent").add(ctx.outputs.out).add(ctx.executable._avbtool)
+    inputs = [ctx.file._key, ctx.file._pubkey, ctx.file.bootconfig]
+    args.add_all(inputs).add_all(_QEMU_SLOTS)
+    ctx.actions.run(
+        executable = ctx.executable._builder,
+        arguments = [args],
+        inputs = inputs,
+        tools = [ctx.executable._avbtool, ctx.executable._openssl],
+        outputs = [ctx.outputs.out],
+        env = {"PATH": ctx.executable._openssl.dirname + ":/usr/bin:/bin"},
+        mnemonic = "GrapheneBookPersistent",
+        progress_message = "Signing QEMU boot settings for %{output}",
+    )
+    return [DefaultInfo(files = depset([ctx.outputs.out]))]
+
+_persistent_disk = rule(
+    implementation = _persistent_impl,
+    attrs = _IMAGE_ATTRS | {
+        "bootconfig": attr.label(mandatory = True, allow_single_file = True),
+        "_avbtool": attr.label(default = _AVBTOOL, executable = True, cfg = "exec"),
+        "_openssl": attr.label(default = _OPENSSL, executable = True, cfg = "exec"),
+        "_key": attr.label(default = _TEST_KEY, allow_single_file = True),
+        "_pubkey": attr.label(default = _TEST_PUBKEY, allow_single_file = True),
+    },
+)
+
+def graphenebook_persistent_disk(name, out, bootconfig):
+    """Build and verify the companion GPT without depending on the OS disk."""
+    _persistent_disk(name = name, out = out, bootconfig = bootconfig, **_LINUX)
+    _image_test(name, "test/persistent_disk_test.go", "small", [_AVBTOOL, _OPENSSL, _TEST_KEY, _TEST_PUBKEY])
+
+def graphenebook_qemu(name, firmware, disk, persistent_disk):
+    """Attach the firmware and both raw images to a disposable QEMU guest."""
+    data = [firmware, disk, persistent_disk, "@grapheneos//:qemu_rutabaga"]
+    native_binary(
+        name = name,
+        src = "//projects/graphenebook/tools/dev",
+        out = name,
+        args = ["qemu"] + _rootpaths(data) + _QEMU_SLOTS,
+        data = data + ["@grapheneos//:qemu_gfxstream"],
+        **_LINUX
+    )

@@ -12,9 +12,9 @@ generic Android system and kernel builds from pinned GrapheneOS sources.
 Physical desktop hardware and installation media are still pending.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
-`defs.bzl` run `tools/build esp` and `tools/build disk` as separate actions.
-The `:run` launcher lives in `tools/dev`, so changing the viewer or networking
-doesn't invalidate either image.
+`defs.bzl` build the EFI partition, desktop disk and QEMU companion disk
+as separate actions with `tools/build`. Both `:run` and `:qemu` use `tools/dev`,
+so changing a launcher doesn't invalidate the images.
 
 ## Update the source lock
 
@@ -176,12 +176,56 @@ Both slots use the desktop boot images and verified boot metadata.
 The pinned build has a logical size of 16.35 GiB. Zero regions can use
 less space on disk, but caches and copies may allocate the full size.
 Use a writable copy for experiments. The disk test checks the partition
-layout and contents. Firmware boot is unverified. A separate VM launch
-must supply the boot configuration that Cuttlefish normally generates,
-including the virtual disk's PCI path.
+layout and contents. For a direct firmware boot, use the
+[QEMU launcher](#boot-the-desktop-in-qemu) with both disks.
 
 Run `bazel test //projects/graphenebook/tools/build:build_test` to check GPT
 checksums and sparse conversion with small fixtures without building Android.
+
+## Boot the desktop in QEMU
+
+On Linux x86-64, use a host with access to `/dev/kvm`, `qemu-system-x86_64`
+with `virtio-gpu-rutabaga-pci`, and Mesa's Lavapipe Vulkan driver. Windowed
+mode uses QEMU's SDL display. Reuse the
+[desktop build](#build-the-cuttlefish-desktop) worker settings.
+
+```sh
+bazel run \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:qemu
+```
+
+The VM uses four virtual CPUs and 6 GiB of RAM. It boots into GrapheneOS
+setup with a serial console in the terminal. Add `-- --headless` for the
+console alone. This is automatic without a graphical display. Press Enter
+at the console and run `getprop sys.boot_completed` to check for `1`.
+Run `reboot -p` to shut down. QEMU discards writes to both disks on exit.
+This launch is offline and leaves setup to you. Use the
+[Cuttlefish launcher](#run-the-development-desktop) for automatic setup,
+networking and ADB.
+
+The pinned U-Boot firmware reads the EFI loader from `:disk` and the
+instance settings from `:persistent_disk`. Build or test the companion
+without compiling Android or building the Cuttlefish host package.
+
+```sh
+bazel build //projects/graphenebook:persistent_disk
+bazel test //projects/graphenebook:persistent_disk_test
+```
+
+`bazel-bin/projects/graphenebook/persistent.img` contains the U-Boot
+environment, verified boot metadata, a blank factory reset protection
+partition and Android bootconfig. The test verifies both signed partitions
+against the pinned public development key. Anyone can sign with the
+published test key. A green boot state here only checks the development
+chain.
+
+The launcher supplies the two disk PCI addresses used in bootconfig,
+answers the guest's OEM lock and sensor discovery requests, and uses the
+locked checkout's Rutabaga and gfxstream libraries for graphics. It reports
+a locked virtual device with no physical sensors.
 
 ## Build the Cuttlefish host package
 
