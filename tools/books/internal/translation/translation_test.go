@@ -668,6 +668,46 @@ func TestAmbiguousSpeakers(t *testing.T) {
 	}
 }
 
+// TestDialogueClues distinguishes dropped attributions and collapsed written clues.
+func TestDialogueClues(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", "| 小林 | Lin | name |\n| 小王 | Wang | name |\n")
+	w := workflow{Options: o}
+	const source = "# Title\n\n小林：「知道嗎？」\n\n小王：「嗯。」\n\n小李：「他還不走？」\n\n小林：「誰知道呢。」"
+	const target = "# Title\n\nLin asked, “Do you know?”\n\n“Mm.”\n\n“Why is he still here?” asked Li.\n\n"
+	for _, tc := range []struct {
+		// src contains a speaker change or a pair of written surnames.
+		src string
+		// dst preserves or loses the corresponding distinction.
+		dst string
+		// clue identifies the specific diagnostic to check.
+		clue string
+		// want indicates whether the diagnostic is needed.
+		want bool
+	}{
+		{source, target + "“Who knows?”", "multiple speakers", true},
+		{source, target + "“Who knows?” said Lin.", "multiple speakers", false},
+		{strings.Replace(source, "小林：「誰", "小陳：「誰", 1), target + "“Who knows?”", "multiple speakers", true},
+		{strings.Replace(source, "小李：「他", "小林：「他", 1), target + "“Who knows?”", "multiple speakers", false},
+		{strings.Replace(source, "小王：「嗯", "小林不解地看向小李：「嗯", 1), target + "“Who knows?”", "multiple speakers", false},
+		{strings.Replace(source, "小王：「嗯", "小林笑：「嗯", 1), target + "“Who knows?”", "multiple speakers", false},
+		{strings.Replace(source, "小王：「嗯", "剛坐下的小林再次站起身回禮：「嗯", 1), target + "“Who knows?”", "multiple speakers", false},
+		{strings.Replace(source, "小王：「嗯", "小王看向小林：「嗯", 1), target + "“Who knows?”", "multiple speakers", true},
+		{strings.Replace(source, "小王：「嗯", "小林子：「嗯", 1), target + "“Who knows?”", "multiple speakers", true},
+		{"# Title\n\n「姓虞？」\n\n「對，姓於。」", "# Title\n\n“Yu?”\n\n“Yes. Yu.”", "surname spelling", true},
+		{"# Title\n\n「姓虞？」\n\n「對，姓虞。」", "# Title\n\n“Yu?”\n\n“Yes. Yu.”", "surname spelling", false},
+		{"# Title\n\n「姓虞？」\n\n「不，姓李。」", "# Title\n\n“Yu?”\n\n“No. Li.”", "surname spelling", false},
+	} {
+		got, err := w.assess([]byte(tc.src), []byte(tc.dst))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(strings.Join(got.issues, "\n"), tc.clue) != tc.want {
+			t.Errorf("%s: expected %q present=%v, got %v", tc.dst, tc.clue, tc.want, got.issues)
+		}
+	}
+}
+
 // TestPublicationReview stops a newly flagged draft from losing findings on upload.
 func TestPublicationReview(t *testing.T) {
 	o := fixture(t)
@@ -1517,6 +1557,53 @@ func TestSessionRequests(t *testing.T) {
 	// A repeated response and a cumulative increase cannot establish a new request.
 	o.StartTime, o.EndTime = "2026-01-01T00:00:04Z", "2026-01-01T00:00:05Z"
 	run(t, o, "stats", "translator tokens unavailable source=token_usage_record requests=0", false)
+}
+
+// TestSessionActivity counts executed searches in wrappers once and separates drafting from waiting.
+func TestSessionActivity(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	run(t, o, "prepare", "0037", false)
+	o.Sessions = []string{"translator=usage.jsonl"}
+	o.StartTime, o.EndTime = "2026-01-01T00:00:00Z", "2026-01-01T00:02:00Z"
+	const lookup = `{"timestamp":"2026-01-01T00:00:02Z","type":"event_msg","payload":{"thread_id":"local","type":"item_completed","item":{"type":"CommandExecution","id":"cmd","command":["bash","-lc","awk 'pattern' earlier.md"]}}}`
+	const request = `{"timestamp":"2026-01-01T00:00:37.010Z","type":"token_usage_record","payload":{"thread_id":"local","response_id":"reply","usage":{"input_tokens":100,"cached_input_tokens":30,"output_tokens":1350}}}`
+	rows := []string{
+		`{"type":"session_meta","payload":{"id":"local","subagent_history_start_ordinal":1}}`,
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:00Z","payload":{"type":"custom_tool_call","name":"exec","call_id":"parent"}}`,
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:01Z","payload":{"type":"custom_tool_call","name":"exec","call_id":"a","input":"helper()"}}`,
+		lookup, lookup, strings.Replace(lookup, "awk 'pattern'", "rg secret", 1),
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:03Z","payload":{"type":"custom_tool_call_output","call_id":"a"}}`,
+		`{"timestamp":"2026-01-01T00:00:13Z","type":"event_msg","payload":{"thread_id":"local","type":"item_completed","item":{"type":"ContextCompaction","id":"one"},"started_at_ms":1767225606000,"completed_at_ms":1767225613000}}`,
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:37Z","payload":{"type":"custom_tool_call","name":"exec","call_id":"b","input":"write('rg secret')"}}`,
+		request, request,
+		strings.NewReplacer("02Z", "38Z", "local", "other").Replace(lookup),
+		strings.NewReplacer("02Z", "38Z", "awk 'pattern' earlier.md", "book advance <<'MD'\\nrg secret\\nMD").Replace(lookup),
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:39Z","payload":{"type":"custom_tool_call_output","call_id":"b"}}`,
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:40Z","payload":{"type":"custom_tool_call","name":"exec","call_id":"c"}}`,
+		strings.NewReplacer("02Z", "41Z", "awk 'pattern'", "book concordance --term").Replace(lookup),
+		`{"type":"response_item","timestamp":"2026-01-01T00:00:42Z","payload":{"type":"custom_tool_call_output","call_id":"c"}}`,
+	}
+	put(t, "usage.jsonl", strings.Join(rows, "\n"))
+	out := turn(t, o, "stats")
+	for _, want := range []string{"executions=3 lookup_calls=2 lookup_elapsed=4s command_coverage=3/3", "long_responses=1 long_output=1350 long_elapsed=27s long_tokens_per_second=50.00"} {
+		if !strings.Contains(out, want) || strings.Contains(out, "secret") {
+			t.Fatalf("want %q, got %s", want, out)
+		}
+	}
+	o.EndTime = "2026-01-01T00:00:41Z"
+	run(t, o, "stats", "executions=2 lookup_calls=1 lookup_elapsed=2s", false)
+
+	// A search after the translated prose is still part of the call.
+	data := strings.Replace(strings.Join(rows, "\n"), `\nMD"`, `\nMD\nrg name earlier.md"`, 1)
+	put(t, "usage.jsonl", data)
+	run(t, o, "stats", "executions=2 lookup_calls=2 lookup_elapsed=4s", false)
+	// A command seen before its enclosing call returns cannot supply
+	// evidence for an unrelated completed execution.
+	rows = append(rows[:3], rows[6:]...)
+	o.EndTime = "2026-01-01T00:00:38Z"
+	put(t, "usage.jsonl", strings.Join(rows, "\n"))
+	run(t, o, "stats", "executions=1 lookup_calls=unavailable command_coverage=0/1", false)
 }
 
 // TestSessionEvidence rejects ambiguous costs instead of falling back to valid cumulative totals.

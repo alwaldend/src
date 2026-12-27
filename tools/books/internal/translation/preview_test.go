@@ -6,6 +6,64 @@ import (
 	"testing"
 )
 
+// TestTranslatorHistoryTitles keeps titles longer than the ordinary phrase
+// window intact and uses the matching work, not a shorter passage about a sequel.
+func TestTranslatorHistoryTitles(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n《三相獸怨咒外傳》。\n\n《三相獸怨咒》，完成！\n\n他讀過《焚魂清心訣》。\n\n不緊不慢。")
+	replaceSource(t, "0038", "# New\n\n不緊不慢，翻開《焚魂清心訣》。\n\n不緊不慢，拿起《三相獸怨咒》。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nThe sequel.\n\nThe Threefold Curse was complete!\n\nHe had read the Art of Burning the Soul.\n\nUnhurried.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "三相獸怨咒 (0037 #2) 《三相獸怨咒》，完成！ → The Threefold Curse was complete!") ||
+		!strings.Contains(got, "焚魂清心訣 (0037 #3)") || strings.Count(got, " → ") != 2 {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryNames keeps the speaker's full name ahead of overlaps
+// with neighboring verbs, and a short name found in longer aligned paragraphs.
+func TestTranslatorHistoryNames(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n明玉婉看了看門。\n\n明玉婉指著門。\n\n李俊凝聲大喝：「起！」\n\n李俊做出了決斷，伸手拿起了劍。")
+	replaceSource(t, "0038", "# New\n\n明玉婉看向窗戶。\n\n明玉婉看向他。\n\n明玉婉指向窗戶。\n\n明玉婉指向他。\n\n明玉婉：「走吧。」\n\n李俊搖頭。\n\n李俊起身。")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\nMing Yuwan eyed the door.\n\nMing Yuwan pointed at it.\n\n“Rise!” Li Jun bellowed.\n\nLi Jun made his choice and reached for the sword.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "明玉婉 (0037 #") || !strings.Contains(got, "李俊 (0037 #3) 李俊凝聲大喝：「起！」 → “Rise!” Li Jun bellowed.") {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryAttribution prefers a prior rendering of the name
+// over a line whose translation omitted the speaker or names another person.
+func TestTranslatorHistoryAttribution(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n葉兌：「富貴在天！」\n\n葉兌沉默了。\n\n女人開口道：「我男人河南的。」\n\n男人將她抱在懷裡，再次看向鎖江樓塔。")
+	replaceSource(t, "0038", "# New\n\n葉兌說，走吧。\n\n葉兌起身。\n\n男人：「好。」")
+	o.Entry, o.Accept = "0037", true
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0037/en.md", "# Old\n\n“Trust Heaven!”\n\nYe Dui fell silent.\n\n“My man was from Henan,” said the woman.\n\nHe cradled her and looked again at the River-Locking Pagoda.")
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	o.Entry, o.Role, o.Accept = "0038", "translator", false
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "葉兌 (0037 #2) 葉兌沉默了。 → Ye Dui fell silent.") || strings.Count(got, " → ") != 1 {
+		t.Fatal(got)
+	}
+}
+
 // TestTranslatorHistoryDistinctive keeps conversational fragments from
 // displacing complete names and idioms, even in otherwise short examples.
 func TestTranslatorHistoryDistinctive(t *testing.T) {
