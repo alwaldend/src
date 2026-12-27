@@ -147,7 +147,10 @@ for flags, recovery and examples.
   `book normalize --limit N` to scan the requested range. Count author
   notes separately when the request specifies numbered chapters.
   Give readers their role, CLI path, language pair, workspace, entry bounds
-  and any unresolved decisions. In Codex use `fork_turns="none"` and a
+  and any unresolved decisions. Keep the published pins stable while
+  readers are active. Publish separately reviewed revisions before
+  launching them or after the last sample, then rebuild and revalidate
+  the batch against the updated manifest. In Codex use `fork_turns="none"` and a
   short task. Keep the coordinator’s transcript out of both contexts.
 - **Source editor.** Inspect the previews against the originals. Check
   missing and scrambled passages, isolated digits, stray Latin fragments,
@@ -161,9 +164,13 @@ for flags, recovery and examples.
   readable text before release, even when the scan is quiet. Distinguish
   edition variants from damage. Save the extracted comparison text, URL,
   digest and paragraph alignment in ignored batch scratch. Map joins,
-  splits and missing passages, and identify the repaired blocks in the
-  handoff. Verify that another reader can reproduce a repair from those
-  files without the editor's session. Keep this evidence out of Git and S3.
+  splits and missing passages. Compare the positions of standalone
+  ellipses, scene breaks and author dividers before stripping punctuation.
+  Check adjacent speakers, locations and action on both sides. Record
+  why a differing mark is an omission, an insertion or an edition variant.
+  Identify repaired blocks in the handoff. Verify that another reader
+  can reproduce a repair from those files without the editor's session.
+  Keep this evidence out of Git and S3.
   Flag missing evidence and unresolved
   passages for the operator before handing off that entry.
 - **Parent.** Release the first verified entries promptly. Refill a rolling
@@ -213,7 +220,10 @@ for flags, recovery and examples.
   concordance search with repeated `--term` flags for missing examples.
   Translate in order,
   including repeated headings and author notes. Keep one paragraph per
-  source block. Send Markdown on stdin to `book advance --at TOKEN`, using
+  source block. Preserve scene breaks and author dividers as visible
+  paragraphs. When a written distinction disappears in speech, preserve
+  when the reader can notice it and what each speaker actually knows.
+  Send Markdown on stdin to `book advance --at TOKEN`, using
   the latest `Advance` token. Include a localized title and optional author
   only at the start. An omitted credit can inherit the same source author's
   verified translation. Give new or changed credits explicitly.
@@ -231,7 +241,9 @@ for flags, recovery and examples.
   Confirm its exact checkpoint only if you read it all and retained the
   findings. Otherwise omit `--recover` and reread it. Check localized
   author credits and make sure speaker changes remain clear, especially
-  in multi-person dialogue with omitted labels.
+  in multi-person dialogue with omitted labels. Trace each turn back to
+  its named source speaker when a third person joins or returns. Check
+  homophones, written names and wordplay against the eventual reveal.
   Read every heading, paragraph and transition for omissions, additions,
   speaker, tone, names, idioms, negation, numbers and links. Attach the
   exact last `Through N` line via `--entry ID --checkpoint` and repeated
@@ -302,7 +314,11 @@ for flags, recovery and examples.
   decision time, and uncached input per 1,000 delivered words. Keep waits
   separate from other calls. Count reopened entries and repeated reading.
   Avoid adding overlapping durations to elapsed time.
-  Distinguish fidelity, terminology and stylistic corrections.
+  Use the [session metrics](../../README.md#measure-local-handoffs) to count
+  executions containing searches, including helper calls. Report how
+  they were recognized and any gaps. Separate execution time from long
+  response intervals and compactions. Distinguish fidelity, terminology
+  and stylistic corrections.
 
 ## 4. Verify stored Markdown and any requested build targets
 

@@ -140,6 +140,9 @@ digest. Keep the alignment to the original preview, including gaps,
 joins and splits. For example, a comparison folder can contain
 `<entry>/text.txt` and `<entry>/alignment.tsv` mapping one-based ranges
 in the preview to ranges in the comparison. Mark missing sides explicitly.
+Compare punctuation-only blocks separately at their aligned positions.
+Two dialogue lines may belong to different scenes. Check the surrounding
+action before restoring a divider or removing an interruption.
 Keep repair locations and any extra sources with the handoff so another
 reader can check a disputed line even after the editor exits. Keep
 comparison files local.
@@ -235,8 +238,10 @@ provide context. Only the source and target columns drive terminology checks.
 For Chinese sources, the translator can also see up to two examples of
 unlisted phrases from the last 24 entries. Examples use aligned paragraphs
 from verified pins or current local approvals. Check them against the
-glossary and the current scene. Ordinary advances favor distinctive
-phrases and avoid repeating recent examples. Starting again with
+glossary and the current scene. The ranking favors complete names of works
+in Chinese title marks (2–16 Han characters) and speaker labels supported
+by an English name outside the dialogue. Ordinary advances avoid repeating
+recent examples. Starting again with
 `next` can restore context after interruption.
 Use `--limit` to change the size of the **next** range. At chapter boundaries
 the command includes the previous ending, plus the preceding narrative ending
@@ -317,8 +322,12 @@ Changing a flagged block retires that request. Reissue it if needed.
 A stale or damaged checkpoint can require rereading from the start.
 Resume after a timeout with the first command. Saved work persists.
 
+Coordinated checkpoints acknowledge the entry and block number. The
+returned `Through` line identifies the next range to confirm.
 After an interruption, `review --next --recover` can offer the exact
-`Through` line and block numbers from an unconfirmed display. Use that
+`Through` line and block numbers from an unconfirmed display, including
+previously displayed target edits if the revised prefix still matches.
+Source repairs and changed edit context require rereading. Use that
 checkpoint only when you have already read the entire range and still
 have its findings. Otherwise run `review --next` without `--recover` to
 see the text again. A changed range needs a fresh read. Edits before the
@@ -342,8 +351,13 @@ flags for possible changes in negation, dialogue, named speakers and
 numbers, including common written quantities. These checks are heuristic.
 Once a two-person exchange is established, straightforward alternating
 turns can continue without an explicit name on each English line. Check
-speaker changes and interruptions closely, particularly when a third
-person joins. Use `--hints` to investigate routine turns.
+speaker changes and interruptions closely. A bare reply after three
+distinct consecutive speaker labels gets a specific warning, even for
+names missing from the glossary. Check whose line it is in context.
+Adjacent surnames written differently but translated with the same
+quote-final name can also prompt a warning. Keep clues available when
+readers first see them, even if the characters can only hear the name.
+Use `--hints` to investigate routine turns.
 Check the full text for fidelity, voice, broken links and omissions.
 
 ### Decide on the complete pair
@@ -549,6 +563,23 @@ the selected window. `timed_compactions` reports coverage over distinct
 local completion events in that window. Completion events and metered
 requests can differ. Missing endpoints never count as zero elapsed time.
 These intervals can overlap drafting and each other.
+
+For sequential Codex sessions, `executions` counts completed `exec` calls
+inside the window. `lookup_calls` counts each such call once when its
+command receipts show `rg`, `grep`, `awk` or `concordance --term`, including
+commands inside helpers. This is a heuristic. Other search tools can be
+missed and an awk command can do other work. `command_coverage` reports
+the number of completed executions with command evidence. With none,
+lookup counts are unavailable. `lookup_elapsed` includes other operations in
+the same call and excludes planning and reading the results.
+
+`long_tokens_per_second` divides `long_output` by `long_elapsed` across
+timed calls with at least 1,200 output tokens. The interval runs from
+the previous tool return to dispatch, less measured compaction time.
+The usage receipt must follow dispatch within one second. Planning,
+latency and corrections can contribute to these intervals. Use this
+estimate to compare similar drafting workloads. It cannot measure a
+provider's decoding speed or establish how much time a change will save.
 
 Identify mixed sessions and missing counters. Keep session logs out of
 the repository and S3. Report the translator-to-approval interval

@@ -47,8 +47,15 @@ func TestCoordinatedReview(t *testing.T) {
 	if !strings.HasPrefix(o.Checkpoint, "Through 1: ") {
 		t.Fatal(o.Checkpoint)
 	}
-	o.Checkpoint = lastThrough(t, turn(t, o, "review"))
+	second := turn(t, o, "review")
+	if strings.Contains(second, o.Checkpoint) || strings.Count(second, "Through ") != 1 {
+		t.Errorf("repeated the previous checkpoint in %s", second)
+	}
+	o.Checkpoint = lastThrough(t, second)
 	result := turn(t, o, "review")
+	if strings.Count(result, o.Checkpoint) != 1 {
+		t.Errorf("expected one final checkpoint in %s", result)
+	}
 	for _, want := range []string{
 		"Entry: 0037", "zh-Hant:", "後記", "小王", "en:", "Afterword", "Xiao Wang",
 		"Review block 1: check 小遠 → Little Yuan", "小遠跑了。", "The boy ran.", "\n" + o.Checkpoint + "\n",
@@ -457,6 +464,11 @@ func TestLocalRepair(t *testing.T) {
 	if strings.Contains(out, "[1]") || strings.Contains(out, "[5]") || strings.Contains(out, "Decision:") {
 		t.Fatal(out)
 	}
+	recovering := queue
+	recovering.Recover = true
+	if got := turn(t, recovering, "review"); got != out {
+		t.Fatalf("source repair requires the full comparison: %s", got)
+	}
 	run(t, decision, "review", "checkpoint", true)
 	confirm := queue
 	confirm.Entry, confirm.Checkpoint = edit.Entry, lastThrough(t, out)
@@ -630,6 +642,70 @@ func TestRecoverDisplay(t *testing.T) {
 	replay := turn(t, queue, "review")
 	if !strings.Contains(replay, "Changed [1]") || !strings.Contains(replay, "[2] 他有3本書。") {
 		t.Fatal(replay)
+	}
+}
+
+// TestRecoverRevision offers an exact interrupted revision without replaying its neighbors.
+func TestRecoverRevision(t *testing.T) {
+	check := func(t *testing.T, count int) {
+		t.Helper()
+		queue, writer, _ := repairQueue(t, count)
+		writer.Input, writer.LocalRepair = "", false
+		const path = "out/test/0037/en.md"
+		draft := strings.NewReplacer("Two", "Second", "Four", "Fourth").Replace(repairDraft)
+		put(t, path, draft)
+		run(t, writer, "submit", "Submitted", false)
+		shown := turn(t, queue, "review")
+		for _, want := range []string{"[1] 甲", "Changed [2]", "[3] 丙", "Changed [4]", "[5] 戊"} {
+			if strings.Count(shown, want) != 1 {
+				t.Fatalf("expected one %q in %s", want, shown)
+			}
+		}
+		if strings.Contains(shown, "[6] 己") != (count < 7) {
+			t.Fatal(shown)
+		}
+		const checkpoint = "out/test/0037/reader.checkpoint"
+		confirmed := groupFile(t, checkpoint)
+		recovering := queue
+		recovering.Recover = true
+		offer := turn(t, recovering, "review")
+		if lastThrough(t, offer) != lastThrough(t, shown) || !strings.Contains(offer, "Unconfirmed edits to blocks 2,4") ||
+			strings.Contains(offer, "Unconfirmed blocks 6–7") != (count < 7) || strings.Contains(offer, "[") ||
+			groupFile(t, checkpoint) != confirmed {
+			t.Fatal(offer)
+		}
+		confirm := queue
+		confirm.Entry, confirm.Checkpoint = writer.Entry, lastThrough(t, offer)
+		token := decisionToken(t, turn(t, confirm, "review"))
+		if _, err := os.Stat("out/test/0037/bilingual.review"); !os.IsNotExist(err) {
+			t.Fatal("confirmation approved the revision", err)
+		}
+		confirm.Checkpoint, confirm.Approve = "", token
+		run(t, confirm, "review", "Approved", false)
+	}
+	t.Run("with unread blocks", func(t *testing.T) { check(t, 5) })
+	t.Run("edits only", func(t *testing.T) { check(t, 7) })
+}
+
+// TestRecoverChangedRevision requires a new read when a revision's context changed again.
+func TestRecoverChangedRevision(t *testing.T) {
+	queue, _, _ := repairQueue(t, 5)
+	const path = "out/test/0037/en.md"
+	revised := strings.Replace(repairDraft, "Two", "Second", 1)
+	put(t, path, revised)
+	shown := turn(t, queue, "review")
+	put(t, path, strings.Replace(revised, "Three", "Third", 1))
+	queue.Recover = true
+	fresh := turn(t, queue, "review")
+	if lastThrough(t, fresh) == lastThrough(t, shown) || !strings.Contains(fresh, "Changed [2]") ||
+		!strings.Contains(fresh, "Changed [3]") || !strings.Contains(fresh, "[6] 己") {
+		t.Fatal(fresh)
+	}
+	// The last display cannot stand in for missing evidence of earlier coverage.
+	put(t, "out/test/0037/reader.checkpoint", "damaged")
+	restart := turn(t, queue, "review")
+	if !strings.Contains(restart, "[1] 甲") || !strings.Contains(restart, "[5] 戊") || strings.Contains(restart, "Unconfirmed") {
+		t.Fatal(restart)
 	}
 }
 

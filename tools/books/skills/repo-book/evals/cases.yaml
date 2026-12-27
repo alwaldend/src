@@ -441,6 +441,34 @@
         Keep --through-entry 0284 on translator next, advance and review
         --next for this sampled batch. Resume on idle, finish only on
         current approvals and samples. Reject publishing from completion alone.
+- description: Compare transitions and preserve written clues
+  vars:
+    request: >-
+      The comparison edition has a standalone ellipsis between lines that
+      read like a question and answer. Two surnames in dialogue sound
+      alike but use different characters. A third person answers without
+      an English speaker label. How do I check this passage?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Check the location and surrounding action for each divider or
+        scene change. Record the evidence before repairing the source.
+        Preserve the reader's chance to notice the spelling difference
+        without telling the characters something they cannot hear.
+        Track the actual speaker and resolve ambiguity in English. Require
+        independent review of any revision.
+- description: Explain a helper-heavy benchmark
+  vars:
+    request: >-
+      Most calls use a helper running several text searches. How do I
+      count the lookups and estimate the translator's response speed?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Count completed outer executions containing actual search commands,
+        including helpers, once per call. Identify gaps and heuristic limits.
+        Separate command time from elapsed response intervals and measured
+        compactions. Reject inferring provider decoding rate from elapsed time.
 - description: Preserve chapter credits and identities
   vars:
     request: >-

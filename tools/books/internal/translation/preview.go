@@ -109,7 +109,7 @@ func (w *workflow) preview(ctx context.Context) error {
 
 // phrase records distinct paragraphs containing a candidate, in reading order.
 type phrase struct {
-	// text is a sequence of two to four Han characters.
+	// text is a sequence of two to four Han characters or an explicit title.
 	text string
 	// first locates the first occurrence in the bilingual view.
 	first int
@@ -119,6 +119,10 @@ type phrase struct {
 	count int
 	// whole marks an independent expression in the requested translation range.
 	whole bool
+	// title identifies a complete work inside Chinese title marks.
+	title bool
+	// speaker identifies an explicit attribution in the requested range.
+	speaker bool
 }
 
 // eachPhrase enumerates the same Han sequences for previews and prior usage.
@@ -199,17 +203,31 @@ type usageExample struct {
 // properName finds capitalized words away from the start of a sentence.
 var properName = regexp.MustCompile(`\p{L} (\p{Lu}\p{Ll}+)`)
 
+// fullName recognizes a possible multiword name, including at a sentence start.
+var fullName = regexp.MustCompile(`\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?:['’]\p{Ll}+)?`)
+
+// usageTitle preserves a named Chinese work beyond the ordinary phrase window.
+var usageTitle = regexp.MustCompile(`《(\p{Han}{2,16})》`)
+
+// usageSpeaker identifies the label on a single, complete speech turn.
+func usageSpeaker(line string) string {
+	if match := directSpeech.FindStringSubmatch(line); match != nil {
+		return match[1]
+	}
+	return ""
+}
+
 // commonUsage splits conversational phrases before counting, so their
 // substrings and overlaps with adjacent words cannot become examples.
 var commonUsage = regexp.MustCompile(`[為为]?什[麼么]|怎[麼么]|甚至|可以|自己|因[為为]|所以|已[經经]|知道|[應应][該该]|可能|[覺觉]得|[開开]始|[然之][後后]|[時时]候|[起出下上回過过][來来]|一下`)
 
-// usageTerms marks expressions bounded by punctuation or structural particles.
-// Keep idioms intact even when they contain a negation.
+// usageTerms keeps named works out of the sliding phrase window and marks
+// speakers and expressions bounded by punctuation or structural particles.
 func usageTerms(unlisted, glossary string) map[string]phrase {
-	unlisted = commonUsage.ReplaceAllString(unlisted, " ")
-	terms := phraseCounts(strings.Split(unlisted, "\n"))
+	prose := commonUsage.ReplaceAllString(usageTitle.ReplaceAllString(unlisted, " "), " ")
+	terms := phraseCounts(strings.Split(prose, "\n"))
 	eachPhrase(glossary, func(text string) { delete(terms, text) })
-	for _, span := range usageAlias.FindAllString(unlisted, -1) {
+	for _, span := range usageAlias.FindAllString(prose, -1) {
 		for _, word := range strings.FieldsFunc(span, func(r rune) bool { return strings.ContainsRune("的地了著着", r) }) {
 			if term, ok := terms[word]; ok {
 				term.whole = true
@@ -225,7 +243,61 @@ func usageTerms(unlisted, glossary string) map[string]phrase {
 			delete(terms, text)
 		}
 	}
+	for i, line := range strings.Split(unlisted, "\n") {
+		if term, ok := terms[usageSpeaker(line)]; ok {
+			term.speaker = true
+			terms[term.text] = term
+		}
+		for _, match := range usageTitle.FindAllStringSubmatch(line, -1) {
+			text := match[1]
+			if strings.Contains(glossary, text) {
+				continue
+			}
+			term := terms[text]
+			if !term.title {
+				term = phrase{text: text, first: i + 1, title: true}
+			}
+			if term.last != i+1 {
+				term.count++
+				term.last = i + 1
+				terms[text] = term
+			}
+		}
+	}
 	return terms
+}
+
+// usageScore ranks exact titles and attributed names above incidental overlaps.
+// A speaker can disappear from the translation, so require evidence of a name
+// in the aligned paragraph before relaxing the short-phrase filters.
+func (term phrase) usageScore(line, speaker string, length, nameScore int, unlistedName bool) int {
+	if term.title {
+		return 18 + min(term.count, 2)
+	}
+	size := utf8.RuneCountInString(term.text)
+	score := 2*size + min(term.count, 2) + nameScore
+	standalone := strings.Trim(line, "「」『』，。！？、…") == term.text
+	if term.whole || standalone {
+		score += 2
+	}
+	initial := strings.HasPrefix(line, term.text)
+	final := strings.HasSuffix(strings.TrimRight(line, "。！？」"), term.text)
+	if unlistedName && (speaker == term.text || term.speaker && (initial || final)) {
+		return score + 7
+	}
+	if unlistedName && initial && term.count > 1 && size <= 3 {
+		return score + 5
+	}
+	// A two-character match in a long sentence rarely identifies which name
+	// in the translation corresponds to it.
+	if size == 2 && (length > 10 || nameScore == 0 && (!standalone || term.count < 2)) {
+		return 0
+	}
+	likelyName := nameScore == 2 && length <= 12 && (initial || final)
+	if term.count == 1 && !term.whole && !standalone && !likelyName {
+		return 0
+	}
+	return score
 }
 
 // collectUsage finds compact aligned examples. Prefer passages containing
@@ -239,17 +311,27 @@ func collectUsage(best map[string]usageExample, terms map[string]phrase, frequen
 	for k, line := range a {
 		length := utf8.RuneCountInString(line)
 		compact := length+utf8.RuneCountInString(b[k]) <= 200
+		speaker := usageSpeaker(line)
+		narration := b[k]
+		if speaker != "" {
+			// A name inside the quote can be the addressee.
+			narration = quoted.ReplaceAllString(narration, " ")
+		}
 		nameScore := 0
-		for _, match := range properName.FindAllStringSubmatch(b[k], -1) {
+		for _, match := range properName.FindAllStringSubmatch(narration, -1) {
 			nameScore = 1
 			if !strings.Contains(glossary, match[1]) {
 				nameScore = 2
 				break
 			}
 		}
-		eachPhrase(line, func(text string) {
+		name := fullName.FindString(narration)
+		// In longer narration, a later name may refer to a different subject.
+		unlistedName := name != "" && (speaker != "" || length <= 12 || strings.HasPrefix(narration, name)) &&
+			!strings.Contains(glossary, name)
+		consider := func(text string, title bool) {
 			term, ok := terms[text]
-			if !ok {
+			if !ok || term.title != title {
 				return
 			}
 			if !seen[text] {
@@ -259,29 +341,17 @@ func collectUsage(best map[string]usageExample, terms map[string]phrase, frequen
 			if !compact {
 				return
 			}
-			size := utf8.RuneCountInString(text)
-			// A two-character match in a long sentence rarely identifies
-			// which name in the translation corresponds to it.
-			standalone := strings.Trim(line, "「」『』，。！？、…") == text
-			if size == 2 && (length > 10 || nameScore == 0 && (!standalone || term.count < 2)) {
-				return
-			}
-			// An unrelated name elsewhere in a sentence is weak evidence.
-			// Retain compact names at the edges of a short source passage.
-			likelyName := nameScore == 2 && length <= 12 && (strings.HasPrefix(line, text) || strings.HasSuffix(strings.TrimRight(line, "。！？」"), text))
-			if term.count == 1 && !term.whole && !standalone && !likelyName {
-				return
-			}
-			score := 2*size + min(term.count, 2) + nameScore
-			if term.whole || standalone {
-				score += 2
-			}
+			score := term.usageScore(line, speaker, length, nameScore, unlistedName)
 			old := best[text]
-			if old.score > score || old.score == score && len(old.target) <= len(b[k]) {
+			if score == 0 || old.score > score || old.score == score && len(old.target) <= len(b[k]) {
 				return
 			}
 			best[text] = usageExample{term, id, k + 1, line, b[k], score}
-		})
+		}
+		eachPhrase(line, func(text string) { consider(text, false) })
+		for _, match := range usageTitle.FindAllStringSubmatch(line, -1) {
+			consider(match[1], true)
+		}
 	}
 }
 

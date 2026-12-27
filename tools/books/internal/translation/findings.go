@@ -23,6 +23,10 @@ var (
 	quoted = regexp.MustCompile(`“[^”]*”|"[^"]*"`)
 	// directSpeech restricts alternation to simple named turns with one complete quote.
 	directSpeech = regexp.MustCompile(`^(\p{Han}+?)(?:[說说問问答]道?|道)?[：:](?:「[^「」]+」|『[^『』]+』|“[^“”]+”)$`)
+	// surname selects an explicit single-character surname before punctuation.
+	surname = regexp.MustCompile(`姓(\p{Han})[，。？！、」』”]`)
+	// spokenName selects a name at the end of a translated quotation.
+	spokenName = regexp.MustCompile(`\b([A-Z][a-z]+)[.?!,][”"]`)
 	// quoteOnly excludes attribution, narration and multiple or broken quotations.
 	quoteOnly = regexp.MustCompile(`^(?:“[^“”"]+”|"[^“”"]+")$`)
 	// affirmative selects short, explicit positive assertions.
@@ -229,6 +233,48 @@ func alternatingSpeakers(src, dst []string, terms [][2]string) []string {
 		}
 	}
 	return routine
+}
+
+// distinctLabels treats a name with a preceding modifier or trailing action
+// as a possible repeat. A single extra character can be part of a name.
+func distinctLabels(a, b string) bool {
+	if len(a) > len(b) {
+		a, b = b, a
+	}
+	tail, found := strings.CutPrefix(b, a)
+	if !found {
+		_, tail, found = strings.Cut(b, "的"+a)
+	}
+	return !found || utf8.RuneCountInString(tail) == 1 && !speakerTag.MatchString(tail)
+}
+
+// dialogueClue returns a narrow prompt for distinctions that can disappear
+// even when each translated line reads naturally in isolation.
+func dialogueClue(src, dst []string, i int) string {
+	if i > 0 && strings.Contains(src[i], "姓") && strings.Contains(src[i-1], "姓") {
+		a, b := surname.FindStringSubmatch(src[i-1]), surname.FindStringSubmatch(src[i])
+		if a != nil && b != nil && a[1] != b[1] {
+			x, y := spokenName.FindStringSubmatch(dst[i-1]), spokenName.FindStringSubmatch(dst[i])
+			if x != nil && y != nil && x[1] == y[1] {
+				return fmt.Sprintf("check surname spelling %s / %s → %s", a[1], b[1], x[1])
+			}
+		}
+	}
+	if i < 2 || !quoteOnly.MatchString(dst[i]) {
+		return ""
+	}
+	var names [3]string
+	for j, line := range src[i-2 : i+1] {
+		turn := directSpeech.FindStringSubmatch(line)
+		if turn == nil {
+			return ""
+		}
+		names[j] = turn[1]
+	}
+	if !distinctLabels(names[0], names[1]) || !distinctLabels(names[1], names[2]) || !distinctLabels(names[0], names[2]) {
+		return ""
+	}
+	return fmt.Sprintf("multiple speakers %s → %s → %s", names[0], names[1], names[2])
 }
 
 // checkMeaning flags explicit changes in polarity, speech, quantities and names.

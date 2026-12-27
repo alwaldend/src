@@ -342,6 +342,11 @@ func (w *workflow) inspect(result *assessment) error {
 			warn("unusually short translation")
 		}
 		w.checkMeaning(a[i], line, terms, i+1, english, routine[i], warn)
+		if english && strings.EqualFold(strings.Split(w.From, "-")[0], "zh") {
+			if clue := dialogueClue(a, b, i); clue != "" {
+				warn(clue)
+			}
+		}
 		if j, ok := seen[line]; ok && a[j] != a[i] && len(strings.Fields(line)) >= 6 {
 			warn(fmt.Sprintf("repeats block %d", j+1))
 		}
@@ -451,7 +456,11 @@ func (w *workflow) checkpoint(id string, source []byte, title string, lines []st
 	if err := w.savePrefix(id, "reader.checkpoint", w.Checkpoint, inspected); err != nil {
 		return err
 	}
-	fmt.Fprintln(w.out, "Saved", w.Checkpoint)
+	if w.Next {
+		fmt.Fprintf(w.out, "Saved %s through block %d\n", id, len(inspected))
+	} else {
+		fmt.Fprintln(w.out, "Saved", w.Checkpoint)
+	}
 	return nil
 }
 
@@ -557,10 +566,12 @@ func (w *workflow) compareRange(id string) (bool, error) {
 	if w.Checkpoint != "" {
 		return true, w.checkpoint(id, raw, dst.Title, b)
 	}
+	recoverDisplay := w.Recover
 	var previous, original []string
 	if w.Resume {
 		previous, err = w.readCheckpoint(id, raw, dst.Title)
 		if w.Next && err == errStaleCheckpoint {
+			recoverDisplay = false
 			previous, original = w.repairPrefix(id, raw, src, dst.Title, b)
 			if previous == nil {
 				fmt.Fprintln(w.out, "Stale checkpoint, reread from block 1")
@@ -583,12 +594,12 @@ func (w *workflow) compareRange(id string) (bool, error) {
 		return false, fmt.Errorf("start skips unavailable draft blocks")
 	}
 	fmt.Fprintf(w.out, "%s: %s\n%s: %s\nDraft blocks: %d/%d\n", w.From, src.Title, w.To, dst.Title, len(b), len(a))
-	if w.Recover && original == nil && w.offerDisplay(id, raw, dst.Title, previous, b) {
+	if recoverDisplay && w.offerDisplay(id, raw, dst.Title, previous, b) {
 		return true, nil
 	}
 	if changed {
 		w.showEdits(previous, original, a, b)
-	} else if start > 0 {
+	} else if start > 0 && !w.Next {
 		fmt.Fprintln(w.out, through(raw, dst.Title, b[:start]))
 	}
 	end := start + min(w.Limit, len(b)-start)
@@ -607,18 +618,36 @@ func (w *workflow) compareRange(id string) (bool, error) {
 	return true, nil
 }
 
-// offerDisplay recovers an interrupted read without saving coverage. An edit
-// before the displayed range stays visible after the old wording is confirmed.
+// offerDisplay recovers an interrupted read without saving coverage. A display
+// containing edits needs its entire revised prefix, including neighbors, intact.
 func (w *workflow) offerDisplay(id string, source []byte, title string, confirmed, draft []string) bool {
 	shown, err := w.readPrefix(id, "reader.displayed", source, title, "")
 	start, end := len(confirmed), len(shown)
-	if err != nil || end <= start || end > len(draft) ||
-		!slices.Equal(shown[:start], confirmed) || !slices.Equal(shown[start:], draft[start:end]) {
+	if err != nil || end < start || end > len(draft) || !slices.Equal(shown[start:], draft[start:end]) {
 		return false
 	}
-	fmt.Fprintf(w.out, "Confirmed through %d. Unconfirmed blocks %d–%d from the last display.\n", start, start+1, end)
+	prefixChanged := !slices.Equal(shown[:start], draft[:start])
+	var edits []int
+	for i, old := range confirmed {
+		if old != shown[i] {
+			if prefixChanged {
+				return false
+			}
+			edits = append(edits, i+1)
+		}
+	}
+	if len(edits) == 0 && end == start {
+		return false
+	}
+	fmt.Fprintf(w.out, "Confirmed through %d.\n", start)
+	if len(edits) > 0 {
+		fmt.Fprintf(w.out, "Unconfirmed edits to blocks %s from the last display.\n", ranges(edits))
+	}
+	if end > start {
+		fmt.Fprintf(w.out, "Unconfirmed blocks %d–%d from the last display.\n", start+1, end)
+	}
 	fmt.Fprintln(w.out, "Confirm only if you read the entire range and retained its findings. Otherwise replay with review --next without --recover.")
-	if !slices.Equal(confirmed, draft[:start]) {
+	if prefixChanged {
 		fmt.Fprintln(w.out, "Earlier blocks changed. They still require review after this checkpoint.")
 	}
 	fmt.Fprintln(w.out, through(source, title, shown))

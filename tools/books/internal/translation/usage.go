@@ -8,6 +8,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -64,9 +65,41 @@ type sessionUsage struct {
 	timed int
 	// compactionElapsed sums only measured intervals, independent of token costs.
 	compactionElapsed time.Duration
+	// activity summarizes sequential execution receipts without retaining command text.
+	activity sessionActivity
 }
 
-// requestRecord selects just the session, response and compaction fields.
+// sessionActivity relates an outer execution to its nested command receipts.
+type sessionActivity struct {
+	// call identifies the single in-flight tool call.
+	call string
+	// started is the dispatch time for the in-flight call.
+	started time.Time
+	// lookup records whether any command in this call looked up text.
+	lookup bool
+	// observed indicates a usable command receipt for this call.
+	observed bool
+	// lastResult is the last observed tool return in the measurement window.
+	lastResult time.Time
+	// compacted records measured compaction time at the last return.
+	compacted time.Duration
+	// executions counts completed exec calls within the window.
+	executions int
+	// observedCalls counts completed executions with command evidence.
+	observedCalls int
+	// lookups counts completed calls with at least one recognized search.
+	lookups int
+	// lookupElapsed includes all work bundled with a search.
+	lookupElapsed time.Duration
+	// longResponses counts timed responses of at least 1,200 output tokens.
+	longResponses int
+	// longOutput sums output tokens in those responses.
+	longOutput int64
+	// longElapsed excludes measured compactions between return and dispatch.
+	longElapsed time.Duration
+}
+
+// requestRecord selects session metadata, usage and execution receipts.
 type requestRecord struct {
 	// Timestamp places a response inside or outside the selected window.
 	Timestamp time.Time `json:"timestamp"`
@@ -88,18 +121,95 @@ type requestRecord struct {
 		Compaction string `json:"compaction_response_id"`
 		// Type distinguishes item completions from other events.
 		Type string `json:"type"`
+		// Call identifies matching tool requests and results.
+		Call string `json:"call_id"`
+		// Name identifies an outer exec call.
+		Name string `json:"name"`
 		// Item identifies the operation independently of its provider response.
 		Item struct {
 			// Type identifies context compactions.
 			Type string `json:"type"`
 			// ID identifies repeated copies of one item in this thread.
 			ID string `json:"id"`
+			// Command holds the actual command, including searches inside helpers.
+			Command json.RawMessage `json:"command"`
 		} `json:"item"`
 		// StartedAtMS is the optional start time in Unix milliseconds.
 		StartedAtMS *int64 `json:"started_at_ms"`
 		// CompletedAtMS is the optional completion time in Unix milliseconds.
 		CompletedAtMS *int64 `json:"completed_at_ms"`
 	} `json:"payload"`
+}
+
+// lookupCommand recognizes common text searches and the book concordance.
+var lookupCommand = regexp.MustCompile(`(?:^|[\s;|&($])(?:rg|grep|awk)\s|\bconcordance\b[^\n]*--term\b`)
+
+// hereDocument recognizes ordinary shell delimiters for Markdown input.
+var hereDocument = regexp.MustCompile(`<<-?[ \t]*['"]?([[:alnum:]_]+)['"]?`)
+
+// containsLookup scans command lines, skipping draft text up to its delimiter.
+func containsLookup(command string) bool {
+	delimiter := ""
+	for line := range strings.SplitSeq(command, "\n") {
+		if delimiter != "" {
+			if strings.TrimLeft(line, "\t") == delimiter {
+				delimiter = ""
+			}
+			continue
+		}
+		if lookupCommand.MatchString(line) {
+			return true
+		}
+		if match := hereDocument.FindStringSubmatch(line); match != nil {
+			delimiter = match[1]
+		}
+	}
+	return false
+}
+
+// recordTool tracks sequential Codex calls. A command may be nested inside a
+// helper or batched with other commands. Ignore prose sent on a here-document.
+func (u *sessionUsage) recordTool(row requestRecord) {
+	a, p := &u.activity, row.Payload
+	switch {
+	case row.Type == "response_item" && p.Type == "custom_tool_call" && p.Name == "exec":
+		a.call, a.started, a.lookup, a.observed = p.Call, row.Timestamp, false, false
+	case row.Type == "event_msg" && p.Type == "item_completed" && p.Item.Type == "CommandExecution" &&
+		p.Thread == u.thread && a.call != "":
+		var args []string
+		if err := json.Unmarshal(p.Item.Command, &args); err == nil && len(args) > 0 {
+			a.observed = true
+			a.lookup = a.lookup || containsLookup(strings.Join(args, " "))
+		}
+	case row.Type == "response_item" && (p.Type == "custom_tool_call_output" || p.Type == "function_call_output"):
+		if a.call != "" && a.call == p.Call && !row.Timestamp.Before(a.started) {
+			a.executions++
+			if a.observed {
+				a.observedCalls++
+			}
+			if a.lookup {
+				a.lookups++
+				a.lookupElapsed += row.Timestamp.Sub(a.started)
+			}
+		}
+		a.call, a.lastResult, a.compacted = "", row.Timestamp, u.compactionElapsed
+	}
+}
+
+// measureResponse estimates the interval spent producing one large tool call.
+// Only link a fresh usage receipt immediately following its dispatch.
+func (u *sessionUsage) measureResponse(at time.Time, output int64) {
+	a := &u.activity
+	if a.call == "" || a.lastResult.IsZero() || at.Before(a.started) || at.Sub(a.started) > time.Second {
+		return
+	}
+	elapsed := a.started.Sub(a.lastResult) - (u.compactionElapsed - a.compacted)
+	a.lastResult = time.Time{}
+	if output >= 1200 && elapsed > 0 && elapsed < math.MaxInt64-a.longElapsed {
+		a.longResponses++
+		a.longOutput += output
+		a.longElapsed += elapsed
+	}
 }
 
 // countCompaction uses item times for elapsed work. The log timestamp can
@@ -169,6 +279,7 @@ func (u *sessionUsage) countRequest(row requestRecord, selected bool, seen map[s
 	u.tokens.Cached += c.Cached
 	u.tokens.Output += c.Output
 	u.requests++
+	u.measureResponse(row.Timestamp, c.Output)
 	return nil
 }
 
@@ -194,6 +305,8 @@ func usage(path string, start, end time.Time, seen map[string]requestUsage) (ses
 			}
 			if !bytes.Contains(line, []byte(`"token_usage_record"`)) &&
 				!bytes.Contains(line, []byte(`"compaction_response_id"`)) &&
+				!bytes.Contains(line, []byte(`"call_id"`)) &&
+				!bytes.Contains(line, []byte(`"CommandExecution"`)) &&
 				!bytes.Contains(line, []byte(`"ContextCompaction"`)) {
 				continue
 			}
@@ -203,6 +316,10 @@ func usage(path string, start, end time.Time, seen map[string]requestUsage) (ses
 			return sessionUsage{}, fmt.Errorf("decode session record %d: %w", ordinal, err)
 		}
 		p := row.Payload
+		selected := !row.Timestamp.Before(start) && !row.Timestamp.After(end)
+		if selected && result.thread != "" {
+			result.recordTool(row)
+		}
 		switch row.Type {
 		case "session_meta":
 			if ordinal == 0 {
@@ -218,7 +335,6 @@ func usage(path string, start, end time.Time, seen map[string]requestUsage) (ses
 		case "event_msg":
 			result.countCompaction(row, start, end, completions)
 		case "token_usage_record":
-			selected := !row.Timestamp.Before(start) && !row.Timestamp.After(end)
 			if err := result.countRequest(row, selected, seen); err != nil {
 				return sessionUsage{}, fmt.Errorf("session record %d: %w", ordinal, err)
 			}
@@ -358,6 +474,21 @@ func (w *workflow) showUsage(start, end time.Time) error {
 			elapsed = u.compactionElapsed.String()
 		}
 		fmt.Fprintf(w.out, " compaction_elapsed=%s timed_compactions=%d/%d\n", elapsed, u.timed, u.completions)
+		a := u.activity
+		if a.executions > 0 {
+			fmt.Fprintf(w.out, "%s executions=%d", role, a.executions)
+			if a.observedCalls > 0 {
+				fmt.Fprintf(w.out, " lookup_calls=%d lookup_elapsed=%s", a.lookups, a.lookupElapsed)
+			} else {
+				fmt.Fprint(w.out, " lookup_calls=unavailable")
+			}
+			fmt.Fprintf(w.out, " command_coverage=%d/%d", a.observedCalls, a.executions)
+			if a.longResponses > 0 {
+				fmt.Fprintf(w.out, " long_responses=%d long_output=%d long_elapsed=%s long_tokens_per_second=%.2f",
+					a.longResponses, a.longOutput, a.longElapsed, float64(a.longOutput)/a.longElapsed.Seconds())
+			}
+			fmt.Fprintln(w.out)
+		}
 	}
 	return nil
 }
