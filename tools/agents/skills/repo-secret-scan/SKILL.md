@@ -11,8 +11,8 @@ description: >-
 
 ## Select coverage
 
-Use `al-workspace` before writing scan output and `al-bazel`/`repo-bazel`
-for repository commands. Record the current commit and working-tree state.
+Use `al-workspace` before writing scan output and `al-bazel` for the
+scanner targets. Record the current commit and working-tree state.
 The [scanner README](../../../trufflehog/README.md) owns the supported
 history scopes; its BUILD file owns the consumers, `allowlist.json` owns approved
 finding coordinates, and `projects/rules_trufflehog` owns execution and matching.

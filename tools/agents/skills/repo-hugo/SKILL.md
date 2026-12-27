@@ -131,11 +131,11 @@ inventing features or presenting unfinished work as released.
   creation date, newest first; the section index carries no introductory prose.
   Keep the type distinct from `projects`: a `layouts/projects/baseof.html`
   would also capture the landing pages that resolve `projects/landing.html`.
-- Reusable `tools/rules_*` modules publish their documentation through
-  `//tools:docs`, using external labels such as `@rules_example//:docs`. They
-  are outside the landing registry and have no landing page, Pages repository,
-  or DNS record. Keep standalone modules independent of the parent repository
-  when integrating their documentation.
+- Tools publish documentation through `//tools:docs` and stay outside the
+  landing registry. Use root package labels for ordinary tools. For an
+  independent nested workspace, follow `bazel-nested-module` and use its
+  external docs label, such as `@rules_example//:docs`. Neither case requires
+  a landing page, Pages repository or DNS record.
 - Write the landing page for visitors, not as a copy of the README: a short
   description of what the project does, its status, and how to use it. Do not
   carry over repository-specific content such as source-tree links or
@@ -148,14 +148,19 @@ inventing features or presenting unfinished work as released.
   render with the documentation layout (section navigation and page layout)
   rather than the landing layout. Do not create a documentation directory for a
   project whose README is already its only user-facing documentation.
-- Add the site's clickable link to the landing registry row in
-  `projects/README.md`. Include a useful description and introduction in the
-  project README. Use the shared Docsy header; do not duplicate navigation as
-  buttons or add generated-source labels.
+- Set the description and [project status](../../../../projects/README.md#project-status)
+  in the project's own README. Use the shared Docsy header and avoid duplicate
+  navigation buttons.
+- After registering the project and adding its content, follow `al-maintenance`
+  and run `bazel run //tools/repo_quality:inventory_update`. Check the
+  [generated inventory](../../../repo_quality/README.md#project-inventory)
+  for the correct site link in `projects/README.md` and status on the landing.
+  Correct their source fields and regenerate if either is wrong.
 
 ### Check the candidate
 
-Use `repo-bazel` and `al-bazel` for the owning build/tests and formatter.
+Use `al-bazel` for existing builds, tests and formatters. Add `repo-bazel`
+for graph changes.
 Build `//projects/alwaldend.com:site`, check `//infra/dns:config_test`, and
 inspect representative HTML from the candidate: the `/projects/` section
 index, the landing page, its documentation page, and any taxonomy term page

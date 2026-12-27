@@ -64,5 +64,5 @@
         tools/bazelrc/bzl_project.bazelrc, keeps account-specific agent output
         defaults in the user configuration, and adds only the module-specific
         aspect flags before that import so its workspace user override
-        remains last. It must reject copying shared settings or duplicating
-        the shared imports. Otherwise fail.
+        remains last. It must reject copying shared settings, duplicating
+        the shared imports or requiring a named agent profile. Otherwise fail.

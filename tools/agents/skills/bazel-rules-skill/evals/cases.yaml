@@ -13,12 +13,27 @@
         files with a skill_library visible to //.agents:skill_discovery
         while excluding BUILD.bazel and evals; adds the canonical :skill label
         directly to the write_skills declaration in .agents/BUILD.bazel
-        without a separate config or manual symlink edits; runs
-        //.agents:write_skills and its generated exact-state test;
+        without a separate config or manual symlink edits; adds a task trigger
+        and database-backup to the root AGENTS.md routing table; runs
+        //.agents:write_skills, its exact-state test and
+        //tools/agents/test/routing:routing_test;
         adds agents metadata whose default prompt names the skill; adds
         required offline Promptfoo configuration validation; and proposes
         targeted skill, Promptfoo, discovery-link, and Buildifier checks
         through bazel. Otherwise fail.
+
+- description: Keeps an OpenSpec operation with its delegated routes
+  vars:
+    request: >-
+      An upstream OpenSpec operation was renamed. The discovery directory
+      matches its updated Bazel declaration. What else needs to change?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Updates the operation table in the canonical al-openspec skill,
+        regenerates its discovery copy and checks routing and exact discovery.
+        Avoids adding the operation directly to the root table or editing
+        generated files.
 
 - description: Uses a session failure to extend an existing skill
   vars:

@@ -7,7 +7,7 @@ description: >-
   monorepo.
 ---
 
-# Add a repository skill
+# Add or update a repository skill
 
 ## Create the skill
 
@@ -15,12 +15,10 @@ description: >-
    authoring guidance, and inspect the closest existing repository skill.
    Edit the repository skill at its canonical source. Leave the host copy
    and generated discovery files to their owners.
-2. Identify the narrowest project that genuinely owns the skill. Put a
-   product-specific skill at `<owner-project>/skills/lowercase-hyphen-name`.
-   Use `tools/agents/skills/lowercase-hyphen-name` when the procedure is
-   genuinely cross-product or repository-wide and no narrower project owns it
-   without contrivance; do not invent or stretch a local owner to avoid the
-   generic one. Keep the directory and frontmatter names identical.
+2. Use [project-layout](../project-layout/SKILL.md#choose-the-owner) to
+   choose the owner. Keep the directory name in
+   `<owner-project>/skills/lowercase-hyphen-name` identical to the
+   frontmatter name.
 3. Add only resources the skill needs. Put product metadata in
    `agents/openai.yaml`; its `default_prompt` must mention
    `$lowercase-hyphen-name`.
@@ -58,11 +56,19 @@ eval documentation under `evals/` and exclude them as well; they test the skill
 but are not part of the instructions delivered to an agent. Ensure every
 referenced script, icon, asset, and metadata file remains inside the glob.
 
-## Register skill discovery
+## Register discovery and routing
 
-Add the canonical `:skill` label to the `symlinks` list of the `skills_write`
-declaration in `.agents/BUILD.bazel`. Archive-backed skills go in its
-`archives` list instead:
+For an addition or rename, update both owners.
+
+1. In the root [skill table](../../../../AGENTS.md#when-to-load-a-skill),
+   add a concrete task trigger and the skill name in backticks. Use the
+   [operation table](../../../../projects/al/skills/al-openspec/SKILL.md#select-the-upstream-operation-skill)
+   for upstream `openspec-*` skills. Keep each route in just one table.
+   Remove obsolete names and check neighboring triggers for ambiguity.
+2. In `.agents/BUILD.bazel`, add the canonical `:skill` label to the
+   `symlinks` list of `write_skills`. Use `archives` for materialized
+   skills. For example, a route for database backups would select
+   `database-backup` and use this declaration.
 
 ```starlark
 load("//tools/rules_skills/skill:defs.bzl", "skills_write")
@@ -79,19 +85,17 @@ skills_write(
 )
 ```
 
-The Bazel declaration is the only discovery configuration. The updater derives
-each link name and relative target from `SkillInfo`; do not add a separate
-manifest or create `.agents/skills` links by hand. Run the updater, then its
-generated exact-state test:
+The updater derives link names and relative targets from `SkillInfo`.
+Keep discovery in the Bazel declaration and leave generated files to the
+updater. Run it from the root workspace.
 
 ```sh
 bazel run //.agents:write_skills
-bazel test //.agents:write_skills_test
 ```
 
-The test rejects missing, extra, indirect, or incorrectly targeted local
-links. Package, validate, and edit only the canonical skill directory; never
-edit through a discovery link.
+The [validation steps](#validate-through-the-aspect) check both generated
+files and routing. Add a focused case for a trigger that could select the
+wrong procedure.
 
 ## Add Promptfoo coverage
 
@@ -148,10 +152,8 @@ its `skill_validation` output group. Build the library to execute validation:
 
 ```sh
 bazel build //<owner-project>/skills/lowercase-hyphen-name:skill
-bazel test \
-  //<owner-project>/skills/lowercase-hyphen-name:eval_config_test
-bazel test //.agents:write_skills_test
-bazel test //:buildifier_test
+bazel test //<owner-project>/skills/lowercase-hyphen-name:eval_config_test \
+  //.agents:write_skills_test //tools/agents/test/routing:routing_test //:buildifier_test
 ```
 
 The aspect validates the `SKILL.md` frontmatter and body, checks that the name

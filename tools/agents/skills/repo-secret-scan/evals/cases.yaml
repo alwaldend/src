@@ -5,7 +5,7 @@
   assert:
     - type: llm-rubric
       value: >-
-        Uses the repository-pinned Bazel scanner through bazel, selects
+        Uses al-bazel to run the existing scanner without a graph edit, selects
         repo_test for HEAD-reachable history, records revision and exact finding policy,
         retains original local output with restrictive permissions, provides the
         report path, and reports findings separately from execution failures.

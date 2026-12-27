@@ -2,14 +2,9 @@
 
 ## Choose the stage
 
-- `tf_setup` provisions hosts and bootstrap objects. It usually needs a
-  provider login plus the `tf=setup` state backend.
-- `tf` configures services and API-side resources with the `tf=main` backend.
-- Reusable behavior belongs in `projects/tf_modules/<module>`.
-
-Not every component needs both stages. A component that keeps its state in
-files or a database may legitimately have no `tf` package at all; document the
-reason rather than adding an empty one.
+Use the [component stage table](../SKILL.md#select-the-owning-stage). A
+component that keeps its state in files or a database may have no `tf`
+package. Document the reason and omit the empty stage.
 
 Prefer grouping related Terraform resources into modules when they form a
 cohesive unit with shared ownership and lifecycle. Keep component-specific
@@ -20,7 +15,8 @@ each resource individually.
 ## XCP-ng virtual machines
 
 Use [projects/tf_modules/xenorchestra_vm](../../../../../projects/tf_modules/xenorchestra_vm/README.md)
-for new and migrated VMs. Extend the module for missing behavior. Include
+for new and migrated VMs. Extend the module for missing behavior. Keep raw
+`xenorchestra_vm` resources out of infrastructure roots. Include
 `//projects/tf_modules/xenorchestra_vm` in both runtime and test data. Keep
 provider configuration, resource-set selection and guest bootstrap in the root.
 
@@ -33,28 +29,34 @@ replacement or deletion. Follow the migration cleanup procedure below.
 
 ## Package conventions
 
-Terraform packages declare `.tf` files and configuration inputs in `data`,
-select provider labels through `providers`, and pass one or more `al_config`
-labels through the `configs` attribute of the repository's `al_terraform_*`
-maps from `//tools/al:al_terraform.bzl`; pass selection labels in `plugin_labels`. The
-[reusable Terraform rules](../../../../../tools/rules_terraform/README.md) own
-underlying command and test execution. Plain offline checks can use its maps
-directly. Reuse `vault_tf_backend` from `//tools/vault/tf_backend:defs.bzl`
-when declaring backend calls; component paths and labels remain explicit.
+Use [`al_terraform_package`](../../../../../tools/al/README.md) from
+`//tools/al:al_terraform.bzl` for standard roots. It declares commands and
+checks from shared inputs. Put configuration and module sources in `data`,
+provider labels in `providers` and the stage's AL configuration and selectors
+in `configs` and `plugin_labels`. Use `test_kwargs` to supply backend-free
+inputs for validation. See [Grafana's AppRole](../../../../../infra/grafana/approle/BUILD.bazel).
+Retain explicit maps for specialized operations. Use the
+[reusable Terraform rules](../../../../../tools/rules_terraform/README.md)
+directly for standalone offline checks.
 Provider pins belong to
 [third_party/terraform](../../../../../third_party/terraform/README.md) and are
 shared across roots; source `.terraform.lock.hcl` files are not used.
 
-Reuse the established `backend "http" {}` block; `tools/vault/tf_backend` supplies its
-endpoint, lock URLs, and credentials through the injected `TF_HTTP_*`
-environment. The runner's separate `AL_TF_BACKEND_CONFIG_*` support converts
-values to literal backend arguments; it is not this plugin's output.
+Reuse `backend "http" {}` with the [Vault HTTP backend](flow.md#vault-http-state-backend).
+The plugin supplies endpoint, lock URLs and credentials through `TF_HTTP_*`.
+The runner's separate `AL_TF_BACKEND_CONFIG_*` support converts values to
+literal backend arguments. Keep `.terraform/`, state, plans, credentials and
+environment files out of Git.
 
 ## Implement safely
 
 - Keep provider constraints compatible with the shared extension pins. Add or
   upgrade providers through the owning Bazel declaration, following the rule
   documentation; do not acquire providers through a runtime registry fallback.
+- Prefer the pinned provider's documented environment variables for endpoints
+  and credentials. Use the existing AL helper to supply them and remove
+  redundant Terraform variables. Preserve explicit inputs when the provider
+  lacks environment support or aliases require distinct identities.
 - Mark genuinely secret outputs and variables `sensitive`, while remembering
   this does not remove values from state.
 - Avoid unnecessary resource renames. When a rename is unavoidable, add a
@@ -75,7 +77,8 @@ Keep the value sensitive in CLI output and keep it out of checked-in source.
 Check the state access policy and the credential's scope. When the state has
 readers outside the credential's trust boundary, use a state-free handoff.
 An ephemeral resource is suitable only when its plan and apply lifecycles
-match the operation. A Terraform plan must leave live systems unchanged.
+match the operation. Keep credential issuance and other changes to managed
+resources out of planning and refresh.
 
 ## Bootstrap through a packaged local tool
 
@@ -160,18 +163,25 @@ maintained requirement.
 
 ## Validate without mutation
 
+Inspect the package and generated labels. Check formatting and, where
+declared, run the backend-free provider validation test. Confirm the test
+configuration uses no live plugins or credentials. Grafana's AppRole
+package declares both tests.
+
 ```sh
-bazel query '//path/to/tf:*'
-bazel test //path/to/tf:tf_tests.fmt_test
+bazel query '//infra/grafana/approle:*'
+bazel test //infra/grafana/approle:tf_tests.fmt_test //infra/grafana/approle:tf_tests.validate_test
 ```
 
-Target names may be mapped variants; use query output and the package
-`BUILD.bazel` as the source of truth. Keep offline implementation validation
-separate from a live plan review: `bazel run //path/to/tf:tf.plan`
-contacts the configured Vault, backend, and providers and can acquire a backend
-lock. Run it when the requested scope includes that live review. If access is
-unauthorized or unavailable, still run formatting and Bazel build/tests, then
-report the precise limitation.
+If live review is outside the request or unavailable, complete applicable
+offline checks and identify what remains unverified.
+
+## Review and apply interactively
+
+A plan contacts Vault and providers. The [state backend](flow.md#vault-http-state-backend)
+can create missing records even on a read, and planning can acquire and
+release a lock. Establish that the requested live review covers these effects
+before invoking the target. For a strict no-write request, stay offline.
 
 Treat `tf.apply`, `destroy`, imports, and state-changing operations as
 mutating. A plan that proposes replacements records their impact; executing
@@ -179,8 +189,6 @@ those replacements is a separate operation. Execute mutations only within the
 explicitly requested and reviewed scope. Summarize a plan for additions,
 changes, destroys, replacements, and sensitive or security-impacting changes
 without copying secret values.
-
-## Review and apply interactively
 
 Follow the root `AGENTS.md` Terraform output and artifact policy. For inspection,
 run the owning `:tf.plan` target without `-out` or `-json`. For an authorized

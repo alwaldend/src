@@ -59,7 +59,12 @@ and builds the canonical targets.
 
 Run `bazel test //tools/agents/test/routing:routing_test` to check the root
 skill table and the OpenSpec operation table against that declaration.
-The repository quality suite also runs this check.
+It also checks representative task assignments, so exchanging the infrastructure
+and credential routes fails even when both names remain installed. The
+repository quality suite runs this check. For a full inventory exercise,
+use the [replay fixture](test/ergonomics/README.md#run-a-paired-comparison)
+with `component-identity-and-checks` and inspect actual skill reads separately
+from the answer.
 
 Skill evaluation data is not part of the runtime `skill_library` unless a
 skill explicitly declares otherwise. Repository Codex skill evaluations use

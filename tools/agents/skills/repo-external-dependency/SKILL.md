@@ -36,30 +36,38 @@ with the required API. If compatibility or another concrete constraint requires
 an older release, document the reason and the version selected. Prereleases
 require a task-specific reason.
 
-## Choose the owning mechanism
+## Place the dependency
 
-1. Read the nearest owning `README.md`, `BUILD.bazel`, and
-   `include.MODULE.bazel` when present. Follow `repo-bazel` for every Bazel
-   command.
-2. Inspect the closest dependency of the same kind before choosing a mechanism:
-   - BCR modules belong in the owning `include.MODULE.bazel` as `bazel_dep`.
-   - Standalone release binaries use `rules_binary_toolchain` and a checked-in
-     `binary_toolchain.json`.
-   - Source archives and individual files use `http_archive` or `http_file`.
-   - OCI artifacts use the repository's `rules_oci` pattern and an immutable
-     digest.
-   - Language packages use the owning manifest and lockfile workflow.
-3. Prefer checksum-pinned Bazel downloads over Git LFS for upstream artifacts
-   available at an immutable HTTPS URL. For repository-owned artifacts, follow
-   `project-layout` when choosing between the repository bucket and Git LFS.
-4. Follow `project-layout` for dependency ownership and naming. Simple external
-   dependency definitions belong in a reverse-domain, underscore-named package
-   under `third_party/`; standalone Bazel modules keep their dependencies local.
-   Keep consumer-specific configuration and first-party wrappers with the consumer.
+Read the consumer's README and Bazel declarations. Follow `al-bazel` for
+execution and add `repo-bazel` when changing the build graph.
+
+For the root workspace, put simple archive, Git download and release binary
+definitions in [third_party/](../../../../third_party/README.md). Use a
+reverse-domain, underscore-separated package name identifying the upstream
+owner and artifact. Use that same name for the external repository. Keep
+pins, locks, upstream links and dependency targets together. First-party
+wrappers and consumer configuration stay with their owning component.
+
+For an independent development workspace with its own `MODULE.bazel`, keep
+dependency definitions and examples inside that workspace so they build
+without the enclosing repository. See `bazel-nested-module` for integration.
+
+## Choose the mechanism
+
+Inspect the closest existing dependency of the same kind.
+
+- BCR modules use `bazel_dep` in the owning module or include.
+- Standalone release binaries use `rules_binary_toolchain` and a checked-in
+  `binary_toolchain.json`.
+- Use `http_archive` or `http_file` for upstream archives or files with an
+  immutable HTTPS URL and verified checksum. Prefer these over Git LFS.
+  Follow `project-layout` for repository-owned artifact storage.
+- OCI artifacts use the repository's `rules_oci` pattern and an immutable digest.
+- Language packages use the owning manifest and lockfile workflow.
 
 ## Add a standalone release binary
 
-For a release binary consumed through a Bazel toolchain, create a package
+For a root workspace release binary consumed through a Bazel toolchain, create a package
 such as `third_party/com_github_owner_tool/` with the following files.
 
 1. `binary_toolchain.json` is the lock and the source of truth for archives:
@@ -103,8 +111,8 @@ before handing off.
   `binary_toolchain.json`, put execution constraints under `toolchain`, not the
   obsolete `rules` key.
 - For a dedicated `third_party/` package, add upstream links in `README.md`, a
-  least-privilege BUILD alias, an `include.MODULE.bazel` fragment, and the root
-  `MODULE.bazel` include.
+  least-privilege BUILD alias and an `include.MODULE.bazel` fragment. Regenerate
+  the root include with `bazel run //tools/bazel_module:update`.
 - Never commit downloaded binaries, package-manager caches, or generated
   credentials.
 

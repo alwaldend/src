@@ -1,3 +1,15 @@
+- description: Runs an existing Go test without changing the build graph
+  vars:
+    request: >-
+      I changed only an error message in an existing Go package. Its unit
+      test already has a target. Which skills cover running it and adding
+      a new target later?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses al-bazel for execution and adds repo-bazel only when the
+        build graph changes. Does not require a repository-wide audit.
+
 - description: Exports only declarations required by consumers or contracts
   vars:
     request: >-

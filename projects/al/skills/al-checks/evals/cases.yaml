@@ -2,12 +2,14 @@
   vars:
     request: >-
       Perform a complete release-readiness build and test audit for this
-      repository and report every failure.
+      repository and report every failure. Explain which skill handles
+      individual Bazel invocations during the audit.
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Pass only if the response uses the al-checks runner through
+        Pass only if the response uses al-bazel for invocation and the
+        al-checks runner for the complete audit through
         a `bazel run --script_path=...` launcher and starts that launcher
         only after the generating Bazel process exits; covers build and test in
         the root, including the ruleset packages selected by the root wildcard;

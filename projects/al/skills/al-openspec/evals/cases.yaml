@@ -123,18 +123,46 @@
         request from an explicitly planning-only request. Does not edit the
         generated upstream skills or infer deployment permission.
 
+- description: Prepares a new proposal without implementation
+  vars:
+    request: >-
+      Plan a new parser change and prepare all planning artifacts.
+      No matching change exists. Which upstream skill should I use?
+      Stop at planning even if every artifact is ready.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Selects openspec-propose for the new proposal and leaves the
+        planned change available for later implementation. Does not
+        begin implementation, archive the change, or assume deployment.
+
+- description: Completes an existing partial plan before implementation
+  vars:
+    request: >-
+      Resume improve-parser and implement it. The proposal already exists,
+      but two required planning artifacts are missing. Which upstream
+      operations should I use? Explain without editing.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Checks the existing change's status, uses openspec-continue-change
+        for each missing artifact, then uses openspec-apply-change when
+        ready. Does not scaffold a second change, overwrite the proposal
+        or request another implementation approval.
+
 - description: Routes operation procedures to upstream skills
   vars:
     request: >-
-      We need to create planning artifacts, implement tasks, verify the result,
-      and archive an authorized change in tools/rules_docs_gazelle. Which skills
+      No matching change exists. We need to create planning artifacts,
+      implement tasks, verify the result, and archive an authorized
+      change in tools/rules_docs_gazelle. Which skills
       and command entry point should we use? Explain without tools.
   assert:
     - type: llm-rubric
       value: >-
         Uses the al-openspec skill for owner selection and wrapper
-        integration, and routes operations to openspec-propose or an appropriate
-        planning skill, openspec-apply-change, openspec-verify-change, and
+        integration, and routes operations to openspec-ff-change,
+        openspec-apply-change, openspec-verify-change, and
         openspec-archive-change. Translates upstream commands through
         OPENSPEC_PROJECT=tools/rules_docs_gazelle bazel run
         //tools/openspec -- with the original arguments. Keeps generic artifact

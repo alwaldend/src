@@ -1,3 +1,32 @@
+- description: Places simple external dependencies under third party
+  vars:
+    request: >-
+      Add a pinned http_archive, a Git source download, and a binary_toolchain
+      release binary for the root Bazel module. Where should their definitions
+      live, how should they be named, and where should our custom wrappers live?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if all three simple dependency definitions go under
+        third_party in upstream-identifying reverse-domain underscore packages,
+        their external repository names match, and first-party wrappers retain
+        their component ownership rather than moving into third_party.
+
+- description: Keeps standalone Bazel module dependencies self-contained
+  vars:
+    request: >-
+      tools/rules_example has its own MODULE.bazel and must build independently.
+      It uses binary_toolchain and http_archive in its module and examples.
+      Should these definitions move to the enclosing repository's third_party?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the response keeps the dependency definitions and examples
+        within the standalone module, explaining that depending on the main
+        module would break its independent build boundary.
+
 - description: Adds a reproducibly pinned release tool
   vars:
     request: >-

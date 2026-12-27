@@ -4,13 +4,14 @@
 
 1. Read the component's `ansible/BUILD.bazel`, parent `BUILD.bazel`, inventory,
    `group_vars`, and the closest sibling deployment.
-2. Keep runtime inputs in the `pkg_files`/`pkg_filegroup` source set. Update its
-   globs or explicit entries when adding a new file type or location.
-3. Use `al_ansible_binary` with `//infra:ansible_cfg` and the repository Ansible
-   collection. Execute through `al_binary_run`/`al_binary_run_map`, not an
-   ad-hoc local command that bypasses packaging and injection.
-4. Keep Vault injector and SSH/auth plugin labels aligned between `BUILD.bazel`,
-   Bazel `data`, and `plugin_labels`.
+2. Use [`al_ansible_package`](../../../../../tools/ansible/README.md#playbook-packages)
+   from `//tools/ansible/rules:al_ansible_package.bzl` for standard deployments.
+   Include new files in `srcs` and check packaged paths and extra variables.
+   The macro bundles the shared config and collection, creates the command
+   wrappers and generates syntax tests. See [Grafana](../../../../../infra/grafana/ansible/BUILD.bazel).
+3. Keep the wrapper's `configs` and `plugin_labels` aligned with its Vault
+   injector and SSH authentication. For custom runners using `al_ansible_binary`,
+   preserve the runtime file mappings and AL wrapper.
 
 The root `infra/ansible.cfg` establishes Python, roles, collections, and YAML
 result behavior. Do not add component-local overrides without a demonstrated
@@ -66,18 +67,20 @@ inspect the PostgreSQL role and its inputs before adding tasks to a consumer.
 
 ## Validate without deploying
 
-Inspect generated labels, then build the packaged binary and use any existing
-non-mutating test or syntax target:
+Check the generated labels and run the affected command's `.syntax` test.
+This tests the packaged playbook and extra variables without loading the
+deployment plugins. For a named command, append `.syntax` to its full name.
+Grafana uses the default command.
 
 ```sh
-bazel query '//path/to/ansible:*'
-bazel build //path/to/ansible:ansible_bin
+bazel query '//infra/grafana/ansible:*'
+bazel test //infra/grafana/ansible:ansible.syntax
 ```
 
 Do not run the normal `:ansible` or named playbook targets as a syntax check:
 they can connect to inventory hosts and mutate infrastructure. If no repository
-syntax-check target exists, validate YAML and packaging locally and report that
-live execution was intentionally not performed. A successful package build
+syntax-check target exists, build the packaged binary, validate YAML offline
+and report the missing coverage. A successful package build
 does not prove merged variables or templates render; use non-secret fixture
 values for the affected rendering. Inspect the pinned launcher and rendered
 service command when flags control exposure: an upstream frontend-only mode

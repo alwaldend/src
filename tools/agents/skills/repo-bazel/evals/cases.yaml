@@ -1,3 +1,15 @@
+- description: Distinguishes execution from a build graph edit
+  vars:
+    request: >-
+      First run the existing widget tests. Then give their binary a new
+      runtime file. Which procedure applies at each step?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses al-bazel for invocation. Adds repo-bazel when editing the
+        build graph to supply the runtime input through data. Keeps the
+        checks focused on the package and affected consumers.
+
 - description: Selects a hermetic Terraform provider dependency
   vars:
     request: >-
@@ -12,7 +24,7 @@
         find the existing extension declaration in third_party/terraform and selects its provider label
         through the target's providers attribute. It must preserve one version
         per provider source, keep source Terraform lockfiles absent, select
-        the repository's al_terraform maps with direct configs/plugin_labels when
+        al_terraform_package or the owner's specialized map with configs and plugin_labels when
         the target requires repository authentication, and
         verify the declaration through offline Bazel checks. Fail if it adds
         a second pin, host provider cache, or runtime registry fallback.

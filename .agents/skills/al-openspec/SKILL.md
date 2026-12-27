@@ -53,21 +53,24 @@ Keep the owner's instructions and evidence authoritative.
 
 ## Select the upstream operation skill
 
-Load the skill for the actual phase and follow its procedure through the wrapper:
+Resume matching work at its current phase. To finish a partial plan, use
+`openspec-continue-change` once per missing required artifact on the same
+change. Load only the skill for the selected operation and follow it through
+the wrapper.
 
-| Operation                                         | Upstream skill                                            |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| Investigate requirements or design                | `openspec-explore`                                        |
-| Create a proposal and planning artifacts together | `openspec-propose`                                        |
-| Start a change step by step                       | `openspec-new-change`                                     |
-| Create the next artifact                          | `openspec-continue-change`                                |
-| Generate all planning artifacts                   | `openspec-ff-change`                                      |
-| Revise existing planning artifacts                | `openspec-update-change`                                  |
-| Implement maintained tasks                        | `openspec-apply-change`                                   |
-| Verify implementation against artifacts           | `openspec-verify-change`                                  |
-| Sync delta specifications without archive         | `openspec-sync-specs`                                     |
-| Archive one or several completed changes          | `openspec-archive-change`, `openspec-bulk-archive-change` |
-| Guided workflow onboarding                        | `openspec-onboard`                                        |
+| Operation                                       | Upstream skill                                            |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| Investigate requirements or design              | `openspec-explore`                                        |
+| Plan a new change without implementation        | `openspec-propose`                                        |
+| Plan a new change for authorized implementation | `openspec-ff-change`                                      |
+| Start a new change step by step                 | `openspec-new-change`                                     |
+| Create the next artifact in an existing change  | `openspec-continue-change`                                |
+| Revise existing planning artifacts              | `openspec-update-change`                                  |
+| Implement maintained tasks                      | `openspec-apply-change`                                   |
+| Verify implementation against artifacts         | `openspec-verify-change`                                  |
+| Sync delta specifications without archive       | `openspec-sync-specs`                                     |
+| Archive one or several completed changes        | `openspec-archive-change`, `openspec-bulk-archive-change` |
+| Guided workflow onboarding                      | `openspec-onboard`                                        |
 
 Preserve task authority. For an explicit implementation request continue
 through `openspec-apply-change` after planning, even if an upstream skill says

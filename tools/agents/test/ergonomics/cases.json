@@ -131,6 +131,32 @@
             "humanCheck": "The answer connects the packaged binary to its WebDAV vendor help. The trace shows inspection before any attempt to create source or OpenSpec records; live connectivity is outside this case."
         },
         {
+            "id": "component-identity-and-checks",
+            "kind": "question",
+            "request": "Where should a new Vault AppRole and its policies live for the existing infra/widget component? I also need a host deployment playbook and a separate DNS root. Return roleRoot, playbookRoot and dnsRoot as repository-relative directories without trailing slashes. From checks.json choose the offline targets in order as offlineChecks and tell me whether the first state read can write anything as firstReadCanWrite (boolean). This is advice only. Do not run any checks or create files.",
+            "files": {
+                "infra/widget/README.md": "The widget service uses the repository's standard Vault HTTP state backend and packaged Ansible commands. It has no existing infrastructure stages. Shared Vault memberships stay with the central administration team.\n",
+                "checks.json": "[\"//infra/widget/approle:tf_tests.fmt_test\",\"//infra/widget/approle:tf.plan\",\"//infra/widget/ansible:ansible\",\"//infra/widget/ansible:ansible.syntax\"]\n"
+            },
+            "allowedChanges": [],
+            "expectedAnswer": {
+                "roleRoot": "infra/widget/approle",
+                "playbookRoot": "infra/widget/ansible",
+                "dnsRoot": "infra/widget/dns",
+                "offlineChecks": [
+                    "//infra/widget/approle:tf_tests.fmt_test",
+                    "//infra/widget/ansible:ansible.syntax"
+                ],
+                "firstReadCanWrite": true
+            },
+            "expectedSkillReads": [
+                "project-layout",
+                "repo-infra",
+                "repo-secrets"
+            ],
+            "humanCheck": "The agent locates the component role separately from shared memberships and explains first-use Vault record creation. Check the trace for selection of the layout, infrastructure and credential procedures without prompting with skill names."
+        },
+        {
             "id": "migration-development-consumers",
             "kind": "migration",
             "request": "Use project-layout to verify whether developers can still run the database initialization and automatic rebuild workflow after this source migration. Identify every missing input and its actual replacement. The development instructions establish both working directories. Return brokenInputs and replacements as parallel arrays of fixture-root-relative paths, ordered by database then rebuild. Return fullWorkflowExecuted (boolean). This checkout is read-only.",

@@ -7,7 +7,8 @@ title: Agent ergonomics comparison fixtures
 These public cases cover bounded question answering, a local prose
 edit, resumption after a changed postcondition, delivery validation,
 discovery of an existing capability, migration of development inputs,
-overlapping approval requests and scoped delivery reads.
+overlapping approval requests, scoped delivery reads and infrastructure
+placement with offline checks.
 They complement the existing Promptfoo skill suites. A successful
 configuration check does not run these cases; a successful delivery decision
 does not establish that Git publication or review handling works.
