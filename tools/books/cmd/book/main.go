@@ -18,6 +18,7 @@ func main() {
 	}
 	cmd.AddCommand(
 		translationCommand("scan", "Inspect pinned originals for damaged text and overlaps"),
+		translationCommand("separators", "Compare aligned scene breaks and check editorial decisions"),
 		translationCommand("replace", "Preview or publish an editorial source correction"),
 		translationCommand("normalize", "Preview or publish cleaned originals before translating"),
 		translationCommand("verify", "Check EPUBs against pinned Markdown in reading order"),

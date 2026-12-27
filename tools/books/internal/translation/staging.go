@@ -24,8 +24,21 @@ func (w *workflow) entryGroup() ([]string, error) {
 
 // freezeSource records the exact reference and whether publication must update its pin.
 func (w *workflow) freezeSource(id string, staged []byte, paired bool) error {
+	_, prior := os.Lstat(w.local(id, ""))
 	if err := save(w.local(id, "base"), []byte(w.base(id))); err != nil {
 		return fmt.Errorf("record source: %w", err)
+	}
+	// Only a fresh handoff establishes zero requests. A retry or a source
+	// repair must preserve prior findings, even when their history is missing.
+	if os.IsNotExist(prior) {
+		queue := correctionQueue{Edits: []edit{}, History: &correctionHistory{Positions: map[int]string{}}}
+		data, err := w.encodeCorrections(id, staged, queue)
+		if err != nil {
+			return fmt.Errorf("initialize review history: %w", err)
+		}
+		if err := save(w.local(id, "corrections"), data); err != nil {
+			return fmt.Errorf("save initial review history: %w", err)
+		}
 	}
 	if paired {
 		if err := save(w.local(id, "correction"), []byte(w.base(id)+digest(staged))); err != nil {
@@ -109,6 +122,13 @@ func (w *workflow) groupSource(id string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("reviewed source: %w", err)
 	}
+	doc, err := parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("parse reviewed source: %w", err)
+	}
+	for _, issue := range w.sourceIssues(doc) {
+		fmt.Fprintln(w.out, id, issue)
+	}
 	if _, err := os.Lstat(w.local(id, "")); os.IsNotExist(err) {
 		return data, nil
 	} else if err != nil {
@@ -138,9 +158,6 @@ func (w *workflow) reviewedSource(id string, raw []byte) ([]byte, error) {
 			doc, err := candidate.correction(old)
 			if err != nil {
 				return nil, fmt.Errorf("check correction: %w", err)
-			}
-			for _, issue := range sourceIssues(doc) {
-				fmt.Fprintln(w.out, id, issue)
 			}
 			return doc.markdown(), nil
 		} else if !os.IsNotExist(err) {

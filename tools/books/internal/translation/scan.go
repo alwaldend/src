@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -171,15 +173,65 @@ var latinFragment = regexp.MustCompile(`^[a-zA-Z]{3,12}(?:$|\s+[.。]\s*[「『�
 // substitutions are recurring damaged sequences from the imported serial.
 var substitutions = regexp.MustCompile("這外|那外|是是|有沒|許少|臉下|消失是見|莫寧裕|需櫻|伶前|禁門|死瓷")
 
+// traditionalCues requires a grammatical context for ambiguous characters.
+// In particular, 王后 and 影后 are titles, 于 can be a surname, and 里 can
+// denote a distance or village. Only flag likely locatives for review.
+var traditionalCues = regexp.MustCompile(
+	`[什甚怎這那多要]么|` +
+		`(?:[最事然之以了]|[身鬼虛]影|成仙|練武|屍妖|聊天|聊完天|(?:成為|成就|拜為|成|為)龍王)后|后座|` +
+		`(?:[屬處過出落聚至]|相當|不同)于|` +
+		`[這那哪家屋室包兜眸塘堂宅廳鍋樓書缸盆桶墓篷口眼心手水夢袋箱櫃房車店床林籠杯瓶屜耳嘴寺廟廂]里|` +
+		`(?:腦海|現實|記憶|視角|目光|眼睛|喉嚨|學校|營地|電話|院子|棺材|住在村|回到村)里|` +
+		`往村里走|里[面頭邊]|里里外外`)
+
+// traditionalExceptions protects names, titles and mileage across word boundaries.
+var traditionalExceptions = regexp.MustCompile(`后[羿宮]|[皇太王]后座|于(?:先生|女士|小姐)|里[長程民]`)
+
+// traditionalMatches masks exceptions only in the transient search text.
+func traditionalMatches(text string) []string {
+	if !strings.ContainsAny(text, "么后于里") {
+		return nil
+	}
+	return traditionalCues.FindAllString(traditionalExceptions.ReplaceAllString(text, " "), -1)
+}
+
+// traditionalSuggestion renders only the matched phrase in a diagnostic.
+var traditionalSuggestion = strings.NewReplacer("么", "麼", "后", "後", "于", "於", "里", "裡")
+
+// traditionalIssues groups repeated phrases by their one-based prose positions.
+func traditionalIssues(title string, paragraphs []string) []string {
+	var issues []string
+	for _, cue := range traditionalMatches(title) {
+		issues = append(issues, fmt.Sprintf("check Traditional spelling %s → %s in title", cue, traditionalSuggestion.Replace(cue)))
+	}
+	positions := make(map[string][]int)
+	for i, line := range paragraphs {
+		for _, cue := range traditionalMatches(line) {
+			seen := positions[cue]
+			if len(seen) == 0 || seen[len(seen)-1] != i+1 {
+				positions[cue] = append(seen, i+1)
+			}
+		}
+	}
+	for _, cue := range slices.Sorted(maps.Keys(positions)) {
+		issues = append(issues, fmt.Sprintf("check Traditional spelling %s → %s at %s", cue, traditionalSuggestion.Replace(cue), ranges(positions[cue])))
+	}
+	return issues
+}
+
 // sourceIssues flags suspect prose without rewriting it.
-func sourceIssues(doc document) []string {
+func (w *workflow) sourceIssues(doc document) []string {
 	var issues []string
 	var debris, latin []int
 	chinese := strings.ContainsFunc(doc.body, func(r rune) bool { return unicode.Is(unicode.Han, r) })
 	if promotion(doc.Title) || promotion(doc.body) {
 		issues = append(issues, "possible site promotion")
 	}
-	for i, line := range blocks.Split(doc.body, -1) {
+	paragraphs := blocks.Split(doc.body, -1)
+	if tag := strings.ToLower(w.From); tag == "zh-hant" || strings.HasPrefix(tag, "zh-hant-") {
+		issues = append(issues, traditionalIssues(doc.Title, paragraphs)...)
+	}
+	for i, line := range paragraphs {
 		if i == 0 && strings.TrimLeft(line, "# ") == doc.Title {
 			issues = append(issues, "repeated heading")
 		}
@@ -249,7 +301,7 @@ func (w *workflow) scan(ctx context.Context) error {
 			continue
 		}
 		count++
-		issues := sourceIssues(doc)
+		issues := w.sourceIssues(doc)
 		for prev, ids := range hits {
 			if len(ids) >= 5 || len(ids) > 0 && len(ids) == len(unique) {
 				issues = append(issues, fmt.Sprintf("overlaps %s (%d/%d substantial blocks, first %d, last %d)", prev, len(ids), len(unique), ids[0], ids[len(ids)-1]))

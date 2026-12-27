@@ -1506,6 +1506,168 @@ func TestRepairScope(t *testing.T) {
 	}
 }
 
+// TestZeroCorrections distinguishes a measured zero from a lost history on retry.
+func TestZeroCorrections(t *testing.T) {
+	for _, mode := range []string{"single", "group"} {
+		t.Run(mode, func(t *testing.T) {
+			o := fixture(t)
+			o.Entry, o.Limit, o.Stage = "0037", 1, mode == "group"
+			run(t, o, "prepare", "0037", false)
+			o.Stage = false
+			put(t, "out/test/0037/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had three books.")
+			turn(t, o, "submit")
+			o.Accept = true
+			turn(t, o, "validate")
+			approve(t, o, o.Entry)
+			run(t, o, "stats", "correction_requests=0 requested_positions=0 edited_positions=0 requested_titles=0 edited_titles=0 entries_with_history=1/1", false)
+			const path = "out/test/0037/corrections"
+			header, _, _ := strings.Cut(groupFile(t, path), "{")
+			put(t, path, header+`{"edits":[],"history":{}}`)
+			run(t, o, "stats", "correction_requests=unavailable", false)
+			if err := os.Remove(path); err != nil {
+				t.Fatal(err)
+			}
+			o.Accept, o.Stage = false, mode == "group"
+			run(t, o, "prepare", "0037", false)
+			run(t, o, "stats", "correction_requests=unavailable", false)
+		})
+	}
+}
+
+// TestStagedCorrectionCounts keeps measured zeros separate from pending feedback.
+func TestStagedCorrectionCounts(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit, o.Stage = "0037", 2, true
+	run(t, o, "prepare", "2 new", false)
+	later := o
+	later.Stage, later.Entry = false, "0038"
+	put(t, "out/test/0038/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had three books.")
+	run(t, later, "submit", "Submitted", false)
+	later.Role = "reviewer"
+	later.Checkpoint = lastThrough(t, turn(t, later, "next"))
+	later.Findings = []string{"1=Use sprinted"}
+	run(t, later, "next", "Requested corrections", false)
+	run(t, o, "prepare", "0 new", false)
+	later.Role, later.Checkpoint, later.Findings = "translator", "", nil
+	run(t, later, "next", "1=Use sprinted", false)
+	run(t, o, "stats", "correction_requests=1 requested_positions=1 edited_positions=0", false)
+}
+
+// TestRepairedCorrectionCounts keeps later requests usable without claiming complete history.
+func TestRepairedCorrectionCounts(t *testing.T) {
+	o := reviewQueue(t, "0037")
+	request := func(finding string) {
+		t.Helper()
+		reader := o
+		reader.Entry, reader.Checkpoint = "0037", lastThrough(t, turn(t, o, "review"))
+		reader.Findings = []string{finding}
+		run(t, reader, "review", "Requested corrections", false)
+	}
+	request("1=Use the name")
+	put(t, "out/test/0037/en.md", "# Afterword\n\nLittle Yuan ran.\n\nHe had three books.")
+	repair := o
+	repair.Entry, repair.Input, repair.Next = "0037", "repair.md", false
+	put(t, repair.Input, strings.Replace(groupFile(t, "out/test/0037/source.md"), "跑", "走", 1))
+	run(t, repair, "prepare", "0037", false)
+	request("1=Use walked")
+	o.Next, o.Entry, o.Role, o.Limit = false, "0037", "translator", 1
+	run(t, o, "next", "1=Use walked", false)
+	run(t, o, "stats", "correction_requests=unavailable", false)
+}
+
+// TestCorrectionCounts separates retried requests, revised paragraphs and title edits.
+func TestCorrectionCounts(t *testing.T) {
+	o := reviewQueue(t, "0037", "0038")
+	o.Next, o.Role, o.Limit, o.Entry = false, "reviewer", 2, "0037"
+	report := o
+	request := func(findings ...string) Options {
+		t.Helper()
+		reader := o
+		reader.Checkpoint = lastThrough(t, turn(t, reader, "next"))
+		reader.Findings = findings
+		run(t, reader, "next", "Requested corrections", false)
+		return reader
+	}
+	retry := request("1=Use the name", "0=Use a shorter title")
+	run(t, retry, "next", "Requested corrections", false)
+	run(t, report, "stats", "correction_requests=2 requested_positions=1 edited_positions=0", false)
+	put(t, "out/test/0037/en.md", "# Afterword\n\nLittle Yuan ran.\n\nHe had three books.")
+	request("1=Use sprinted")
+	o.Entry = "0038"
+	request("1=Use sprinted")
+	put(t, "out/test/0037/en.md", "# Note\n\nLittle Yuan sprinted.\n\nHe had three books.")
+	put(t, "out/test/0038/en.md", "# Run\n\nLittle Yuan sprinted.\n\nHe had three books.")
+	run(t, report, "stats", "correction_requests=4 requested_positions=2 edited_positions=2 requested_titles=1 edited_titles=1 entries_with_history=2/2", false)
+
+	o.Input = "repair.md"
+	put(t, o.Input, strings.Replace(groupFile(t, "out/test/0038/source.md"), "跑", "走", 1))
+	run(t, o, "prepare", "0038", false)
+	run(t, report, "stats", "correction_requests=3 requested_positions=1 edited_positions=1 requested_titles=1 edited_titles=1 entries_with_history=1/2", false)
+}
+
+// TestLegacyCorrections retains pending findings without inventing their history.
+func TestLegacyCorrections(t *testing.T) {
+	o := reviewQueue(t, "0037")
+	o.Next, o.Entry, o.Limit = false, "0037", 1
+	const dir = "out/test/0037/"
+	legacy, err := json.Marshal([]edit{{Block: 1, Digest: digest([]byte("The boy ran.")), Finding: "1=Use the name"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir+"corrections", groupFile(t, dir+"base")+digest([]byte(groupFile(t, dir+"source.md")))+"\n"+string(legacy))
+	reader := o
+	reader.Limit, reader.Role = 2, "reviewer"
+	reader.Checkpoint = lastThrough(t, turn(t, reader, "next"))
+	reader.Findings = []string{"2=Prefer digits"}
+	run(t, reader, "next", "Requested corrections", false)
+	o.Role = "translator"
+	run(t, o, "next", "1=Use the name", false)
+	run(t, o, "next", "2=Prefer digits", false)
+	run(t, o, "stats", "correction_requests=unavailable", false)
+}
+
+// TestHandoffIntervals excludes preparation, final review and delivery from translation.
+func TestHandoffIntervals(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Limit = "0037", "translator", 1
+	run(t, o, "prepare", "0037", false)
+	o.At = cursor(t, turn(t, o, "next"))
+	start := time.Now().UTC().Truncate(time.Second).Add(-time.Minute)
+	put(t, "out/test/0037/drafting.start", o.At+"\n"+start.Format(time.RFC3339))
+	o.Chunk = strings.NewReader("# Run\n\nLittle Yuan ran.")
+	o.At = cursor(t, turn(t, o, "advance"))
+	o.Chunk = strings.NewReader("He had three books.")
+	run(t, o, "advance", "Submitted", false)
+	o.Role, o.At, o.Chunk, o.Accept = "", "", nil, true
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	for file, seconds := range map[string]int{"first.submission": 80, "bilingual.review": 98} {
+		stamp := start.Add(time.Duration(seconds) * time.Second)
+		if err := os.Chtimes("out/test/0037/"+file, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run(t, o, "stats", "Approval to selected end: unavailable", false)
+	o.StartTime = start.Add(-20 * time.Second).Format(time.RFC3339)
+	o.EndTime = start.Add(3 * time.Minute).Format(time.RFC3339)
+	report := turn(t, o, "stats")
+	for _, wanted := range []string{"Translation to last initial submission: 1m20s", "Final review wait: 18s", "Approval to selected end: 1m22s", "Selected span: 3m20s"} {
+		if !strings.Contains(report, wanted) {
+			t.Fatalf("missing %q in %s", wanted, report)
+		}
+	}
+	o.EndTime = start.Add(time.Minute).Format(time.RFC3339)
+	run(t, o, "stats", "Approval to selected end: unavailable", false)
+	if err := os.Remove("out/test/0037/bilingual.review"); err != nil {
+		t.Fatal(err)
+	}
+	run(t, o, "stats", "Translation to last initial submission: 1m20s", false)
+	if err := os.Remove("out/test/0037/drafting"); err != nil {
+		t.Fatal(err)
+	}
+	run(t, o, "stats", "Translation to last initial submission: unavailable", false)
+}
+
 // TestSessionWindow labels legacy deltas and requires a baseline within the same log.
 func TestSessionWindow(t *testing.T) {
 	o := fixture(t)
@@ -1578,15 +1740,16 @@ func TestSessionActivity(t *testing.T) {
 		`{"type":"response_item","timestamp":"2026-01-01T00:00:37Z","payload":{"type":"custom_tool_call","name":"exec","call_id":"b","input":"write('rg secret')"}}`,
 		request, request,
 		strings.NewReplacer("02Z", "38Z", "local", "other").Replace(lookup),
-		strings.NewReplacer("02Z", "38Z", "awk 'pattern' earlier.md", "book advance <<'MD'\\nrg secret\\nMD").Replace(lookup),
+		strings.NewReplacer("02Z", "38Z", "awk 'pattern' earlier.md", "book advance <<'MD'\\nrg secret --wait 3m\\nMD").Replace(lookup),
 		`{"type":"response_item","timestamp":"2026-01-01T00:00:39Z","payload":{"type":"custom_tool_call_output","call_id":"b"}}`,
 		`{"type":"response_item","timestamp":"2026-01-01T00:00:40Z","payload":{"type":"custom_tool_call","name":"exec","call_id":"c"}}`,
 		strings.NewReplacer("02Z", "41Z", "awk 'pattern'", "book concordance --term").Replace(lookup),
+		strings.NewReplacer("02Z", "41Z", "awk 'pattern' earlier.md", "book next --wait=3m").Replace(lookup),
 		`{"type":"response_item","timestamp":"2026-01-01T00:00:42Z","payload":{"type":"custom_tool_call_output","call_id":"c"}}`,
 	}
 	put(t, "usage.jsonl", strings.Join(rows, "\n"))
 	out := turn(t, o, "stats")
-	for _, want := range []string{"executions=3 lookup_calls=2 lookup_elapsed=4s command_coverage=3/3", "long_responses=1 long_output=1350 long_elapsed=27s long_tokens_per_second=50.00"} {
+	for _, want := range []string{"executions=3 lookup_calls=2 lookup_elapsed=4s command_coverage=3/3", "wait_calls=1 wait_call_elapsed=2s other_calls=2 other_call_elapsed=4s", "long_responses=1 long_output=1350 long_elapsed=27s long_tokens_per_second=50.00"} {
 		if !strings.Contains(out, want) || strings.Contains(out, "secret") {
 			t.Fatalf("want %q, got %s", want, out)
 		}
@@ -1604,6 +1767,7 @@ func TestSessionActivity(t *testing.T) {
 	o.EndTime = "2026-01-01T00:00:38Z"
 	put(t, "usage.jsonl", strings.Join(rows, "\n"))
 	run(t, o, "stats", "executions=1 lookup_calls=unavailable command_coverage=0/1", false)
+	run(t, o, "stats", "wait_calls=unavailable", false)
 }
 
 // TestSessionEvidence rejects ambiguous costs instead of falling back to valid cumulative totals.
@@ -1944,4 +2108,17 @@ func TestConcurrentSource(t *testing.T) {
 	run(t, o, "next", "checkpoint", true)
 	o.Checkpoint = ""
 	run(t, o, "next", "[1]", false)
+}
+
+// TestRestagedFeedback skips an empty correction receipt left by an undrafted original.
+func TestRestagedFeedback(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit, o.Stage = "0037", 2, true
+	run(t, o, "prepare", "2 new", false)
+	o.Stage, o.Input = false, "replacement.md"
+	put(t, o.Input, "---\ntitle: 第37章\nsource: https://example.org/0037\n---\n\n小遠走了。\n\n他有3本書。")
+	run(t, o, "prepare", o.Entry, false)
+	o.Entry, o.Input = "0038", ""
+	put(t, "out/test/0038/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had three books.")
+	run(t, o, "submit", "Submitted", false)
 }

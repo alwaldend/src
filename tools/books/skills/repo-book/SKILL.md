@@ -147,8 +147,10 @@ for flags, recovery and examples.
   `book normalize --limit N` to scan the requested range. Count author
   notes separately when the request specifies numbered chapters.
   Give readers their role, CLI path, language pair, workspace, entry bounds
-  and any unresolved decisions. Keep the published pins stable while
-  readers are active. Publish separately reviewed revisions before
+  and any unresolved decisions. Build the writer launcher ahead of time.
+  Keep pins and the shared glossary stable while readers are active.
+  Collect proposed terminology changes in local notes for reconciliation.
+  Publish separately reviewed revisions before
   launching them or after the last sample, then rebuild and revalidate
   the batch against the updated manifest. In Codex use `fork_turns="none"` and a
   short task. Keep the coordinator’s transcript out of both contexts.
@@ -157,7 +159,11 @@ for flags, recovery and examples.
   substitutions, ads, punctuation and overlaps. Check damage against
   surrounding entries and a readable witness. Preserve uncertain text and
   record the question. Never invent dialogue or a pause. Mark notes with
-  `kind: author-note`. Preserve both URLs for a replacement edition. Record
+  `kind: author-note`. When another edition supplies text, put its entry
+  URL in `source` and the initial URL in `original_source`. Verify both
+  credits in each language, including published revisions. Inspect
+  Traditional Chinese spelling prompts in context. Protect names, titles
+  and terms such as 里程 and 鄉里. Avoid blanket conversion. Record
   block numbers, witness URLs for restorations and any contextual repairs.
   Keep deliberate overrides separate from generated previews. For a
   damaged edition, compare each affected chapter in full against a second
@@ -168,6 +174,8 @@ for flags, recovery and examples.
   ellipses, scene breaks and author dividers before stripping punctuation.
   Check adjacent speakers, locations and action on both sides. Record
   why a differing mark is an omission, an insertion or an edition variant.
+  Run [`book separators`](../../README.md#freeze-each-local-source) on
+  the aligned files and repeat with `--decisions FILE` to check every reason.
   Identify repaired blocks in the handoff. Verify that another reader
   can reproduce a repair from those files without the editor's session.
   Keep this evidence out of Git and S3.
@@ -216,8 +224,9 @@ for flags, recovery and examples.
   or open questions. Prioritize available bilingual work.
 - **Translator.** Start or recover with `book next --role translator --wait 3m`.
   Use the supplied glossary, earlier bilingual examples and endings first.
-  Batch additional lookups for unresolved terms. Prefer a single bounded
-  concordance search with repeated `--term` flags for missing examples.
+  One historical example may cover several speakers. Bundle unresolved
+  names, aliases and titles in one bounded `concordance` search with
+  repeated `--term` flags.
   Translate in order,
   including repeated headings and author notes. Keep one paragraph per
   source block. Preserve scene breaks and author dividers as visible
@@ -261,6 +270,12 @@ for flags, recovery and examples.
   independent reviewer may approve. Never automate the decision.
   Recheck every revision, including published pairs. If independent
   review is unavailable, preserve the drafts and report the blocker.
+- **Independent reviewer for published revisions.** For a published spelling or
+  attribution fix, use [`compare --prior-work`](../../README.md#manual-recovery-and-published-revisions)
+  only with verified earlier approval, unchanged translation and aligned
+  paragraphs. Inspect the headers, every edit with its neighbors and
+  all new findings. Checkpoint and approve the new pair explicitly.
+  Reread in full for any wider impact or uncertain coverage.
 - **Blind reader for benchmarks.** Start a fresh reader when drafting starts.
   Run `book sample --entry FIRST --limit COUNT --wait 3m` for the full batch.
   Compare each returned sample immediately, without earlier findings or
@@ -284,8 +299,9 @@ for flags, recovery and examples.
   exclude only confirmed duplicate stories from reading order. Revisit
   earlier chapters affected by glossary changes. Confirm that each
   recurring correction was checked across the batch and that any
-  revisions were independently reread. Inspect new findings
-  before `book validate --batch --accept`. After any late fix require fresh
+  revisions were independently reread. Verify each approval matches
+  the current pair. Inspect new findings before `book validate --batch
+--accept`. After any late fix require fresh
   independent approval and repeat batch validation. For a benchmark verify
   `Samples checked: COUNT/COUNT` for the current pairs before uploading.
 - Require approval of every current pair before the first upload. Publish
@@ -294,6 +310,8 @@ for flags, recovery and examples.
   bounds and flags on retry, including any pinned prefix. A partial batch
   check cannot release the whole group. Rebuild both languages and run
   `book readback --entry FIRST --limit COUNT`.
+  Run repository formatting once pins and glossary are final. Overlap it
+  with export verification when safe. Recheck any changed inputs.
   For individual pins use section 2. Every fifty entries and at delivery,
   rebuild and inspect both EPUBs with `book verify`. Pass the generated
   `--duplicates` map when applicable. Run `book package --target-epub PATH`
@@ -308,8 +326,11 @@ for flags, recovery and examples.
   Include coordinator, source editor, readers and blind assessment usage
   by role. Use unique local request records including compactions. Label
   legacy counters and disclose missing data and mixed sessions. Separate
-  first approval from latest approval and measure the time between the last
-  initial submission and the latest approval anywhere in the batch.
+  first approval from latest approval. Show drafting through the last
+  initial submission, final review through the latest approval anywhere
+  in the batch and post-approval time through verified delivery.
+  Separate correction requests, distinct edited positions, title changes
+  and repeated displays. State history coverage.
   Report measured compaction time and coverage, blind finding to reviewer
   decision time, and uncached input per 1,000 delivered words. Keep waits
   separate from other calls. Count reopened entries and repeated reading.

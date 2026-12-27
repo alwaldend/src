@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -204,7 +205,7 @@ type usageExample struct {
 var properName = regexp.MustCompile(`\p{L} (\p{Lu}\p{Ll}+)`)
 
 // fullName recognizes a possible multiword name, including at a sentence start.
-var fullName = regexp.MustCompile(`\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+(?:['’]\p{Ll}+)?`)
+var fullName = regexp.MustCompile(`\p{Lu}\p{Ll}+(?: \p{Lu}\p{Ll}+){1,2}(?:['’]\p{Ll}+)?`)
 
 // usageTitle preserves a named Chinese work beyond the ordinary phrase window.
 var usageTitle = regexp.MustCompile(`《(\p{Han}{2,16})》`)
@@ -285,7 +286,8 @@ func (term phrase) usageScore(line, speaker string, length, nameScore int, unlis
 	if unlistedName && (speaker == term.text || term.speaker && (initial || final)) {
 		return score + 7
 	}
-	if unlistedName && initial && term.count > 1 && size <= 3 {
+	shortPrefix := size == 2 && length > 10 && speaker == "" && usageAlias.FindString(line) != term.text
+	if unlistedName && initial && term.count > 1 && size <= 3 && !shortPrefix {
 		return score + 5
 	}
 	// A two-character match in a long sentence rarely identifies which name
@@ -300,9 +302,89 @@ func (term phrase) usageScore(line, speaker string, length, nameScore int, unlis
 	return score
 }
 
-// collectUsage finds compact aligned examples. Prefer passages containing
+// usageHistory gathers evidence only from the trusted pairs for this range.
+type usageHistory struct {
+	// best retains one compact paragraph per term.
+	best map[string]usageExample
+	// frequency counts distinct entries mentioning a term.
+	frequency map[string]int
+	// recurring tracks consistent matches in different contexts.
+	recurring map[string]nameEvidence
+	// speakers records names seen in explicit attributions outside dialogue.
+	speakers map[string]string
+	// shared holds compact paragraphs mentioning several possible names.
+	shared []usageExample
+}
+
+// nameEvidence ties a recurring source phrase to a possible name for ranking.
+type nameEvidence struct {
+	// name is empty when earlier paragraphs suggest conflicting names.
+	name string
+	// example is a compact paragraph illustrating the match.
+	example usageExample
+	// confirmed records a second, independent occurrence.
+	confirmed bool
+}
+
+// prefer keeps the shortest rendering at the highest score.
+func (h *usageHistory) prefer(item usageExample) {
+	old := h.best[item.term.text]
+	if item.score > old.score || item.score == old.score && len(item.target) < len(old.target) {
+		h.best[item.term.text] = item
+	}
+}
+
+// atBoundary checks that a candidate starts or ends both sides of a pair.
+func (item usageExample) atBoundary(name string) bool {
+	a := strings.Trim(item.source, "【】。！？")
+	b := strings.TrimPrefix(strings.Trim(item.target, "[].!?"), "The ")
+	return strings.HasPrefix(a, item.term.text) && strings.HasPrefix(b, name) ||
+		strings.HasSuffix(a, item.term.text) && strings.HasSuffix(b, name)
+}
+
+// distinctContexts rejects fragments such as a surname followed by the
+// same given name in both examples, or a verb attached to the same noun.
+func distinctContexts(a, b, text string) bool {
+	left, right, _ := strings.Cut(a, text)
+	otherLeft, otherRight, _ := strings.Cut(b, text)
+	x, _ := utf8.DecodeLastRuneInString(left)
+	y, _ := utf8.DecodeLastRuneInString(otherLeft)
+	if x == y && unicode.Is(unicode.Han, x) {
+		return false
+	}
+	x, _ = utf8.DecodeRuneInString(right)
+	y, _ = utf8.DecodeRuneInString(otherRight)
+	return x != y || !unicode.Is(unicode.Han, x)
+}
+
+// observe requires different surrounding text and at least one aligned
+// boundary before a repeated association can improve the ranking.
+func (h *usageHistory) observe(item usageExample, name string) {
+	text := item.term.text
+	prior, ok := h.recurring[text]
+	if !ok {
+		h.recurring[text] = nameEvidence{name: name, example: item}
+		return
+	}
+	if prior.name != name {
+		h.recurring[text] = nameEvidence{}
+		return
+	}
+	first := prior.example
+	if first.target == item.target || !distinctContexts(first.source, item.source, text) ||
+		!first.atBoundary(name) && !item.atBoundary(name) {
+		return
+	}
+	prior.confirmed = true
+	if len(item.target) < len(first.target) {
+		prior.example = item
+	}
+	h.recurring[text] = prior
+}
+
+// collect finds compact aligned examples. Prefer passages containing
 // an unfamiliar name over those mentioning only characters already listed.
-func collectUsage(best map[string]usageExample, terms map[string]phrase, frequency map[string]int, id, glossary string, src, dst document) {
+func (h *usageHistory) collect(terms map[string]phrase, id, glossary string, src, dst document) {
 	a, b := blocks.Split(src.body, -1), blocks.Split(dst.body, -1)
 	if len(a) != len(b) {
 		return
@@ -317,18 +399,31 @@ func collectUsage(best map[string]usageExample, terms map[string]phrase, frequen
 			// A name inside the quote can be the addressee.
 			narration = quoted.ReplaceAllString(narration, " ")
 		}
-		nameScore := 0
+		nameScore, word := 0, ""
 		for _, match := range properName.FindAllStringSubmatch(narration, -1) {
 			nameScore = 1
 			if !strings.Contains(glossary, match[1]) {
-				nameScore = 2
+				nameScore, word = 2, match[1]
 				break
 			}
 		}
-		name := fullName.FindString(narration)
-		// In longer narration, a later name may refer to a different subject.
-		unlistedName := name != "" && (speaker != "" || length <= 12 || strings.HasPrefix(narration, name)) &&
-			!strings.Contains(glossary, name)
+		names := fullName.FindAllString(narration, 2)
+		unlistedName := false
+		if len(names) != 0 {
+			// In longer narration, a later name may refer to a different subject.
+			name := strings.TrimPrefix(names[0], "The ")
+			unlisted := !strings.Contains(glossary, name)
+			unlistedName = unlisted && (speaker != "" || length <= 12 || strings.HasPrefix(narration, names[0]))
+			word = ""
+			if len(names) == 1 && unlisted {
+				word = name
+			} else if compact && len(names) == 2 {
+				h.shared = append(h.shared, usageExample{id: id, block: k + 1, source: line, target: b[k]})
+			}
+		}
+		if speaker == "" && word != "" && quoted.MatchString(narration) {
+			word = ""
+		}
 		consider := func(text string, title bool) {
 			term, ok := terms[text]
 			if !ok || term.title != title {
@@ -336,22 +431,52 @@ func collectUsage(best map[string]usageExample, terms map[string]phrase, frequen
 			}
 			if !seen[text] {
 				seen[text] = true
-				frequency[text]++
+				h.frequency[text]++
 			}
 			if !compact {
 				return
 			}
-			score := term.usageScore(line, speaker, length, nameScore, unlistedName)
-			old := best[text]
-			if score == 0 || old.score > score || old.score == score && len(old.target) <= len(b[k]) {
+			item := usageExample{term, id, k + 1, line, b[k], term.usageScore(line, speaker, length, nameScore, unlistedName)}
+			h.prefer(item)
+			if title || word == "" {
 				return
 			}
-			best[text] = usageExample{term, id, k + 1, line, b[k], score}
+			if speaker == text && unlistedName {
+				if h.speakers[text] == "" {
+					h.speakers[text] = word
+				}
+				return
+			}
+			if speaker == "" && term.count > 1 {
+				h.observe(item, word)
+			}
 		}
 		eachPhrase(line, func(text string) { consider(text, false) })
 		for _, match := range usageTitle.FindAllStringSubmatch(line, -1) {
 			consider(match[1], true)
 		}
+	}
+}
+
+// bundle prefers one passage covering two independently attributed names.
+// Both source labels and both distinct renderings must occur in that pair.
+func (h *usageHistory) bundle(terms map[string]phrase) {
+	for _, item := range h.shared {
+		names := fullName.FindAllString(quoted.ReplaceAllString(item.target, " "), -1)
+		var first string
+		eachPhrase(item.source, func(text string) {
+			name := h.speakers[text]
+			if name == "" || !slices.Contains(names, name) {
+				return
+			}
+			if first == "" {
+				first = name
+			} else if first != name {
+				item.term = terms[text]
+				item.score = 20
+				h.prefer(item)
+			}
+		})
 	}
 }
 
@@ -365,17 +490,29 @@ func (w *workflow) earlierUsage(i int, unlisted, glossary string) []usageExample
 	if len(terms) == 0 {
 		return nil
 	}
-	best := make(map[string]usageExample)
-	frequency := make(map[string]int)
+	history := usageHistory{
+		best:      make(map[string]usageExample),
+		frequency: make(map[string]int),
+		recurring: make(map[string]nameEvidence),
+		speakers:  make(map[string]string),
+	}
 	for j := i - 1; j >= max(0, i-historyEntries); j-- {
 		src, dst, ok := w.earlierTranslation(w.ids[j])
 		if ok {
-			collectUsage(best, terms, frequency, w.ids[j], glossary, src, dst)
+			history.collect(terms, w.ids[j], glossary, src, dst)
 		}
 	}
-	ranked := make([]usageExample, 0, len(best))
-	for _, example := range best {
-		example.score -= min(frequency[example.term.text]-1, 4)
+	for _, match := range history.recurring {
+		if match.confirmed {
+			item := match.example
+			item.score = 13 + utf8.RuneCountInString(item.term.text)
+			history.prefer(item)
+		}
+	}
+	history.bundle(terms)
+	ranked := make([]usageExample, 0, len(history.best))
+	for _, example := range history.best {
+		example.score -= min(history.frequency[example.term.text]-1, 4)
 		ranked = append(ranked, example)
 	}
 	slices.SortFunc(ranked, func(a, b usageExample) int {

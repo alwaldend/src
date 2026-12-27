@@ -80,7 +80,7 @@ func (w *workflow) covered(id string, pair validatedPair) bool {
 	if err != nil {
 		return false
 	}
-	prior, err := w.readCheckpoint(id, pair.source, doc.Title)
+	prior, err := w.readCheckpoint(id, pair.source, doc)
 	return err == nil && slices.Equal(prior, blocks.Split(doc.body, -1))
 }
 
@@ -106,27 +106,62 @@ type edit struct {
 	Finding string `json:"finding"`
 }
 
+// correctionQueue saves current findings and their counts in a single replacement.
+type correctionQueue struct {
+	// Edits contains the outstanding findings at the last save.
+	Edits []edit `json:"edits"`
+	// History is absent when missing or superseded receipts prevent a full count.
+	History *correctionHistory `json:"history,omitempty"`
+}
+
+// encodeCorrections binds the current findings and their counts to the same source.
+func (w *workflow) encodeCorrections(id string, source []byte, queue correctionQueue) ([]byte, error) {
+	data, err := json.Marshal(queue)
+	if err != nil {
+		return nil, fmt.Errorf("encode corrections for %s: %w", id, err)
+	}
+	return append([]byte(w.base(id)+digest(source)+"\n"), data...), nil
+}
+
 // activeEdits carries forward only requests for the same source and unchanged blocks.
 func (w *workflow) activeEdits(id string, source []byte, title string, lines []string) ([]edit, error) {
-	data, err := os.ReadFile(w.local(id, "corrections"))
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
+	queue, err := w.readCorrections(id, source, title, lines)
 	if err != nil {
-		return nil, fmt.Errorf("read corrections: %w", err)
+		return nil, fmt.Errorf("load edits for %s: %w", id, err)
+	}
+	return queue.Edits, nil
+}
+
+// readCorrections retires outdated findings without erasing measured requests.
+func (w *workflow) readCorrections(id string, source []byte, title string, lines []string) (correctionQueue, error) {
+	data, err := os.ReadFile(w.local(id, "corrections"))
+	if err != nil && !os.IsNotExist(err) {
+		return correctionQueue{}, fmt.Errorf("read corrections: %w", err)
 	}
 	body, ok := strings.CutPrefix(string(data), w.base(id)+digest(source)+"\n")
 	if !ok {
-		return nil, nil
+		// A later request cannot reconstruct missing or pre-repair history.
+		return correctionQueue{}, nil
 	}
-	var edits []edit
-	if err := json.Unmarshal([]byte(body), &edits); err != nil {
-		return nil, fmt.Errorf("decode corrections: %w", err)
+	var queue correctionQueue
+	if strings.HasPrefix(strings.TrimSpace(body), "[") {
+		err = json.Unmarshal([]byte(body), &queue.Edits)
+	} else {
+		err = json.Unmarshal([]byte(body), &queue)
 	}
-	active := edits[:0]
-	for _, e := range edits {
+	if err != nil {
+		return correctionQueue{}, fmt.Errorf("decode corrections: %w", err)
+	}
+	if !queue.History.valid(len(queue.Edits)) {
+		queue.History = nil
+	}
+	if queue.Edits == nil || len(queue.Edits) == 0 && queue.History == nil {
+		return correctionQueue{}, fmt.Errorf("empty corrections receipt")
+	}
+	active := queue.Edits[:0]
+	for _, e := range queue.Edits {
 		if e.Block < 0 {
-			return nil, fmt.Errorf("invalid correction block")
+			return correctionQueue{}, fmt.Errorf("invalid correction block")
 		}
 		text := title
 		if e.Block > 0 {
@@ -139,7 +174,8 @@ func (w *workflow) activeEdits(id string, source []byte, title string, lines []s
 			active = append(active, e)
 		}
 	}
-	return active, nil
+	queue.Edits = active
+	return queue, nil
 }
 
 // mergeFindings validates numbered messages against the exact displayed wording.
@@ -164,17 +200,21 @@ func mergeFindings(edits []edit, findings []string, title string, lines []string
 
 // recordEdits merges a range's corrections into the outstanding list.
 func (w *workflow) recordEdits(id string, source []byte, title string, lines []string) error {
-	edits, err := w.activeEdits(id, source, title, lines)
+	queue, err := w.readCorrections(id, source, title, lines)
 	if err != nil {
-		return err
+		return fmt.Errorf("load corrections for %s: %w", id, err)
 	}
-	edits, err = mergeFindings(edits, w.Findings, title, lines)
+	prior := len(queue.Edits)
+	queue.Edits, err = mergeFindings(queue.Edits, w.Findings, title, lines)
 	if err != nil {
 		return fmt.Errorf("check edits: %w", err)
 	}
-	data, err := json.Marshal(edits)
+	if queue.History != nil {
+		queue.History.add(queue.Edits[prior:])
+	}
+	data, err := w.encodeCorrections(id, source, queue)
 	if err != nil {
-		return fmt.Errorf("encode corrections: %w", err)
+		return fmt.Errorf("prepare edits for %s: %w", id, err)
 	}
 	// Validate the full request before withdrawing approval. A failed write
 	// after withdrawal must still leave the pair blocked from publication.
@@ -190,7 +230,7 @@ func (w *workflow) recordEdits(id string, source []byte, title string, lines []s
 			return fmt.Errorf("withdraw approval for %s: %w", id, err)
 		}
 	}
-	if err := save(w.local(id, "corrections"), append([]byte(w.base(id)+digest(source)+"\n"), data...)); err != nil {
+	if err := save(w.local(id, "corrections"), data); err != nil {
 		return fmt.Errorf("save corrections: %w", err)
 	}
 	fmt.Fprintln(w.out, "Requested corrections for", id)
@@ -248,6 +288,14 @@ func (w *workflow) pickup(throughID string) error {
 			return err
 		}
 		draft, err := os.ReadFile(w.local(id, w.To+".md"))
+		if os.IsNotExist(err) {
+			// A staged but undrafted entry can already have an empty history.
+			queue, readErr := w.readCorrections(id, source, "", nil)
+			// A superseded receipt has no queue for the current source.
+			if readErr == nil && (queue.Edits == nil || queue.History != nil && queue.History.Requests == 0) {
+				continue
+			}
+		}
 		if err != nil {
 			return fmt.Errorf("read draft for feedback: %w", err)
 		}
@@ -449,7 +497,7 @@ func (w *workflow) readerTask(id string, raw, draft []byte, canDecide bool) (boo
 		if err != nil {
 			return false, err
 		}
-		prior, err := w.readCheckpoint(id, raw, doc.Title)
+		prior, err := w.readCheckpoint(id, raw, doc)
 		if w.Next && err == errStaleCheckpoint {
 			// Compare against verified repair evidence or restart from block one.
 			fmt.Fprintln(w.out, "Entry:", id)

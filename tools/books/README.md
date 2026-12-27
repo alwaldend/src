@@ -124,7 +124,11 @@ bazel build "//$pkg"
 
 For an already published pair, use `prepare --entry "$id" --input "$corrected_markdown"`
 in a fresh revision workspace. This stages the corrected original alongside
-the previous translation. Update the translation and follow the validation
+the previous translation. When a second edition supplies missing text,
+use that entry's public URL as `source` in the corrected Markdown. Keep the
+initial URL as `original_source`. Preparation carries both credits into
+the fresh translation draft. Validation fills missing credits and rejects
+conflicting ones. Check both headers, then follow the validation
 and bilingual review steps below with the same `--entry` and `--work`.
 Use `publish --entry "$id" --writer "$writer"` for this revision. The
 manifest changes only once both files have verified pins. If interrupted,
@@ -137,15 +141,39 @@ second readable edition. Resolve isolated recognition errors in context
 and preserve genuine variants. For each comparison, save the extracted
 paragraphs in ignored batch scratch with the entry ID, public URL and
 digest. Keep the alignment to the original preview, including gaps,
-joins and splits. For example, a comparison folder can contain
-`<entry>/text.txt` and `<entry>/alignment.tsv` mapping one-based ranges
-in the preview to ranges in the comparison. Mark missing sides explicitly.
+joins and splits. In each comparison directory save the following files.
+
+- `text.txt` has one nonempty UTF-8 paragraph per line.
+- `metadata.json` contains the public comparison `url`, plus `sha256` for
+  the exact text file and `preview_sha256` for the verified Markdown.
+  Use the normalization preview under `$work/originals/$id/` if the
+  original needed changes, otherwise the pinned bytes. Use lowercase
+  hexadecimal digests.
+- `alignment.tsv` has two columns without a header. Cover both texts in
+  order using one-based inclusive ranges such as `4`, `5-7` or `-` for a gap.
+  The preview comes first, then the comparison.
+
+Run the first command to list differences. Record each decision in a
+headerless TSV. Copy the first four columns of the report (entry ID,
+both ranges and the comparison fingerprint), then append the editor's
+reason as the fifth column. The second command rejects missing, duplicate
+or stale rows for this entry. Recheck decisions if the text or alignment
+changes.
+
+```bash
+comparison=(--entry "$id" --input "$comparisons/$id")
+"$book" separators "${pair[@]}" "${comparison[@]}"
+"$book" separators "${pair[@]}" "${comparison[@]}" --decisions "$decisions"
+```
+
 Compare punctuation-only blocks separately at their aligned positions.
 Two dialogue lines may belong to different scenes. Check the surrounding
 action before restoring a divider or removing an interruption.
 Keep repair locations and any extra sources with the handoff so another
 reader can check a disputed line even after the editor exits. Keep
-comparison files local.
+comparison files local. In Traditional Chinese, inspect spelling prompts
+from `scan` and `prepare` in context. For example, locative 這裡 and the
+distance term 里程 use different characters. Never replace every 里.
 
 Keep three to five verified entries ahead
 of the translator, replenishing the buffer as drafts arrive. Stay within
@@ -239,8 +267,11 @@ For Chinese sources, the translator can also see up to two examples of
 unlisted phrases from the last 24 entries. Examples use aligned paragraphs
 from verified pins or current local approvals. Check them against the
 glossary and the current scene. The ranking favors complete names of works
-in Chinese title marks (2–16 Han characters) and speaker labels supported
-by an English name outside the dialogue. Ordinary advances avoid repeating
+in Chinese title marks (2–16 Han characters), recurring bilingual names
+and speaker labels supported by an English name outside the dialogue.
+One example can cover multiple speakers. Bundle remaining names and
+aliases in one bounded [concordance search](#check-a-recurring-decision).
+Ordinary advances avoid repeating
 recent examples. Starting again with
 `next` can restore context after interruption.
 Use `--limit` to change the size of the **next** range. At chapter boundaries
@@ -421,6 +452,27 @@ validated pair directly may the reviewer add `--full-read` to attest that
 read. Outstanding requests still block approval. Revalidate and recheck
 each revised pair.
 
+For a narrow spelling or attribution repair, an independent reader can
+reuse a verified review of the published pair. After validating the new
+pair in a fresh workspace, run the following comparison.
+
+```bash
+"$book" compare "${pair[@]}" --entry "$id" --work "$revision" --prior-work "$published_work"
+```
+
+Check all four headers, each changed passage with its neighbors, and
+the current validation findings. The command verifies the old approval
+against both pins and requires unchanged translated prose, titles,
+authors, entry kinds and paragraph alignment. If the change affects the
+story elsewhere or prior evidence is insufficient, read the whole pair.
+Otherwise save the displayed `Through` line using `compare --checkpoint`
+and approve the new fingerprint with `review` in the revision workspace.
+The comparison itself records neither coverage nor approval. Revalidate
+individual entries if the glossary changes their findings or an older
+draft lacks edition credits. Updated Markdown needs fresh approval.
+Published revision checkpoints include the translation's author credit.
+Reread if an older checkpoint cannot establish that credit.
+
 ### Check a recurring decision
 
 Record a character's aliases, pronouns and any viewpoint exceptions in
@@ -538,6 +590,19 @@ the last initial submission to the latest approval across **all** selected
 entries. It is unavailable until every entry has both receipts.
 File times measure elapsed handoffs. They cannot establish utilization.
 
+`Translation to last initial submission` starts with the latest display
+of the accepted opening range. `Approval to selected end` needs current
+approvals and an explicit time window containing the final approval.
+Call it delivery time only when the end marks verified exports.
+
+`correction_requests` counts newly saved findings including follow-ups.
+`requested_positions` counts distinct entry and paragraph pairs.
+`edited_positions` counts those whose wording differs from the first
+request. Titles have separate counters. Redisplaying the same edit or
+retrying a pending request adds no finding. Check `entries_with_history`
+before reporting totals. New entries start at zero. Missing, legacy or
+superseded histories cannot establish a count and stay outside the totals.
+
 For tokens, add one `--session "role=$path"` per dedicated local Codex
 JSONL file. The command counts unique local `token_usage_record` responses
 by their timestamps, including compactions, and skips inherited history.
@@ -572,6 +637,9 @@ missed and an awk command can do other work. `command_coverage` reports
 the number of completed executions with command evidence. With none,
 lookup counts are unavailable. `lookup_elapsed` includes other operations in
 the same call and excludes planning and reading the results.
+With command evidence, `wait_calls` and `wait_call_elapsed` separate calls
+containing waits from other calls. A wait can share a call with a lookup.
+These elapsed times include any other work in the same execution.
 
 `long_tokens_per_second` divides `long_output` by `long_elapsed` across
 timed calls with at least 1,200 output tokens. The interval runs from

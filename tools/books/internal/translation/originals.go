@@ -130,7 +130,7 @@ func (w *workflow) replace(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("check correction: %w", err)
 	}
-	for _, issue := range sourceIssues(doc) {
+	for _, issue := range w.sourceIssues(doc) {
 		fmt.Fprintln(w.out, id, issue)
 	}
 	return w.originals(ctx, "replace", []originalChange{{id, doc.markdown()}})

@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -131,7 +132,7 @@ func (w *workflow) prepare(id string) error {
 		}
 		staged = src.markdown()
 	}
-	for _, issue := range sourceIssues(src) {
+	for _, issue := range w.sourceIssues(src) {
 		fmt.Fprintln(w.out, id, issue)
 	}
 	dir := w.local(id, "")
@@ -169,6 +170,18 @@ func (w *workflow) prepare(id string) error {
 		old, err := w.readPinned(id, w.To)
 		if err != nil {
 			return fmt.Errorf("read revision: %w", err)
+		}
+		// Only the freshly copied published draft may inherit a changed URL.
+		// Keep local drafts intact and validate their explicit credits normally.
+		if w.Input != "" {
+			translation, err := parse(old)
+			if err != nil {
+				return fmt.Errorf("parse published revision: %w", err)
+			}
+			if translation.Source != src.Source || translation.OriginalSource != src.OriginalSource {
+				translation.Source, translation.OriginalSource = src.Source, src.OriginalSource
+				old = translation.markdown()
+			}
 		}
 		if err := save(draft, old); err != nil {
 			return fmt.Errorf("stage revision: %w", err)
@@ -400,18 +413,24 @@ func (w *workflow) stagedSource(id string) ([]byte, error) {
 	return nil, fmt.Errorf("changed reference, prepare again")
 }
 
-// through identifies a readable prefix, including the entire frozen source.
+// through identifies a readable prefix, including the frozen source and translated title.
 // Blank lines separate blocks in both the working draft and rendered Markdown.
-func through(source []byte, title string, lines []string) string {
-	key := digest(source) + "\n" + strconv.Quote(title) + "\n" + strings.Join(lines, "\n\n")
+func (w *workflow) through(id string, source []byte, target document, lines []string) string {
+	key := digest(source) + "\n" + strconv.Quote(target.Title)
+	// A published revision can inherit coverage only with the same author.
+	// During initial drafting the final decision separately checks metadata.
+	if w.pin(id, w.To) != "" && target.Author != "" {
+		key += " " + strconv.Quote(target.Author)
+	}
+	key += "\n" + strings.Join(lines, "\n\n")
 	return fmt.Sprintf("Through %d: %s", len(lines), digest([]byte(key)))
 }
 
 // checkpoint saves only the inspected wording. A concurrent edit remains visible on resume.
-func (w *workflow) checkpoint(id string, source []byte, title string, lines []string) error {
+func (w *workflow) checkpoint(id string, source []byte, target document, lines []string) error {
 	var inspected []string
 	if w.Role == "reviewer" {
-		shown, err := w.readPrefix(id, "reader.displayed", source, title, w.Checkpoint)
+		shown, err := w.readPrefix(id, "reader.displayed", source, target, w.Checkpoint)
 		if err != nil {
 			return err
 		}
@@ -422,7 +441,7 @@ func (w *workflow) checkpoint(id string, source []byte, title string, lines []st
 	} else {
 		count, _, _ := strings.Cut(strings.TrimPrefix(w.Checkpoint, "Through "), ": ")
 		n, err := strconv.Atoi(count)
-		if err != nil || n < 1 || n > len(lines) || through(source, title, lines[:n]) != w.Checkpoint {
+		if err != nil || n < 1 || n > len(lines) || w.through(id, source, target, lines[:n]) != w.Checkpoint {
 			return fmt.Errorf("checkpoint mismatch, recheck the draft against the frozen source")
 		}
 		inspected = lines[:n]
@@ -448,7 +467,7 @@ func (w *workflow) checkpoint(id string, source []byte, title string, lines []st
 		}
 		if len(current) > 0 {
 			w.Findings = current
-			if err := w.recordEdits(id, source, title, lines); err != nil {
+			if err := w.recordEdits(id, source, target.Title, lines); err != nil {
 				return err
 			}
 		}
@@ -474,15 +493,15 @@ func (w *workflow) savePrefix(id, name, key string, lines []string) error {
 }
 
 // readCheckpoint returns only confirmed coverage, never the latest display.
-func (w *workflow) readCheckpoint(id string, source []byte, title string) ([]string, error) {
-	return w.readPrefix(id, "reader.checkpoint", source, title, "")
+func (w *workflow) readCheckpoint(id string, source []byte, target document) ([]string, error) {
+	return w.readPrefix(id, "reader.checkpoint", source, target, "")
 }
 
 // errStaleCheckpoint requires a fresh read before confirming the revised text.
 var errStaleCheckpoint = errors.New("stale reader checkpoint, reconcile the source and title or reread from block 1")
 
 // readPrefix verifies the pins, source, title and saved wording against the Through line.
-func (w *workflow) readPrefix(id, name string, source []byte, title, expected string) ([]string, error) {
+func (w *workflow) readPrefix(id, name string, source []byte, target document, expected string) ([]string, error) {
 	data, err := os.ReadFile(w.local(id, name))
 	if err != nil {
 		return nil, fmt.Errorf("load reader checkpoint %s: %w", name, err)
@@ -493,10 +512,69 @@ func (w *workflow) readPrefix(id, name string, source []byte, title, expected st
 	if expected != "" && key != expected {
 		return nil, fmt.Errorf("checkpoint mismatch, confirm the last range shown by next")
 	}
-	if !valid || !found || through(source, title, lines) != key {
+	if !valid || !found || w.through(id, source, target, lines) != key {
 		return nil, errStaleCheckpoint
 	}
 	return lines, nil
+}
+
+// comparePublished reuses independently reviewed text only for aligned changes
+// to an original. The reader still confirms coverage and approves the new pair.
+func (w *workflow) comparePublished(id string) error {
+	if w.Start != 1 || w.Resume || w.Checkpoint != "" || w.Wait != 0 {
+		return fmt.Errorf("--prior-work requires a separate comparison from block 1")
+	}
+	prior := *w
+	prior.Work = w.PriorWork
+	if err := prior.verifyPublished(id); err != nil {
+		return fmt.Errorf("verify previous publication: %w", err)
+	}
+	pair := w.pair(id)
+	if pair.fingerprint == "" {
+		return fmt.Errorf("validate %s before comparing the revision", id)
+	}
+	issues, err := w.currentAssessment(id, pair)
+	if err != nil {
+		return err
+	}
+	var before, after [2]document
+	for i, lang := range []string{w.From, w.To} {
+		old, err := w.readPinned(id, lang)
+		if err != nil {
+			return fmt.Errorf("read published %s: %w", lang, err)
+		}
+		before[i], err = parse(old)
+		if err != nil {
+			return fmt.Errorf("parse published %s: %w", lang, err)
+		}
+		revision := pair.source
+		if i == 1 {
+			revision = pair.target
+		}
+		after[i], err = parse(revision)
+		if err != nil {
+			return fmt.Errorf("parse revised %s: %w", lang, err)
+		}
+		if before[i].Title != after[i].Title || before[i].Kind != after[i].Kind || before[i].Author != after[i].Author {
+			return fmt.Errorf("changed title, kind or author requires a full reread")
+		}
+	}
+	original, source := blocks.Split(before[0].body, -1), blocks.Split(after[0].body, -1)
+	draft := blocks.Split(after[1].body, -1)
+	if before[1].body != after[1].body || len(original) != len(source) || len(source) != len(draft) || !alignedPrefix(original, source) {
+		return fmt.Errorf("changed translation or alignment requires a full reread")
+	}
+	fmt.Fprintln(w.out, "Previously approved:", id)
+	for i, lang := range []string{w.From, w.To} {
+		showMetadata(w.out, "Published "+lang, before[i])
+		showMetadata(w.out, "Revised "+lang, after[i])
+	}
+	for _, issue := range issues {
+		fmt.Fprintln(w.out, issue)
+	}
+	w.showEdits(draft, original, source, draft)
+	fmt.Fprintln(w.out, w.through(id, pair.source, after[1], draft))
+	return nil
 }
 
 // compare reads one draft snapshot. Only full validation can create a review record.
@@ -564,15 +642,15 @@ func (w *workflow) compareRange(id string) (bool, error) {
 		return false, fmt.Errorf("draft exceeds source block count")
 	}
 	if w.Checkpoint != "" {
-		return true, w.checkpoint(id, raw, dst.Title, b)
+		return true, w.checkpoint(id, raw, dst, b)
 	}
 	recoverDisplay := w.Recover
 	var previous, original []string
 	if w.Resume {
-		previous, err = w.readCheckpoint(id, raw, dst.Title)
+		previous, err = w.readCheckpoint(id, raw, dst)
 		if w.Next && err == errStaleCheckpoint {
 			recoverDisplay = false
-			previous, original = w.repairPrefix(id, raw, src, dst.Title, b)
+			previous, original = w.repairPrefix(id, raw, src, dst, b)
 			if previous == nil {
 				fmt.Fprintln(w.out, "Stale checkpoint, reread from block 1")
 			} else {
@@ -594,20 +672,20 @@ func (w *workflow) compareRange(id string) (bool, error) {
 		return false, fmt.Errorf("start skips unavailable draft blocks")
 	}
 	fmt.Fprintf(w.out, "%s: %s\n%s: %s\nDraft blocks: %d/%d\n", w.From, src.Title, w.To, dst.Title, len(b), len(a))
-	if recoverDisplay && w.offerDisplay(id, raw, dst.Title, previous, b) {
+	if recoverDisplay && w.offerDisplay(id, raw, dst, previous, b) {
 		return true, nil
 	}
 	if changed {
 		w.showEdits(previous, original, a, b)
 	} else if start > 0 && !w.Next {
-		fmt.Fprintln(w.out, through(raw, dst.Title, b[:start]))
+		fmt.Fprintln(w.out, w.through(id, raw, dst, b[:start]))
 	}
 	end := start + min(w.Limit, len(b)-start)
 	for i := start; i < end; i++ {
 		fmt.Fprintf(w.out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
 	}
 	if end > start || changed {
-		key := through(raw, dst.Title, b[:end])
+		key := w.through(id, raw, dst, b[:end])
 		if w.Role == "reviewer" {
 			if err := w.savePrefix(id, "reader.displayed", key, b[:end]); err != nil {
 				return false, err
@@ -620,8 +698,8 @@ func (w *workflow) compareRange(id string) (bool, error) {
 
 // offerDisplay recovers an interrupted read without saving coverage. A display
 // containing edits needs its entire revised prefix, including neighbors, intact.
-func (w *workflow) offerDisplay(id string, source []byte, title string, confirmed, draft []string) bool {
-	shown, err := w.readPrefix(id, "reader.displayed", source, title, "")
+func (w *workflow) offerDisplay(id string, source []byte, target document, confirmed, draft []string) bool {
+	shown, err := w.readPrefix(id, "reader.displayed", source, target, "")
 	start, end := len(confirmed), len(shown)
 	if err != nil || end < start || end > len(draft) || !slices.Equal(shown[start:], draft[start:end]) {
 		return false
@@ -650,7 +728,7 @@ func (w *workflow) offerDisplay(id string, source []byte, title string, confirme
 	if prefixChanged {
 		fmt.Fprintln(w.out, "Earlier blocks changed. They still require review after this checkpoint.")
 	}
-	fmt.Fprintln(w.out, through(source, title, shown))
+	fmt.Fprintln(w.out, w.through(id, source, target, shown))
 	return true
 }
 
@@ -700,13 +778,37 @@ func (w *workflow) assess(raw, draft []byte) (assessment, error) {
 	if dst.Source != "" && dst.Source != src.Source {
 		return assessment{}, fmt.Errorf("incorrect source URL")
 	}
-	dst.Source = src.Source
+	if dst.OriginalSource != "" && dst.OriginalSource != src.OriginalSource {
+		return assessment{}, fmt.Errorf("incorrect original source URL")
+	}
+	dst.Source, dst.OriginalSource = src.Source, src.OriginalSource
 	dst.Kind = src.Kind
 	result := assessment{src: src, dst: dst}
 	if err := w.inspect(&result); err != nil {
 		return assessment{}, fmt.Errorf("check translation: %w", err)
 	}
 	return result, nil
+}
+
+// currentAssessment checks new decisions and releases without invalidating
+// the receipts used to verify a previously published edition.
+func (w *workflow) currentAssessment(id string, pair validatedPair) ([]string, error) {
+	draft, err := os.ReadFile(w.local(id, w.To+".md"))
+	if err != nil {
+		return nil, fmt.Errorf("read draft for %s: %w", id, err)
+	}
+	result, err := w.assess(pair.source, draft)
+	if err != nil {
+		return nil, fmt.Errorf("revalidate %s: %w", id, err)
+	}
+	if !bytes.Equal(result.dst.markdown(), pair.target) {
+		return nil, fmt.Errorf("revalidate %s and review its updated metadata", id)
+	}
+	accepted := w.findingKey(id, draft, pair.source) + strings.Join(result.issues, "\n")
+	if !w.matches(id, "entry.accepted", accepted) {
+		return nil, fmt.Errorf("revalidate %s against the current glossary and check the findings", id)
+	}
+	return result.issues, nil
 }
 
 // validateSubmission checks the same snapshot that the translator submitted.
@@ -724,6 +826,9 @@ func (w *workflow) validateSubmission(id, submission string) error {
 		return fmt.Errorf("validate %s: %w", id, err)
 	}
 	dst, issues := result.dst, result.issues
+	if w.Batch && !w.matches(id, "ready.md", string(dst.markdown())) {
+		return fmt.Errorf("revalidate %s and review its updated metadata", id)
+	}
 	fmt.Fprintf(w.out, "Entry %s: %d blocks, %d words\n", id, len(blocks.Split(dst.body, -1)), len(strings.Fields(dst.body)))
 	if submission != "" {
 		if submission != w.findingKey(id, draft, raw) {

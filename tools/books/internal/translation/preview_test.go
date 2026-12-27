@@ -6,6 +6,54 @@ import (
 	"testing"
 )
 
+// TestTranslatorHistoryRecurring recovers names after a restart even when
+// longer incidental phrases compete and the names are not speaker labels.
+func TestTranslatorHistoryRecurring(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n這裡就是鹿家莊。\n\n他們明早要去鹿家莊找人。\n\n女孩抬頭望向猼訑。\n\n原來猼訑沒有走。\n\n雙手插兜。\n\n直接離開。")
+	replacePinned(t, "0037/en.md", "# Old\n\nThis was Lu Family Village.\n\nThey would go to Lu Family Village to look for him in the morning.\n\nThe girl looked up at the Boyi.\n\nIt turned out the Boyi had stayed.\n\nHands in pockets.\n\nLeft at once.")
+	replaceSource(t, "0038", "# New\n\n他來了。\n\n雙手插兜，直接離開。\n\n雙手插兜，直接離開！\n\n前往鹿家莊尋找猼訑。\n\n猼訑跑進鹿家莊。")
+	o.Entry, o.Role = "0038", "translator"
+	turn(t, o, "prepare")
+	put(t, o.Work+"/0038/en.md", "# New\n\nHe came.")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "鹿家莊 (0037 #1) 這裡就是鹿家莊。 → This was Lu Family Village.") ||
+		!strings.Contains(got, "猼訑 (0037 #3) 女孩抬頭望向猼訑。 → The girl looked up at the Boyi.") ||
+		strings.Count(got, " → ") != 2 {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryIncidental keeps repeated prose about one character
+// and the shared prefix of a longer name out of the name suggestions.
+func TestTranslatorHistoryIncidental(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n陸嶼忽然從腰間抽出一柄長劍。\n\n陸嶼從袋裡拿出一枚銅錢。\n\n李俊生正在外面等她的消息。\n\n李俊生點頭，轉身就走了。")
+	replacePinned(t, "0037/en.md", "# Old\n\nLu Yu drew his sword.\n\nLu Yu took out a coin.\n\nLi Junsheng waited outside for news.\n\nLi Junsheng nodded and left.")
+	replaceSource(t, "0038", "# New\n\n李俊取出一封信。\n\n李俊交出一張紙。")
+	o.Entry, o.Role = "0038", "translator"
+	turn(t, o, "prepare")
+	if got := turn(t, o, "next"); strings.Contains(got, "Earlier usage") {
+		t.Fatal(got)
+	}
+}
+
+// TestTranslatorHistoryTogether prefers one attested paragraph covering
+// both speakers, leaving room for another term. An omitted name cannot count.
+func TestTranslatorHistoryTogether(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# Old\n\n韓樹庭：「好。」\n\n孫道長：「走。」\n\n韓樹庭跟著孫道長。\n\n孫道長看向韓樹庭。\n\n《焚魂清心訣》。\n\n孫道長和韓樹庭。")
+	replacePinned(t, "0037/en.md", "# Old\n\n“Yes,” said Han Shuting.\n\n“Go,” said Master Sun.\n\nHe followed Master Sun.\n\nMaster Sun looked at Han Shuting.\n\nThe Soul-Clearing Art.\n\nMaster Sung and Han Shuting.")
+	replaceSource(t, "0038", "# New\n\n韓樹庭：「又見面了。」\n\n孫道長：「讀過《焚魂清心訣》嗎？」")
+	o.Entry, o.Role = "0038", "translator"
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "(0037 #4) 孫道長看向韓樹庭。 → Master Sun looked at Han Shuting.") ||
+		!strings.Contains(got, "焚魂清心訣 (0037 #5)") || strings.Count(got, " → ") != 2 {
+		t.Fatal(got)
+	}
+}
+
 // TestTranslatorHistoryTitles keeps titles longer than the ordinary phrase
 // window intact and uses the matching work, not a shorter passage about a sequel.
 func TestTranslatorHistoryTitles(t *testing.T) {

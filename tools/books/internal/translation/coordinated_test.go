@@ -327,6 +327,8 @@ func TestCoordinatedDecisionGuards(t *testing.T) {
 			o := reviewQueue(t, "0037")
 			o.Entry, o.Checkpoint = "0037", lastThrough(t, turn(t, o, "review"))
 			o.Approve, o.Checkpoint = decisionToken(t, turn(t, o, "review")), ""
+			const corrections = "out/test/0037/corrections"
+			before := groupFile(t, corrections)
 			switch changed {
 			case "draft":
 				put(t, "out/test/0037/en.md", "---\ntitle: Afterword\nauthor: New\n---\n\nThe boy ran.\n\nHe had three books.")
@@ -343,7 +345,10 @@ func TestCoordinatedDecisionGuards(t *testing.T) {
 				o.Request, o.Findings = o.Approve, []string{"1=Revise"}
 			}
 			run(t, o, "review", "", true)
-			for _, name := range []string{"entry.accepted", "first.approval", "bilingual.review", "corrections"} {
+			if groupFile(t, corrections) != before {
+				t.Fatalf("changed corrections after %s changed", changed)
+			}
+			for _, name := range []string{"entry.accepted", "first.approval", "bilingual.review"} {
 				if _, err := os.Stat("out/test/0037/" + name); !os.IsNotExist(err) {
 					t.Fatalf("unexpected %s after %s changed: %v", name, changed, err)
 				}
