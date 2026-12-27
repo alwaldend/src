@@ -19,7 +19,7 @@ Read directories in numeric order to include author notes and repeated
 chapter titles. Each chapter can hold additional languages and assets.
 Build `//users/simeonwarren/books/corpse_retriever:epub` for the EPUB.
 
-The English archive covers the first 243 entries, through Chapter 228. Build
+The English archive covers the first 440 entries, through Chapter 408. Build
 `//users/simeonwarren/books/corpse_retriever:english` for the corresponding
 `<entry>/en.md` files or `//users/simeonwarren/books/corpse_retriever:epub_en`
 for the English EPUB. Both languages keep the source URL in YAML front
@@ -29,8 +29,9 @@ for names and recurring terms.
 Both reading editions omit entry 37, a second version of entry 36. They
 retain entry 38, the distinct story also titled “Chapter 37”, and the
 author’s notes at entries 30, 65, 70, 78, 95, 99, 136, 160, 170, 191, 203, 206,
-214, 224 and 240. The EPUBs contain 811 Chinese and 242 English entries. The
-full Markdown targets and bilingual ZIP preserve both versions.
+214, 224, 240, 250, 303, 316, 321, 335, 354, 369, 372, 380, 386, 392, 399,
+408, 411, 415, 420 and 431. The EPUBs contain 811 Chinese and 439 English
+entries. The full Markdown targets and bilingual ZIP preserve both versions.
 For [verification and packaging](../../../tools/books/README.md#verify-and-export)
 build `//users/simeonwarren/books/corpse_retriever:duplicates` and pass
 its `duplicates.json` with `--duplicates`.
@@ -43,8 +44,8 @@ Entries 33–36 use [UU看書](https://uukanshu.cc/book/25060/) to repair
 scrambled paragraphs and names. The Chinese files retain the TWKAN link
 in `original_source` alongside the replacement `source`.
 
-Entries 55, 57, 61, 65, 68, 69 and 71–243 retain the TWKAN edition with
-local corrections to damaged passages. The notes from entry 65 onward
+Entries 55, 57, 61, 65, 68, 69 and 71–440 retain the TWKAN edition with
+local corrections where needed. The notes from entry 65 onward
 carry `kind: author-note` so translation can resume from the preceding story.
 
 ## Book data
