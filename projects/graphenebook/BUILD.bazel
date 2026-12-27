@@ -1,11 +1,17 @@
-load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
-load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("@rules_go//go:def.bzl", "go_binary", "go_test")
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
-load("//tools/soong:defs.bzl", "soong_blueprint", "soong_bootstrap", "soong_build", "soong_graph")
+load(
+    ":defs.bzl",
+    "graphenebook_boot",
+    "graphenebook_bootstrap",
+    "graphenebook_build",
+    "graphenebook_dev",
+    "graphenebook_disk",
+    "graphenebook_esp",
+    "graphenebook_graph",
+    "graphenebook_test",
+)
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
@@ -56,56 +62,14 @@ exports_files([
 
 _CHECKOUT = "@grapheneos//:checkout.lock"
 
-_LINUX_X86_64 = [
-    "@platforms//os:linux",
-    "@platforms//cpu:x86_64",
-]
-
-run_binary(
+graphenebook_boot(
     name = "boot",
-    srcs = ["@grapheneos//:kernel_x86_64"],
-    outs = ["boot.img"],
-    args = [
-        "--header_version",
-        "4",
-        "--kernel",
-        "$(execpath @grapheneos//:kernel_x86_64)",
-        "--output",
-        "$@",
-    ],
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tool = "@grapheneos//checkout/system/tools/mkbootimg",
+    kernel = "@grapheneos//:kernel_x86_64",
 )
 
-run_binary(
-    name = "unpack_boot",
-    srcs = [":boot"],
-    outs = [
-        "unpacked/kernel",
-        "unpacked/ramdisk",
-    ],
-    args = [
-        "--boot_img",
-        "$(execpath :boot)",
-        "--out",
-        "$(@D)/unpacked",
-    ],
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tool = "@grapheneos//checkout/system/tools/mkbootimg:unpack_bootimg",
-)
-
-diff_test(
-    name = "boot_test",
-    file1 = "@grapheneos//:kernel_x86_64",
-    file2 = ":unpacked/kernel",
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-)
-
-soong_bootstrap(
+graphenebook_bootstrap(
     name = "bootstrap",
+    blueprint = "soong_build",
     checkout_lock = _CHECKOUT,
     commands = {
         "soong_ui": "android/soong/cmd/soong_ui",
@@ -113,84 +77,56 @@ soong_bootstrap(
         "rbcrun": "rbcrun/rbcrun",
         "release-config": "android/soong/cmd/release_config/release_config",
     },
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = ["@soong_host_tools//:bootstrap"],
-)
-
-sh_test(
-    name = "bootstrap_test",
-    srcs = ["test/bootstrap_test.sh"],
-    args = ["$(rootpaths :bootstrap)"],
-    data = [":bootstrap"],
-    tags = ["manual"],
-)
-
-soong_blueprint(
-    name = "soong_build",
-    checkout_lock = _CHECKOUT,
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = ["@soong_host_tools//:bootstrap"],
-)
-
-sh_test(
-    name = "soong_build_test",
-    srcs = ["test/soong_build_test.sh"],
-    args = ["$(rootpath :soong_build)"],
-    data = [":soong_build"],
-    tags = ["manual"],
 )
 
 _BUILD_DATETIME = "1796860800"
 
-_BUILD_NUMBER = "2026121000"
+_ANDROID = {
+    "build_datetime": _BUILD_DATETIME,
+    "build_number": "2026121000",
+    "checkout_lock": _CHECKOUT,
+    "go_memory_limit": "32GiB",
+    "release": "trunk_staging",
+    "tools": ["@soong_host_tools//:platform"],
+}
 
-_ESP_INPUTS = [
-    "//third_party/com_github_google_android_cuttlefish:mtools",
-    "@grapheneos//:gbl_x86_64",
-    "@grapheneos//:gbl_info",
-]
+_GENERIC = _ANDROID | {
+    "product": "aosp_x86_64",
+    "variant": "eng",
+}
 
-run_binary(
-    name = "esp",
-    srcs = _ESP_INPUTS,
-    outs = ["android_esp.img"],
-    # run_binary splits $@ on spaces after expansion. Bazel already quotes execpaths.
-    args = ["'$@'"] + ["$(execpath {})".format(src) for src in _ESP_INPUTS],
-    env = {
-        "SOURCE_DATE_EPOCH": _BUILD_DATETIME,
-        "TZ": "UTC",
-    },
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tool = "//projects/graphenebook/cmd/esp",
+_DESKTOP = _ANDROID | {
+    "product": "aosp_cf_x86_64_desktop",
+    "variant": "userdebug",
+}
+
+graphenebook_graph(
+    name = "graph",
+    checks = ["systemimage"],
+    config = _GENERIC,
 )
 
-go_test(
-    name = "esp_test",
-    size = "small",
-    srcs = ["test/esp_test.go"],
-    args = ["$(rootpath :esp)"] + ["$(rootpath {})".format(src) for src in _ESP_INPUTS],
-    data = [":esp"] + _ESP_INPUTS,
-    rundir = ".",
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
+graphenebook_build(
+    name = "image",
+    artifacts = [
+        "target/product/generic_x86_64/system.img",
+        "target/product/generic_x86_64/vbmeta.img",
+    ],
+    config = _GENERIC,
+    goals = [
+        "systemimage",
+        "vbmetaimage",
+    ],
 )
 
-_GO_MEMORY_LIMIT = "32GiB"
-
-_PRODUCT = "aosp_x86_64"
-
-_RELEASE = "trunk_staging"
-
-_PLATFORM_TOOLS = ["@soong_host_tools//:platform"]
-
-_VARIANT = "eng"
-
-_DESKTOP_PRODUCT = "aosp_cf_x86_64_desktop"
-
-_DESKTOP_VARIANT = "userdebug"
+graphenebook_test(
+    name = "image_test",
+    src = "test/image_test.sh",
+    data = [
+        ":image",
+        _CHECKOUT,
+    ],
+)
 
 _DESKTOP_OUT = "target/product/vsoc_x86_64_only/"
 
@@ -217,59 +153,10 @@ _DESKTOP_IMAGES = [
     "vendor_boot.img",
 ]
 
-soong_graph(
-    name = "graph",
-    build_datetime = _BUILD_DATETIME,
-    build_number = _BUILD_NUMBER,
-    checkout_lock = _CHECKOUT,
-    go_memory_limit = _GO_MEMORY_LIMIT,
-    product = _PRODUCT,
-    release = _RELEASE,
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = _PLATFORM_TOOLS,
-    variant = _VARIANT,
-)
-
-sh_test(
-    name = "graph_test",
-    srcs = ["test/graph_test.sh"],
-    args = [
-        _PRODUCT,
-        "$(rootpaths :graph)",
-        "$(rootpath @grapheneos//:checkout.lock)",
-        "systemimage",
-    ],
-    data = [
-        ":graph",
-        _CHECKOUT,
-    ],
-    tags = ["manual"],
-)
-
-soong_graph(
+graphenebook_graph(
     name = "desktop_graph",
-    build_datetime = _BUILD_DATETIME,
-    build_number = _BUILD_NUMBER,
-    checkout_lock = _CHECKOUT,
-    go_memory_limit = _GO_MEMORY_LIMIT,
-    product = _DESKTOP_PRODUCT,
-    release = _RELEASE,
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = _PLATFORM_TOOLS,
-    variant = _DESKTOP_VARIANT,
-)
-
-sh_test(
-    name = "desktop_graph_test",
     size = "large",
-    srcs = ["test/graph_test.sh"],
-    args = [
-        _DESKTOP_PRODUCT,
-        "$(rootpaths :desktop_graph)",
-        "$(rootpath @grapheneos//:checkout.lock)",
-    ] + _DESKTOP_GOALS + ["out/" + _DESKTOP_OUT + path for path in _DESKTOP_IMAGES + [
+    checks = _DESKTOP_GOALS + ["out/" + _DESKTOP_OUT + path for path in _DESKTOP_IMAGES + [
         "product/app/Auditor/Auditor.apk",
         "product/priv-app/AppStore/AppStore.apk",
         "system_ext/priv-app/SetupWizard2/SetupWizard2.apk",
@@ -280,54 +167,42 @@ sh_test(
         "vendor/etc/selinux/plat_pub_versioned.cil",
         "vendor_ramdisk/first_stage_ramdisk/fstab.android-desktop",
     ]],
-    data = [
-        ":desktop_graph",
-        _CHECKOUT,
-    ],
-    tags = ["manual"],
+    config = _DESKTOP,
 )
 
-soong_build(
+graphenebook_build(
     name = "desktop",
     artifacts = [_DESKTOP_OUT + path for path in _DESKTOP_IMAGES],
-    build_datetime = _BUILD_DATETIME,
-    build_number = _BUILD_NUMBER,
-    checkout_lock = _CHECKOUT,
-    go_memory_limit = _GO_MEMORY_LIMIT,
-    goals = ["--no-soong-only"] + _DESKTOP_GOALS,
-    product = _DESKTOP_PRODUCT,
-    release = _RELEASE,
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = _PLATFORM_TOOLS,
-    variant = _DESKTOP_VARIANT,
+    config = _DESKTOP,
+    goals = _DESKTOP_GOALS,
 )
 
-soong_build(
+graphenebook_esp(
+    name = "esp",
+    out = "android_esp.img",
+    bootloader = "@grapheneos//:gbl_x86_64",
+    build_datetime = _BUILD_DATETIME,
+    metadata = "@grapheneos//:gbl_info",
+)
+
+graphenebook_disk(
+    name = "disk",
+    out = "graphenebook.img",
+    desktop = ":desktop",
+    esp = ":esp",
+)
+
+graphenebook_build(
     name = "cuttlefish_host",
     artifacts = ["host/linux-x86/cvd-host_package.tar.gz"],
-    build_datetime = _BUILD_DATETIME,
-    build_number = _BUILD_NUMBER,
-    checkout_lock = _CHECKOUT,
-    go_memory_limit = _GO_MEMORY_LIMIT,
-    goals = [
-        "--no-soong-only",
-        "hosttar",
-    ],
-    product = _DESKTOP_PRODUCT,
-    release = _RELEASE,
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = _PLATFORM_TOOLS,
-    variant = _DESKTOP_VARIANT,
+    config = _DESKTOP,
+    goals = ["hosttar"],
 )
 
-sh_test(
+graphenebook_test(
     name = "cuttlefish_host_test",
-    srcs = ["test/cuttlefish_host_test.sh"],
-    args = ["$(rootpath :cuttlefish_host)"],
+    src = "test/cuttlefish_host_test.sh",
     data = [":cuttlefish_host"],
-    tags = ["manual"],
 )
 
 alias(
@@ -335,72 +210,15 @@ alias(
     actual = "//tools/cvd",
 )
 
-_CVD_TOOLS = [
-    ":cvd",
-    "//third_party/com_github_google_android_cuttlefish:cf_vhost_user_input",
-    "//third_party/com_github_google_android_cuttlefish:cvdalloc",
-]
-
-go_binary(
-    name = "run",
-    args = ["$(rootpath :cuttlefish_host)"] + [
-        "$(rootpath {})".format(tool)
-        for tool in _CVD_TOOLS
-    ] + [
-        "$(rootpaths :desktop)",
-        "--",
-    ],
-    data = [
-        ":cuttlefish_host",
-        ":desktop",
-    ] + _CVD_TOOLS,
-    embed = ["//projects/graphenebook/cmd/run:run_lib"],
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-)
-
-sh_test(
+graphenebook_test(
     name = "cvd_test",
-    srcs = ["test/cvd_test.sh"],
-    args = ["$(rootpath :cvd)"],
+    src = "test/cvd_test.sh",
     data = [":cvd"],
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
 )
 
-soong_build(
-    name = "image",
-    artifacts = [
-        "target/product/generic_x86_64/system.img",
-        "target/product/generic_x86_64/vbmeta.img",
-    ],
-    build_datetime = _BUILD_DATETIME,
-    build_number = _BUILD_NUMBER,
-    checkout_lock = _CHECKOUT,
-    go_memory_limit = _GO_MEMORY_LIMIT,
-    goals = [
-        "--no-soong-only",
-        "systemimage",
-        "vbmetaimage",
-    ],
-    product = _PRODUCT,
-    release = _RELEASE,
-    tags = ["manual"],
-    target_compatible_with = _LINUX_X86_64,
-    tools = _PLATFORM_TOOLS,
-    variant = _VARIANT,
-)
-
-sh_test(
-    name = "image_test",
-    srcs = ["test/image_test.sh"],
-    args = [
-        "$(rootpaths :image)",
-        "$(rootpath @grapheneos//:checkout.lock)",
-    ],
-    data = [
-        ":image",
-        _CHECKOUT,
-    ],
-    tags = ["manual"],
+graphenebook_dev(
+    name = "run",
+    cvd = ":cvd",
+    desktop = ":desktop",
+    host = ":cuttlefish_host",
 )
