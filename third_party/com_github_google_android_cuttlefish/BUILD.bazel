@@ -5,18 +5,25 @@ package(transitive_visibility = "//third_party:transitive_consumers")
 
 # Cuttlefish dispatches by argv[0]. The toolchain's default .exe name
 # would be interpreted as a subcommand.
-copy_file(
-    name = "cvd",
-    src = "@com_github_google_android_cuttlefish//:cvd_toolchain_resolved",
-    out = "bin/cvd",
-    allow_symlink = True,
-    is_executable = True,
-    target_compatible_with = [
-        "@platforms//os:linux",
-        "@platforms//cpu:x86_64",
-    ],
-    visibility = ["//tools/cvd:__pkg__"],
-)
+[
+    copy_file(
+        name = name,
+        src = "@com_github_google_android_cuttlefish//:{}_toolchain_resolved".format(name),
+        out = "bin/" + name,
+        allow_symlink = True,
+        is_executable = True,
+        target_compatible_with = [
+            "@platforms//os:linux",
+            "@platforms//cpu:x86_64",
+        ],
+        visibility = [consumer],
+    )
+    for name, consumer in {
+        "cf_vhost_user_input": "//projects/graphenebook:__pkg__",
+        "cvd": "//tools/cvd:__pkg__",
+        "cvdalloc": "//projects/graphenebook:__pkg__",
+    }.items()
+]
 
 docs_filegroup(
     name = "docs",

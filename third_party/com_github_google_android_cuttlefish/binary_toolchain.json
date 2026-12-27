@@ -14,6 +14,14 @@
                 {
                     "name": "cvd",
                     "path": "out/cvd"
+                },
+                {
+                    "name": "cf_vhost_user_input",
+                    "path": "out/cf_vhost_user_input"
+                },
+                {
+                    "name": "cvdalloc",
+                    "path": "out/cvdalloc"
                 }
             ],
             "actions": [

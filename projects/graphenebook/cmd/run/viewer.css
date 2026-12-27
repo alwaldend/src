@@ -1,0 +1,65 @@
+/* Use Cuttlefish's button titles because the icon font needs Internet access. */
+#control-panel-custom-buttons,
+.control-panel-column
+    button:not(#back_btn, #home_btn, #menu_btn, #mouse_btn, #power_btn),
+.display-control-buttons,
+.device-display-info {
+    display: none !important;
+}
+
+#controls-and-displays {
+    flex-direction: column;
+    height: 100vh;
+}
+
+#controls-and-displays > div,
+.device-display {
+    margin: 0;
+}
+
+#control-panel-default-buttons {
+    width: auto;
+    flex-direction: row;
+    justify-content: center;
+    background: #191c20;
+    padding: 4px;
+    gap: 4px;
+}
+
+#control-panel-default-buttons button {
+    font-size: 0;
+    height: 32px;
+    padding: 0 12px;
+    margin: 0;
+    border-radius: 6px;
+    color: #eef1f6;
+}
+
+#control-panel-default-buttons button::after {
+    content: attr(title);
+    font: 14px system-ui;
+}
+
+#control-panel-default-buttons button:is(:hover, :focus-visible) {
+    background: #424851;
+}
+
+#device-display-column,
+#device-displays,
+.device-display,
+.device-video-container {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+}
+
+.device-video-container {
+    align-items: center;
+    justify-content: center;
+    background: black;
+}
+
+.device-display-video {
+    border: 0;
+}

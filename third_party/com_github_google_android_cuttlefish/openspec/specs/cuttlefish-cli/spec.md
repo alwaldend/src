@@ -15,3 +15,12 @@ Bazel SHALL verify the upstream package and expose the client as `cvd`.
 - **WHEN** a Linux x86-64 consumer requests the client
 - **THEN** Bazel checks the package integrity and extracts the executable without running installation scripts
 - **AND** the executable reports the pinned version when invoked with `version`
+
+### Requirement: Cuttlefish launch helpers
+
+Bazel SHALL expose the launch helpers from the same package as the client.
+
+#### Scenario: Stage device inputs
+
+- **WHEN** GrapheneBook requests the launch tools
+- **THEN** it receives the pinned input and allocation executables without installation

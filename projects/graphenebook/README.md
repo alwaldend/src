@@ -139,9 +139,8 @@ The pinned desktop product sets `ro.vendor.init_dev_config.path` to
 `/vendor/bin/desktop_init_dev_config`, but the image build plan has no
 step to install it. If the file is absent, `init` logs
 `Cannot find '/vendor/bin/desktop_init_dev_config'` and continues to the
-next command. Whether the desktop can finish booting without those settings
-remains unverified. When testing the guest, check the boot log for subsequent
-APEX activation failures.
+next command. The pinned development image completed APEX activation and
+booted to the desktop with this warning.
 
 ## Build the Cuttlefish host package
 
@@ -164,6 +163,74 @@ Run `bazel test //projects/graphenebook:cuttlefish_host_test` with the same
 worker and job options to extract the archive, check the launcher and
 desktop input configuration, and run `crosvm version` and `adb version`.
 
+## Run the development desktop
+
+On Linux x86-64, use a host with access to `/dev/kvm`, unprivileged user
+namespaces, Bubblewrap (`bwrap`), GNU tar and GNU cp. The default networked
+launch also needs `pasta`, `ip` from iproute2, access to `/dev/net/tun`
+and an IPv4 nameserver in `/etc/resolv.conf`. On a Wayland desktop
+the launcher opens the bundled Cuttlefish WebRTC viewer in a fresh Firefox
+profile. Install Firefox on the host for this mode. With no Wayland
+display the launcher opens an ADB shell.
+
+```sh
+bazel run //projects/graphenebook:run
+bazel run //projects/graphenebook:run -- --offline
+```
+
+The manual target builds both `:desktop` and `:cuttlefish_host`. Supply the
+same Soong worker and job options as for the builds above to reuse local
+intermediates. The first build can take hours. Each launch needs several
+GiB of working space under `out/graphenebook/` and allocates four virtual
+CPUs and 6 GiB of guest memory.
+
+Close the viewer or exit the shell to stop the VM and discard its data.
+To run a different client inside the session, pass the command after
+`--`. For example, start Settings from the shell and check provisioning.
+
+```sh
+bazel run //projects/graphenebook:run -- adb shell
+am start -W -a android.settings.SETTINGS
+settings get global device_provisioned
+settings --user current get secure user_setup_complete
+exit
+```
+
+The launcher stages the pinned client and helpers with the host archive
+and expands writable copies of the images. It keeps ADB and WebRTC in
+a private network namespace. The viewer and Android can reach IPv4
+destinations accessible to the host. Two `pasta` processes provide
+outbound access with port forwarding disabled. The launcher creates the
+TAP devices and bridge inside the session. No system Cuttlefish service
+or host network configuration is required.
+
+The desktop reserves `eth1` for restricted networks. During setup the
+launcher uses the guest's `su` to rename that interface to `eth2` so
+Android requests a DHCP lease and makes Ethernet available to apps.
+
+For an isolated session, pass `--offline` before the optional command,
+for example `bazel run //projects/graphenebook:run -- --offline adb shell`.
+This mode needs neither `pasta` nor a TUN device. It uses text labels
+for common controls because Cuttlefish loads its icon font online.
+The disposable Firefox profile allows simulated microphone input in
+offline mode so WebRTC can use loopback without a default route.
+Neither mode exposes the host microphone, camera or browser profile.
+
+To save a screenshot of a fresh desktop after setup, run the following
+from the workspace root.
+
+```sh
+mkdir -p out/graphenebook
+bazel run //projects/graphenebook:run -- adb exec-out screencap -p > out/graphenebook/desktop.png
+```
+
+Host Lavapipe with Skia OpenGL avoids crashes in guest SwiftShader and
+the default Vulkan renderer. On this desktop the first interactive user
+is separate from Android's system user. The launcher marks the device
+and that user as set up, then restarts the GrapheneOS wizard to reach
+Home without a PIN or biometric enrollment. This unlocked `userdebug`
+session uses test keys. Keep personal data out of it.
+
 ## Run the Cuttlefish CLI
 
 On Linux x86-64, run the [shared Cuttlefish client](../../tools/cvd/README.md)
@@ -177,9 +244,10 @@ bazel test --sandbox_tmpfs_path=/var/tmp //projects/graphenebook:cvd_test
 
 The client uses `/var/tmp/cvd` even for help. The test uses a temporary
 mount to isolate its state. Bazel leaves the system installation unchanged.
-Complete the [Cuttlefish host setup](https://source.android.com/docs/devices/cuttlefish/get-started)
-before launching a guest. Running the host archive's `bin/launch_cvd`
-directly still requires `/usr/bin/cvd` on the host.
+For a conventional system installation, follow the
+[Cuttlefish host setup](https://source.android.com/docs/devices/cuttlefish/get-started).
+Running the host archive's `bin/launch_cvd` directly still requires
+`/usr/bin/cvd` on the host.
 
 ## Generate the generic Android product graph
 
