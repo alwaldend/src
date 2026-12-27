@@ -1,9 +1,25 @@
+{{- $gitCA := printf "%s-forgejo-ca" .Release.Name -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $gitCA }}
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+data:
+  ca.crt: {{ required "forgejoCA is required for Git sync" .Values.forgejoCA | b64enc | quote }}
+---
 apiVersion: fluxcd.controlplane.io/v1
 kind: FluxInstance
 metadata:
   name: flux
   namespace: {{ .Release.Namespace }}
 spec:
+  sync:
+    kind: GitRepository
+    url: {{ required "sync.url is required" .Values.sync.url | quote }}
+    ref: {{ required "sync.ref is required" .Values.sync.ref | quote }}
+    path: {{ required "sync.path is required" .Values.sync.path | quote }}
+    pullSecret: {{ $gitCA }}
   distribution:
     version: {{ required "distribution.version is required" .Values.distribution.version | quote }}
     registry: {{ required "distribution.registry is required" .Values.distribution.registry | quote }}

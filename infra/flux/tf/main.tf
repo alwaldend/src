@@ -120,6 +120,7 @@ resource "helm_release" "instance" {
 
   values = [yamlencode({
     deploymentTargets = jsondecode(file("${path.module}/../deployment-targets.json"))
+    forgejoCA         = file(local.vault_ca_path)
     distribution = {
       version  = local.flux_version
       registry = local.registry

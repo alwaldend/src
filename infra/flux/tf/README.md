@@ -32,6 +32,19 @@ Terraform orders these releases. FluxInstance reconciliation continues
 after the Helm release completes. Bump the local instance chart version
 when changing its template so Terraform plans a Helm upgrade.
 
+## Git sync
+
+Merge the [platform sync root](../README.md#git-sync) into Forgejo
+`master` before upgrading the FluxInstance. The workload root passes the
+public server CA to the instance chart. Its `flux-instance-forgejo-ca`
+Secret contains only `ca.crt`. Forgejo allows anonymous Git reads.
+
+After rollout, check the `flux-system` GitRepository and Kustomization in
+the `flux-system` namespace. Both should report `Ready=True`. Compare the
+source's `status.artifact.revision` with the Kustomization's
+`status.lastAppliedRevision` and the expected commit on `master`.
+The initial resource list installs no workloads.
+
 ## Remote deployment identities
 
 The [target list](../deployment-targets.json) adds the registered control

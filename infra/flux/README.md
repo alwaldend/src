@@ -54,6 +54,26 @@ The Operator exchanges the authorization code with Vault.
 See the
 [diagram source](docs/network-access.mmd) and [certificate setup](tf/README.md#operator-ingress).
 
+## Git sync
+
+The [FluxInstance chart][instance] configures [Git sync][sync] from the
+`master` branch of `alwaldend/src` on Forgejo. The Operator creates a
+`GitRepository` and a Flux `Kustomization`, both named `flux-system`
+in the `flux-system` namespace. The source fetches the repository over
+anonymous HTTPS. The chart supplies a [CA-only Secret][git-ca] for
+Forgejo's internal TLS certificate.
+
+The Kustomization reconciles `./infra/flux/sync` **on the Flux cluster**.
+Its `kustomization.yaml` starts with an empty resource list. Merge the path
+into `master` before [rolling out the instance](tf/README.md#git-sync).
+The platform team reviews every input to this build, including any
+referenced files outside the directory.
+
+Keep application inputs under `infra/<project>/flux/<release>/`. They
+can be a Helm chart, Kustomize overlay or plain manifests. Register the
+remote reconciler and its target in the hub resource list. Keep reusable
+component charts in `infra/<project>/charts/`.
+
 ## Remote cluster authentication
 
 [Harbor](../harbor/tf_setup/README.md#flux-access) is the first registered
@@ -80,29 +100,22 @@ public issuer record as in the [Harbor AppRole](../harbor/approle/README.md).
 
 ## Proposed project deployments to existing clusters
 
-Each team owns its Helm chart in `alwaldend/src`. The platform owns the
+Each team owns its release inputs in `alwaldend/src`. The platform owns the
 Flux resources, deployment identities and permissions on each target.
-When a change to `projects/project-a/deploy/values.yaml` merges into
+When a change to `infra/project-a/flux/app/values.yaml` merges into
 `master`, central Flux deploys the updated chart to the `applications`
 namespace on cluster A. The team needs neither a kubeconfig nor write
 access to the Flux cluster.
 
 [![Proposed releases for project A and Harbor. Harbor grants its dedicated Flux deployer administrator access on the destination cluster.](docs/assets/project-deployments.svg)](docs/assets/project-deployments.svg)
 
-1. **Bootstrap.** The [Terraform workload root](tf/README.md) uses a Vault
-   OIDC token and the cluster CA from Vault to install the Flux Operator and
-   FluxInstance. The current [template][instance] has no Git sync. Configure
-   [FluxInstance sync][sync] once for `alwaldend/src` on `master`, with
-   `infra/flux/sync/` as the path.
-2. **Project registration.** The Operator creates a `GitRepository` and a
-   `Kustomization` that applies only the platform manifests under
-   `infra/flux/sync/` to the central cluster. In each project's namespace,
-   these manifests define a `GitRepository`, a `HelmRelease` and a target
-   ConfigMap referencing the deployment account created by the platform.
-3. **Chart updates.** Teams sign in to Forgejo with Vault OIDC and submit
-   changes under `projects/<project>/deploy/`. Both project sources fetch
-   the same branch. Each `HelmRelease` selects its chart directory.
-4. **Remote deployment.** The central Helm controller requests a short-lived
+1. **Project registration.** Register a target ConfigMap and remote
+   `HelmRelease` in the project's namespace through the platform sync root.
+   The ConfigMap references the deployment account created by the platform.
+2. **Chart updates.** Each `HelmRelease` selects its chart directory from
+   the shared GitRepository. This requires cross-namespace source references
+   on the Helm controller.
+3. **Remote deployment.** The central Helm controller requests a short-lived
    service account token from the Flux cluster for the target API's audience.
    The target verifies the token against the Flux cluster's OIDC issuer and
    uses RBAC to authorize the release. Adding a project to a preconfigured
@@ -110,24 +123,10 @@ access to the Flux cluster.
 
 ### Register a project
 
-This example shows the source and release for project A. It assumes the
-platform has prepared a read-only `git-readonly` Secret and a `target`
-ConfigMap in the `project-a` namespace on the Flux cluster.
+This example assumes the platform has prepared a `target` ConfigMap in the
+`project-a` namespace on the Flux cluster.
 
 ```yaml
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: GitRepository
-metadata:
-  name: app
-  namespace: project-a
-spec:
-  interval: 1m
-  url: https://forgejo.alwaldend.com/alwaldend/src.git
-  ref:
-    branch: master
-  secretRef:
-    name: git-readonly
----
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -142,14 +141,16 @@ spec:
   storageNamespace: applications
   chart:
     spec:
-      chart: ./projects/project-a/deploy
+      chart: ./infra/project-a/flux/app
       reconcileStrategy: Revision
       sourceRef:
         kind: GitRepository
-        name: app
+        name: flux-system
+        namespace: flux-system
 ```
 
-Each chart directory contains `Chart.yaml`, `values.yaml` and `templates/`.
+The Git source contains the files committed to the branch. Package or
+publish any required chart dependencies before relying on them in Flux.
 With [`Revision`][revision], a new commit on the shared branch can trigger a
 chart build even if only another project changed. Helm stores the
 release history in the existing `applications` namespace on the remote cluster.
@@ -188,6 +189,7 @@ capacity, so a costly chart can delay reconciliation for other projects.
 
 [instance]: https://github.com/alwaldend/src/blob/master/infra/flux/charts/flux-instance/templates/instance.yaml.tpl
 [sync]: https://fluxoperator.dev/docs/instance/sync/
+[git-ca]: https://fluxcd.io/flux/components/source/gitrepositories/#https-certificate-authority
 [branch]: https://github.com/alwaldend/src/blob/master/infra/forgejo/tf/alwaldend_repos.tf
 [discovery]: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#service-account-issuer-discovery
 [revision]: https://fluxcd.io/flux/components/source/helmcharts/#reconcile-strategy

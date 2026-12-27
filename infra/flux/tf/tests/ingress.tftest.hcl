@@ -10,6 +10,11 @@ run "single_node_https" {
   }
 
   assert {
+    condition     = try(yamldecode(one(helm_release.instance.values)).forgejoCA == file("../../../data/ssl/alwaldend.com/pki_ca_servers.crt"), false)
+    error_message = "Supply the internal HTTPS server CA to the Flux Git source."
+  }
+
+  assert {
     condition = try(
       yamldecode(one(helm_release.instance.values)).deploymentTargets == jsondecode(file("../deployment-targets.json")) &&
       contains(yamldecode(one(helm_release.instance.values)).deploymentTargets, "harbor"),
