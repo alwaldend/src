@@ -164,10 +164,22 @@ Run `bazel test //projects/graphenebook:cuttlefish_host_test` with the same
 worker and job options to extract the archive, check the launcher and
 desktop input configuration, and run `crosvm version` and `adb version`.
 
+## Run the Cuttlefish CLI
+
+On Linux x86-64, run the [shared Cuttlefish client](../../tools/cvd/README.md)
+without fetching Android or building the images.
+
+```sh
+bazel run //projects/graphenebook:cvd -- version
+bazel run //projects/graphenebook:cvd -- help
+bazel test --sandbox_tmpfs_path=/var/tmp //projects/graphenebook:cvd_test
+```
+
+The client uses `/var/tmp/cvd` even for help. The test uses a temporary
+mount to isolate its state. Bazel leaves the system installation unchanged.
 Complete the [Cuttlefish host setup](https://source.android.com/docs/devices/cuttlefish/get-started)
-before launching a guest. When invoked directly, the packaged
-`bin/launch_cvd` calls `/usr/bin/cvd`. The host must provide that executable
-separately.
+before launching a guest. Running the host archive's `bin/launch_cvd`
+directly still requires `/usr/bin/cvd` on the host.
 
 ## Generate the generic Android product graph
 

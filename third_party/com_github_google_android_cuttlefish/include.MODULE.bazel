@@ -1,0 +1,12 @@
+binary_toolchain_extension = use_extension(
+    "//tools/rules_binary_toolchain/rules:binary_toolchain_extension.bzl",
+    "binary_toolchain_extension",
+)
+binary_toolchain_extension.toolchains(
+    lock = "//third_party/com_github_google_android_cuttlefish:binary_toolchain.json",
+    toolchains_map = {"cvd": "com_github_google_android_cuttlefish"},
+)
+
+register_toolchains("@com_github_google_android_cuttlefish//:all")
+
+use_repo(binary_toolchain_extension, "com_github_google_android_cuttlefish")

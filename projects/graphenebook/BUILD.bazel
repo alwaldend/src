@@ -270,6 +270,20 @@ sh_test(
     tags = ["manual"],
 )
 
+alias(
+    name = "cvd",
+    actual = "//tools/cvd",
+)
+
+sh_test(
+    name = "cvd_test",
+    srcs = ["test/cvd_test.sh"],
+    args = ["$(rootpath :cvd)"],
+    data = [":cvd"],
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
+)
+
 soong_build(
     name = "image",
     artifacts = [

@@ -1,0 +1,44 @@
+{
+    "toolchains": [
+        {
+            "name": "cvd",
+            "version": "1.60.2"
+        }
+    ],
+    "archives": [
+        {
+            "toolchain_name": "cvd",
+            "toolchain_version": "1.60.2",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "cvd",
+                    "path": "out/cvd"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "url": "https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts/pool/android-cuttlefish/cuttlefish-base_1.60.2_amd64_d3b6a41685c5266fc2753a96c03ff31f.deb",
+                        "output": "deb",
+                        "type": "deb",
+                        "integrity": "sha256-1Byg/3gnCNfJgDLuoct0nKhjNeUTmkA7hIrrDmUD1nE="
+                    }
+                },
+                {
+                    "extract": {
+                        "archive": "deb/data.tar.xz",
+                        "output": "out",
+                        "stripPrefix": "usr/lib/cuttlefish-common/bin"
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        }
+    ]
+}
