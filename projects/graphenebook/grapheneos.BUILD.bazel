@@ -47,6 +47,21 @@ filegroup(
     visibility = ["@//projects/graphenebook:__pkg__"],
 )
 
+# The Q35 pairing in firmware/60-edk2-x86_64.json uses the i386 variable template.
+_QEMU_DATA = "checkout/device/google/cuttlefish_vmm/qemu/x86_64-linux-gnu/usr/share/qemu/"
+
+filegroup(
+    name = "ovmf_code",
+    srcs = [_QEMU_DATA + "edk2-x86_64-code.fd"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+filegroup(
+    name = "ovmf_vars",
+    srcs = [_QEMU_DATA + "edk2-i386-vars.fd"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
 # Use Android's gfxstream-enabled Rutabaga with the desktop's Vulkan decoder.
 # The decoder shipped next to QEMU lacks extensions used by this guest's ANGLE.
 copy_file(

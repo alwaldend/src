@@ -15,6 +15,7 @@ go_library(
         "guest.go",
         "main.go",
         "network.go",
+        "pc.go",
         "qemu.go",
     ],
     embedsrcs = ["viewer.css"],

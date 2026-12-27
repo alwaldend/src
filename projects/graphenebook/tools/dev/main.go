@@ -59,7 +59,7 @@ func main() {
 	}
 }
 
-// devCommand accepts the original Cuttlefish arguments alongside the QEMU subcommand.
+// devCommand accepts the original Cuttlefish arguments alongside the QEMU profiles.
 func devCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "run HOST_ARCHIVE CVD INPUT ALLOCATOR IMAGES... -- [--offline] [CLIENT ...]",
@@ -76,7 +76,7 @@ func devCommand() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.AddCommand(qemuCommand())
+	cmd.AddCommand(qemuCommand(), pcCommand())
 	return cmd
 }
 
