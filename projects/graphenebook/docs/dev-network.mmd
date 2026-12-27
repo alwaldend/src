@@ -1,0 +1,14 @@
+flowchart LR
+    subgraph ns["Private Cuttlefish session"]
+        viewer(["Firefox"]) <-->|WebRTC| host["Cuttlefish<br/>streamer"]
+        host <-->|Display and input| guest["Android VM"]
+        adb(["ADB server"]) <-->|TCP 6520| proxy["ADB proxy"]
+        proxy <-->|vsock| guest
+        guest -->|eth2| tap["cvd-etap-01<br/>on cvd-ebr"]
+    end
+    subgraph net["Outbound IPv4"]
+        viewerNet["pasta (viewer)"]
+        guestNet["pasta (android)"]
+    end
+    viewer -.-> viewerNet
+    tap -.-> guestNet

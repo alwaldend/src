@@ -184,7 +184,27 @@ intermediates. The first build can take hours. Each launch needs several
 GiB of working space under `out/graphenebook/` and allocates four virtual
 CPUs and 6 GiB of guest memory.
 
+### Session lifecycle
+
+The launcher unpacks the host archive and makes writable copies of the
+images. It uses ADB to set up Android even when you use Firefox. Before
+opening the client it waits for the home screen to have focus and, in
+online mode, for Android to select a default network.
+
+![From staging the Bazel outputs to booting Android, provisioning over ADB, opening the client and removing the session on exit.](assets/dev-run.svg)
+
 Close the viewer or exit the shell to stop the VM and discard its data.
+The original images and host archive remain available for the next run.
+
+Host Lavapipe with Skia OpenGL avoids crashes in guest SwiftShader and
+the default Vulkan renderer. On this desktop the first interactive user
+is separate from Android's system user. The launcher marks the device
+and that user as set up, then restarts the GrapheneOS wizard to reach
+Home without a PIN or biometric enrollment. This unlocked `userdebug`
+session uses test keys. Keep personal data out of it.
+
+### Run a custom client
+
 To run a different client inside the session, pass the command after
 `--`. For example, start Settings from the shell and check provisioning.
 
@@ -196,13 +216,27 @@ settings --user current get secure user_setup_complete
 exit
 ```
 
-The launcher stages the pinned client and helpers with the host archive
-and expands writable copies of the images. It keeps ADB and WebRTC in
-a private network namespace. The viewer and Android can reach IPv4
-destinations accessible to the host. Two `pasta` processes provide
-outbound access with port forwarding disabled. The launcher creates the
-TAP devices and bridge inside the session. No system Cuttlefish service
-or host network configuration is required.
+To save a screenshot of a fresh desktop after setup, run the following
+from the workspace root.
+
+```sh
+mkdir -p out/graphenebook
+bazel run //projects/graphenebook:run -- adb exec-out screencap -p > out/graphenebook/desktop.png
+```
+
+### Session networking
+
+Firefox connects to the Cuttlefish WebRTC server inside the private
+network namespace. The browser inside Android uses the guest's own
+Ethernet connection to load websites.
+
+![Firefox and ADB reach the guest through Cuttlefish. The viewer and guest use separate pasta connections for outbound IPv4.](assets/dev-network.svg)
+
+The viewer and Android can reach IPv4 destinations accessible to the
+host. Two `pasta` processes provide outbound access with port forwarding
+disabled. The launcher creates the TAP devices and bridge inside the
+session. No system Cuttlefish service or host network configuration is
+required.
 
 The desktop reserves `eth1` for restricted networks. During setup the
 launcher uses the guest's `su` to rename that interface to `eth2` so
@@ -215,21 +249,6 @@ for common controls because Cuttlefish loads its icon font online.
 The disposable Firefox profile allows simulated microphone input in
 offline mode so WebRTC can use loopback without a default route.
 Neither mode exposes the host microphone, camera or browser profile.
-
-To save a screenshot of a fresh desktop after setup, run the following
-from the workspace root.
-
-```sh
-mkdir -p out/graphenebook
-bazel run //projects/graphenebook:run -- adb exec-out screencap -p > out/graphenebook/desktop.png
-```
-
-Host Lavapipe with Skia OpenGL avoids crashes in guest SwiftShader and
-the default Vulkan renderer. On this desktop the first interactive user
-is separate from Android's system user. The launcher marks the device
-and that user as set up, then restarts the GrapheneOS wizard to reach
-Home without a PIN or biometric enrollment. This unlocked `userdebug`
-session uses test keys. Keep personal data out of it.
 
 ## Run the Cuttlefish CLI
 
