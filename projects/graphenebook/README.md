@@ -259,6 +259,40 @@ Linux. The standard disk has no serial console after this handoff on Q35.
 Use the [two-disk QEMU profile](#boot-the-desktop-in-qemu) to reach Android
 setup.
 
+### Enter Fastboot over TCP
+
+Use the [raw desktop disk](#build-the-raw-desktop-disk) to start the
+Generic Bootloader (GBL) before Linux boots. The launcher sends `f` at
+the serial prompt and prints `Fastboot ready at tcp:127.0.0.1:5554`.
+
+```sh
+bazel run //projects/graphenebook:qemu_pc -- --headless --fastboot \
+  --disk "$PWD/bazel-bin/projects/graphenebook/graphenebook.img"
+```
+
+In another terminal, use Android's `fastboot` client. The pinned GBL
+reports `gbl.15656496` and answers `no` for `is-userspace`.
+
+```sh
+fastboot -s tcp:127.0.0.1:5554 getvar version-bootloader
+fastboot -s tcp:127.0.0.1:5554 getvar is-userspace
+fastboot -s tcp:127.0.0.1:5554 getvar partition-size:boot_a
+```
+
+Use `--fastboot=15554` to choose another port or `--fastboot=0` to
+allocate a free one. Use the printed address with `-s`. Any local user
+can connect while the port is open. To test read-only USB boot, replace
+`--disk` with `--usb`.
+
+Run `fastboot -s tcp:127.0.0.1:5554 continue` to close the listener and
+resume the [normal PC boot](#diagnose-a-pc-reset). Ctrl+C in the launcher
+or a Fastboot reboot stops this VM and discards disk writes.
+
+This mode needs unprivileged user and network namespaces, `ip` from
+iproute2, `/dev/net/tun` and IPv6. The launcher relays one connection at
+a time from host loopback to GBL's link-local address on a private TAP.
+The guest has no external route. Ordinary PC launches open no listener.
+
 ### Diagnose a PC reset
 
 Build `:serial_disk` with the same worker settings as the desktop build.

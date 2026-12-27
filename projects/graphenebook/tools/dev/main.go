@@ -40,6 +40,13 @@ user_pref("permissions.default.microphone", 1);
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	if os.Args[0] == fastbootPath {
+		if err := fastbootPC(ctx, os.Args[1:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if os.Args[0] == networkPath {
 		if err := prepareNetwork(ctx, os.Args[1:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
