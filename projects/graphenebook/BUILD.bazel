@@ -10,6 +10,8 @@ load(
     "graphenebook_disk",
     "graphenebook_esp",
     "graphenebook_graph",
+    "graphenebook_persistent_disk",
+    "graphenebook_qemu",
     "graphenebook_test",
 )
 
@@ -190,6 +192,19 @@ graphenebook_disk(
     out = "graphenebook.img",
     desktop = ":desktop",
     esp = ":esp",
+)
+
+graphenebook_persistent_disk(
+    name = "persistent_disk",
+    out = "persistent.img",
+    bootconfig = "qemu.bootconfig",
+)
+
+graphenebook_qemu(
+    name = "qemu",
+    disk = ":disk",
+    firmware = "@grapheneos//:qemu_firmware",
+    persistent_disk = ":persistent_disk",
 )
 
 graphenebook_build(

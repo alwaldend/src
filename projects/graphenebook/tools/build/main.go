@@ -32,6 +32,17 @@ func main() {
 			return nil
 		},
 	})
+	cmd.AddCommand(&cobra.Command{
+		Use:   "persistent OUTPUT AVBTOOL KEY PUBKEY BOOTCONFIG OS_SLOT STATE_SLOT",
+		Short: "Sign and assemble the Cuttlefish instance disk",
+		Args:  cobra.ExactArgs(7),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := persistentDisk(cmd.Context(), args[0], args[1], args[2], args[3], args[4], args[5], args[6]); err != nil {
+				return fmt.Errorf("build companion disk %q: %w", args[0], err)
+			}
+			return nil
+		},
+	})
 	if err := cmd.Execute(); err != nil {
 		os.Exit(1)
 	}

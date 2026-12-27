@@ -26,7 +26,7 @@ func TestGPT(t *testing.T) {
 		if _, err := f.WriteAt([]byte("EFI"), 20*1024); err != nil {
 			t.Fatal(err)
 		}
-		if err := writeGPT(f, []partition{
+		if err := writeGPT(f, "disk", []partition{
 			{name: "android_esp", offset: firstPartitionOffset, size: 4096},
 			{name: "misc", offset: firstPartitionOffset + 4096, size: 8192},
 		}); err != nil {

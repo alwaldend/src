@@ -47,12 +47,20 @@ func layout(esp string, desktop []string) ([]partition, error) {
 	return parts, nil
 }
 
-// assemble creates a new disk and removes it if any operation fails.
-func assemble(ctx context.Context, output, converter, esp string, desktop []string) (err error) {
+// assemble maps the desktop artifacts to the Cuttlefish EFI partition order.
+func assemble(ctx context.Context, output, converter, esp string, desktop []string) error {
 	parts, err := layout(esp, desktop)
 	if err != nil {
 		return fmt.Errorf("plan partitions: %w", err)
 	}
+	if err := writeDisk(ctx, output, "disk", converter, parts); err != nil {
+		return fmt.Errorf("assemble Android disk: %w", err)
+	}
+	return nil
+}
+
+// writeDisk populates a new GPT and removes the file on failure.
+func writeDisk(ctx context.Context, output, identity, converter string, parts []partition) (err error) {
 	disk, err := os.OpenFile(output, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
 		return fmt.Errorf("create disk %q: %w", output, err)
@@ -67,11 +75,14 @@ func assemble(ctx context.Context, output, converter, esp string, desktop []stri
 	}()
 
 	// simg2img truncates its destination. Reuse a single private file for both images.
-	scratch, err := os.MkdirTemp(filepath.Dir(output), ".raw-*")
-	if err != nil {
-		return fmt.Errorf("create expansion directory: %w", err)
+	var scratch string
+	if converter != "" {
+		scratch, err = os.MkdirTemp(filepath.Dir(output), ".raw-*")
+		if err != nil {
+			return fmt.Errorf("create expansion directory: %w", err)
+		}
+		defer func() { err = errors.Join(err, os.RemoveAll(scratch)) }()
 	}
-	defer func() { err = errors.Join(err, os.RemoveAll(scratch)) }()
 	offset := int64(firstPartitionOffset)
 	for i := range parts {
 		p := &parts[i]
@@ -95,7 +106,7 @@ func assemble(ctx context.Context, output, converter, esp string, desktop []stri
 		}
 		offset += p.size
 	}
-	if err := writeGPT(disk, parts); err != nil {
+	if err := writeGPT(disk, identity, parts); err != nil {
 		return fmt.Errorf("finish partition table: %w", err)
 	}
 	return nil

@@ -1,5 +1,4 @@
-// Package main launches a disposable GrapheneBook development desktop.
-// It stages Bazel outputs, isolates the device and its network, and provisions
-// the guest before handing control to an interactive client. It supervises
-// the optional network helpers and removes session data on exit.
+// Package main launches disposable GrapheneBook development sessions.
+// Cuttlefish stages and provisions the desktop in a private environment.
+// QEMU boots the two raw disks directly with temporary write overlays.
 package main
