@@ -9,7 +9,9 @@ infra_terraform_dns(
     dc1 = True,
     import_addresses = True,
     plugin_labels = {"tf": ""},
+    tests = ["tests/records.tftest.hcl"],
     tests_use_al = True,
+    validate = True,
 )
 
 docs_filegroup(

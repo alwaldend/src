@@ -236,7 +236,7 @@ root reads another root's complete Terraform state.
   VM replacement reuses the content disk and reserved address.
 - `dns` owns only this component's Cloudflare/RouterOS aliases and
   delegation. Each stage has its own Vault HTTP state key.
-- The website project owns the apex and `www`. Shared DNS owns mail. The public
+- The website project owns apex routing and `www`. [Email](../email/) owns mail. The public
   `download.alwaldend.com` name follows the component's Yandex host.
   The local Download alias follows the Download VM's inventory hostname,
   whose A record provides its canonical address to Terraform.
@@ -313,8 +313,8 @@ own approved scope.
    Bootstrap host-key trust through the existing SSH procedure before the
    first connection; subsequent host certificates use the component role.
 6. Publish the site content and verify HTTP routing with address overrides.
-   Follow the [two-phase apex cutover](dns/README.md#staged-public-apex-cutover)
-   through `//infra/dns/dns:tf.plan`/`tf.apply`.
+   The [website DNS root](../../projects/alwaldend.com/dns/) manages apex
+   routing independently of Download.
    HTTP-01 requires public DNS/port 80 to reach Yandex and Vault's DNS view/port
    80 to reach XCP-ng before either issuer can validate the three names.
 7. Exercise Let's Encrypt staging with an explicit directory override and

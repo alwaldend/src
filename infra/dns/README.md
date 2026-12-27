@@ -7,14 +7,16 @@ tags:
   - terraform
 ---
 
-DNS records live in each owner's `dns/dnsconfig.json`. Each owner manages its records
-through the reusable [Terraform DNS module](../../projects/tf_modules/dns_records/)
-from a dedicated DNS root with independent state and DNS-only credentials.
+DNS records live in each owner's `dns/dnsconfig.json`. Dedicated DNS roots
+use the [Terraform DNS module](../../projects/tf_modules/dns_records/)
+with DNS-only credentials and state separate from service provisioning.
 DNS-only roots moved from `tf/` to `dns/` keep their existing backends.
-This component's
-[dnsconfig.json](dns/dnsconfig.json) owns mail and verification records. The [website](../../projects/alwaldend.com/dns/) owns apex routing, `www`, and staging.
 
-The [website DNS root](../../projects/alwaldend.com/dns/) routes the public apex and www for both public and DC1 clients.
+The [DNS root](dns/) owns GlobalSign verification. [Email](../email/)
+owns mail records in a separate DNS root. Complete the
+[mail state transfer](#transfer-mail-to-email) before operating either root.
+The [website DNS root](../../projects/alwaldend.com/dns/) owns apex routing,
+`www` and staging. Public and DC1 clients use the same production records.
 Download retains a fallback copy.
 
 ## Architecture
@@ -53,11 +55,15 @@ and prints their DNS declarations as a table. It includes nested project
 workspaces and excludes task scratch, tool caches, and generated directories.
 There is no central source registry to maintain when a project adds a file.
 
-Each canonical name has one owner across all views. At the zone apex only,
-A, AAAA and CNAME records may belong to a separate file. All other apex
-records stay together. Duplicate JSON keys are errors. The command
-reads checked-in declarations without contacting Terraform backends or DNS
-providers.
+Outside the zone apex, each canonical name has one owner across all types
+and views. At the apex, A, AAAA and CNAME share one routing owner. MX and
+NS each have their own ownership check. Distinct TXT values may belong to
+different files. Two files conflict if they declare the same TXT value or
+competing SPF policies in overlapping views. The `all` selector includes
+both `global` and `dc1`.
+
+Duplicate JSON keys are errors. Lint reads declarations without contacting
+Terraform backends or DNS providers.
 
 `bazel test //infra/dns:config_test` runs the linter's fixture tests
 and checks every DNS declaration in the current checkout. The repository test
@@ -88,6 +94,33 @@ requires separate authorization for that owner and operation.
 
 Run `tf.plan` and interactive `tf.apply` from the owner's DNS package.
 Service commands retain their own AL settings, providers, and backends.
+
+## Transfer mail to Email
+
+The split moves 20 mail declarations in two views from `//infra/dns/dns`
+to [`//infra/email/dns`](../email/dns/). The two GlobalSign bindings stay
+in the existing state. **Never remove the whole `module.dns` for this
+transfer.** A plan before the transfer can propose deleting mail in DNS
+and recreating it in Email.
+
+1. Verify the [Email AppRole](../email/approle/) is deployed and can
+   access its backend and both DNS providers. Obtain authorization for
+   the source removal, destination imports and verification plans.
+2. Freeze writers for both roots. Record the deployed revision, preserve a
+   recoverable source KV version and confirm the Email backend is empty.
+   Match the 40 mail bindings to live provider IDs as described
+   [below](#transfer-from-service-state). Keep the inventory private.
+3. Use the prior revision's DNS state wrapper to dry-run removal of the
+   exact mail addresses. Prefix addresses from `dns_import_addresses`
+   with `module.dns.`. Stop on any mismatch. Release only the reviewed
+   mail bindings and verify both GlobalSign bindings remain.
+4. Import those same provider IDs at the same addresses through
+   `//infra/email/dns:tf.import`. If interrupted, inspect both states
+   and reconcile every binding to a single owner before resuming.
+5. Require zero record changes in both roots' plans, then verify provider
+   IDs and authoritative DNS answers before releasing the freeze. For
+   rollback, restore exclusive ownership in the prior root using the
+   reviewed inventory and prior revision.
 
 ## Transfer from service state
 

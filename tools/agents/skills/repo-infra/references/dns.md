@@ -35,11 +35,10 @@ a table. There is no central source registry to update. `config_test` runs
 the offline linter unit suite and checks every current checkout declaration;
 run `:lint` to inspect the declaration table.
 
-Each canonical domain name must be managed by one source file across all
-record types and views. Multiple values or types for that name may share that
-file; separate names in the same DNS zone may have different owners. Duplicate
-JSON object keys are errors. Resolve a duplicate at its owning source rather
-than excluding that source from discovery.
+Follow the [DNS ownership rules](../../../../../infra/dns/README.md#inspect-and-lint-declarations),
+including the zone apex exceptions. Keep independent verification records
+with their owners. Resolve conflicts at the source and keep every declaration
+in runtime discovery.
 
 ## Operational prerequisites and migration
 

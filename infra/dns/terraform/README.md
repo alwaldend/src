@@ -19,7 +19,8 @@ infra_terraform_dns(
 The default root uses Cloudflare. Set `dc1 = True` when the owner also uses
 RouterOS. The AL configuration must select the matching DNS credentials and
 the owner's Vault HTTP backend. The macro exposes the standard `tf.*`
-commands and offline `tf_tests.*` checks.
+commands and offline `tf_tests.*` checks. Pass mocked Terraform test files
+in `tests` to run `tf_tests.records_test` without the HTTP backend.
 
 Use `infra_terraform_dns_config` to compose the owner's AppRole with a distinct
 Vault backend and DNS-only credential injection selected by `tf=dns`.

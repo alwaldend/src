@@ -173,7 +173,7 @@ as a syntax check; it can mutate inventory hosts.
 Read [references/dns.md](references/dns.md) before adding or changing records.
 Record definitions remain in each owner's `dnsconfig.json`; Terraform modules
 consume them. The DNS linter discovers those files at runtime, prints their
-declarations as a table, and enforces one source file per domain name.
+declarations as a table, and checks for conflicting owners.
 
 ## Vault operations
 
