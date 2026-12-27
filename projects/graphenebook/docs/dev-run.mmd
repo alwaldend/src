@@ -1,0 +1,34 @@
+sequenceDiagram
+    participant L as :run launcher
+    participant H as Cuttlefish host
+    participant G as Android guest
+    participant C as Client
+
+    Note over L,G: Bazel supplies :desktop, :cuttlefish_host and the pinned cvd tools
+    L->>L: Stage writable copies
+    alt Default network
+        L->>L: Start two pasta links<br/>and create TAPs and bridge
+    else --offline
+        L->>L: Use loopback only
+    end
+    L->>H: cvd create in Bubblewrap
+    H->>G: Boot via crosvm and KVM
+    H-->>L: Boot complete
+    L->>G: Provision device and desktop user over ADB
+    opt Default network
+        L->>G: Rename eth1 to eth2 over ADB
+        G-->>L: Default network available
+    end
+    G-->>L: Home screen has focus
+    alt Explicit command
+        L->>C: Run the supplied command
+    else Wayland
+        L->>C: Open Firefox with a fresh profile
+        C->>H: Connect to the WebRTC server
+    else Headless
+        L->>C: Start adb shell
+        C->>G: Open shell
+    end
+    C-->>L: Client exits
+    L->>H: cvd stop
+    L->>L: Remove session files

@@ -2,6 +2,7 @@ load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_go//go:def.bzl", "go_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/soong:defs.bzl", "soong_blueprint", "soong_bootstrap", "soong_build", "soong_graph")
@@ -12,6 +13,32 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//projects:__pkg__"],
+    deps = [":docs_assets"],
+)
+
+mermaid_diagram(
+    name = "dev_run",
+    src = "docs/dev-run.mmd",
+    out = "rendered/dev-run",
+    webp_aspect_ratio = [],
+    webp_scale = 2,
+)
+
+mermaid_diagram(
+    name = "dev_network",
+    src = "docs/dev-network.mmd",
+    out = "rendered/dev-network",
+    webp_aspect_ratio = [],
+    webp_scale = 2,
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [
+        ":dev_network_svg",
+        ":dev_run_svg",
+    ],
+    prefix = "content/docs/projects/graphenebook/assets",
 )
 
 repo_lock(
