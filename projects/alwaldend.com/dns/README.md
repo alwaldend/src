@@ -9,7 +9,8 @@ This root manages the records in [dnsconfig.json](dnsconfig.json) using
 before operating this root.
 
 This root owns the public apex and `www` aliases, both views of `www-staging` and both public delegations. DC1 clients follow the public website records.
-[Shared DNS](../../../infra/dns/dns/) retains mail and verification records.
+[Email](../../../infra/email/) owns mail records and
+[DNS](../../../infra/dns/dns/) owns GlobalSign verification.
 The [Yandex root](../tf_yandex/) tracks both VM addresses.
 
 The local staging record uses the website's [API writer login](../../../infra/mikrotik/accounts/README.md).

@@ -3,7 +3,7 @@
 load("//infra:al_config.bzl", "infra_dns")
 load("//projects/al:defs.bzl", "al_config")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
-load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary", "terraform_test")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 def _terraform_file_impl(ctx):
@@ -72,7 +72,8 @@ def infra_terraform_dns(
         offline = False,
         validate = False,
         tests_use_al = False,
-        import_addresses = False):
+        import_addresses = False,
+        tests = []):
     """Declare operations and offline checks for an owner-local DNS root.
 
     Args:
@@ -85,6 +86,7 @@ def infra_terraform_dns(
         validate: Add a provider schema check without the HTTP backend.
         tests_use_al: Retain AL wrapping for the package checks.
         import_addresses: Expose the DNS module's import addresses as a root output.
+        tests: Terraform test files to run against the backend-free root.
     """
     root_data = data + [
         ":dnsconfig",
@@ -117,6 +119,13 @@ def infra_terraform_dns(
         test_kwargs = test_kwargs,
         tests_use_al = tests_use_al,
     )
+    if tests:
+        terraform_test(
+            name = name + "_tests.records_test",
+            arguments = ["test"],
+            data = root_data + tests,
+            providers = providers,
+        )
     if offline:
         terraform_binary(
             name = "offline",

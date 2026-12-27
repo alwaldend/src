@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -85,7 +86,8 @@ func parseRecords(source string, data []byte, zone string) ([]Record, error) {
 		}
 		for _, kind := range types {
 			var member struct {
-				Name string `json:"name"`
+				Name    string `json:"name"`
+				Content string `json:"content"`
 			}
 			if err := json.Unmarshal(members[kind], &member); err != nil {
 				problems = append(problems, fmt.Errorf("%s record %q type %s: %w", source, key, kind, err))
@@ -96,31 +98,67 @@ func parseRecords(source string, data []byte, zone string) ([]Record, error) {
 				problems = append(problems, fmt.Errorf("%s record %q type %s: %w", source, key, kind, err))
 				continue
 			}
-			records = append(records, Record{Source: source, Key: key, Name: name, Type: kind, Views: views})
+			records = append(records, Record{Source: source, Key: key, Name: name, Type: kind, Views: views, txt: member.Content})
 		}
 	}
 	return records, errors.Join(problems...)
 }
 
-// CheckRecords keeps each name together across views. At the zone apex,
-// address and alias records may have a separate owner from other services.
-func CheckRecords(records []Record, zone string) error {
-	type ownership struct {
-		name      string
-		apexRoute bool
+// ownership identifies records that must be managed by one source file.
+type ownership struct {
+	name string // Canonical DNS name.
+	kind string // Independent service at the zone apex.
+	txt  string // Exact TXT value, except for the shared SPF policy.
+	view string // Effective TXT destination.
+}
+
+// ownershipKeys keeps ordinary names and apex routing together across views.
+// Independent TXT values can coexist, but each view has one SPF policy.
+func (r Record) ownershipKeys(zone string) []ownership {
+	key := ownership{name: r.Name}
+	if r.Name != zone {
+		return []ownership{key}
 	}
+	switch r.Type {
+	case "A", "AAAA", "CNAME":
+		key.kind = "routing"
+	case "TXT":
+		key.kind = "TXT"
+		key.txt = r.txt
+		version, _, _ := strings.Cut(r.txt, " ")
+		if strings.EqualFold(version, "v=spf1") {
+			key.txt = "v=spf1"
+		}
+		views := r.Views
+		if slices.Contains(views, "all") {
+			views = []string{"global", "dc1"}
+		}
+		keys := make([]ownership, 0, len(views))
+		for _, view := range views {
+			key.view = view
+			keys = append(keys, key)
+		}
+		return keys
+	default:
+		key.kind = r.Type
+	}
+	return []ownership{key}
+}
+
+// CheckRecords reports conflicting ownership without disclosing TXT values.
+func CheckRecords(records []Record, zone string) error {
 	names := map[ownership]Record{}
 	var problems []error
 	for _, record := range records {
-		route := record.Type == "A" || record.Type == "AAAA" || record.Type == "CNAME"
-		key := ownership{record.Name, record.Name == zone && route}
-		previous, exists := names[key]
-		if exists && previous.Source != record.Source {
-			problems = append(problems, fmt.Errorf("domain %s is managed by multiple dnsconfig.json files: %s record %q and %s record %q", record.Name, previous.Source, previous.Key, record.Source, record.Key))
-			continue
-		}
-		if !exists {
-			names[key] = record
+		for _, key := range record.ownershipKeys(zone) {
+			previous, exists := names[key]
+			if exists && previous.Source != record.Source {
+				problems = append(problems, fmt.Errorf("domain %s is managed by multiple dnsconfig.json files: %s record %q and %s record %q", record.Name, previous.Source, previous.Key, record.Source, record.Key))
+				break
+			}
+			if !exists {
+				names[key] = record
+			}
 		}
 	}
 	return errors.Join(problems...)

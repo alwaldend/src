@@ -127,16 +127,66 @@ func TestWriteMarkdownGroupsAndSortsDomainsIncludingEmptyFiles(t *testing.T) {
 	}
 }
 
-func TestApexRoutingCanHaveSeparateOwner(t *testing.T) {
+func TestApexServicesCanHaveSeparateOwners(t *testing.T) {
 	workspace := fstest.MapFS{
-		"infra/shared/dnsconfig.json":  {Data: recordDocument("@", "MX", "all")},
+		"infra/mail/dnsconfig.json": {Data: []byte(`{"records":{
+			"mx":{"MX":{"name":"@","target":"mx.example.com.","priority":10},"dsp":["all"]},
+			"spf":{"TXT":{"name":"@","content":"v=spf1 -all"},"dsp":["all"]},
+			"mail":{"TXT":{"name":"@","content":"verify=Mail"},"dsp":["all"]}
+		}}`)},
+		"infra/dns/dnsconfig.json": {Data: []byte(`{"records":{
+			"domain":{"TXT":{"name":"EXAMPLE.COM.","content":"verify=mail"},"dsp":["all"]}
+		}}`)},
 		"projects/site/dnsconfig.json": {Data: recordDocument("EXAMPLE.COM.", "CNAME", "global")},
 	}
 	if _, err := Scan(workspace, "example.com"); err != nil {
 		t.Fatal(err)
 	}
-	workspace["infra/other/dnsconfig.json"] = &fstest.MapFile{Data: recordDocument("@", "TXT", "dc1")}
+	workspace["infra/other/dnsconfig.json"] = &fstest.MapFile{Data: recordDocument("@", "MX", "dc1")}
 	if _, err := Scan(workspace, "example.com"); err == nil {
-		t.Fatal("split ownership of shared apex services was accepted")
+		t.Fatal("split ownership of apex MX records was accepted")
 	}
+}
+
+func TestTXTOwnership(t *testing.T) {
+	for _, test := range []struct {
+		name, domain, firstView, secondView, first, second string
+		conflict                                           bool
+	}{
+		{"duplicate across views", "@", "all", "dc1", "same", "same", true},
+		{"all overlaps global", "@", "global", "all", "same", "same", true},
+		{"disjoint views", "@", "global", "dc1", "same", "same", false},
+		{"competing SPF", "@", "all", "global", "V=SPF1 +all", "v=spf1 -all", true},
+		{"unrelated prefix", "@", "all", "global", "v=spf10", "v=spf1 -all", false},
+		{"non-apex", "host", "global", "dc1", "one", "two", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			other := "EXAMPLE.COM."
+			if test.domain != "@" {
+				other = "HOST.EXAMPLE.COM."
+			}
+			workspace := fstest.MapFS{
+				"a/dnsconfig.json": {Data: txtDocument("first", test.domain, test.first, test.firstView, 300)},
+				"b/dnsconfig.json": {Data: txtDocument("second", other, test.second, test.secondView, 600)},
+			}
+			_, err := Scan(workspace, "example.com")
+			if !test.conflict {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), `a/dnsconfig.json record "first"`) || !strings.Contains(err.Error(), `b/dnsconfig.json record "second"`) {
+				t.Fatalf("expected a conflict identifying both declarations, got %v", err)
+			}
+		})
+	}
+}
+
+// txtDocument builds a single TXT declaration with independent keys and TTLs.
+func txtDocument(key, name, content, view string, ttl int) []byte {
+	data, _ := json.Marshal(map[string]any{"records": map[string]any{
+		key: map[string]any{"TXT": map[string]any{"name": name, "content": content, "ttl": ttl}, "dsp": []string{view}},
+	}})
+	return data
 }

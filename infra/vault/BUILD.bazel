@@ -13,6 +13,7 @@ package_group(
         "//infra/airflow/approle",
         "//infra/blender/approle",
         "//infra/docker/approle",
+        "//infra/email/approle",
         "//infra/fdroid/approle",
         "//infra/flux/approle",
         "//infra/grafana/approle",

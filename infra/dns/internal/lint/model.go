@@ -8,6 +8,8 @@ type Record struct {
 	Name   string
 	Type   string
 	Views  []string
+	// txt is the decoded TXT value used only for ownership checks.
+	txt string
 }
 
 // Report contains every discovered file, including files with no records.

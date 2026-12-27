@@ -13,8 +13,8 @@ inspecting token metadata without disclosure, and validating
 without mutating live systems. It also covers Ansible variable precedence and
 launcher listeners, host package ownership, and Host/priority/certificate
 behavior across chained Traefik proxies, DNS operational prerequisites, and
-runtime discovery with single-file ownership of canonical domain names across
-record types and views.
+runtime DNS discovery, non-apex ownership across types and views, and
+independent verification records at the zone apex.
 
 The temporary image bucket case checks the encryption default and when
 a project may document an exception.

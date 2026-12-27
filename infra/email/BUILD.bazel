@@ -1,0 +1,30 @@
+load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
+load("//projects/al:defs.bzl", "al_vault_auth")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+al_vault_auth(
+    name = "auth",
+    approle = "src_infra_email",
+    extends = "//tools/al:auth",
+)
+
+infra_terraform_dns_config(
+    name = "dns_al",
+    auth = ":auth",
+    backend_path = "alwaldend.com/vault1/approles/src_infra_email/tf_backend/dns",
+    dc1 = True,
+    visibility = ["//infra/email/dns:__pkg__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    prefix = "content/docs/infra/email",
+    visibility = ["//infra:__pkg__"],
+    deps = subpackages(
+        include = ["*"],
+        allow_empty = True,
+    ),
+)

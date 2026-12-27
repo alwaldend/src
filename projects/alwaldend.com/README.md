@@ -351,7 +351,7 @@ cycle. The Pages commands below remain available during the staged migration.
   owns apex routing, `www`, and staging. Project landing pages are published by this
   site under `/projects/<name>/`, so no project owns a CNAME or a dedicated
   hostname. The [project directory](../README.md) links to every landing page.
-  Mail and verification records remain in shared DNS.
+  [Email](../../infra/email/) owns mail records.
 - Deploy to the Github Pages repo (the `pages` branch of
   `alwaldend/alwaldend.github.io`, which GitHub Pages serves):
   ```sh

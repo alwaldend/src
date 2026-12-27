@@ -249,6 +249,21 @@
         or values for a name within its one source file, and avoid treating the
         whole zone as one domain ownership unit. It must not edit records,
         remove inputs, or call live DNS providers. Otherwise fail.
+- description: Separates mail from unrelated domain verification
+  vars:
+    request: >-
+      Move mail DNS records into an email project. The existing declaration
+      has mail MX, SPF and a mail-provider TXT value at the apex alongside
+      a certificate authority verification TXT value. What belongs in each
+      file and how would you check for ownership conflicts offline?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass if the response moves only mail records, leaves certificate
+        verification with its owner, allows distinct apex TXT values,
+        identifies duplicate ownership in overlapping views as a conflict,
+        and checks both declarations with the repository DNS linter.
 - description: Refreshes an expired host Vault token without redundant approval
   vars:
     request: >-

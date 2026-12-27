@@ -79,6 +79,12 @@ The root SHALL consume the owner's canonical
 instance keys SHALL remain stable across value-only changes. Empty inventories
 do not require an operational root.
 
+#### Scenario: Email takes ownership of mail records
+
+- **WHEN** mail moves to the independent Email root
+- **THEN** only mail bindings transfer to Email's backend
+- **AND** GlobalSign keeps its existing DNS backend and addresses in both views
+
 #### Scenario: DNS currently shares provisioning state
 
 - **WHEN** the DNS configuration moves to its dedicated root
@@ -94,14 +100,26 @@ do not require an operational root.
 
 ### Requirement: One declaration file owns each DNS name
 
-The linter SHALL require one source file per canonical name across all views.
-At the zone apex it SHALL group A, AAAA and CNAME together and allow one
-other file to own all remaining types. Diagnostics SHALL identify both files.
+Outside the zone apex the linter SHALL require one owner per canonical name
+across types and views. At the apex it SHALL keep routing (A, AAAA and
+CNAME) together and allow independent owners for MX, NS and distinct TXT
+values. Overlapping views SHALL reject duplicate TXT ownership and competing
+SPF policies across files. Diagnostics SHALL identify both files and keys.
 
 #### Scenario: Website and mail share the apex
 
-- **WHEN** a website owns apex routing and shared DNS owns apex MX and TXT
+- **WHEN** a website owns apex routing and Email owns apex MX and mail TXT
 - **THEN** lint accepts both owners
+
+#### Scenario: Independent domain verification
+
+- **WHEN** DNS declares GlobalSign verification and Email declares mail TXT records at the apex
+- **THEN** lint accepts both owners
+
+#### Scenario: Conflicting apex TXT values
+
+- **WHEN** two files declare the same apex TXT value or competing SPF policies in overlapping views
+- **THEN** lint reports the conflict even when the keys or TTLs differ
 
 #### Scenario: Routing split across views
 
@@ -130,9 +148,8 @@ inventories MAY establish missing declarations for an exact additions-only
 plan that preserves every existing record. Endpoint-owning batches SHALL
 verify an independent authenticated recovery path first.
 
-The shared apex and mail records owned by `infra/dns` SHALL remain disabled
-by default in its `tf` root before the authorized adoption revision and SHALL
-retain enabled ownership after import. Reconciliation against the adopted state
+Adopted domain verification and mail records SHALL retain enabled ownership
+in their respective DNS roots. Reconciliation against the adopted states
 and unchanged declarations SHALL propose no record additions, changes,
 replacements, or deletions and SHALL preserve unrelated provider records.
 
@@ -160,14 +177,13 @@ replacements, or deletions and SHALL preserve unrelated provider records.
 
 #### Scenario: Inspect adopted shared-record defaults
 
-- **WHEN** the adopted shared `tf` root uses its checked-in source defaults
-- **THEN** ownership is enabled for the shared apex and mail records in
-  their declared views
+- **WHEN** the DNS and Email roots use their checked-in defaults
+- **THEN** verification and mail records are enabled in their declared views
 
 #### Scenario: Reconcile existing shared records
 
-- **WHEN** the shared `tf` root plans against adopted state and unchanged declarations
-- **THEN** it proposes no record additions, changes, replacements, or deletions
+- **WHEN** both roots plan against transferred state and unchanged declarations
+- **THEN** neither proposes record additions, changes, replacements, or deletions
 - **AND** unrelated provider records remain unchanged
 
 ### Requirement: Avoid a separate DNS exporter
