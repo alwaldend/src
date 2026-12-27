@@ -8,6 +8,17 @@ The reusable executable, APIs, rules, and lifecycle skills belong to
 typed configuration targets, the explicit `//tools/al:install` entry point, and
 native command tests that use AL's built-in injector.
 
+Direct Vault, Forgejo and Terraform commands use `//tools/al:command_config`.
+They can reuse cached AL for configuration generation and execution, along with
+the Vault provider and four command plugins. [Certificate login](../vault/login/README.md)
+uses a smaller configuration with only the Vault provider. AL tests and
+components that compose `//tools/al:config` keep their source-built AL configuration.
+
+Refresh every registered helper with `bazel run //tools/local_tools:cache`
+or just AL with `bazel run //tools/al:cache`. The separate
+`bazel run //tools/al:install` command updates `~/.local/bin/al` for shell
+use. See [local tools](../local_tools/README.md) for cache selection.
+
 `//tools/al:config` composes the shared authentication, Vault connection, and
 plugin targets declared in this package. Components compose it with their own
 small authentication and plugin-call targets. Component auth extends
@@ -23,6 +34,11 @@ The `//tools/al:tf.*` targets select Terraform commands declared here
 with the public rules_terraform command maps and the generic AL wrapper. These
 bindings use the shared config and explicitly select the repository root as
 their Terraform working directory.
+
+AL Terraform operation maps also use the cached `terraform-runner` when
+available. Bazel supplies each command's generated configuration, pinned
+Terraform CLI and provider archives. Test maps keep the bundled source launcher.
+Refresh just the runner with `bazel run //tools/al:install_terraform_runner`.
 
 Load `al_terraform_binary_map`, `al_terraform_target_binary_map`, and
 `al_terraform_test_map` from `//tools/al:al_terraform.bzl` for repository

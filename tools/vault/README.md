@@ -8,8 +8,9 @@ description: Vault
 - Repo: https://github.com/hashicorp/vault
 
 The root `//:vault` and `//:vault.*` labels delegate to wrappers in
-`//tools/vault/cmd/workspace`, using `//tools/al:config`. `//tools/vault:vault`
-is the standalone CLI; the wrappers add the existing AL environment injection.
+`//tools/vault/cmd/workspace`. They use `//tools/al:command_config` for AL
+environment injection and can reuse [cached helpers](../local_tools/README.md).
+`//tools/vault:vault` is the standalone CLI.
 
 The pinned upstream binary is owned by
 [`third_party/com_hashicorp_vault`](../../third_party/com_hashicorp_vault/README.md).

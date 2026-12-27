@@ -24,11 +24,14 @@ retried.
 
 `//tools/file_installer/cmd/install_binary` copies a regular executable to a
 private temporary sibling, sets mode 0755, and atomically replaces the installed
-command. It accepts `--source`, `--name`, and optional `--directory` (default
-`~/.local/bin`). It does not install runfiles or follow an automatic cache
-refresh protocol. Missing or invalid sources leave an existing installation
-unchanged. Tool-specific install targets supply their source and command name.
+command. Repeat `--source` and `--name` to install multiple executables. The
+installer pairs them in order and rejects unequal counts before writing.
+If a later copy fails, completed replacements remain in place. The default destination is
+`~/.local/bin` for shell commands and `~/.cache/alwaldend/tools` with
+`--cache`. An explicit `--directory` takes precedence in both modes.
+Missing or invalid sources leave an existing installation unchanged.
 
-`//tools/al:install` use this
-installer. Host installation requires explicit authority; validation uses an
-isolated directory. Existing directory/archive installation remains separate.
+`//tools/al:install` updates the shell command. The [local tools](../local_tools/README.md)
+macro supplies the source, command name and cache settings for Bazel helpers.
+Both modes copy only the executable. Host installation requires explicit
+authority. Use an isolated directory for validation.

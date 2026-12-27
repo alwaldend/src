@@ -4,8 +4,10 @@ load("//infra:al_config.bzl", "infra_dns")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_plugin_config", "al_vault_auth", "al_vault_conn")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/al:al_terraform.bzl", "al_terraform_binary_map")
+load("//tools/local_tools:defs.bzl", "local_tools_binary", "local_tools_data")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+load(":local_plugins.bzl", "al_local_plugin")
 
 package(transitive_visibility = "//tools:transitive_consumers")
 
@@ -56,6 +58,29 @@ al_inject(
 )
 
 al_plugin_config(
+    name = "vault_plugin_config",
+    config_name = "vault",
+    executable = ":vault_plugin",
+    resource_provider = True,
+)
+
+al_config(
+    name = "certificate_login_config",
+    configs = [
+        ":auth.no_auth",
+        ":connection",
+        ":env_default_no_auth",
+        ":vault_plugin_config",
+    ],
+)
+
+local_tools_data(
+    name = "certificate_login",
+    src = ":certificate_login_config",
+    visibility = ["//tools/vault/login:__pkg__"],
+)
+
+al_local_plugin(
     name = "forgejo_login",
     args = {
         "forgejo_oauth_name": "vault",
@@ -65,14 +90,14 @@ al_plugin_config(
     labels = {"forgejo_login": "1"},
 )
 
-al_plugin_config(
+al_local_plugin(
     name = "harbor_login",
     args = {"harbor_url": "https://harbor.alwaldend.com"},
     executable = "//tools/vault/harbor_login",
     labels = {"harbor_login": "1"},
 )
 
-al_plugin_config(
+al_local_plugin(
     name = "pve_login",
     args = {
         "pve_base_url": "https://pve.alwaldend.com:8006",
@@ -83,33 +108,49 @@ al_plugin_config(
     labels = {"pve_login": "1"},
 )
 
-al_plugin_config(
+al_local_plugin(
     name = "tf_backend",
     executable = "//tools/vault/tf_backend",
 )
 
+_SHARED_CONFIG = [
+    ":auth",
+    ":auth.no_auth",
+    ":auth.token_helper",
+    ":connection",
+    ":env_default_default",
+    ":env_default_no_auth",
+]
+
+_PLUGINS = [
+    ":forgejo_login",
+    ":harbor_login",
+    ":pve_login",
+    ":tf_backend",
+]
+
 al_config(
     name = "config",
-    configs = [
-        ":auth",
-        ":auth.no_auth",
-        ":auth.token_helper",
-        ":connection",
-        ":env_default_default",
-        ":env_default_no_auth",
-        ":forgejo_login",
-        ":harbor_login",
-        ":pve_login",
-        ":tf_backend",
-        "//projects/al/plugins/vault:config",
-    ],
+    configs = _SHARED_CONFIG + _PLUGINS + ["//projects/al/plugins/vault:config"],
+    visibility = ["//:__subpackages__"],
+)
+
+al_config(
+    name = "command_config_data",
+    configs = _SHARED_CONFIG + [plugin + ".local" for plugin in _PLUGINS] + [":vault_plugin_config"],
+)
+
+local_tools_data(
+    name = "command_config",
+    src = ":command_config_data",
     visibility = ["//:__subpackages__"],
 )
 
 al_terraform_binary_map(
     name = "tf",
+    src = ":al",
     chdir = ".",
-    configs = [":config"],
+    configs = [":command_config"],
     visibility = ["//:__pkg__"],
 )
 
@@ -145,6 +186,26 @@ native_binary(
     ],
     data = ["//projects/al"],
     visibility = ["//:__subpackages__"],
+)
+
+local_tools_binary(
+    name = "al",
+    src = "//projects/al",
+    install = "cache",
+    visibility = ["//:__subpackages__"],
+)
+
+local_tools_binary(
+    name = "terraform_runner",
+    src = "//tools/rules_terraform/cmd/terraform",
+    install = "install_terraform_runner",
+    visibility = ["//:__subpackages__"],
+)
+
+local_tools_binary(
+    name = "vault_plugin",
+    src = "//projects/al/plugins/vault",
+    install = "install_vault_plugin",
 )
 
 al_vault_auth(

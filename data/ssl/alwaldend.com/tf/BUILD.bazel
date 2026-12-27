@@ -12,7 +12,8 @@ _PROVIDERS = [
 al_terraform_package(
     name = "tf",
     srcs = ["main.tf"],
-    configs = ["//tools/al:config"],
+    command_kwargs = {"src": "//tools/al"},
+    configs = ["//tools/al:command_config"],
     plugin_labels = {"vault_env": "default_default"},
     providers = _PROVIDERS,
 )

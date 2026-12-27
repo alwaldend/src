@@ -1,0 +1,32 @@
+load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":defs.bzl", "local_tools_cache")
+load(":discovery_test.bzl", "local_tools_discovery_test")
+
+package(transitive_visibility = "//tools:transitive_consumers")
+
+local_tools_cache(name = "cache")
+
+bzl_library(
+    name = "defs",
+    srcs = [
+        "defs.bzl",
+        "extensions.bzl",
+        "toolchain.bzl",
+    ],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "@bazel_skylib//lib:shell",
+        "@bazel_skylib//rules:native_binary",
+        "@local_tools//:tools.bzl",
+        "@platforms//host:constraints_lib",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = glob(["*.md"]),
+    visibility = ["//tools:__pkg__"],
+)
+
+local_tools_discovery_test(name = "discovery_test")

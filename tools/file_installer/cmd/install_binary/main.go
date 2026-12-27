@@ -15,22 +15,30 @@ import (
 
 // main adapts installer arguments and reports operation failures.
 func main() {
-	var source, name, directory string
+	var sources, names []string
+	var directory string
+	var cache bool
 	command := &cobra.Command{
 		Use:          "install_binary",
-		Short:        "Install a standalone executable atomically",
+		Short:        "Install standalone executables with atomic replacement per file",
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(command *cobra.Command, arguments []string) error {
-			if err := install(command.Context(), source, name, directory); err != nil {
-				return fmt.Errorf("install executable: %w", err)
+			if len(sources) != len(names) {
+				return errors.New("each --source requires a matching --name")
+			}
+			for i, source := range sources {
+				if err := install(command.Context(), source, names[i], directory, cache); err != nil {
+					return fmt.Errorf("install executable %q: %w", names[i], err)
+				}
 			}
 			return nil
 		},
 	}
-	command.Flags().StringVar(&source, "source", "", "Standalone source executable")
-	command.Flags().StringVar(&name, "name", "", "Installed command name")
-	command.Flags().StringVar(&directory, "directory", "", "Destination directory (default: ~/.local/bin)")
+	command.Flags().StringArrayVar(&sources, "source", nil, "Standalone source executable (repeat with --name)")
+	command.Flags().StringArrayVar(&names, "name", nil, "Installed command name in source order")
+	command.Flags().BoolVar(&cache, "cache", false, "Use ~/.cache/alwaldend/tools instead of ~/.local/bin")
+	command.Flags().StringVar(&directory, "directory", "", "Override the destination directory")
 	for _, flag := range []string{"source", "name"} {
 		if err := command.MarkFlagRequired(flag); err != nil {
 			fmt.Fprintf(os.Stderr, "configure installer: %s\n", err)
@@ -46,7 +54,7 @@ func main() {
 }
 
 // install copies a regular executable before atomically replacing its destination.
-func install(ctx context.Context, source, name, directory string) (result error) {
+func install(ctx context.Context, source, name, directory string, cache bool) (result error) {
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\") {
 		return fmt.Errorf("invalid command name %q", name)
 	}
@@ -55,7 +63,11 @@ func install(ctx context.Context, source, name, directory string) (result error)
 		if err != nil {
 			return fmt.Errorf("resolve home directory: %w", err)
 		}
-		directory = filepath.Join(home, ".local", "bin")
+		if cache {
+			directory = filepath.Join(home, ".cache", "alwaldend", "tools")
+		} else {
+			directory = filepath.Join(home, ".local", "bin")
+		}
 	}
 	// Reject special files before opening them. A FIFO can block during Open.
 	metadata, err := os.Stat(source)
@@ -104,8 +116,45 @@ func install(ctx context.Context, source, name, directory string) (result error)
 		return fmt.Errorf("write temporary executable: %w", err)
 	}
 	destination := filepath.Join(directory, name)
+	repair := cache && unreadableEntry(destination)
 	if err := os.Rename(temporary, destination); err != nil {
 		return fmt.Errorf("replace executable %q: %w", destination, err)
+	}
+	if repair {
+		return recordRepair(directory, name)
+	}
+	return nil
+}
+
+// unreadableEntry checks the caller's access without opening pipes or devices.
+func unreadableEntry(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil {
+		return os.IsPermission(err)
+	}
+	if !info.Mode().IsRegular() {
+		return false
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return true
+	}
+	return file.Close() != nil
+}
+
+// recordRepair lets Bazel notice a same-name replacement it could not hash.
+func recordRepair(directory, name string) error {
+	stamp, err := os.CreateTemp(directory, ".repair-*")
+	if err != nil {
+		return fmt.Errorf("create cache repair stamp: %w", err)
+	}
+	path := stamp.Name()
+	_, writeErr := stamp.WriteString(filepath.Base(path))
+	if err := errors.Join(writeErr, stamp.Close()); err != nil {
+		return fmt.Errorf("write cache repair stamp: %w", errors.Join(err, os.Remove(path)))
+	}
+	if err := os.Rename(path, filepath.Join(directory, "."+name+".repair")); err != nil {
+		return fmt.Errorf("publish cache repair stamp: %w", errors.Join(err, os.Remove(path)))
 	}
 	return nil
 }

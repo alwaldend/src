@@ -109,7 +109,11 @@ targets. Clients that explicitly request `:workspace` do not inherit these
 additional grants. Hosted web search is not restricted by this role.
 
 The deployment installs pinned Bazelisk as `~/.local/bin/bazel` and AL as
-`~/.local/bin/al`. Run builds and tests with ordinary `bazel` commands.
+`~/.local/bin/al`. Dev1 sets `LOCAL_TOOL_DIR` in the managed user bazelrc
+to the absolute path of `~/.cache/alwaldend/tools`. The [local tools](../../tools/local_tools/README.md)
+extension uses this directory for Bazel helpers. The shell installation of
+AL remains independent. The runner omits this setting.
+Run builds and tests with ordinary `bazel` commands.
 The [managed user bazelrc](ansible/files/bazelrc) supplies bounded,
 non-interactive output and failure-focused test reporting directly, so these
 defaults also apply in workspaces without a named `agent` profile. Explicit

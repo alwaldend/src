@@ -1,7 +1,13 @@
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault:defs.bzl", "vault_binary_map")
+load(":wrapper_test.bzl", "vault_workspace_wrapper_test")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+vault_workspace_wrapper_test(
+    name = "wrapper_test",
+    target_under_test = ":vault.status",
+)
 
 docs_filegroup(
     name = "docs",
@@ -11,6 +17,7 @@ docs_filegroup(
 
 vault_binary_map(
     name = "vault",
-    configs = ["//tools/al:config"],
+    src = "//tools/al",
+    configs = ["//tools/al:command_config"],
     visibility = ["//:__pkg__"],
 )

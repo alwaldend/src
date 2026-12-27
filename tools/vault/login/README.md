@@ -22,6 +22,35 @@ The existing AL wrapper injects `VAULT_ADDR` and `VAULT_CACERT` without requirin
 an existing Vault token. The address must use HTTPS. The role name is the name
 configured in Vault's certificate authentication method.
 
+### Reuse local helpers
+
+To keep the login command independent of compiler downloads across worktrees,
+set [the local tool directory](../../local_tools/README.md) in your user
+`~/.bazelrc` to the absolute path of `~/.cache/alwaldend/tools`. From a trusted
+checkout, run `bazel run //tools/local_tools:cache` to refresh all helpers.
+To build only the three needed for certificate login, run these commands.
+
+```sh
+bazel run //tools/al:cache
+bazel run //tools/al:install_vault_plugin
+bazel run //tools/vault/login:install
+```
+
+Continue using `bazel run //tools/vault/login -- <role-name>`. The
+toolchains select `al`, `al-vault` and `vault-login` independently. Missing
+binaries build from source. The wrapper still uses this checkout's connection and CA file.
+Running the installed `vault-login` directly bypasses that setup.
+
+Verify the wrapper without contacting Vault or use the second command to
+exercise source changes before refreshing the installation.
+
+```sh
+bazel run //tools/vault/login -- --help
+bazel run --repo_env=LOCAL_TOOL_DIR= //tools/vault/login -- --help
+```
+
+### Certificate selection
+
 Automatic discovery ignores trust modules and examines public certificates on
 hardware tokens. It excludes CA certificates, expired or not-yet-valid
 certificates, and certificates unsuitable for TLS client authentication. It

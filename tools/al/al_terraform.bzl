@@ -3,6 +3,8 @@
 load("//projects/al:defs.bzl", "al_binary_run", "al_binary_run_test")
 load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary_map", "terraform_target_binary_map", "terraform_test_map")
 
+_TERRAFORM_RUNNER = Label("//tools/al:terraform_runner")
+
 def al_terraform_binary_map(configs, plugin_labels = {}, run_args = [], **kwargs):
     """Create Terraform commands using the supplied AL configuration targets.
 
@@ -12,6 +14,7 @@ def al_terraform_binary_map(configs, plugin_labels = {}, run_args = [], **kwargs
         run_args: Other AL command options.
         **kwargs: Arguments to terraform_binary_map.
     """
+    kwargs.setdefault("launcher", _TERRAFORM_RUNNER)
     terraform_binary_map(
         wrapper = al_binary_run,
         wrapper_kwargs = {"configs": configs, "plugin_labels": plugin_labels, "run_args": run_args},
@@ -27,6 +30,7 @@ def al_terraform_target_binary_map(configs, plugin_labels = {}, run_args = [], *
         run_args: Other AL command options.
         **kwargs: Arguments to terraform_target_binary_map.
     """
+    kwargs.setdefault("launcher", _TERRAFORM_RUNNER)
     terraform_target_binary_map(
         wrapper = al_binary_run,
         wrapper_kwargs = {"configs": configs, "plugin_labels": plugin_labels, "run_args": run_args},
