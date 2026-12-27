@@ -387,3 +387,90 @@ func TestPreviewRecent(t *testing.T) {
 		t.Fatalf("recent language repeated: %s", got)
 	}
 }
+
+// TestPreviewAcrossEntries catches names used once per entry while omitting
+// ordinary repeats within a single block and terms already under discussion.
+func TestPreviewAcrossEntries(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# First\n\n小遠，夢幻谷，廣州廣州。\n\n《洛陽古墓博物館》。")
+	replaceSource(t, "0038", "# Next\n\n夢幻谷，小遠。\n\n《洛陽古墓博物館》。")
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		turn(t, o, "prepare")
+	}
+	o.Entry, o.Limit, o.Role = "0037", 2, "translator"
+	got := turn(t, o, "preview")
+	if !strings.Contains(got, "夢幻谷 (2 entries, first 0037 #1)") ||
+		!strings.Contains(got, "洛陽古墓博物館 (2 entries, first 0037 #2)") ||
+		strings.Contains(got, "小遠 (") || strings.Contains(got, "廣州 (") {
+		t.Fatal(got)
+	}
+	put(t, o.Work+"/provisional/0037.md", "| 夢幻谷 | Dream Valley | place |\n| 鈴鐺 | Little Bell | name |")
+	for _, got := range []string{turn(t, o, "preview"), turn(t, o, "next")} {
+		if !strings.Contains(got, "Provisional") || !strings.Contains(got, "Dream Valley") ||
+			strings.Contains(got, "Little Bell") || strings.Contains(got, "夢幻谷 (") {
+			t.Fatal(got)
+		}
+	}
+}
+
+// TestProvisionalScope binds local advice to the first unpublished entry.
+// Advice may change without creating a finding or invalidating a review.
+func TestProvisionalScope(t *testing.T) {
+	o := fixture(t)
+	replacePinned(t, "0037/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had three books.")
+	o.Entry, o.Role = "0038", "translator"
+	turn(t, o, "prepare")
+	put(t, o.Work+"/provisional/0037.md", "| 跑了 | sprinted | stale |")
+	put(t, o.Work+"/provisional/0038.md", "| 跑了 | dashed | provisional |")
+	got := turn(t, o, "next")
+	if strings.Contains(got, "sprinted") || !strings.Contains(got, "dashed") {
+		t.Fatal(got)
+	}
+	put(t, o.Work+"/0038/en.md", "# Run\n\nLittle Yuan ran.\n\nHe had three books.")
+	turn(t, o, "submit")
+	if got := turn(t, o, "validate"); strings.Contains(got, "dashed") {
+		t.Fatal(got)
+	}
+}
+
+// TestGlossaryBeforeDraft exposes ambiguous mappings before either reader starts.
+func TestGlossaryBeforeDraft(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role, o.Limit = "0037", "translator", 1
+	turn(t, o, "prepare")
+	for _, path := range []string{o.Work + "/provisional/0037.md", o.Book + "/glossary.md"} {
+		put(t, path, "| 小遠, 阿遠 | Yuan | name |")
+		for _, op := range []string{"next", "preview"} {
+			run(t, o, op, "ambiguous mapping", true)
+		}
+		put(t, path, "")
+	}
+}
+
+// TestPreviewWrappedBlock keeps paragraph numbers stable across Markdown line wraps.
+func TestPreviewWrappedBlock(t *testing.T) {
+	o := fixture(t)
+	replaceSource(t, "0037", "# First\n\n小遠跑了，\n停下。\n\n《洛陽古墓博物館》。")
+	replaceSource(t, "0038", "# Next\n\n《洛陽古墓博物館》。")
+	for _, id := range []string{"0037", "0038"} {
+		o.Entry = id
+		turn(t, o, "prepare")
+	}
+	o.Entry, o.Limit = "0037", 2
+	run(t, o, "preview", "洛陽古墓博物館 (2 entries, first 0037 #2)", false)
+}
+
+// TestProvisionalOverlap shows the full name even when an existing nickname
+// or usage alias in the book glossary overlaps it.
+func TestProvisionalOverlap(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Role = "0037", "translator"
+	replaceSource(t, o.Entry, "# First\n\n李小遠回來了。")
+	put(t, o.Work+"/provisional/0037.md", "| 李小遠 | Li Xiaoyuan | full name |")
+	turn(t, o, "prepare")
+	got := turn(t, o, "next")
+	if !strings.Contains(got, "Little Yuan") || !strings.Contains(got, "Li Xiaoyuan") {
+		t.Fatal(got)
+	}
+}

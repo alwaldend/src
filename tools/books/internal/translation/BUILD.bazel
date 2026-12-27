@@ -43,6 +43,7 @@ go_test(
         "separators_test.go",
         "staging_test.go",
         "translation_test.go",
+        "usage_test.go",
     ],
     embed = [":translation"],
 )

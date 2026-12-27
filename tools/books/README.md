@@ -206,6 +206,19 @@ Run later previews without `--context`.
 `preview` lists up to ten recurring Han phrases per entry with first
 block numbers. It excludes glossary matches and phrases from up to five
 available previous sources. Check candidates against the full passages.
+Within each group of up to five entries it also lists up to ten phrases
+seen in multiple entries, including names used only once in each.
+The first entry and block locate the original context.
+
+The bilingual reviewer can keep provisional decisions in
+`$work/provisional/<first-unpublished-ID>.md`, for example
+`$work/provisional/0037.md`. Use the same Markdown table as the glossary.
+Update it atomically so concurrent readers see complete rows. Only
+matching rows appear in staged previews and translator ranges. The
+versioned glossary still governs validation. Starting a new batch after
+publication leaves the old advice behind. Reconcile confirmed rows into
+the book glossary at delivery and recheck all affected entries.
+
 The reviewer can record names, relationships, puns or open questions
 in a local brief before the translator starts. Bind the advice to the
 current source by prefixing the exact frozen receipt and a blank line.
@@ -232,8 +245,11 @@ For a single unchanged entry or an explicit repair, use one of
 Check the staged source against the original before handing it off.
 `status` lists prepared IDs separately from validated drafts. Keep the
 reference frozen. If a repair is necessary, pause that entry and notify
-both readers. Use the second command for a full reread. If a correction
-is strictly local and preserves paragraph alignment, use
+both readers. Use the second command for a full reread. If preparation
+is interrupted, repeat the same command with the same input. During a
+full reread, inspect `previous[].unresolved` in `$work/$id/corrections`
+and reissue findings that still apply against the new paragraphs.
+If a correction is strictly local and preserves paragraph alignment, use
 
 ```bash
 "$book" prepare "${pair[@]}" --entry "$id" --input "$corrected_markdown" --local-repair
@@ -371,7 +387,10 @@ using that token. A mismatch requires inspecting the current report.
 
 The first two glossary columns hold source and target forms. Separate
 parallel pairs with a comma and space, and approved alternatives with
-`/`, for example `ancestral tablet / tablet`. Entry validation prints new
+`/`, for example `ancestral tablet / tablet`. Repeat the target for each
+source alias or put them on separate rows. A single source can have an
+English title containing commas. Ambiguous lists report the table and
+line at preview, drafting or validation. Entry validation prints new
 findings by default. Acceptance reruns the checks and summarizes an
 identical pending report. A change to the text or findings displays
 the updated report. Add `--hints` when investigating pronouns or short
@@ -535,6 +554,13 @@ notes. The book path and stable entry ID seed the selection. Only the
 original structure affects the positions. Each retained excerpt stays
 in `$work/<entry>/samples/` for comparison. Source neighbors are display
 context only and do not increase the count of sampled pairs.
+On a new approval the same benchmark appears with every changed source
+or target pair in reading order. An overlapping pair appears once. The
+footer separates additional pairs from the benchmark. The CLI keeps
+unconfirmed additions across interruptions and requests the whole entry
+when earlier coverage or alignment cannot be compared. Check all displayed
+pairs, including additions, before confirming. Use the token from the
+latest display. Recovering a larger selection invalidates the old token.
 
 For a problem in an unpublished sample, replace the confirmation with a
 finding for a displayed block. Use zero for a heading and repeat
@@ -595,13 +621,17 @@ of the accepted opening range. `Approval to selected end` needs current
 approvals and an explicit time window containing the final approval.
 Call it delivery time only when the end marks verified exports.
 
-`correction_requests` counts newly saved findings including follow-ups.
+`correction_requests` counts distinct numbered findings including follow-ups.
+Resending the same wording for the same block on one source revision
+increments `correction_retries`. Redisplaying the queue changes neither
+counter. Rephrased findings count separately.
 `requested_positions` counts distinct entry and paragraph pairs.
-`edited_positions` counts those whose wording differs from the first
-request. Titles have separate counters. Redisplaying the same edit or
-retrying a pending request adds no finding. Check `entries_with_history`
-before reporting totals. New entries start at zero. Missing, legacy or
-superseded histories cannot establish a count and stay outside the totals.
+`edited_positions` counts positions changed since the first request
+within any recorded revision. A source repair preserves earlier counts
+and edit outcomes. A position number can refer to different text after
+realignment. Titles have separate counters. Check `entries_with_history`,
+per-entry revision counts and timing coverage before reporting totals.
+Missing evidence stays unavailable.
 
 For tokens, add one `--session "role=$path"` per dedicated local Codex
 JSONL file. The command counts unique local `token_usage_record` responses
@@ -648,6 +678,16 @@ The usage receipt must follow dispatch within one second. Planning,
 latency and corrections can contribute to these intervals. Use this
 estimate to compare similar drafting workloads. It cannot measure a
 provider's decoding speed or establish how much time a change will save.
+
+Match `slow_response` and `compaction_window` times to drafting ranges.
+The five slowest measured large responses per role include cached and
+uncached input, overlapping compaction time and the previous execution
+duration when available. Compare correction requests by entry against
+the reviewer's category counts. For each ten numbered chapters include
+intervening notes and divide each count by English body words in that
+interval, then multiply by 10,000. Report partial intervals separately.
+Inspect representative passages before attributing a rate change to the
+translator, the reviewer or a loss of context.
 
 Identify mixed sessions and missing counters. Keep session logs out of
 the repository and S3. Report the translator-to-approval interval

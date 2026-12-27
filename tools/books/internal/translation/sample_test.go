@@ -289,6 +289,264 @@ Source 11: 色彩 grey。
 	run(t, o, "sample", "Samples checked: 1/1", false)
 }
 
+// TestBlindRepeat compares source and target edits, including a change in the benchmark itself.
+func TestBlindRepeat(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	first := turn(t, o, "sample")
+	o.Checked = sampleToken(t, first)
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	const dir = "out/test/0037/"
+	old := dir + sampleFile(o.Checked)
+	packet := groupFile(t, old)
+	o.Checked = ""
+	o.Input = "repair.md"
+	put(t, o.Input, strings.Replace(groupFile(t, dir+"source.md"), "顏色 green。", "色彩 green。", 1))
+	turn(t, o, "prepare")
+	o.Input, o.Accept = "", true
+	draft := strings.NewReplacer("Color red.", "Colour red.", "Color violet.", "Colour violet.")
+	put(t, dir+"en.md", draft.Replace(groupFile(t, dir+"en.md")))
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	put(t, dir+"notes.md", "confidential")
+	out := turn(t, o, "sample")
+	if !strings.Contains(out, "Benchmark pairs: 6\nAdditional pairs: 2\n") ||
+		strings.Count(out, "\n[") != 8 || strings.Contains(out, "confidential") ||
+		!strings.Contains(out, "[1] 顏色 red。\n    Colour red.") ||
+		!strings.Contains(out, "Source 3: 顏色 blue。\n[4] 顏色 violet。\n    Colour violet.\nSource 5: 顏色 silver。") ||
+		!strings.Contains(out, "[8] 色彩 green。\n    Color green.") || strings.Contains(out, "Color silver.") {
+		t.Fatal(out)
+	}
+	if turn(t, o, "sample") != out || groupFile(t, old) != packet {
+		t.Fatal("resuming changed a retained packet")
+	}
+	key := sampleToken(t, out)
+	flag := o
+	flag.Request, flag.Findings = key, []string{"5=Source context only"}
+	run(t, flag, "sample", "outside the sample", true)
+	flag.Findings = []string{"4=Inspect the spelling", "8=Inspect the repair"}
+	run(t, flag, "sample", "Flagged", false)
+	run(t, o, "review", "4=Inspect the spelling", false)
+	dismiss := o
+	dismiss.Dismiss = key
+	run(t, dismiss, "review", "Dismissed", false)
+	if again := turn(t, o, "sample"); again != out {
+		t.Fatal(again)
+	}
+	o.Checked = key
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	o.Checked = ""
+	approve(t, o, o.Entry)
+	again := turn(t, o, "sample")
+	if sampleToken(t, again) == key || strings.Count(again, "\n[") != 6 || strings.Contains(again, "Colour violet.") {
+		t.Fatal(again)
+	}
+}
+
+// TestBlindRepeatInterrupted keeps unconfirmed edits visible across multiple approvals.
+func TestBlindRepeatInterrupted(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	turn(t, o, "sample")
+	const draft = "out/test/0037/en.md"
+	o.Accept = true
+	put(t, draft, strings.Replace(groupFile(t, draft), "Color violet.", "Colour violet.", 1))
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	stale := o
+	stale.Checked = sampleToken(t, turn(t, o, "sample"))
+	put(t, draft, strings.Replace(groupFile(t, draft), "Color grey.", "Colour grey.", 1))
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	run(t, stale, "sample", "stale", true)
+	out := turn(t, o, "sample")
+	if !strings.Contains(out, "Additional pairs: 2") || !strings.Contains(out, "Colour violet.") ||
+		!strings.Contains(out, "Colour grey.") {
+		t.Fatal(out)
+	}
+	o.Checked = sampleToken(t, out)
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	o.Checked = ""
+	put(t, draft, strings.Replace(groupFile(t, draft), "Color green.", "Colour green.", 1))
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	out = turn(t, o, "sample")
+	if !strings.Contains(out, "Additional pairs: 1") || !strings.Contains(out, "Colour green.") ||
+		strings.Contains(out, "Colour violet.") || strings.Contains(out, "Colour grey.") {
+		t.Fatal(out)
+	}
+}
+
+// TestBlindChangingBenchmark retains both pending and new edits during an unchecked note.
+func TestBlindChangingBenchmark(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	o.Checked = sampleToken(t, turn(t, o, "sample"))
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	o.Checked, o.Accept = "", true
+	const dir = "out/test/0037/"
+	original := groupFile(t, dir+"source.md")
+	put(t, dir+"en.md", strings.Replace(groupFile(t, dir+"en.md"), "Color violet.", "Colour violet.", 1))
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	run(t, o, "sample", "Additional pairs: 1", false)
+	o.Input = "repair.md"
+	put(t, o.Input, strings.Replace(original, "kind: chapter", "kind: author-note", 1))
+	turn(t, o, "prepare")
+	o.Input = ""
+	put(t, dir+"en.md", strings.Replace(groupFile(t, dir+"en.md"), "Color green.", "Colour green.", 1))
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	note := turn(t, o, "sample")
+	if strings.Count(note, "\n[") != 12 || strings.Contains(note, "Additional pairs") {
+		t.Fatal(note)
+	}
+	o.Input = "repair.md"
+	put(t, o.Input, original)
+	turn(t, o, "prepare")
+	o.Input = ""
+	turn(t, o, "validate")
+	approve(t, o, o.Entry)
+	out := turn(t, o, "sample")
+	if !strings.Contains(out, "Additional pairs: 2") || !strings.Contains(out, "Colour violet.") ||
+		!strings.Contains(out, "Colour green.") {
+		t.Fatal(out)
+	}
+	o.Checked = sampleToken(t, out)
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	o.Checked = ""
+	approve(t, o, o.Entry)
+	if again := turn(t, o, "sample"); strings.Count(again, "\n[") != 6 {
+		t.Fatal(again)
+	}
+}
+
+// TestBlindRepeatLegacy requires an explicit full recheck when earlier paragraphs are unknown.
+func TestBlindRepeatLegacy(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	const dir = "out/test/0037/"
+	key := "0037:" + strings.Repeat("a", 64)
+	put(t, dir+"sample.checked", key)
+	put(t, dir+sampleFile(key), "Earlier excerpt\nSample: "+key+"\n")
+	out := turn(t, o, "sample")
+	if strings.Count(out, "\n[") != 12 || !strings.Contains(out, "Benchmark pairs: 6\nAdditional pairs: 6\n") {
+		t.Fatal(out)
+	}
+	o.Checked = sampleToken(t, out)
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	batch := o
+	batch.Checked, batch.Entry, batch.Batch, batch.Accept = "", "", true, true
+	run(t, batch, "validate", "Checked: 1", false)
+	release := o
+	release.Checked, release.RequireSamples, release.Writer = "", true, "./missing"
+	packet := dir + sampleFile(groupFile(t, dir+"sample.checked"))
+	put(t, packet, "damaged")
+	run(t, release, "publish", "blind check", true)
+	run(t, release, "sample", "Samples checked: 1/1", false)
+	if strings.Count(groupFile(t, packet), "\n[") != 12 {
+		t.Fatal("lost additional pairs during recovery")
+	}
+}
+
+// TestLegacyPublishedSample preserves a verified prefix without weakening active releases.
+func TestLegacyPublishedSample(t *testing.T) {
+	o := sampleDraft(t, "0037", "chapter")
+	approve(t, o, o.Entry)
+	o.Checked = sampleToken(t, turn(t, o, "sample"))
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	const dir = "out/test/0037/"
+	packet := dir + sampleFile(o.Checked)
+	put(t, dir+sampleFile("0037:"+strings.Repeat("a", 64)), "Older packet")
+	if err := os.Remove(dir + "sample.blocks"); err != nil {
+		t.Fatal(err)
+	}
+	o.Checked = ""
+	batch := o
+	batch.Entry, batch.Batch, batch.Accept = "", true, true
+	run(t, batch, "validate", "Checked: 1", false)
+	o.RequireSamples, o.Writer = true, "./missing"
+	run(t, o, "publish", "blind check", true)
+	replacePinned(t, "0037/en.md", groupFile(t, dir+"ready.md"))
+	run(t, o, "sample", "Samples checked: 1/1", false)
+	run(t, o, "publish", "Uploaded: 0", false)
+	put(t, packet, "damaged")
+	run(t, o, "publish", "blind check", true)
+}
+
+// TestBlindRecoverCoverage preserves older checks and never drops a previously added pair.
+func TestBlindRecoverCoverage(t *testing.T) {
+	for _, failure := range []string{"missing", "damaged"} {
+		t.Run(failure, func(t *testing.T) {
+			o := sampleDraft(t, "0037", "chapter")
+			approve(t, o, o.Entry)
+			o.Checked = sampleToken(t, turn(t, o, "sample"))
+			run(t, o, "sample", "Samples checked: 1/1", false)
+			const dir = "out/test/0037/"
+			// A legacy confirmation with its exact original packet is valid.
+			if err := os.Remove(dir + "sample.blocks"); err != nil {
+				t.Fatal(err)
+			}
+			o.Checked = ""
+			run(t, o, "sample", "Samples checked: 1/1", false)
+			o.Accept = true
+			put(t, dir+"en.md", strings.Replace(groupFile(t, dir+"en.md"), "Color violet.", "Colour violet.", 1))
+			turn(t, o, "validate")
+			approve(t, o, o.Entry)
+			revised := turn(t, o, "sample")
+			if !strings.Contains(revised, "Additional pairs: 1") {
+				t.Fatal(revised)
+			}
+			o.Checked = sampleToken(t, revised)
+			run(t, o, "sample", "Samples checked: 1/1", false)
+			if failure == "damaged" {
+				put(t, dir+"sample.blocks", "invalid coverage")
+			} else if err := os.Remove(dir + "sample.blocks"); err != nil {
+				t.Fatal(err)
+			}
+			run(t, o, "sample", "stale", true)
+			o.Checked = ""
+			t.Run("publication in progress", func(t *testing.T) {
+				lock, err := lockBook(o.Book)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer lock.Close()
+				run(t, o, "sample", "lock book", true)
+				if got := groupFile(t, dir+"sample.checked"); got != sampleToken(t, revised) {
+					t.Fatal("changed the confirmation during publication")
+				}
+			})
+			recovered := turn(t, o, "sample")
+			if !strings.Contains(recovered, "Colour violet.") || strings.Count(recovered, "\n[") != 12 ||
+				recovered != turn(t, o, "sample") {
+				t.Fatal(recovered)
+			}
+			stale := o
+			stale.Checked = sampleToken(t, revised)
+			if failure == "damaged" {
+				stale.Request, stale.Checked = stale.Checked, ""
+				stale.Findings = []string{"5=Previously unseen"}
+			}
+			run(t, stale, "sample", "stale", true)
+			o.Checked = sampleToken(t, recovered)
+			flag := o
+			flag.Request, flag.Checked = o.Checked, ""
+			flag.Findings = []string{"5=Check the extra pair"}
+			run(t, flag, "sample", "Flagged", false)
+			review := o
+			review.Checked = ""
+			run(t, review, "review", "5=Check the extra pair", false)
+			review.Dismiss = sampleToken(t, revised)
+			run(t, review, "review", "Dismissed", false)
+			run(t, o, "sample", "Samples checked: 1/1", false)
+			if approval := groupFile(t, dir+"sample.checked"); approval != sampleToken(t, revised) {
+				t.Fatal("confirmation no longer identifies the approval")
+			}
+		})
+	}
+}
+
 // TestSampleReadAhead skips a withdrawn approval and includes complete legacy author notes.
 func TestSampleReadAhead(t *testing.T) {
 	o := sampleDraft(t, "0037", "chapter")

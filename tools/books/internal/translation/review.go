@@ -289,6 +289,54 @@ type assessment struct {
 	aligned []string
 }
 
+// readGlossary validates optional tables before presentation or review.
+func readGlossary(path string) (string, [][2]string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		return "", nil, fmt.Errorf("read glossary: %w", err)
+	}
+	text := string(data)
+	terms, err := parseGlossary(path, text)
+	if err != nil {
+		return "", nil, fmt.Errorf("parse glossary: %w", err)
+	}
+	return text, terms, nil
+}
+
+// parseGlossary pairs parallel lists and keeps commas in translations of a single source.
+func parseGlossary(path, text string) ([][2]string, error) {
+	var terms [][2]string
+	for n, line := range strings.Split(text, "\n") {
+		cells := strings.Split(line, "|")
+		if len(cells) < 4 || cells[0] != "" {
+			continue
+		}
+		left, right := strings.TrimSpace(cells[1]), strings.Trim(strings.TrimSpace(cells[2]), "_*")
+		if left == "" || strings.HasPrefix(left, "-") || left == "Source" {
+			continue
+		}
+		sources := strings.Split(left, ", ")
+		if len(sources) == 1 {
+			if right != "" {
+				terms = append(terms, [2]string{left, right})
+			}
+			continue
+		}
+		targets := strings.Split(right, ", ")
+		if len(sources) != len(targets) {
+			return nil, fmt.Errorf("%s:%d: ambiguous mapping for %q: give each source a target or use separate rows", path, n+1, left)
+		}
+		for i, source := range sources {
+			source, target := strings.TrimSpace(source), strings.TrimSpace(targets[i])
+			if source == "" || target == "" {
+				return nil, fmt.Errorf("%s:%d: empty source or target in pair %d", path, n+1, i+1)
+			}
+			terms = append(terms, [2]string{source, target})
+		}
+	}
+	return terms, nil
+}
+
 // inspect checks aligned prose and reports ambiguous differences for human review.
 func (w *workflow) inspect(result *assessment) error {
 	src, dst := result.src, result.dst
@@ -299,26 +347,9 @@ func (w *workflow) inspect(result *assessment) error {
 	if len(a) != len(b) {
 		return fmt.Errorf("block count mismatch: source %d, translation %d", len(a), len(b))
 	}
-	glossary, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("read glossary: %w", err)
-	}
-	var terms [][2]string
-	for _, line := range strings.Split(string(glossary), "\n") {
-		cells := strings.Split(line, "|")
-		if len(cells) < 4 || cells[0] != "" {
-			continue
-		}
-		left, right := strings.TrimSpace(cells[1]), strings.Trim(strings.TrimSpace(cells[2]), "_*")
-		if left != "" && right != "" && !strings.HasPrefix(left, "-") && left != "Source" {
-			sources, targets := strings.Split(left, ", "), strings.Split(right, ", ")
-			if len(sources) != len(targets) {
-				sources, targets = []string{left}, []string{right}
-			}
-			for i, source := range sources {
-				terms = append(terms, [2]string{source, targets[i]})
-			}
-		}
+	_, terms, err := readGlossary(filepath.Join(w.Book, "glossary.md"))
+	if err != nil {
+		return fmt.Errorf("check translation terms: %w", err)
 	}
 	seen := map[string]int{}
 	english := strings.EqualFold(strings.Split(w.To, "-")[0], "en")

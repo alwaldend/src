@@ -182,21 +182,27 @@ var traditionalCues = regexp.MustCompile(
 		`(?:[屬處過出落聚至]|相當|不同)于|` +
 		`[這那哪家屋室包兜眸塘堂宅廳鍋樓書缸盆桶墓篷口眼心手水夢袋箱櫃房車店床林籠杯瓶屜耳嘴寺廟廂]里|` +
 		`(?:腦海|現實|記憶|視角|目光|眼睛|喉嚨|學校|營地|電話|院子|棺材|住在村|回到村)里|` +
-		`往村里走|里[面頭邊]|里里外外`)
+		`往村里走|里[面頭邊]|里里外外|` +
+		`(?:一口|敲|撞|歸氣)鍾|擅制器|穩穩噹噹|禁製造詣|` +
+		`(?:感知|氣息|修為|力量|對手)被?壓製得`)
 
 // traditionalExceptions protects names, titles and mileage across word boundaries.
 var traditionalExceptions = regexp.MustCompile(`后[羿宮]|[皇太王]后座|于(?:先生|女士|小姐)|里[長程民]`)
 
 // traditionalMatches masks exceptions only in the transient search text.
 func traditionalMatches(text string) []string {
-	if !strings.ContainsAny(text, "么后于里") {
+	if !strings.ContainsAny(text, "么后于里鍾制噹製") {
 		return nil
 	}
 	return traditionalCues.FindAllString(traditionalExceptions.ReplaceAllString(text, " "), -1)
 }
 
 // traditionalSuggestion renders only the matched phrase in a diagnostic.
-var traditionalSuggestion = strings.NewReplacer("么", "麼", "后", "後", "于", "於", "里", "裡")
+var traditionalSuggestion = strings.NewReplacer(
+	"么", "麼", "后", "後", "于", "於", "里", "裡",
+	"鍾", "鐘", "擅制器", "擅製器", "穩穩噹噹", "穩穩當當",
+	"禁製造詣", "禁制造詣", "壓製得", "壓制得",
+)
 
 // traditionalIssues groups repeated phrases by their one-based prose positions.
 func traditionalIssues(title string, paragraphs []string) []string {

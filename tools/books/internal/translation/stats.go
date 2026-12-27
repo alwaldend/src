@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -134,7 +136,12 @@ func (w *workflow) showDrafting(id string) time.Time {
 		if elapsed >= time.Millisecond {
 			elapsed = elapsed.Round(time.Millisecond)
 		}
-		fmt.Fprintf(w.out, " elapsed=%s wpm=%.1f\n", elapsed, float64(c.Words)/c.Elapsed.Minutes())
+		fmt.Fprintf(w.out, " elapsed=%s wpm=%.1f", elapsed, float64(c.Words)/c.Elapsed.Minutes())
+		if !c.Started.IsZero() {
+			start := c.Started.UTC()
+			fmt.Fprintf(w.out, " start=%s end=%s", start.Format(time.RFC3339Nano), start.Add(c.Elapsed).Format(time.RFC3339Nano))
+		}
+		fmt.Fprintln(w.out)
 	}
 	if chunks[len(chunks)-1].Revision != 0 {
 		fmt.Fprintln(w.out, id, "drafting unavailable")
@@ -145,33 +152,111 @@ func (w *workflow) showDrafting(id string) time.Time {
 	return chunks[0].Started
 }
 
-// correctionHistory counts accepted findings for one source without retaining old prose.
+// correctionHistory counts findings on one source without retaining old prose.
 type correctionHistory struct {
-	// Requests includes follow-ups but excludes retries of a pending finding.
+	// Requests includes new findings at previously reviewed positions.
 	Requests int `json:"requests"`
 	// Positions maps each requested block to its initial wording digest. Zero is the title.
 	Positions map[int]string `json:"positions"`
+	// Findings maps the digest of each numbered message to its first submission time.
+	Findings map[string]time.Time `json:"findings,omitempty"`
+	// Retries counts identical resends, including those against revised wording.
+	Retries int `json:"retries,omitempty"`
 }
 
 // valid distinguishes a fresh, measured zero from incomplete or inconsistent counts.
-func (h *correctionHistory) valid(saved int) bool {
-	if h == nil || h.Positions == nil {
+func (h *correctionHistory) valid() bool {
+	if h == nil || h.Positions == nil || h.Retries < 0 || h.Requests < len(h.Findings) ||
+		h.Requests < len(h.Positions) || (h.Requests == 0) != (len(h.Positions) == 0) {
 		return false
 	}
-	if saved == 0 {
-		return h.Requests == 0 && len(h.Positions) == 0
+	for block, original := range h.Positions {
+		if block < 0 || original == "" {
+			return false
+		}
 	}
-	return len(h.Positions) > 0 && h.Requests >= saved && h.Requests >= len(h.Positions)
+	return h.Requests > 0 || h.Retries == 0
 }
 
-// add records only new findings appended to the active queue.
-func (h *correctionHistory) add(edits []edit) {
-	h.Requests += len(edits)
+// add counts both duplicates in the active queue and findings reissued after
+// changes to the draft. Only the queue uses the current wording to route edits.
+func (h *correctionHistory) add(edits []edit, submitted int) {
+	now := time.Now().UTC()
+	h.Retries += submitted - len(edits)
 	for _, e := range edits {
+		key := digest([]byte(e.Finding))
+		if _, repeated := h.Findings[key]; repeated {
+			h.Retries++
+			continue
+		}
+		h.Findings[key] = now
+		h.Requests++
 		if _, seen := h.Positions[e.Block]; !seen {
 			h.Positions[e.Block] = e.Digest
 		}
 	}
+}
+
+// correctionRevision captures outcomes against the draft belonging to one
+// source. A later source may have completely different paragraph numbering.
+type correctionRevision struct {
+	// Source identifies the reference on which these findings were made.
+	Source string `json:"source"`
+	// History retains initial digests and request evidence for this revision.
+	History correctionHistory `json:"history"`
+	// Edited lists requested positions changed before this source was replaced.
+	Edited []int `json:"edited"`
+	// Unresolved preserves messages for the full reread, outside the active queue.
+	Unresolved []edit `json:"unresolved,omitempty"`
+}
+
+// correctionRevisions compares only current requests to current text. Old
+// source revisions are measured once, while both source and draft are available.
+func (w *workflow) correctionRevisions(id string, source []byte, repairing bool) []correctionRevision {
+	data, err := os.ReadFile(w.local(id, w.To+".md"))
+	// A repair before drafting can retain measured zero. Stats still require a draft.
+	if err != nil && !(repairing && os.IsNotExist(err)) {
+		return nil
+	}
+	var title string
+	var lines []string
+	if data != nil {
+		doc, err := parse(data)
+		if err != nil {
+			return nil
+		}
+		title, lines = doc.Title, blocks.Split(doc.body, -1)
+	}
+	queue, err := w.readCorrections(id, source, title, lines)
+	if err != nil {
+		return nil
+	}
+	current := correctionRevision{Source: digest(source), Unresolved: queue.Edits}
+	if queue.History == nil {
+		if repairing && len(current.Unresolved) > 0 {
+			// A legacy queue can carry messages without establishing totals.
+			return append(queue.Previous, current)
+		}
+		return nil
+	}
+	if data == nil && queue.History.Requests > 0 {
+		return nil
+	}
+	current.History, current.Edited = *queue.History, []int{}
+	for block, original := range current.History.Positions {
+		if block > len(lines) {
+			return nil
+		}
+		wording := title
+		if block > 0 {
+			wording = lines[block-1]
+		}
+		if digest([]byte(wording)) != original {
+			current.Edited = append(current.Edited, block)
+		}
+	}
+	slices.Sort(current.Edited)
+	return append(queue.Previous, current)
 }
 
 // correctionTotals sums distinct positions within each measured entry.
@@ -180,9 +265,13 @@ type correctionTotals struct {
 	entries int
 	// requests includes both paragraph and title findings.
 	requests int
+	// retries counts repeated submissions of the same numbered message.
+	retries int
+	// timed counts requests with a known first submission time.
+	timed int
 	// paragraphs counts unique requested body blocks.
 	paragraphs int
-	// edited counts requested blocks whose wording differs from the first request.
+	// edited counts requested blocks whose wording changed in any revision.
 	edited int
 	// titles counts entries with requests for block zero.
 	titles int
@@ -190,47 +279,100 @@ type correctionTotals struct {
 	retitled int
 }
 
-// collect compares recorded requests to the matching draft. Neither the last
-// outstanding list nor a reader checkpoint establishes an edit history.
+// collect counts each requested position at most once per entry. A change in
+// any revision contributes to that position's outcome.
 func (c *correctionTotals) collect(w *workflow, id string) {
 	source, err := w.stagedSource(id)
 	if err != nil {
 		return
 	}
-	data, err := os.ReadFile(w.local(id, w.To+".md"))
-	if err != nil {
+	revisions := w.correctionRevisions(id, source, false)
+	if len(revisions) == 0 {
 		return
 	}
-	doc, err := parse(data)
-	if err != nil {
-		return
-	}
-	lines := blocks.Split(doc.body, -1)
-	queue, err := w.readCorrections(id, source, doc.Title, lines)
-	h := queue.History
-	if err != nil || h == nil {
-		return
-	}
-	var edited int
-	for block, original := range h.Positions {
-		if block < 0 || block > len(lines) || original == "" {
+	positions := make(map[int]bool)
+	edited := make(map[int]bool)
+	var requests, retries int
+	var times []time.Time
+	for _, r := range revisions {
+		h := r.History
+		if r.Source == "" || !h.valid() || r.Edited == nil {
 			return
 		}
-		if block > 0 && digest([]byte(lines[block-1])) != original {
-			edited++
+		requests += h.Requests
+		retries += h.Retries
+		for block := range h.Positions {
+			positions[block] = true
+		}
+		for _, block := range r.Edited {
+			if _, seen := h.Positions[block]; !seen {
+				return
+			}
+			edited[block] = true
+		}
+		for _, at := range h.Findings {
+			if !at.IsZero() {
+				times = append(times, at)
+			}
 		}
 	}
 	c.entries++
-	c.requests += h.Requests
-	c.paragraphs += len(h.Positions)
-	c.edited += edited
-	if title, ok := h.Positions[0]; ok {
-		c.paragraphs--
+	c.requests += requests
+	c.retries += retries
+	c.timed += len(times)
+	if positions[0] {
+		delete(positions, 0)
 		c.titles++
-		if digest([]byte(doc.Title)) != title {
-			c.retitled++
+	}
+	if edited[0] {
+		delete(edited, 0)
+		c.retitled++
+	}
+	c.paragraphs += len(positions)
+	c.edited += len(edited)
+	fmt.Fprintf(w.out, "%s corrections requests=%d retries=%s timed=%d/%d\n",
+		id, requests, retryCount(retries, len(times), requests), len(times), requests)
+	if len(revisions) > 1 {
+		for i, r := range revisions {
+			r.show(w, id, i+1, i == len(revisions)-1)
 		}
 	}
+	slices.SortFunc(times, time.Time.Compare)
+	for len(times) > 0 {
+		n := 1
+		for n < len(times) && times[n].Equal(times[0]) {
+			n++
+		}
+		fmt.Fprintf(w.out, "%s correction_time=%s requests=%d\n", id, times[0].UTC().Format(time.RFC3339Nano), n)
+		times = times[n:]
+	}
+}
+
+// show separates title outcomes from the paragraph counts for a repaired entry.
+func (r correctionRevision) show(w *workflow, id string, revision int, current bool) {
+	scope := "superseded"
+	if current {
+		scope = "current"
+	}
+	requested, edited := len(r.History.Positions), len(r.Edited)
+	_, title := r.History.Positions[0]
+	retitled := slices.Contains(r.Edited, 0)
+	if title {
+		requested--
+	}
+	if retitled {
+		edited--
+	}
+	fmt.Fprintf(w.out, "%s %s corrections revision=%d requests=%d positions=%d edited=%d title_requested=%t title_edited=%t\n",
+		id, scope, revision, r.History.Requests, requested, edited, title, retitled)
+}
+
+// retryCount avoids assigning zero retries to older receipts without request identities.
+func retryCount(retries, timed, requests int) string {
+	if timed != requests {
+		return "unavailable"
+	}
+	return strconv.Itoa(retries)
 }
 
 // entryStats keeps local handoffs scoped to one revision. Approval times apply
@@ -302,11 +444,15 @@ func (w *workflow) stats() error {
 			break
 		}
 		remaining--
-		fmt.Fprintf(w.out, "%s", id)
+		measured := totals.entries
 		stamps, err := w.entryStats(id, stages, &totals)
 		if err != nil {
 			return fmt.Errorf("read stage times for %s: %w", id, err)
 		}
+		if measured == totals.entries {
+			fmt.Fprintln(w.out, id, "corrections unavailable")
+		}
+		fmt.Fprintf(w.out, "%s", id)
 		submitted, approved := stamps["first.submission"], stamps["bilingual.review"]
 		submissions = submissions && !submitted.IsZero()
 		approvals = approvals && !approved.IsZero() && !approved.Before(submitted)
@@ -352,13 +498,16 @@ func (w *workflow) stats() error {
 	if start.IsZero() {
 		return fmt.Errorf("no local timing data")
 	}
+	retries := "unavailable"
 	if totals.entries > 0 {
+		retries = retryCount(totals.retries, totals.timed, totals.requests)
 		fmt.Fprintf(w.out, "correction_requests=%d requested_positions=%d edited_positions=%d requested_titles=%d edited_titles=%d",
 			totals.requests, totals.paragraphs, totals.edited, totals.titles, totals.retitled)
 	} else {
 		fmt.Fprint(w.out, "correction_requests=unavailable requested_positions=unavailable edited_positions=unavailable")
 	}
-	fmt.Fprintf(w.out, " entries_with_history=%d/%d\n", totals.entries, w.Limit)
+	fmt.Fprintf(w.out, " entries_with_history=%d/%d correction_retries=%s timed_requests=%d/%d\n",
+		totals.entries, w.Limit, retries, totals.timed, totals.requests)
 	fmt.Fprintln(w.out, "Observed span:", end.Sub(start).Round(time.Second))
 	submissions = submissions && remaining == 0
 	if submissions && !firstRange.IsZero() {

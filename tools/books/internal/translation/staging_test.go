@@ -295,3 +295,35 @@ func TestRepairAfterPublication(t *testing.T) {
 		})
 	}
 }
+
+// TestTraditionalCompounds catches conversion across word boundaries and
+// distinguishes a bell from a surname or an expression of affection.
+func TestTraditionalCompounds(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	const source = "# 歸氣鍾\n\n陣法禁製造詣。\n\n這一門擅制器，敲鍾警告。\n\n穩穩噹噹。\n\n感知被壓製得很厲害。\n\n感知壓製得厲害。"
+	replaceSource(t, o.Entry, source)
+	for _, op := range []string{"scan", "normalize", "prepare"} {
+		output := turn(t, o, op)
+		for _, want := range []string{
+			"歸氣鍾 → 歸氣鐘 in title", "禁製造詣 → 禁制造詣 at 1",
+			"擅制器 → 擅製器 at 2", "敲鍾 → 敲鐘 at 2", "穩穩噹噹 → 穩穩當當 at 3",
+			"感知被壓製得 → 感知被壓制得 at 4", "感知壓製得 → 感知壓制得 at 5",
+		} {
+			if !strings.Contains(output, want) {
+				t.Errorf("%s missing %q in %s", op, want, output)
+			}
+		}
+	}
+	if groupFile(t, "out/test/0037/source.md") != source {
+		t.Fatal("spelling warnings changed the frozen original")
+	}
+}
+
+// TestTraditionalCompoundContext leaves valid compounds alone in the same paragraph.
+func TestTraditionalCompoundContext(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	replaceSource(t, o.Entry, "# 鍾先生敲鐘\n\n鍾意、情有獨鍾、一見鍾情。叮噹！噹噹噹噹！\n\n餅乾壓製得很薄。製造法器。用控制器調整。")
+	run(t, o, "scan", "flagged: 0", false)
+}
