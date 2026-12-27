@@ -6,8 +6,54 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+// TestPCCommandLine checks the firmware argument format and protects disk selection.
+func TestPCCommandLine(t *testing.T) {
+	const settings = "androidboot.fstab_suffix=cf.f2fs.hctr2\nandroidboot.serialconsole=1\n"
+	for slot, uuid := range map[string]string{
+		"boot_a": "7cb8f039-91f7-8cef-b986-5b3689e1eb2b",
+		"boot_b": "5721fa59-d60b-8459-8124-f95f4a34d5be",
+	} {
+		got, err := pcCommandLine(slot, settings)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := serialConsole + " androidboot.boot_part_uuid=" + uuid + " androidboot.fstab_suffix=cf.f2fs.hctr2 androidboot.serialconsole=1"
+		if got != want {
+			t.Errorf("%s command line %q, want %q", slot, got, want)
+		}
+	}
+	for _, invalid := range []string{
+		"", "androidboot.fstab_suffix=\n", "androidboot.fstab_suffix=cf other=1",
+		settings + "androidboot.boot_devices=pci0000:00", settings + "androidboot.boot_device=wrong",
+		settings + "androidboot.boot_part_uuid=wrong", settings + "androidboot.foo=bad\x00tail",
+		settings + "androidboot.serialconsole=0", settings + "init=/bin/sh",
+	} {
+		if _, err := pcCommandLine("boot_a", invalid); err == nil {
+			t.Errorf("accepted invalid settings %q", invalid)
+		}
+	}
+}
+
+// TestBootHeaderLimit requires room for a terminator before the GKI signature field.
+func TestBootHeaderLimit(t *testing.T) {
+	header := make([]byte, 4096)
+	copy(header, "ANDROID!")
+	binary.LittleEndian.PutUint32(header[20:], 1584)
+	binary.LittleEndian.PutUint32(header[40:], 4)
+	if err := setBootCommandLine(header, strings.Repeat("x", 1536)); err == nil {
+		t.Fatal("accepted a command line without room for a terminator")
+	}
+	if err := setBootCommandLine(header, strings.Repeat("x", 1535)); err != nil {
+		t.Fatal(err)
+	}
+	if header[1578] != 'x' || header[1579] != 0 {
+		t.Fatal("command line truncated or unterminated")
+	}
+}
 
 // TestSerialHeader protects existing arguments and signatures from accidental replacement.
 func TestSerialHeader(t *testing.T) {
@@ -18,14 +64,14 @@ func TestSerialHeader(t *testing.T) {
 	for name, offset := range map[string]int{"magic": 0, "size": 20, "version": 40, "command line": 44, "GKI signature": 1580} {
 		bad := bytes.Clone(header)
 		bad[offset]++
-		if err := setSerialConsole(bad); err == nil {
+		if err := setBootCommandLine(bad, serialConsole); err == nil {
 			t.Errorf("accepted incompatible %s", name)
 		}
 	}
-	if err := setSerialConsole(header[:100]); err == nil {
+	if err := setBootCommandLine(header[:100], serialConsole); err == nil {
 		t.Error("accepted a truncated boot header")
 	}
-	if err := setSerialConsole(header); err != nil {
+	if err := setBootCommandLine(header, serialConsole); err != nil {
 		t.Fatal(err)
 	}
 	if got := string(bytes.TrimRight(header[44:1580], "\x00")); got != "console=ttyS0,115200 earlycon=uart8250,io,0x3f8" {
@@ -57,6 +103,14 @@ func TestAssemble(t *testing.T) {
 		files = append(files, write(name+".img", []byte(name)))
 	}
 	files = append(files, write("super.img", sparse), write("userdata.img", sparse))
+	slots := []string{write("boot_a.img", []byte("A")), write("boot_b.img", []byte("B"))}
+	parts, err := layout(esp, append(slots, files[1:]...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parts[2].source != slots[0] || parts[3].source != slots[1] {
+		t.Fatalf("incorrect slot sources: %v", parts[2:4])
+	}
 	output := filepath.Join(dir, "raw disk.img")
 	if err := assemble(t.Context(), output, flag.Arg(0), esp, files); err != nil {
 		t.Fatal(err)
@@ -90,6 +144,8 @@ func TestAssemble(t *testing.T) {
 		}
 	}
 	reject("missing.img", files[1:])
+	reject("partial.img", append(slots[:1:1], files[1:]...))
+	reject("ambiguous.img", append(slots, files...))
 	write("userdata.img", []byte("truncated"))
 	reject("corrupt.img", files)
 }

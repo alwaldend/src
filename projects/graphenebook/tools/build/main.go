@@ -37,8 +37,27 @@ func main() {
 		Short: "Enable early serial logging in a signed copy of the desktop boot image",
 		Args:  cobra.ExactArgs(4),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := serialBoot(cmd.Context(), args[0], args[1], args[2], args[3]); err != nil {
+			if err := configuredBoot(cmd.Context(), args[0], args[1], args[2], args[3], serialConsole); err != nil {
 				return fmt.Errorf("build serial boot image %q: %w", args[0], err)
+			}
+			return nil
+		},
+	})
+	cmd.AddCommand(&cobra.Command{
+		Use:   "pcboot OUTPUT AVBTOOL KEY BOOT BOOTCONFIG PARTITION",
+		Short: "Sign a PC boot slot with its GPT identity and desktop settings",
+		Args:  cobra.ExactArgs(6),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			settings, err := os.ReadFile(args[4])
+			if err != nil {
+				return fmt.Errorf("read bootconfig %q: %w", args[4], err)
+			}
+			line, err := pcCommandLine(args[5], string(settings))
+			if err != nil {
+				return fmt.Errorf("configure %s: %w", args[5], err)
+			}
+			if err := configuredBoot(cmd.Context(), args[0], args[1], args[2], args[3], line); err != nil {
+				return fmt.Errorf("build PC boot image %q: %w", args[0], err)
 			}
 			return nil
 		},

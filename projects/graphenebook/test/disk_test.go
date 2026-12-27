@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,7 +19,15 @@ func TestDisk(t *testing.T) {
 	}
 	defer disk.Close()
 	files := make(map[string]string)
+	var settings string
 	for _, path := range flag.Args()[1:] {
+		if filepath.Ext(path) == ".bootconfig" {
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			settings = strings.Join(strings.Fields(string(data)), " ")
+		}
 		files[filepath.Base(path)] = path
 	}
 	read := func(offset, size int64) []byte {
@@ -67,6 +76,18 @@ func TestDisk(t *testing.T) {
 			}
 		default:
 			base := strings.TrimSuffix(strings.TrimSuffix(name, "_a"), "_b")
+			if base == "boot" && settings != "" {
+				base = name
+				// Decode the on-disk UUID independently of the builder's GUID generator.
+				id := entry[16:32]
+				uuid := fmt.Sprintf("%02x%02x%02x%02x-%02x%02x-%02x%02x-%x-%x",
+					id[3], id[2], id[1], id[0], id[5], id[4], id[7], id[6], id[8:10], id[10:])
+				cmdline := read(start+44, 1536)
+				want := "console=ttyS0,115200 earlycon=uart8250,io,0x3f8 androidboot.boot_part_uuid=" + uuid + " " + settings
+				if cmdline[len(cmdline)-1] != 0 || string(bytes.TrimRight(cmdline, "\x00")) != want {
+					t.Errorf("%s must select its own GPT UUID and the shared desktop settings", name)
+				}
+			}
 			want, err := os.ReadFile(files[base+".img"])
 			if err != nil {
 				t.Fatal(err)

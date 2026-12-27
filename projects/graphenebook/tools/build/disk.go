@@ -12,7 +12,7 @@ import (
 )
 
 // layout follows AndroidEfiLoaderCompositeDiskConfig in Cuttlefish's disk_flags.cc.
-// Both slots start with the same desktop boot chain. Blank partitions need no file.
+// Only the PC variant supplies a different boot image for each slot.
 func layout(esp string, desktop []string) ([]partition, error) {
 	files := make(map[string]string, len(desktop))
 	for _, path := range desktop {
@@ -22,12 +22,20 @@ func layout(esp string, desktop []string) ([]partition, error) {
 		}
 		files[name] = path
 	}
+	if files["boot.img"] != "" {
+		if files["boot_a.img"] != "" || files["boot_b.img"] != "" {
+			return nil, errors.New("cannot mix shared and slot-specific boot images")
+		}
+		files["boot_a.img"], files["boot_b.img"] = files["boot.img"], files["boot.img"]
+	}
 	parts := []partition{
 		{name: "android_esp", source: esp},
 		{name: "misc", size: 1 << 20},
+		{name: "boot_a", source: files["boot_a.img"]},
+		{name: "boot_b", source: files["boot_b.img"]},
 	}
 	for _, name := range []string{
-		"boot", "init_boot", "vendor_boot", "vbmeta", "vbmeta_system",
+		"init_boot", "vendor_boot", "vbmeta", "vbmeta_system",
 		"vbmeta_vendor_dlkm", "vbmeta_system_dlkm",
 	} {
 		for _, slot := range []string{"_a", "_b"} {
