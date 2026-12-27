@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -71,14 +72,17 @@ func (w *workflow) respondToSample(ctx context.Context, id, token string) error 
 	if err != nil {
 		return fmt.Errorf("verify sample %s: %w", id, err)
 	}
-	if key != token {
+	if key == "" {
 		return fmt.Errorf("stale sample for %s, inspect the current approval", id)
 	}
-	current, err := w.currentExcerpt(id, pair, key)
+	packet, err := w.excerpt(id, pair, key, nil)
 	if err != nil {
 		return fmt.Errorf("verify excerpt %s: %w", id, err)
 	}
-	if !current {
+	if packet.response != token {
+		return fmt.Errorf("stale sample for %s, inspect the current packet", id)
+	}
+	if !w.matches(id, sampleFile(key), packet.text) {
 		return fmt.Errorf("missing or changed sample for %s", id)
 	}
 	objection, err := w.readObjection(id, key)
@@ -109,9 +113,8 @@ func (w *workflow) respondToSample(ctx context.Context, id, token string) error 
 	if err != nil {
 		return fmt.Errorf("check sample findings: %w", err)
 	}
-	shown := sampleIndices(w.Book, id, doc.isAuthorNote(), len(lines))
 	for _, issue := range issues {
-		if issue.Block != 0 && !slices.Contains(shown, issue.Block-1) {
+		if issue.Block != 0 && !slices.Contains(packet.shown, issue.Block-1) {
 			return fmt.Errorf("block %d outside the sample for %s", issue.Block, id)
 		}
 	}
@@ -129,7 +132,7 @@ func (w *workflow) currentExcerpt(id string, pair validatedPair, key string) (bo
 	if err != nil {
 		return false, fmt.Errorf("reconstruct sample: %w", err)
 	}
-	return w.matches(id, sampleFile(key), data), nil
+	return w.matches(id, sampleFile(key), data.text), nil
 }
 
 // samplePair binds each confirmation to the validated pair and this particular
@@ -187,14 +190,20 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 		if !w.matches(id, "sample.checked", key) {
 			display = new(strings.Builder)
 		}
-		data, err := w.excerpt(id, pair, key, display)
+		packet, err := w.excerpt(id, pair, key, display)
 		if err != nil {
 			return false, fmt.Errorf("prepare sample %s: %w", id, err)
 		}
-		path := sampleFile(key)
-		if !w.matches(id, path, data) {
-			if err := save(w.local(id, path), []byte(data)); err != nil {
+		if packet.record != nil || !w.matches(id, sampleFile(key), packet.text) {
+			if err := w.retainSample(id, key, packet); err != nil {
 				return false, fmt.Errorf("retain sample %s: %w", id, err)
+			}
+			// Recovery can retire a confirmation if the packet expanded.
+			if display == nil && !w.matches(id, "sample.checked", key) {
+				display = new(strings.Builder)
+				if _, err := w.excerpt(id, pair, key, display); err != nil {
+					return false, fmt.Errorf("display recovered sample %s: %w", id, err)
+				}
 			}
 		}
 		if display == nil {
@@ -213,21 +222,189 @@ func (w *workflow) nextSample(ids []string) (bool, error) {
 	return false, nil
 }
 
+// samplePacket keeps objections and release checks tied to the same selection.
+type samplePacket struct {
+	// text holds the retained excerpt without source-only context.
+	text string
+	// response binds blind confirmations and findings to the offered selection.
+	response string
+	// shown lists the paired paragraphs that can receive findings.
+	shown []int
+	// record holds the next comparison baseline only when it needs saving.
+	record []byte
+}
+
+// retainSample serializes baseline changes and recovery with approval and release.
+func (w *workflow) retainSample(id, key string, packet samplePacket) error {
+	dir, err := lockBook(w.Book)
+	if err != nil {
+		return fmt.Errorf("protect sample coverage: %w", err)
+	}
+	defer dir.Close()
+	if err := w.checkPins(); err != nil {
+		return fmt.Errorf("check pins before retaining sample: %w", err)
+	}
+	_, current, err := w.samplePair(id)
+	if err != nil {
+		return fmt.Errorf("recheck approval: %w", err)
+	}
+	if current != key {
+		return fmt.Errorf("stale sample, inspect the current approval")
+	}
+	path := sampleFile(key)
+	retained := w.matches(id, path, packet.text)
+	if packet.record != nil {
+		// If the original selection cannot be recovered, require another
+		// explicit check before replacing the retained evidence.
+		if !retained && w.matches(id, "sample.checked", key) {
+			if err := os.Remove(w.local(id, "sample.checked")); err != nil {
+				return fmt.Errorf("retire incomplete check: %w", err)
+			}
+		}
+		if err := save(w.local(id, "sample.blocks"), packet.record); err != nil {
+			return fmt.Errorf("save sample coverage: %w", err)
+		}
+	}
+	if !retained {
+		if err := save(w.local(id, path), []byte(packet.text)); err != nil {
+			return fmt.Errorf("save excerpt: %w", err)
+		}
+	}
+	return nil
+}
+
+// sampleCoverage tracks the last displayed approval without copying unsampled prose.
+type sampleCoverage struct {
+	// Token identifies the displayed approval.
+	Token string `json:"sample"`
+	// Base binds comparisons to the same book, language pair and pins.
+	Base string `json:"base"`
+	// Pairs stores a digest of each aligned source and target paragraph.
+	Pairs []string `json:"pairs"`
+	// Additional marks displayed paragraphs outside the benchmark.
+	Additional []bool `json:"additional"`
+	// Pending preserves unchecked edits even within a temporary benchmark.
+	Pending []bool `json:"pending,omitempty"`
+	// Recovered requires a separate response for an expanded recovery packet.
+	Recovered bool `json:"recovered,omitempty"`
+}
+
+// previousSample distinguishes a first sample from legacy or incomplete evidence.
+func (w *workflow) previousSample(id, key string) (sampleCoverage, bool, error) {
+	data, err := os.ReadFile(w.local(id, "sample.blocks"))
+	if err == nil {
+		var prior sampleCoverage
+		sum, record, ok := bytes.Cut(data, []byte("\n"))
+		if ok && digest(record) == string(sum) && json.Unmarshal(record, &prior) == nil &&
+			prior.Base == digest([]byte(w.base(id))) && len(prior.Pairs) == len(prior.Additional) &&
+			(prior.Pending == nil || len(prior.Pending) == len(prior.Pairs)) {
+			if prior.Pending == nil {
+				prior.Pending = prior.Additional
+			}
+			return prior, true, nil
+		}
+		return sampleCoverage{}, true, nil
+	}
+	if !os.IsNotExist(err) {
+		return sampleCoverage{}, false, fmt.Errorf("read prior sample: %w", err)
+	}
+	// Older readers retained only the excerpt. An exact first check can
+	// still be verified, but a prior approval needs a full comparison.
+	checked, err := os.ReadFile(w.local(id, "sample.checked"))
+	if err == nil {
+		if string(checked) != key {
+			return sampleCoverage{}, true, nil
+		}
+		// checkPublishedEntry verifies both new pins before replaying the
+		// previous base. Only that prefix may use its exact legacy packet
+		// after multiple approvals: published text cannot be sampled again.
+		var published workflow
+		if err := json.Unmarshal(w.original, &published.pins); err != nil {
+			return sampleCoverage{}, false, fmt.Errorf("check published sample pins: %w", err)
+		}
+		pin := published.pin(id, w.To)
+		if pin != "" && (pin != w.pin(id, w.To) || published.pin(id, w.From) != w.pin(id, w.From)) {
+			return sampleCoverage{}, false, nil
+		}
+	} else if !os.IsNotExist(err) {
+		return sampleCoverage{}, false, fmt.Errorf("read prior check: %w", err)
+	}
+	files, err := os.ReadDir(w.local(id, "samples"))
+	if err != nil && !os.IsNotExist(err) {
+		return sampleCoverage{}, false, fmt.Errorf("list prior samples: %w", err)
+	}
+	for _, file := range files {
+		if strings.HasSuffix(file.Name(), ".md") && "samples/"+file.Name() != sampleFile(key) {
+			return sampleCoverage{}, true, nil
+		}
+	}
+	return sampleCoverage{}, false, nil
+}
+
+// selectSample adds changed pairs once, retaining unconfirmed additions across
+// approvals. A missing comparison or changed alignment requires every pair.
+func (w *workflow) selectSample(id, key string, a, b []string, benchmark []int) (samplePacket, error) {
+	prior, repeat, err := w.previousSample(id, key)
+	if err != nil {
+		return samplePacket{}, fmt.Errorf("check previous coverage: %w", err)
+	}
+	var packet samplePacket
+	if prior.Token != key || len(prior.Pairs) != len(a) {
+		next := sampleCoverage{
+			Token: key, Base: digest([]byte(w.base(id))),
+			Pairs: make([]string, len(a)), Pending: make([]bool, len(a)),
+			Recovered: repeat && prior.Token == "",
+		}
+		checked := prior.Token != "" && w.matches(id, "sample.checked", prior.Token)
+		for i := range a {
+			next.Pairs[i] = digest([]byte(fmt.Sprintf("%d:%s%s", len(a[i]), a[i], b[i])))
+			next.Pending[i] = repeat && (len(prior.Pairs) != len(a) ||
+				prior.Pairs[i] != next.Pairs[i] || !checked && prior.Pending[i])
+		}
+		next.Additional = slices.Clone(next.Pending)
+		for _, i := range benchmark {
+			next.Additional[i] = false
+		}
+		data, err := json.Marshal(next)
+		if err != nil {
+			return samplePacket{}, fmt.Errorf("encode sample coverage: %w", err)
+		}
+		packet.record = append([]byte(digest(data)+"\n"), data...)
+		prior = next
+	}
+	packet.shown = benchmark
+	for i, additional := range prior.Additional {
+		if additional {
+			packet.shown = append(packet.shown, i)
+		}
+	}
+	slices.Sort(packet.shown)
+	packet.response = key
+	if prior.Recovered && len(packet.shown) > len(benchmark) {
+		// Approval keys still own receipts and objections. An earlier token
+		// for this same approval must not confirm newly exposed paragraphs.
+		scope := fmt.Sprintf("sample-recovery-v1\n%s\n%v", key, packet.shown)
+		packet.response = fmt.Sprintf("%s:%x", id, sha256.Sum256([]byte(scope)))
+	}
+	return packet, nil
+}
+
 // excerpt returns the retained packet. Only the blind reader's display adds
 // source context. Reviewers resolving findings get paired neighbors as before.
-func (w *workflow) excerpt(id string, pair validatedPair, key string, display *strings.Builder, findings ...string) (string, error) {
+func (w *workflow) excerpt(id string, pair validatedPair, key string, display *strings.Builder, findings ...string) (samplePacket, error) {
 	src, err := parse(pair.source)
 	if err != nil {
-		return "", fmt.Errorf("parse source: %w", err)
+		return samplePacket{}, fmt.Errorf("parse source: %w", err)
 	}
 	dst, err := parse(pair.target)
 	if err != nil {
-		return "", fmt.Errorf("parse translation: %w", err)
+		return samplePacket{}, fmt.Errorf("parse translation: %w", err)
 	}
 	a, b := blocks.Split(src.body, -1), blocks.Split(dst.body, -1)
 	if len(a) != len(b) {
-		return "", fmt.Errorf("sample requires aligned blocks")
+		return samplePacket{}, fmt.Errorf("sample requires aligned blocks")
 	}
+	var result samplePacket
 	var packet strings.Builder
 	var out io.Writer = &packet
 	if display != nil {
@@ -236,11 +413,15 @@ func (w *workflow) excerpt(id string, pair validatedPair, key string, display *s
 	fmt.Fprintf(out, "Entry: %s\n%s: %s\n%s: %s\n", id, w.From, src.Title, w.To, dst.Title)
 	label := "Sample"
 	if len(findings) == 0 {
-		shown := sampleIndices(w.Book, id, src.isAuthorNote(), len(a))
-		for n, i := range shown {
+		benchmark := sampleIndices(w.Book, id, src.isAuthorNote(), len(a))
+		result, err = w.selectSample(id, key, a, b, benchmark)
+		if err != nil {
+			return samplePacket{}, fmt.Errorf("select sample: %w", err)
+		}
+		for n, i := range result.shown {
 			if display != nil && n > 0 {
 				// Show only the edges of each gap, once for a shared neighbor.
-				first, last := shown[n-1]+1, i-1
+				first, last := result.shown[n-1]+1, i-1
 				if first <= last {
 					fmt.Fprintf(display, "Source %d: %s\n", first+1, a[first])
 				}
@@ -250,11 +431,15 @@ func (w *workflow) excerpt(id string, pair validatedPair, key string, display *s
 			}
 			fmt.Fprintf(out, "[%d] %s\n    %s\n", i+1, a[i], b[i])
 		}
+		if extra := len(result.shown) - len(benchmark); extra > 0 {
+			fmt.Fprintf(out, "Benchmark pairs: %d\nAdditional pairs: %d\n", len(benchmark), extra)
+		}
+		key = result.response
 	} else {
 		label = "Objection"
 		issues, err := mergeFindings(nil, findings, dst.Title, b)
 		if err != nil {
-			return "", fmt.Errorf("read numbered findings: %w", err)
+			return samplePacket{}, fmt.Errorf("read numbered findings: %w", err)
 		}
 		show := make([]bool, len(a))
 		for _, issue := range issues {
@@ -270,7 +455,8 @@ func (w *workflow) excerpt(id string, pair validatedPair, key string, display *s
 		}
 	}
 	fmt.Fprintf(out, "%s: %s\n", label, key)
-	return packet.String(), nil
+	result.text = packet.String()
+	return result, nil
 }
 
 // sampleIndices uses only the book, entry and original structure. The stable
@@ -318,7 +504,7 @@ func (w *workflow) showObjection(id string, pair validatedPair, f *blindObjectio
 	if err != nil {
 		return fmt.Errorf("prepare blind findings: %w", err)
 	}
-	if _, err := fmt.Fprint(w.out, data); err != nil {
+	if _, err := fmt.Fprint(w.out, data.text); err != nil {
 		return fmt.Errorf("display blind findings: %w", err)
 	}
 	return nil
@@ -422,7 +608,7 @@ func (w *workflow) finishBatch() (bool, error) {
 
 // checkSampleRelease blocks unresolved objections even outside a benchmark.
 func (w *workflow) checkSampleRelease(id string) error {
-	_, key, err := w.samplePair(id)
+	pair, key, err := w.samplePair(id)
 	if err != nil {
 		return fmt.Errorf("check sample approval %s: %w", id, err)
 	}
@@ -436,8 +622,14 @@ func (w *workflow) checkSampleRelease(id string) error {
 	if f.pending() {
 		return fmt.Errorf("%s has a pending blind objection", id)
 	}
-	if w.RequireSamples && !w.matches(id, "sample.checked", key) {
-		return fmt.Errorf("%s needs a current blind check", id)
+	if w.RequireSamples {
+		current, err := w.currentExcerpt(id, pair, key)
+		if err != nil {
+			return fmt.Errorf("verify blind check %s: %w", id, err)
+		}
+		if !current || !w.matches(id, "sample.checked", key) {
+			return fmt.Errorf("%s needs a current blind check", id)
+		}
 	}
 	return nil
 }

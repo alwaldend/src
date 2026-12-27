@@ -149,7 +149,10 @@ for flags, recovery and examples.
   Give readers their role, CLI path, language pair, workspace, entry bounds
   and any unresolved decisions. Build the writer launcher ahead of time.
   Keep pins and the shared glossary stable while readers are active.
-  Collect proposed terminology changes in local notes for reconciliation.
+  Give both readers the same short editorial criteria at startup and
+  after compaction. Preserve deliberate repetitions, pauses and voice.
+  Correct shifts in meaning, inconsistent references and distracting
+  English. Leave interchangeable wording alone.
   Publish separately reviewed revisions before
   launching them or after the last sample, then rebuild and revalidate
   the batch against the updated manifest. In Codex use `fork_turns="none"` and a
@@ -190,7 +193,9 @@ for flags, recovery and examples.
   Add `--local-repair` only after confirming unchanged alignment and
   strictly local meaning. Check the returned scope. For moved passages,
   story-wide implications or uncertainty, use ordinary preparation and
-  reread in full. Reconcile alignment, refresh briefs and resubmit for
+  reread in full. Retry interrupted repairs with identical inputs. Revisit
+  unresolved messages in the local corrections receipt against the new
+  paragraphs. Reconcile alignment, refresh briefs and resubmit for
   fresh validation and independent approval. Use standalone `replace` or
   `normalize --accept` for source-only
   publication. Keep paired repairs together through publication.
@@ -218,10 +223,13 @@ for flags, recovery and examples.
 - **Reviewer before drafting.** Use `book preview --context --entry FIRST
 --limit N` on the first staged group for continuity, opening terms and
   previous endings. Omit `--context` for later previews. Check likely new
-  names, titles, idioms, relationships,
-  speaker ambiguity and suspicious text in context. The short list is a
-  heuristic. Write a concise source-bound brief only for useful decisions
-  or open questions. Prioritize available bilingual work.
+  names, titles, idioms, relationships, speaker ambiguity and suspicious
+  text in context. Include phrases repeated across the staged group.
+  Record recurring decisions early as matching Markdown glossary rows in
+  `$work/provisional/FIRST.md` where FIRST is the first unpublished ID.
+  The reviewer owns this advisory file. Prefer one source per row. Repeat
+  the target for each alias in a parallel list. Keep scene-specific advice
+  in the source-bound brief. Prioritize available bilingual work.
 - **Translator.** Start or recover with `book next --role translator --wait 3m`.
   Use the supplied glossary, earlier bilingual examples and endings first.
   One historical example may cover several speakers. Bundle unresolved
@@ -259,7 +267,11 @@ for flags, recovery and examples.
   `--finding 'block=correction'` arguments as needed. Use zero for the
   title. Send fidelity and continuity problems promptly. Bundle stylistic
   improvements with the range's findings and avoid separate rounds for
-  interchangeable wording. Follow the returned entry and read ahead.
+  interchangeable wording. When measuring a run, tally distinct requests
+  by entry. Count meaning, omissions and speakers under fidelity, recurring
+  terms and references under continuity, and English fluency under style.
+  Retain a short example for each category across compactions.
+  Follow the returned entry and read ahead.
   Inspect changed source and target passages with their neighbors and all
   unread blocks. Reuse verified coverage elsewhere. Look up only missing
   context. Reassess skipped findings on concurrent edits. Reread
@@ -286,7 +298,9 @@ for flags, recovery and examples.
   `--checked TOKEN` only after verifying the sample.
   For a problem, use `--flag TOKEN --finding 'BLOCK=problem'` instead of
   confirming. Continue with the returned sample. Recheck after a dismissal
-  or a new approval. Escalate unresolved disagreements to the operator.
+  or a new approval. Read every additional changed pair alongside the
+  benchmark. Keep the two counts separate. Escalate unresolved
+  disagreements to the operator.
 - **Reviewer during blind checks.** Keep `review --next --wait 3m` active
   through the last sample. For an `Objection`, inspect the displayed pairs
   and neighbors. Use `review --entry ID --reopen --request TOKEN` with
@@ -297,7 +311,8 @@ for flags, recovery and examples.
   `book validate --batch`. Check overlap ranges against both originals,
   voice, terminology, relationships and continuity. Keep both pins and
   exclude only confirmed duplicate stories from reading order. Revisit
-  earlier chapters affected by glossary changes. Confirm that each
+  earlier chapters affected by glossary changes. Reconcile provisional
+  rows with the book glossary before final validation. Confirm that each
   recurring correction was checked across the batch and that any
   revisions were independently reread. Verify each approval matches
   the current pair. Inspect new findings before `book validate --batch
@@ -329,8 +344,9 @@ for flags, recovery and examples.
   first approval from latest approval. Show drafting through the last
   initial submission, final review through the latest approval anywhere
   in the batch and post-approval time through verified delivery.
-  Separate correction requests, distinct edited positions, title changes
-  and repeated displays. State history coverage.
+  Separate correction requests, retries, distinct edited positions, title
+  changes and repeated displays. Check superseded revisions and state
+  history coverage.
   Report measured compaction time and coverage, blind finding to reviewer
   decision time, and uncached input per 1,000 delivered words. Keep waits
   separate from other calls. Count reopened entries and repeated reading.
@@ -338,8 +354,10 @@ for flags, recovery and examples.
   Use the [session metrics](../../README.md#measure-local-handoffs) to count
   executions containing searches, including helper calls. Report how
   they were recognized and any gaps. Separate execution time from long
-  response intervals and compactions. Distinguish fidelity, terminology
-  and stylistic corrections.
+  response intervals and compactions. During long runs compare category
+  rates per 10,000 English words every ten numbered chapters. Check
+  examples if rates shift. Match slow responses to drafting ranges and
+  timed compactions before attributing delays.
 
 ## 4. Verify stored Markdown and any requested build targets
 

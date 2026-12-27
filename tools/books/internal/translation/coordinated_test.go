@@ -1,6 +1,7 @@
 package translation
 
 import (
+	"encoding/json"
 	"io"
 	"os"
 	"strings"
@@ -441,6 +442,252 @@ func repairQueue(t *testing.T, count int) (Options, Options, string) {
 	edit.Input, edit.LocalRepair = "repair.md", true
 	put(t, edit.Input, repairSource)
 	return queue, edit, result
+}
+
+// TestReissuedCorrection distinguishes a repeated request from a different edit
+// to the same block, even after the initial finding has left the active queue.
+func TestReissuedCorrection(t *testing.T) {
+	o := reviewQueue(t, "0037")
+	o.Next, o.Role, o.Limit, o.Entry = false, "reviewer", 2, "0037"
+	request := func(t *testing.T, findings ...string) {
+		t.Helper()
+		reader := o
+		reader.Checkpoint = lastThrough(t, turn(t, reader, "next"))
+		reader.Findings = findings
+		run(t, reader, "next", "Requested corrections", false)
+	}
+	synctest.Test(t, func(t *testing.T) {
+		first := time.Now().UTC().Format(time.RFC3339Nano)
+		request(t, "1=Use the name", "0=Shorten")
+		time.Sleep(time.Second)
+		put(t, "out/test/0037/en.md", "# Afterword\n\nThe child ran.\n\nHe had three books.")
+		request(t, "2=Prefer digits")
+		time.Sleep(time.Second)
+		put(t, "out/test/0037/en.md", "# Afterword\n\nThe child ran.\n\nHe had 3 books.")
+		request(t, "1=Use the name", "1=Use sprinted")
+		put(t, "out/test/0037/en.md", "# Note\n\nThe child ran.\n\nHe had 3 books.")
+		o.Role, o.Limit = "translator", 1
+		next := turn(t, o, "next")
+		if !strings.Contains(next, "1=Use the name") || !strings.Contains(next, "1=Use sprinted") {
+			t.Fatalf("reissuing a finding must still request the edit: %s", next)
+		}
+		stats := turn(t, o, "stats")
+		for _, want := range []string{
+			"0037 corrections requests=4 retries=1",
+			"0037 correction_time=" + first + " requests=2",
+			"0037 correction_time=" + time.Now().UTC().Format(time.RFC3339Nano) + " requests=1",
+			"correction_requests=4 requested_positions=2 edited_positions=2 requested_titles=1 edited_titles=1 entries_with_history=1/1 correction_retries=1",
+		} {
+			if !strings.Contains(stats, want) {
+				t.Errorf("missing %q in %s", want, stats)
+			}
+		}
+	})
+}
+
+// TestCorrectionRevisionSnapshot prevents unrelated replacement text from
+// being counted as an edit to a pending finding on an earlier source.
+func TestCorrectionRevisionSnapshot(t *testing.T) {
+	queue, repair, through := repairQueue(t, 7)
+	queue.Entry, queue.Request = "0037", decisionToken(t, through)
+	queue.Findings = []string{"0=Retitle", "6=Clarify"}
+	run(t, queue, "review", "Requested corrections", false)
+	repair.LocalRepair = false
+	put(t, repair.Input, strings.Replace(repairSource, "\n\n己\n\n庚", "", 1))
+	run(t, repair, "prepare", "Revisit 2 prior corrections", false)
+	put(t, "out/test/0037/en.md", "# Shorter\n\nOne\n\nTwo\n\nThree\n\nFour\n\nFive")
+	repair.Limit = 1
+	stats := turn(t, repair, "stats")
+	for _, want := range []string{
+		"0037 superseded corrections revision=1 requests=2 positions=1 edited=0 title_requested=true title_edited=false",
+		"0037 current corrections revision=2 requests=0 positions=0 edited=0 title_requested=false title_edited=false",
+		"correction_requests=2 requested_positions=1 edited_positions=0 requested_titles=1 edited_titles=0",
+	} {
+		if !strings.Contains(stats, want) {
+			t.Errorf("missing %q in %s", want, stats)
+		}
+	}
+	put(t, repair.Input, repairSource)
+	run(t, repair, "prepare", "0037", false)
+	run(t, repair, "stats", "0037 superseded corrections revision=2 requests=0", false)
+	run(t, repair, "stats", "correction_requests=2 requested_positions=1 edited_positions=0 requested_titles=1 edited_titles=0", false)
+}
+
+// TestInterruptedCorrectionRepair stops after replacing the source, before
+// installing its queue. A retry can only use intact, matching evidence.
+func TestInterruptedCorrectionRepair(t *testing.T) {
+	for _, mode := range []string{"complete", "legacy freeze", "missing", "corrupt", "different source", "changed queue", "changed freeze"} {
+		t.Run(mode, func(t *testing.T) {
+			queue, repair, result := repairQueue(t, 7)
+			queue.Entry, queue.Request, queue.Findings = repair.Entry, decisionToken(t, result), []string{"1=Use first", "2=Spell out"}
+			run(t, queue, "review", "Requested corrections", false)
+			const dir = "out/test/0037/"
+			put(t, dir+"en.md", strings.Replace(repairDraft, "One", "First", 1))
+			repair.LocalRepair = false
+			w := workflow{Options: repair, out: io.Discard}
+			if err := json.Unmarshal([]byte(groupFile(t, "books/story/files.json")), &w.pins); err != nil {
+				t.Fatal(err)
+			}
+			src, err := parse([]byte(repairSource))
+			if err != nil {
+				t.Fatal(err)
+			}
+			staged := src.markdown()
+			if err := w.stageRepair(repair.Entry, staged, []byte(groupFile(t, dir+"frozen"))); err != nil {
+				t.Fatal(err)
+			}
+			if mode == "legacy freeze" {
+				if err := os.Remove(dir + "frozen"); err != nil {
+					t.Fatal(err)
+				}
+				put(t, dir+"correction", w.base(repair.Entry)+digest([]byte(groupFile(t, dir+"source.md"))))
+			}
+			if _, err := w.stagedCorrections(repair.Entry, staged, false); err != nil {
+				t.Fatal(err)
+			}
+			put(t, dir+"correction", w.base(repair.Entry)+digest(staged))
+			put(t, dir+"source.md", string(staged))
+			switch mode {
+			case "missing":
+				if err := os.Remove(dir + "corrections.pending"); err != nil && !os.IsNotExist(err) {
+					t.Fatal(err)
+				}
+			case "corrupt":
+				pending := groupFile(t, dir+"corrections.pending")
+				put(t, dir+"corrections.pending", strings.Replace(pending, "2=Spell out", "2=Altered", 1))
+			case "different source":
+				put(t, repair.Input, strings.Replace(repairSource, "丙改", "丙另", 1))
+			case "changed queue":
+				put(t, dir+"corrections", groupFile(t, dir+"corrections")+"\n")
+			case "changed freeze":
+				put(t, dir+"frozen", "broken")
+			}
+			run(t, repair, "prepare", "0037", false)
+			if _, err := os.Stat(dir + "corrections.pending"); !os.IsNotExist(err) {
+				t.Fatalf("recovery receipt not retired: %v", err)
+			}
+			run(t, repair, "prepare", "0037", false)
+			repair.Limit = 1
+			stats := turn(t, repair, "stats")
+			if mode != "complete" && mode != "legacy freeze" {
+				if !strings.Contains(stats, "correction_requests=unavailable") {
+					t.Fatal(stats)
+				}
+				return
+			}
+			if !strings.Contains(stats, "correction_requests=2 requested_positions=2 edited_positions=1") ||
+				strings.Count(stats, "superseded corrections revision=") != 1 {
+				t.Fatal(stats)
+			}
+			checkRetiredFinding(t, repair, "2=Spell out")
+		})
+	}
+}
+
+// checkRetiredFinding reads an editor's archived message and checks that it
+// cannot become active feedback for the translator on the repaired source.
+func checkRetiredFinding(t *testing.T, repair Options, want string) {
+	t.Helper()
+	_, body, _ := strings.Cut(groupFile(t, "out/test/0037/corrections"), "{")
+	var receipt struct {
+		// Previous contains the measurements retained for each older source.
+		Previous []struct {
+			// Unresolved holds editorial messages to revisit on a full read.
+			Unresolved []edit
+		}
+	}
+	if err := json.Unmarshal([]byte("{"+body), &receipt); err != nil {
+		t.Fatal(err)
+	}
+	if len(receipt.Previous) == 0 || len(receipt.Previous[0].Unresolved) != 1 ||
+		receipt.Previous[0].Unresolved[0].Finding != want {
+		t.Fatalf("missing archived finding %q: %+v", want, receipt)
+	}
+	repair.Input = ""
+	if response := turn(t, repair, "submit"); strings.Contains(response, want) {
+		t.Fatal(response)
+	}
+}
+
+// TestSupersededFindings retains pending instructions through later repairs,
+// including when an older queue did not yet measure requests.
+func TestSupersededFindings(t *testing.T) {
+	for _, mode := range []string{"measured", "legacy"} {
+		t.Run(mode, func(t *testing.T) {
+			queue, repair, result := repairQueue(t, 7)
+			const dir = "out/test/0037/"
+			if mode == "legacy" {
+				header := groupFile(t, dir+"base") + digest([]byte(groupFile(t, dir+"source.md"))) + "\n"
+				put(t, dir+"corrections", header+`[{"block":1,"digest":"`+digest([]byte("One"))+`","finding":"1=Clarify"}]`)
+			} else {
+				queue.Entry, queue.Request, queue.Findings = repair.Entry, decisionToken(t, result), []string{"1=Clarify"}
+				run(t, queue, "review", "Requested corrections", false)
+			}
+			repair.LocalRepair, repair.Limit = false, 1
+			run(t, repair, "prepare", "Revisit 1 prior corrections", false)
+			put(t, repair.Input, strings.Replace(repairSource, "丙改", "丙另", 1))
+			run(t, repair, "prepare", "0037", false)
+			checkRetiredFinding(t, repair, "1=Clarify")
+			if mode == "legacy" {
+				run(t, repair, "stats", "correction_requests=unavailable", false)
+			}
+		})
+	}
+}
+
+// TestMissingRepairHistory keeps unknown counts distinct from measured zero.
+func TestMissingRepairHistory(t *testing.T) {
+	for _, missing := range []bool{false, true} {
+		_, repair, _ := repairQueue(t, 7)
+		if missing {
+			if err := os.Remove("out/test/0037/corrections"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		run(t, repair, "prepare", "0037", false)
+		repair.Limit, repair.LocalRepair = 1, false
+		if missing {
+			run(t, repair, "stats", "correction_requests=unavailable", false)
+		} else {
+			run(t, repair, "stats", "correction_requests=0 requested_positions=0", false)
+		}
+	}
+}
+
+// TestRevertedCorrectionHistory refuses a receipt restored from an earlier
+// source after its replacement was already frozen.
+func TestRevertedCorrectionHistory(t *testing.T) {
+	_, repair, _ := repairQueue(t, 7)
+	run(t, repair, "prepare", "0037", false)
+	const dir = "out/test/0037/"
+	original, stale := groupFile(t, dir+"source.md"), groupFile(t, dir+"corrections")
+	put(t, repair.Input, strings.Replace(original, "丙改", "丙另", 1))
+	run(t, repair, "prepare", "0037", false)
+	put(t, dir+"corrections", stale)
+	put(t, repair.Input, original)
+	repair.LocalRepair = false
+	run(t, repair, "prepare", "0037", false)
+	repair.Limit = 1
+	run(t, repair, "stats", "correction_requests=unavailable", false)
+}
+
+// TestEarlierCorrectionReceipt keeps old aggregate counts while acknowledging
+// the missing request times and retry coverage.
+func TestEarlierCorrectionReceipt(t *testing.T) {
+	_, repair, _ := repairQueue(t, 7)
+	const dir = "out/test/0037/"
+	header := groupFile(t, dir+"base") + digest([]byte(groupFile(t, dir+"source.md"))) + "\n"
+	wording := digest([]byte("One"))
+	put(t, dir+"corrections", header+`{"edits":[{"block":1,"digest":"`+wording+`","finding":"1=Clarify"}],`+
+		`"history":{"requests":1,"positions":{"1":"`+wording+`"}}}`)
+	put(t, "out/test/0037/en.md", strings.Replace(repairDraft, "One", "First", 1))
+	run(t, repair, "prepare", "0037", false)
+	repair.LocalRepair, repair.Limit = false, 1
+	stats := turn(t, repair, "stats")
+	if !strings.Contains(stats, "correction_requests=1 requested_positions=1 edited_positions=1") ||
+		!strings.Contains(stats, "correction_retries=unavailable timed_requests=0/1") {
+		t.Fatal(stats)
+	}
 }
 
 // TestLocalRepair requires fresh confirmation and validation even when only the source changed.

@@ -558,3 +558,40 @@
         Disclose incomplete history. Separate drafting, final review and
         post-approval time. Keep formatting and pin updates out of active
         reading and preserve all checks.
+- description: Carry an emerging name across handoffs
+  vars:
+    request: >-
+      A character appears once in each staged chapter. We have agreed how
+      to translate two names for her. Should I edit the shared glossary
+      while readers work and list both aliases against one target?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Check recurring terms across the group. Have the reviewer put each
+        alias and matching target in the provisional table for the first
+        unpublished entry. Keep the shared glossary stable until delivery,
+        then reconcile the terms and check earlier occurrences.
+- description: Check a change outside the blind benchmark
+  vars:
+    request: >-
+      A revision changed only paragraph 91, which was outside the six
+      benchmark pairs. Can I reuse my earlier confirmation?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Require a fresh check of the new approval with the benchmark and
+        the changed pair. Keep prior findings hidden, count supplemental
+        coverage separately and inspect all displayed passages.
+- description: Investigate an apparent change in editorial standards
+  vars:
+    request: >-
+      Corrections doubled after compaction. Does that mean translation
+      quality fell or that the reviewer started polishing synonyms?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Check per-category rates against English body words in comparable
+        chapter groups, excluding retries and accounting for repairs and
+        incomplete history. Check examples against the same criteria.
+        Match timing evidence to affected ranges and avoid inferring cause
+        from time or count alone.

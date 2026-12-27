@@ -348,7 +348,7 @@ func TestUsageAliases(t *testing.T) {
 | 李三江 | Li Sanjiang | 太爺 is Great-Grandpa. |
 | 劉遠 | Liu Yuan | 遠 means distant. |
 | 遠子 | Yuanzi | Also 小遠 at home.
-| 小遠, 李小遠 | Yuan | 小遠 is a nickname. |
+| 小遠, 李小遠 | Yuan, Yuan | 小遠 is a nickname. |
 `)
 	run(t, o, "prepare", "0037", false)
 	o.Role, o.Limit = "translator", 1
@@ -366,6 +366,44 @@ func TestPairedNames(t *testing.T) {
 	put(t, "books/story/glossary.md", "| 小遠, 他 | Little Yuan, he | names |\n")
 	put(t, "out/test/0037/en.md", "# Chapter 37\n\nThe boy ran.\n\nHe had 3 books.")
 	run(t, o, "validate", "Little Yuan", false)
+}
+
+// TestAmbiguousGlossary rejects mismatched lists even when the draft uses none of the terms.
+func TestAmbiguousGlossary(t *testing.T) {
+	o := fixture(t)
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Chapter 37\n\nLittle Yuan ran.\n\nHe had 3 books.")
+	o.Accept = true
+	for _, row := range []string{
+		"| 編外隊長, 外隊, 副隊 | unofficial commander, deputy commander |",
+		"| 老田頭, 老田 | Old Tian |",
+		"| 老田頭, 老田 | Old Tian, Tian, Mr. Tian |",
+		"| 老田頭, 老田 | |",
+	} {
+		put(t, "books/story/glossary.md", "## People\n\n| Source | English |\n| --- | --- |\n"+row+"\n")
+		run(t, o, "validate", "books/story/glossary.md:5: ambiguous mapping", true)
+	}
+	put(t, "books/story/glossary.md", "| 編外隊長, 外隊, 副隊 | unofficial commander, , deputy commander |\n")
+	run(t, o, "validate", "glossary.md:1: empty source or target in pair 2", true)
+}
+
+// TestGlossaryCoverage checks each alias independently and keeps commas inside a single title.
+func TestGlossaryCoverage(t *testing.T) {
+	o := fixture(t)
+	put(t, "books/story/glossary.md", `| 小遠, 李小遠 | Little Yuan / Yuanzi, Little Yuan | names |
+| 《千千闕歌》 | _A Thousand, Thousand Songs_ | song |
+`)
+	replaceSource(t, "0037", "# Title\n\n小遠跑了。\n\n李小遠回來了。\n\n《千千闕歌》")
+	run(t, o, "prepare", "0037", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nYuanzi ran.\n\nLittle Yuan returned.\n\n_A Thousand, Thousand Songs_")
+	run(t, o, "validate", "0037", false)
+	run(t, o, "status", "Pending findings: 0", false)
+	put(t, "out/test/0037/en.md", "# Title\n\nYuanzi ran.\n\nYuanzi returned.\n\n_A Thousand_")
+	out := turn(t, o, "validate")
+	if !strings.Contains(out, "block 2: check 李小遠 → Little Yuan") ||
+		!strings.Contains(out, "block 3: check 《千千闕歌》 → A Thousand, Thousand Songs") {
+		t.Fatal(out)
+	}
 }
 
 // TestPackage exports only verified pairs and keeps metadata out of the reader copy.
@@ -1551,9 +1589,10 @@ func TestStagedCorrectionCounts(t *testing.T) {
 	later.Role, later.Checkpoint, later.Findings = "translator", "", nil
 	run(t, later, "next", "1=Use sprinted", false)
 	run(t, o, "stats", "correction_requests=1 requested_positions=1 edited_positions=0", false)
+	run(t, o, "stats", "entries_with_history=1/2", false)
 }
 
-// TestRepairedCorrectionCounts keeps later requests usable without claiming complete history.
+// TestRepairedCorrectionCounts keeps retired findings separate from the new queue.
 func TestRepairedCorrectionCounts(t *testing.T) {
 	o := reviewQueue(t, "0037")
 	request := func(finding string) {
@@ -1569,10 +1608,17 @@ func TestRepairedCorrectionCounts(t *testing.T) {
 	repair.Entry, repair.Input, repair.Next = "0037", "repair.md", false
 	put(t, repair.Input, strings.Replace(groupFile(t, "out/test/0037/source.md"), "跑", "走", 1))
 	run(t, repair, "prepare", "0037", false)
+	run(t, repair, "prepare", "0037", false)
 	request("1=Use walked")
 	o.Next, o.Entry, o.Role, o.Limit = false, "0037", "translator", 1
 	run(t, o, "next", "1=Use walked", false)
-	run(t, o, "stats", "correction_requests=unavailable", false)
+	stats := turn(t, o, "stats")
+	if strings.Count(stats, "0037 superseded corrections revision=") != 1 ||
+		!strings.Contains(stats, "0037 superseded corrections revision=1 requests=1") ||
+		!strings.Contains(stats, "0037 corrections requests=2 retries=0") ||
+		!strings.Contains(stats, "correction_requests=2 requested_positions=1 edited_positions=1") {
+		t.Fatal(stats)
+	}
 }
 
 // TestCorrectionCounts separates retried requests, revised paragraphs and title edits.
@@ -1602,7 +1648,7 @@ func TestCorrectionCounts(t *testing.T) {
 	o.Input = "repair.md"
 	put(t, o.Input, strings.Replace(groupFile(t, "out/test/0038/source.md"), "跑", "走", 1))
 	run(t, o, "prepare", "0038", false)
-	run(t, report, "stats", "correction_requests=3 requested_positions=1 edited_positions=1 requested_titles=1 edited_titles=1 entries_with_history=1/2", false)
+	run(t, report, "stats", "correction_requests=4 requested_positions=2 edited_positions=2 requested_titles=1 edited_titles=1 entries_with_history=2/2 correction_retries=2", false)
 }
 
 // TestLegacyCorrections retains pending findings without inventing their history.

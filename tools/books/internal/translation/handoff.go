@@ -110,8 +110,15 @@ type edit struct {
 type correctionQueue struct {
 	// Edits contains the outstanding findings at the last save.
 	Edits []edit `json:"edits"`
-	// History is absent when missing or superseded receipts prevent a full count.
+	// History is absent when missing receipts prevent a full count.
 	History *correctionHistory `json:"history,omitempty"`
+	// Previous preserves measurements only. Retired findings cannot request changes.
+	Previous []correctionRevision `json:"previous,omitempty"`
+}
+
+// correctionHeader binds findings and their measurements to one source and base.
+func (w *workflow) correctionHeader(id string, source []byte) string {
+	return w.base(id) + digest(source) + "\n"
 }
 
 // encodeCorrections binds the current findings and their counts to the same source.
@@ -120,7 +127,7 @@ func (w *workflow) encodeCorrections(id string, source []byte, queue correctionQ
 	if err != nil {
 		return nil, fmt.Errorf("encode corrections for %s: %w", id, err)
 	}
-	return append([]byte(w.base(id)+digest(source)+"\n"), data...), nil
+	return append([]byte(w.correctionHeader(id, source)), data...), nil
 }
 
 // activeEdits carries forward only requests for the same source and unchanged blocks.
@@ -138,7 +145,7 @@ func (w *workflow) readCorrections(id string, source []byte, title string, lines
 	if err != nil && !os.IsNotExist(err) {
 		return correctionQueue{}, fmt.Errorf("read corrections: %w", err)
 	}
-	body, ok := strings.CutPrefix(string(data), w.base(id)+digest(source)+"\n")
+	body, ok := strings.CutPrefix(string(data), w.correctionHeader(id, source))
 	if !ok {
 		// A later request cannot reconstruct missing or pre-repair history.
 		return correctionQueue{}, nil
@@ -152,11 +159,20 @@ func (w *workflow) readCorrections(id string, source []byte, title string, lines
 	if err != nil {
 		return correctionQueue{}, fmt.Errorf("decode corrections: %w", err)
 	}
-	if !queue.History.valid(len(queue.Edits)) {
+	if !queue.History.valid() || queue.History.Requests < len(queue.Edits) ||
+		len(queue.Edits) == 0 && queue.History.Requests > 0 {
 		queue.History = nil
 	}
 	if queue.Edits == nil || len(queue.Edits) == 0 && queue.History == nil {
 		return correctionQueue{}, fmt.Errorf("empty corrections receipt")
+	}
+	// Older counters have no timestamps. Their last saved messages still
+	// identify retries, including when a translator has since edited the text.
+	if h := queue.History; h != nil && h.Findings == nil {
+		h.Findings = make(map[string]time.Time, len(queue.Edits))
+		for _, e := range queue.Edits {
+			h.Findings[digest([]byte(e.Finding))] = time.Time{}
+		}
 	}
 	active := queue.Edits[:0]
 	for _, e := range queue.Edits {
@@ -210,7 +226,7 @@ func (w *workflow) recordEdits(id string, source []byte, title string, lines []s
 		return fmt.Errorf("check edits: %w", err)
 	}
 	if queue.History != nil {
-		queue.History.add(queue.Edits[prior:])
+		queue.History.add(queue.Edits[prior:], len(w.Findings))
 	}
 	data, err := w.encodeCorrections(id, source, queue)
 	if err != nil {
@@ -565,11 +581,10 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 		}
 	}
 	fmt.Fprintf(w.out, "Entry: %s\nDraft: %s\n", id, w.local(id, w.To+".md"))
-	terms, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("read glossary: %w", err)
+	glossary, provisional, err := w.handoffTerms(id)
+	if err != nil {
+		return fmt.Errorf("terms for %s: %w", id, err)
 	}
-	glossary := string(terms)
 	if start == 0 || w.At == "" {
 		if err := w.showContinuity(id, raw, glossary); err != nil {
 			return fmt.Errorf("continuity for %s: %w", id, err)
@@ -587,8 +602,15 @@ func (w *workflow) translatorInput(i int, raw, draft []byte) error {
 		fmt.Fprintf(w.out, "Draft ending: %s\n%s\n", dst.Title, strings.Join(done[max(0, start-3):], "\n\n"))
 	}
 	end := start + min(w.Limit, len(lines)-start)
-	unlisted := w.showTerms(glossary, src.Title+"\n"+strings.Join(lines[start:end], "\n"))
-	w.showHistory(i, unlisted, glossary, at)
+	text := src.Title + "\n" + strings.Join(lines[start:end], "\n")
+	matches := w.showTerms("Glossary", glossary, text)
+	if provisional != "" {
+		matches = append(matches, w.showTerms("Provisional", provisional, text)...)
+		glossary += "\n" + provisional
+	}
+	if language, _, _ := strings.Cut(w.From, "-"); strings.EqualFold(language, "zh") {
+		w.showHistory(i, maskKnownTerms(text, matches), glossary, at)
+	}
 	fmt.Fprintln(w.out, "Source:", src.Title)
 	if src.Author != "" {
 		fmt.Fprintln(w.out, "Author:", src.Author)
@@ -696,13 +718,34 @@ func (w *workflow) showNotes() error {
 // usageAlias extracts Chinese names and phrases in usage notes, ignoring isolated characters.
 var usageAlias = regexp.MustCompile(`\p{Han}{2,}`)
 
-// showTerms includes usage aliases as context and masks known terms before
-// looking for historical examples so that fragments cannot outrank the glossary.
-func (w *workflow) showTerms(glossary, text string) string {
-	fmt.Fprintln(w.out, "Glossary:")
+// handoffTerms scopes advisory rows to the current unpublished run. They
+// never participate in validation, publication keys or blind review.
+func (w *workflow) handoffTerms(id string) (string, string, error) {
+	glossary, _, err := readGlossary(filepath.Join(w.Book, "glossary.md"))
+	if err != nil {
+		return "", "", fmt.Errorf("book terms: %w", err)
+	}
+	if w.pin(id, w.To) == "" {
+		for _, first := range w.ids {
+			if w.pin(first, w.To) == "" {
+				local, _, err := readGlossary(filepath.Join(w.Work, "provisional", first+".md"))
+				if err != nil {
+					return "", "", fmt.Errorf("provisional terms: %w", err)
+				}
+				return glossary, local, nil
+			}
+		}
+	}
+	return glossary, "", nil
+}
+
+// showTerms displays matching rows and returns their source forms and
+// usage aliases. Both tables see the same unmasked text.
+func (w *workflow) showTerms(label, glossary, text string) []string {
+	shown := false
 	language, _, _ := strings.Cut(w.From, "-")
 	chinese := strings.EqualFold(language, "zh")
-	var mask []string
+	var matches []string
 	for _, row := range strings.Split(glossary, "\n") {
 		cells := strings.Split(row, "|")
 		if len(cells) < 4 || cells[0] != "" {
@@ -716,18 +759,30 @@ func (w *workflow) showTerms(glossary, text string) string {
 		for _, term := range terms {
 			if term != "" && strings.Contains(text, term) {
 				matched = true
-				mask = append(mask, term, " ")
+				matches = append(matches, term)
 			}
 		}
 		if matched {
+			if !shown {
+				fmt.Fprintln(w.out, label+":")
+				shown = true
+			}
 			for i := range cells {
 				cells[i] = strings.TrimSpace(cells[i])
 			}
 			fmt.Fprintln(w.out, strings.Join(cells, "|"))
 		}
 	}
-	if !chinese {
-		return ""
+	return matches
+}
+
+// maskKnownTerms hides longer matches first so a nickname cannot leave
+// part of a full name in the historical search.
+func maskKnownTerms(text string, matches []string) string {
+	slices.SortFunc(matches, func(a, b string) int { return len(b) - len(a) })
+	mask := make([]string, 0, 2*len(matches))
+	for _, term := range matches {
+		mask = append(mask, term, " ")
 	}
 	return strings.NewReplacer(mask...).Replace(text)
 }

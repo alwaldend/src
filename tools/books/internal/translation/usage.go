@@ -3,12 +3,14 @@ package translation
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"math"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -61,12 +63,63 @@ type sessionUsage struct {
 	compactions int
 	// completions counts distinct local compaction items completed in the window.
 	completions int
-	// timed counts completions with both endpoints in the window.
-	timed int
+	// windows holds distinct local compactions with both endpoints measured.
+	windows []compactionWindow
 	// compactionElapsed sums only measured intervals, independent of token costs.
 	compactionElapsed time.Duration
 	// activity summarizes sequential execution receipts without retaining command text.
 	activity sessionActivity
+}
+
+// compactionWindow uses the item's own timestamps, independent of receipt order.
+type compactionWindow struct {
+	// start marks the beginning of compaction.
+	start time.Time
+	// end marks its completion.
+	end time.Time
+}
+
+// timedResponse relates one large dispatch to the previous tool result.
+type timedResponse struct {
+	// start marks the previous tool return.
+	start time.Time
+	// end marks dispatch of the new call.
+	end time.Time
+	// previousStart identifies the preceding exec when its dispatch was observed.
+	previousStart time.Time
+	// tokens separates cached input and output for this response alone.
+	tokens counters
+	// overlap counts time covered by at least one measured compaction.
+	overlap time.Duration
+}
+
+// elapsed excludes measured compactions from the return-to-dispatch interval.
+func (r timedResponse) elapsed() time.Duration {
+	return r.end.Sub(r.start) - r.overlap
+}
+
+// rate estimates output throughput across a positive adjusted interval.
+func (r timedResponse) rate() float64 {
+	return float64(r.tokens.Output) / r.elapsed().Seconds()
+}
+
+// timedOverlap clips chronological compaction windows to the response and
+// counts each covered interval once even when two windows overlap.
+func (r timedResponse) timedOverlap(windows []compactionWindow) time.Duration {
+	span := r.end.Sub(r.start)
+	var overlap, coveredThrough time.Duration
+	for _, window := range windows {
+		start := max(coveredThrough, window.start.Sub(r.start))
+		if start >= span {
+			break
+		}
+		end := min(span, window.end.Sub(r.start))
+		if end > start {
+			overlap += end - start
+			coveredThrough = end
+		}
+	}
+	return overlap
 }
 
 // sessionActivity relates an outer execution to its nested command receipts.
@@ -83,8 +136,8 @@ type sessionActivity struct {
 	observed bool
 	// lastResult is the last observed tool return in the measurement window.
 	lastResult time.Time
-	// compacted records measured compaction time at the last return.
-	compacted time.Duration
+	// previousStart is zero when the last result has no matching exec.
+	previousStart time.Time
 	// executions counts completed exec calls within the window.
 	executions int
 	// observedCalls counts completed executions with command evidence.
@@ -99,8 +152,8 @@ type sessionActivity struct {
 	waitElapsed time.Duration
 	// otherElapsed measures observed calls without a wait flag.
 	otherElapsed time.Duration
-	// longResponses counts timed responses of at least 1,200 output tokens.
-	longResponses int
+	// longResponses holds timed responses of at least 1,200 output tokens.
+	longResponses []timedResponse
 	// longOutput sums output tokens in those responses.
 	longOutput int64
 	// longElapsed excludes measured compactions between return and dispatch.
@@ -195,7 +248,9 @@ func (u *sessionUsage) recordTool(row requestRecord) {
 			a.wait = a.wait || wait
 		}
 	case row.Type == "response_item" && (p.Type == "custom_tool_call_output" || p.Type == "function_call_output"):
+		a.previousStart = time.Time{}
 		if a.call != "" && a.call == p.Call && !row.Timestamp.Before(a.started) {
+			a.previousStart = a.started
 			a.executions++
 			elapsed := row.Timestamp.Sub(a.started)
 			if a.observed {
@@ -212,24 +267,52 @@ func (u *sessionUsage) recordTool(row requestRecord) {
 				a.lookupElapsed += elapsed
 			}
 		}
-		a.call, a.lastResult, a.compacted = "", row.Timestamp, u.compactionElapsed
+		a.call, a.lastResult = "", row.Timestamp
 	}
 }
 
 // measureResponse estimates the interval spent producing one large tool call.
 // Only link a fresh usage receipt immediately following its dispatch.
-func (u *sessionUsage) measureResponse(at time.Time, output int64) {
+func (u *sessionUsage) measureResponse(at time.Time, tokens counters) {
 	a := &u.activity
 	if a.call == "" || a.lastResult.IsZero() || at.Before(a.started) || at.Sub(a.started) > time.Second {
 		return
 	}
-	elapsed := a.started.Sub(a.lastResult) - (u.compactionElapsed - a.compacted)
-	a.lastResult = time.Time{}
-	if output >= 1200 && elapsed > 0 && elapsed < math.MaxInt64-a.longElapsed {
-		a.longResponses++
-		a.longOutput += output
-		a.longElapsed += elapsed
+	if tokens.Output >= 1200 && a.started.After(a.lastResult) {
+		a.longResponses = append(a.longResponses, timedResponse{
+			start: a.lastResult, end: a.started, previousStart: a.previousStart, tokens: tokens,
+		})
 	}
+	a.lastResult = time.Time{}
+}
+
+// summarizeIntervals matches by time after all compaction receipts have arrived.
+// Only positive adjusted intervals contribute to the aggregate or ranking.
+func (u *sessionUsage) summarizeIntervals() {
+	slices.SortFunc(u.windows, func(a, b compactionWindow) int {
+		return cmp.Or(a.start.Compare(b.start), a.end.Compare(b.end))
+	})
+	a := &u.activity
+	slices.SortFunc(a.longResponses, func(a, b timedResponse) int {
+		return a.start.Compare(b.start)
+	})
+	windows := u.windows
+	measured := a.longResponses[:0]
+	for _, response := range a.longResponses {
+		for len(windows) > 0 && !windows[0].end.After(response.start) {
+			windows = windows[1:]
+		}
+		response.overlap = response.timedOverlap(windows)
+		if elapsed := response.elapsed(); elapsed > 0 && elapsed < math.MaxInt64-a.longElapsed {
+			measured = append(measured, response)
+			a.longOutput += response.tokens.Output
+			a.longElapsed += elapsed
+		}
+	}
+	a.longResponses = measured
+	slices.SortFunc(a.longResponses, func(a, b timedResponse) int {
+		return cmp.Or(cmp.Compare(a.rate(), b.rate()), a.start.Compare(b.start))
+	})
 }
 
 // countCompaction uses item times for elapsed work. The log timestamp can
@@ -261,7 +344,7 @@ func (u *sessionUsage) countCompaction(row requestRecord, start, end time.Time, 
 		return
 	}
 	u.compactionElapsed += elapsed
-	u.timed++
+	u.windows = append(u.windows, compactionWindow{start: started, end: completed})
 }
 
 // countRequest deduplicates before applying the window. A copy with a later
@@ -299,7 +382,7 @@ func (u *sessionUsage) countRequest(row requestRecord, selected bool, seen map[s
 	u.tokens.Cached += c.Cached
 	u.tokens.Output += c.Output
 	u.requests++
-	u.measureResponse(row.Timestamp, c.Output)
+	u.measureResponse(row.Timestamp, c)
 	return nil
 }
 
@@ -363,6 +446,7 @@ func usage(path string, start, end time.Time, seen map[string]requestUsage) (ses
 	if err := scanner.Err(); err != nil {
 		return sessionUsage{}, fmt.Errorf("scan session: %w", err)
 	}
+	result.summarizeIntervals()
 	if result.records {
 		for id := range compacted {
 			if r := seen[id]; r.selected && r.thread == result.thread {
@@ -490,12 +574,12 @@ func (w *workflow) showUsage(start, end time.Time) error {
 			fmt.Fprint(w.out, " source=legacy-cumulative")
 		}
 		elapsed := "unavailable"
-		if u.timed > 0 {
+		if len(u.windows) > 0 {
 			elapsed = u.compactionElapsed.String()
 		}
-		fmt.Fprintf(w.out, " compaction_elapsed=%s timed_compactions=%d/%d\n", elapsed, u.timed, u.completions)
+		fmt.Fprintf(w.out, " compaction_elapsed=%s timed_compactions=%d/%d\n", elapsed, len(u.windows), u.completions)
 		a := u.activity
-		if a.executions > 0 {
+		if a.executions > 0 || len(a.longResponses) > 0 {
 			fmt.Fprintf(w.out, "%s executions=%d", role, a.executions)
 			if a.observedCalls > 0 {
 				fmt.Fprintf(w.out, " lookup_calls=%d lookup_elapsed=%s", a.lookups, a.lookupElapsed)
@@ -509,12 +593,34 @@ func (w *workflow) showUsage(start, end time.Time) error {
 			} else {
 				fmt.Fprint(w.out, " wait_calls=unavailable other_calls=unavailable")
 			}
-			if a.longResponses > 0 {
+			if len(a.longResponses) > 0 {
 				fmt.Fprintf(w.out, " long_responses=%d long_output=%d long_elapsed=%s long_tokens_per_second=%.2f",
-					a.longResponses, a.longOutput, a.longElapsed, float64(a.longOutput)/a.longElapsed.Seconds())
+					len(a.longResponses), a.longOutput, a.longElapsed, float64(a.longOutput)/a.longElapsed.Seconds())
 			}
 			fmt.Fprintln(w.out)
 		}
+		u.showIntervals(w.out, role)
 	}
 	return nil
+}
+
+// showIntervals prints compaction times and the five lowest adjusted rates
+// without exposing commands, request IDs or draft text.
+func (u *sessionUsage) showIntervals(out io.Writer, role string) {
+	for i, window := range u.windows {
+		fmt.Fprintf(out, "%s compaction_window=%d/%d start=%s end=%s elapsed=%s\n",
+			role, i+1, len(u.windows), window.start.UTC().Format(time.RFC3339Nano),
+			window.end.UTC().Format(time.RFC3339Nano), window.end.Sub(window.start))
+	}
+	responses := u.activity.longResponses
+	for i, r := range responses[:min(5, len(responses))] {
+		previous := "unavailable"
+		if !r.previousStart.IsZero() {
+			previous = r.start.Sub(r.previousStart).String()
+		}
+		fmt.Fprintf(out, "%s slow_response=%d/%d start=%s end=%s output=%d cached=%d uncached=%d "+
+			"adjusted_elapsed=%s tokens_per_second=%.2f timed_overlap=%s previous_execution=%s\n",
+			role, i+1, len(responses), r.start.UTC().Format(time.RFC3339Nano), r.end.UTC().Format(time.RFC3339Nano),
+			r.tokens.Output, r.tokens.Cached, r.tokens.Input-r.tokens.Cached, r.elapsed(), r.rate(), r.overlap, previous)
+	}
 }

@@ -370,8 +370,8 @@ func TestDraftingTime(t *testing.T) {
 		run(t, o, "advance", "Submitted", false)
 		stats := turn(t, o, "stats")
 		for _, want := range []string{
-			"0037 drafting blocks=1-1 words=3 elapsed=30s wpm=6.0",
-			"0037 drafting blocks=2-2 words=4 elapsed=15s wpm=16.0",
+			"0037 drafting blocks=1-1 words=3 elapsed=30s wpm=6.0 start=2000-01-01T01:00:00Z end=2000-01-01T01:00:30Z",
+			"0037 drafting blocks=2-2 words=4 elapsed=15s wpm=16.0 start=2000-01-01T01:00:30Z end=2000-01-01T01:00:45Z",
 			"Observed span:",
 		} {
 			if !strings.Contains(stats, want) {

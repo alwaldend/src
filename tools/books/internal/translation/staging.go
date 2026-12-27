@@ -22,23 +22,100 @@ func (w *workflow) entryGroup() ([]string, error) {
 	return w.ids[first : first+w.Limit], nil
 }
 
+// correctionRecoveryKey binds a pending receipt to the old freeze, outstanding
+// queue, intended replacement and exact bytes prepared before restaging.
+func (w *workflow) correctionRecoveryKey(id string, staged, receipt []byte) (string, error) {
+	previous, err := os.ReadFile(w.local(id, "corrections"))
+	if err != nil {
+		return "", fmt.Errorf("read prior corrections: %w", err)
+	}
+	frozen, err := os.ReadFile(w.local(id, "frozen"))
+	if err != nil && !os.IsNotExist(err) {
+		return "", fmt.Errorf("read prior freeze: %w", err)
+	}
+	key := w.correctionHeader(id, staged) + digest(frozen) + digest(previous) + digest(receipt)
+	return digest([]byte(key)), nil
+}
+
+// recoverCorrections completes an interrupted replacement only when the
+// saved evidence still matches. A stale receipt cannot restore a lost count.
+func (w *workflow) recoverCorrections(id string, staged []byte) ([]byte, error) {
+	pending, err := os.ReadFile(w.local(id, "corrections.pending"))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read pending corrections: %w", err)
+	}
+	header, receipt, ok := bytes.Cut(pending, []byte("\n"))
+	if !ok || !bytes.HasPrefix(receipt, []byte(w.correctionHeader(id, staged))) {
+		return nil, nil
+	}
+	key, err := w.correctionRecoveryKey(id, staged, receipt)
+	if err != nil || string(header) != key {
+		return nil, nil
+	}
+	return receipt, nil
+}
+
+// stagedCorrections prepares an empty queue for a fresh or repaired source.
+// A nil result leaves identical retries and missing histories alone.
+func (w *workflow) stagedCorrections(id string, staged []byte, fresh bool) ([]byte, error) {
+	queue := correctionQueue{Edits: []edit{}, History: &correctionHistory{Positions: map[int]string{}}}
+	if !fresh {
+		old, err := w.stagedSource(id)
+		// A legacy handoff without a freeze can already expose the new
+		// source while the old correction queue is still installed.
+		if err != nil || bytes.Equal(old, staged) {
+			receipt, err := w.recoverCorrections(id, staged)
+			if err != nil {
+				return nil, fmt.Errorf("recover interrupted source repair: %w", err)
+			}
+			return receipt, nil
+		}
+		queue.Previous = w.correctionRevisions(id, old, true)
+		if queue.Previous == nil {
+			// A restored source must not revive an older receipt left after
+			// an interrupted restage. Keep its bytes as superseded evidence.
+			data, err := os.ReadFile(w.local(id, "corrections"))
+			if err != nil && !os.IsNotExist(err) {
+				return nil, fmt.Errorf("check superseded corrections: %w", err)
+			}
+			if bytes.HasPrefix(data, []byte(w.correctionHeader(id, staged))) {
+				return append([]byte("superseded\n"), data...), nil
+			}
+			return nil, nil
+		}
+	}
+	data, err := w.encodeCorrections(id, staged, queue)
+	if err != nil {
+		return nil, fmt.Errorf("encode review history: %w", err)
+	}
+	if !fresh {
+		key, err := w.correctionRecoveryKey(id, staged, data)
+		if err != nil {
+			return nil, fmt.Errorf("bind correction history: %w", err)
+		}
+		if err := save(w.local(id, "corrections.pending"), append([]byte(key+"\n"), data...)); err != nil {
+			return nil, fmt.Errorf("stage correction history: %w", err)
+		}
+	}
+	return data, nil
+}
+
 // freezeSource records the exact reference and whether publication must update its pin.
 func (w *workflow) freezeSource(id string, staged []byte, paired bool) error {
 	_, prior := os.Lstat(w.local(id, ""))
+	var corrections []byte
+	if os.IsNotExist(prior) || paired {
+		data, err := w.stagedCorrections(id, staged, os.IsNotExist(prior))
+		if err != nil {
+			return fmt.Errorf("prepare review history: %w", err)
+		}
+		corrections = data
+	}
 	if err := save(w.local(id, "base"), []byte(w.base(id))); err != nil {
 		return fmt.Errorf("record source: %w", err)
-	}
-	// Only a fresh handoff establishes zero requests. A retry or a source
-	// repair must preserve prior findings, even when their history is missing.
-	if os.IsNotExist(prior) {
-		queue := correctionQueue{Edits: []edit{}, History: &correctionHistory{Positions: map[int]string{}}}
-		data, err := w.encodeCorrections(id, staged, queue)
-		if err != nil {
-			return fmt.Errorf("initialize review history: %w", err)
-		}
-		if err := save(w.local(id, "corrections"), data); err != nil {
-			return fmt.Errorf("save initial review history: %w", err)
-		}
 	}
 	if paired {
 		if err := save(w.local(id, "correction"), []byte(w.base(id)+digest(staged))); err != nil {
@@ -48,8 +125,19 @@ func (w *workflow) freezeSource(id string, staged []byte, paired bool) error {
 	if err := save(w.local(id, "source.md"), staged); err != nil {
 		return fmt.Errorf("stage original: %w", err)
 	}
+	// Replace outstanding findings only after replacing their reference.
+	if corrections != nil {
+		if err := save(w.local(id, "corrections"), corrections); err != nil {
+			return fmt.Errorf("save review history: %w", err)
+		}
+	}
 	if err := save(w.local(id, "frozen"), []byte(w.sourceRecord(id, staged))); err != nil {
 		return fmt.Errorf("freeze source: %w", err)
+	}
+	if paired {
+		if err := os.Remove(w.local(id, "corrections.pending")); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("retire pending corrections: %w", err)
+		}
 	}
 	return nil
 }

@@ -56,9 +56,9 @@ func (w *workflow) preview(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("select sources: %w", err)
 	}
-	glossary, err := os.ReadFile(filepath.Join(w.Book, "glossary.md"))
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("read glossary: %w", err)
+	glossary, provisional, err := w.handoffTerms(w.Entry)
+	if err != nil {
+		return fmt.Errorf("preview terms: %w", err)
 	}
 	start, _ := slices.BinarySearch(w.ids, w.Entry)
 	recent := make([]string, 0, 5)
@@ -75,7 +75,10 @@ func (w *workflow) preview(ctx context.Context) error {
 			recent = append(recent, string(raw))
 		}
 	}
-	for _, id := range ids {
+	var group []string
+	known := glossary + "\n" + provisional
+	prior := known + "\n" + strings.Join(recent, "\n")
+	for index, id := range ids {
 		if err := ctx.Err(); err != nil {
 			return fmt.Errorf("preview %s: %w", id, err)
 		}
@@ -89,23 +92,59 @@ func (w *workflow) preview(ctx context.Context) error {
 		}
 		lines := blocks.Split(src.body, -1)
 		if w.Continuity && id == w.Entry {
-			if err := w.showContinuity(id, raw, string(glossary)); err != nil {
+			if err := w.showContinuity(id, raw, glossary); err != nil {
 				return fmt.Errorf("preview context for %s: %w", id, err)
 			}
 			if err := w.endings(start); err != nil {
 				return fmt.Errorf("preview ending before %s: %w", id, err)
 			}
-			w.showTerms(string(glossary), src.Title+"\n"+strings.Join(lines[:min(len(lines), DefaultRange)], "\n"))
+			w.showTerms("Glossary", glossary, src.Title+"\n"+strings.Join(lines[:min(len(lines), DefaultRange)], "\n"))
 		}
 		fmt.Fprintf(w.out, "%s %s (blocks: %d)\n", id, src.Title, len(lines))
-		known := string(glossary) + "\n" + strings.Join(recent, "\n")
-		for _, term := range recurringTerms(lines, known) {
+		w.showTerms("Provisional", provisional, src.Title+"\n"+src.body)
+		for _, term := range recurringTerms(lines, known+"\n"+strings.Join(recent, "\n")) {
 			fmt.Fprintf(w.out, "  %s (%d blocks, first %d)\n", term.text, term.count, term.first)
 		}
 		recent = append(recent, src.body)
 		recent = recent[max(0, len(recent)-5):]
+		// usageTerms counts lines. Preserve one line per source block.
+		for i, line := range lines {
+			lines[i] = strings.ReplaceAll(line, "\n", " ")
+		}
+		group = append(group, strings.Join(lines, "\n"))
+		if len(group) == 5 || index == len(ids)-1 {
+			if len(group) > 1 {
+				w.previewGroup(ids[index+1-len(group):index+1], group, prior)
+			}
+			group = group[:0]
+			prior = known + "\n" + strings.Join(recent, "\n")
+		}
 	}
 	return nil
+}
+
+// previewGroup surfaces candidates that recur across entries, including
+// names that never meet the within-entry frequency threshold.
+func (w *workflow) previewGroup(ids, bodies []string, known string) {
+	counts := make(map[string]phrase)
+	first := make(map[string]string)
+	for i, body := range bodies {
+		for text, term := range usageTerms(body, known) {
+			if !term.whole && !term.title && !term.speaker && utf8.RuneCountInString(text) < 3 {
+				continue
+			}
+			item := counts[text]
+			if item.count == 0 {
+				first[text] = ids[i]
+				item.text, item.first = text, term.first
+			}
+			item.count++
+			counts[text] = item
+		}
+	}
+	for _, term := range rankedTerms(counts, 2, "") {
+		fmt.Fprintf(w.out, "  %s (%d entries, first %s #%d)\n", term.text, term.count, first[term.text], term.first)
+	}
 }
 
 // phrase records distinct paragraphs containing a candidate, in reading order.
@@ -160,9 +199,14 @@ func phraseCounts(lines []string) map[string]phrase {
 
 // recurringTerms gives longer phrases priority over fragments with equal support.
 func recurringTerms(lines []string, known string) []phrase {
+	return rankedTerms(phraseCounts(lines), 3, known)
+}
+
+// rankedTerms lists at most ten distinct candidates in a stable order.
+func rankedTerms(counts map[string]phrase, minimum int, known string) []phrase {
 	var ranked []phrase
-	for _, term := range phraseCounts(lines) {
-		if term.count >= 3 && !strings.Contains(known, term.text) {
+	for _, term := range counts {
+		if term.count >= minimum && !strings.Contains(known, term.text) {
 			ranked = append(ranked, term)
 		}
 	}
