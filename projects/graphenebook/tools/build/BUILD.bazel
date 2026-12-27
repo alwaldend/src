@@ -1,0 +1,39 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+go_binary(
+    name = "build",
+    embed = [":build_lib"],
+    visibility = ["//projects/graphenebook:__pkg__"],
+)
+
+go_library(
+    name = "build_lib",
+    srcs = [
+        "disk.go",
+        "doc.go",
+        "esp.go",
+        "gpt.go",
+        "main.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/projects/graphenebook/tools/build",
+    visibility = ["//visibility:private"],
+    deps = ["@com_github_spf13_cobra//:cobra"],
+)
+
+go_test(
+    name = "build_test",
+    srcs = [
+        "disk_test.go",
+        "gpt_test.go",
+    ],
+    args = ["$(rootpath //third_party/com_github_google_android_cuttlefish:simg2img)"],
+    data = ["//third_party/com_github_google_android_cuttlefish:simg2img"],
+    embed = [":build_lib"],
+    rundir = ".",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+)

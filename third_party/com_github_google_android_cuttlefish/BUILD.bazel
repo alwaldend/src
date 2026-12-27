@@ -23,6 +23,7 @@ package(transitive_visibility = "//third_party:transitive_consumers")
         "cvd": "//tools/cvd:__pkg__",
         "cvdalloc": "//projects/graphenebook:__pkg__",
         "mtools": "//projects/graphenebook:__pkg__",
+        "simg2img": "//projects/graphenebook:__subpackages__",
     }.items()
 ]
 

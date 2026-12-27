@@ -26,6 +26,10 @@
                 {
                     "name": "mtools",
                     "path": "out/mtools"
+                },
+                {
+                    "name": "simg2img",
+                    "path": "out/simg2img"
                 }
             ],
             "actions": [

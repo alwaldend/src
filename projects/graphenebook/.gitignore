@@ -1,0 +1,2 @@
+# The image builder is Go source. The root Gradle ignore covers every build directory.
+!/tools/build/

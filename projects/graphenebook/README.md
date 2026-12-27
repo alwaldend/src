@@ -11,6 +11,11 @@ GrapheneBook targets the x86-64 Cuttlefish desktop and provides separate
 generic Android system and kernel builds from pinned GrapheneOS sources.
 Physical desktop hardware and installation media are still pending.
 
+`BUILD.bazel` selects the products, goals and artifacts. The local rules in
+`defs.bzl` run `tools/build esp` and `tools/build disk` as separate actions.
+The `:run` launcher lives in `tools/dev`, so changing the viewer or networking
+doesn't invalidate either image.
+
 ## Update the source lock
 
 `repo.xml` is a native Android Repo manifest. Its `submanifest` points
@@ -141,6 +146,42 @@ step to install it. If the file is absent, `init` logs
 `Cannot find '/vendor/bin/desktop_init_dev_config'` and continues to the
 next command. The pinned development image completed APEX activation and
 booted to the desktop with this warning.
+
+## Build the raw desktop disk
+
+On Linux x86-64, use the same Soong state directory as the
+[desktop build](#build-the-cuttlefish-desktop). Both commands depend
+on the full desktop images.
+
+```sh
+bazel build \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:disk
+bazel test \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:disk_test
+```
+
+The output is `bazel-bin/projects/graphenebook/graphenebook.img`, a raw GPT
+disk with the 19 partitions in Cuttlefish's Android EFI layout. The
+[EFI System Partition](#build-the-x86-64-efi-system-partition) comes first.
+Both slots use the desktop boot images and verified boot metadata.
+`misc` and `metadata` start empty. The builder expands `super.img` and
+`userdata.img` with the pinned `simg2img` and leaves the inputs intact.
+
+The pinned build has a logical size of 16.35 GiB. Zero regions can use
+less space on disk, but caches and copies may allocate the full size.
+Use a writable copy for experiments. The disk test checks the partition
+layout and contents. Firmware boot is unverified. A separate VM launch
+must supply the boot configuration that Cuttlefish normally generates,
+including the virtual disk's PCI path.
+
+Run `bazel test //projects/graphenebook/tools/build:build_test` to check GPT
+checksums and sparse conversion with small fixtures without building Android.
 
 ## Build the Cuttlefish host package
 
@@ -317,7 +358,8 @@ or boot the image.
 
 The pinned generic product disables `vendor.img`. These development
 images use Android test keys and require a compatible boot and vendor
-environment. A standalone desktop disk image is still pending.
+environment. The [desktop disk](#build-the-raw-desktop-disk) uses the
+Cuttlefish desktop product.
 
 ## Build the x86-64 EFI System Partition
 
@@ -337,8 +379,8 @@ back and compares them with the locked Android inputs.
 
 The first build needs the full [source checkout](#fetch-the-sources).
 Bazel uses the pinned Cuttlefish `mtools` to write the partition without
-mounting it or running Soong. Booting still requires a disk layout,
-the other Android partitions and compatible firmware.
+mounting it or running Soong. The [disk target](#build-the-raw-desktop-disk)
+combines it with the Android partitions.
 
 ## Build the x86-64 boot image
 
