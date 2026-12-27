@@ -12,6 +12,7 @@ go_library(
     name = "dev_lib",
     srcs = [
         "doc.go",
+        "fastboot.go",
         "guest.go",
         "main.go",
         "network.go",
@@ -28,6 +29,7 @@ go_library(
 go_test(
     name = "dev_test",
     srcs = [
+        "fastboot_test.go",
         "guest_test.go",
         "qemu_test.go",
     ],

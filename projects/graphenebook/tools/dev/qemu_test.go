@@ -68,7 +68,7 @@ func TestDevDispatch(t *testing.T) {
 // TestPCBoot checks that the default PC can start the firmware shell without boot media.
 func TestPCBoot(t *testing.T) {
 	t.Setenv("DISPLAY", ":1")
-	args, err := pcArgs([]string{"code.fd", "vars.fd"}, "", "", true)
+	args, err := pcArgs([]string{"code.fd", "vars.fd"}, "", "", true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestPCMedia(t *testing.T) {
 	}
 	inputs := []string{"code.fd", "vars.fd"}
 	for _, media := range []string{"", usb} {
-		args, err := pcArgs(inputs, disk, media, true)
+		args, err := pcArgs(inputs, disk, media, true, false)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -122,7 +122,7 @@ func TestPCMedia(t *testing.T) {
 			t.Error("USB image must be read only and boot first")
 		}
 	}
-	args, err := pcArgs(inputs, "", usb, true)
+	args, err := pcArgs(inputs, "", usb, true, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,10 +130,10 @@ func TestPCMedia(t *testing.T) {
 		t.Error("USB-only boot must keep the blank NVMe drive")
 	}
 	for _, invalid := range []string{dir, "/dev/null", "relative.img", filepath.Join(dir, "missing.img")} {
-		if _, err := pcArgs(inputs, invalid, "", true); err == nil {
+		if _, err := pcArgs(inputs, invalid, "", true, false); err == nil {
 			t.Errorf("accepted invalid disk %q", invalid)
 		}
-		if _, err := pcArgs(inputs, "", invalid, true); err == nil {
+		if _, err := pcArgs(inputs, "", invalid, true, false); err == nil {
 			t.Errorf("accepted invalid USB image %q", invalid)
 		}
 	}

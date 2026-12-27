@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,16 +13,23 @@ import (
 func pcCommand() *cobra.Command {
 	var disk, usb string
 	var headless bool
+	var port uint16
 	cmd := &cobra.Command{
 		Use:   "qemu-pc CODE VARS",
 		Short: "Probe PC boot media with Q35, UEFI and NVMe",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, inputs []string) error {
-			args, err := pcArgs(inputs, disk, usb, headless)
+			fastboot := cmd.Flags().Changed("fastboot")
+			args, err := pcArgs(inputs, disk, usb, headless, fastboot)
 			if err != nil {
 				return fmt.Errorf("configure PC: %w", err)
 			}
-			if err := foreground(cmd.Context(), args); err != nil {
+			if fastboot {
+				err = runFastboot(cmd.Context(), args, port)
+			} else {
+				err = foreground(cmd.Context(), args)
+			}
+			if err != nil {
 				return fmt.Errorf("boot PC: %w", err)
 			}
 			return nil
@@ -30,11 +38,16 @@ func pcCommand() *cobra.Command {
 	cmd.Flags().StringVar(&disk, "disk", "", "Absolute path to a raw NVMe image (default blank 64 GiB)")
 	cmd.Flags().StringVar(&usb, "usb", "", "Absolute path to a read-only raw USB boot image")
 	cmd.Flags().BoolVar(&headless, "headless", false, "Use only the serial console")
+	cmd.Flags().Uint16Var(&port, "fastboot", 0, "Enter GBL Fastboot and serve TCP on 127.0.0.1 (0 selects a free port)")
+	cmd.Flags().Lookup("fastboot").NoOptDefVal = "5554"
 	return cmd
 }
 
 // pcArgs prioritizes USB over NVMe and leaves media-free boots to the UEFI shell.
-func pcArgs(inputs []string, disk, usb string, headless bool) ([]string, error) {
+func pcArgs(inputs []string, disk, usb string, headless, fastboot bool) ([]string, error) {
+	if fastboot && disk == "" && usb == "" {
+		return nil, errors.New("--fastboot requires --disk or --usb with Android boot media")
+	}
 	for _, path := range []string{disk, usb} {
 		if path == "" {
 			continue
@@ -56,6 +69,13 @@ func pcArgs(inputs []string, disk, usb string, headless bool) ([]string, error) 
 		source = "file=" + qemuPath(disk)
 	}
 	args := qemuBaseArgs("q35,accel=kvm", headless)
+	if fastboot {
+		// OVMF connects the NIC driver for boot devices. Keep USB and NVMe first.
+		args = append(args,
+			"-netdev", "tap,id=gbfb,ifname=gbfb,script=no,downscript=no",
+			"-device", "e1000e,netdev=gbfb,bootindex=3",
+		)
+	}
 	args = append(args,
 		"-drive", "if=pflash,unit=0,format=raw,readonly=on,file="+qemuPath(inputs[0]),
 		"-drive", "if=pflash,unit=1,format=raw,snapshot=on,file="+qemuPath(inputs[1]),
@@ -65,8 +85,10 @@ func pcArgs(inputs []string, disk, usb string, headless bool) ([]string, error) 
 		"-device", "qemu-xhci,id=xhci",
 		"-device", "usb-kbd,bus=xhci.0",
 		"-device", "usb-tablet,bus=xhci.0",
-		"-nic", "user,model=e1000e,restrict=on",
 	)
+	if !fastboot {
+		args = append(args, "-nic", "user,model=e1000e,restrict=on")
+	}
 	if usb != "" {
 		args = append(args,
 			"-drive", "if=none,id=usb,format=raw,readonly=on,file="+qemuPath(usb),

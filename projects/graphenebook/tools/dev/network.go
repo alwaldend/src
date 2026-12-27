@@ -41,6 +41,20 @@ func resolver(config []byte) (string, error) {
 	return "", errors.New("no IPv4 nameserver in /etc/resolv.conf")
 }
 
+// networkChild runs a launcher entry point with its own network and a single mapped user.
+func networkChild(ctx context.Context, self, entry string, args []string) *exec.Cmd {
+	child := exec.CommandContext(ctx, self, args...)
+	child.Args[0] = entry
+	child.Stdin, child.Stdout, child.Stderr = os.Stdin, os.Stdout, os.Stderr
+	child.SysProcAttr = &syscall.SysProcAttr{
+		Pdeathsig:   syscall.SIGKILL,
+		Cloneflags:  syscall.CLONE_NEWUSER | syscall.CLONE_NEWNET,
+		UidMappings: []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getuid(), Size: 1}},
+		GidMappings: []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getgid(), Size: 1}},
+	}
+	return child
+}
+
 // runNetwork keeps both pasta processes outside the private network. Each
 // endpoint gets its own address and MAC. No ports are forwarded on either side.
 func runNetwork(ctx context.Context, self string, args []string) error {
@@ -54,15 +68,7 @@ func runNetwork(ctx context.Context, self string, args []string) error {
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	child := exec.CommandContext(ctx, self, args...)
-	child.Args[0] = networkPath
-	child.Stdin, child.Stdout, child.Stderr = os.Stdin, os.Stdout, os.Stderr
-	child.SysProcAttr = &syscall.SysProcAttr{
-		Pdeathsig:   syscall.SIGKILL,
-		Cloneflags:  syscall.CLONE_NEWUSER | syscall.CLONE_NEWNET,
-		UidMappings: []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getuid(), Size: 1}},
-		GidMappings: []syscall.SysProcIDMap{{ContainerID: 0, HostID: os.Getgid(), Size: 1}},
-	}
+	child := networkChild(ctx, self, networkPath, args)
 	if err := child.Start(); err != nil {
 		return fmt.Errorf("create network namespace: %w", err)
 	}
@@ -99,17 +105,25 @@ func runNetwork(ctx context.Context, self string, args []string) error {
 	return nil
 }
 
-// prepareNetwork runs as namespace root mapped to one unprivileged host user.
-// Create the two single-queue TAPs crosvm expects and bridge Ethernet to pasta.
-// Bubblewrap then runs the entire session as the original unprivileged UID.
-func prepareNetwork(ctx context.Context, args []string) error {
+// checkNetworkChild guards private interface setup against ordinary host invocation.
+func checkNetworkChild(args []string, program string) error {
 	mapping, err := os.ReadFile("/proc/self/uid_map")
 	if err != nil {
 		return fmt.Errorf("read network namespace user mapping: %w", err)
 	}
 	ids := strings.Fields(string(mapping))
-	if len(ids) != 3 || ids[0] != "0" || ids[1] == "0" || ids[2] != "1" || len(args) == 0 || args[0] != "bwrap" {
+	if len(ids) != 3 || ids[0] != "0" || ids[1] == "0" || ids[2] != "1" || len(args) == 0 || args[0] != program {
 		return errors.New("expected a private, single-user network namespace")
+	}
+	return nil
+}
+
+// prepareNetwork runs as namespace root mapped to one unprivileged host user.
+// Create the two single-queue TAPs crosvm expects and bridge Ethernet to pasta.
+// Bubblewrap then runs the entire session as the original unprivileged UID.
+func prepareNetwork(ctx context.Context, args []string) error {
+	if err := checkNetworkChild(args, "bwrap"); err != nil {
+		return fmt.Errorf("check Cuttlefish namespace: %w", err)
 	}
 	setup, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
