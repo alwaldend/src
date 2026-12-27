@@ -16,7 +16,7 @@ import (
 // bootEnvironment matches Cuttlefish's 4 KiB mkenvimage_slim format.
 // The first virtio disk holds the EFI loader on partition one.
 func bootEnvironment() []byte {
-	const command = "uenvcmd=setenv bootargs \"$cbootargs console=ttyS0,115200 earlycon=uart8250,io,0x3f8 pnpacpi=off\" && " +
+	const command = "uenvcmd=setenv bootargs \"$cbootargs " + serialConsole + " pnpacpi=off\" && " +
 		"load virtio 0:1 ${loadaddr} efi/boot/bootx64.efi && bootefi ${loadaddr} ${fdtcontroladdr}"
 	image := bytes.Repeat([]byte{0xff}, 4096)
 	copy(image[4:], command+"\x00\x00")

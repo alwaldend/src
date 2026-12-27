@@ -33,6 +33,17 @@ func main() {
 		},
 	})
 	cmd.AddCommand(&cobra.Command{
+		Use:   "serial OUTPUT AVBTOOL KEY BOOT",
+		Short: "Enable early serial logging in a signed copy of the desktop boot image",
+		Args:  cobra.ExactArgs(4),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := serialBoot(cmd.Context(), args[0], args[1], args[2], args[3]); err != nil {
+				return fmt.Errorf("build serial boot image %q: %w", args[0], err)
+			}
+			return nil
+		},
+	})
+	cmd.AddCommand(&cobra.Command{
 		Use:   "persistent OUTPUT AVBTOOL KEY PUBKEY BOOTCONFIG OS_SLOT STATE_SLOT",
 		Short: "Sign and assemble the Cuttlefish instance disk",
 		Args:  cobra.ExactArgs(7),

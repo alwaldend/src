@@ -91,3 +91,32 @@ x86-64 desktop disk.
 - **THEN** the pinned firmware boots from the desktop disk with the companion disk at its configured PCI address
 - **AND** the launcher provides a serial console and leaves both Bazel outputs unchanged
 - **AND** the guest reaches GrapheneOS setup in an SDL window unless running headless
+
+### Requirement: QEMU PC profile
+
+GrapheneBook SHALL provide a separate Linux x86-64 Q35 launcher with
+UEFI firmware, one NVMe drive, USB input, VGA and isolated Ethernet.
+
+#### Scenario: Exercise EFI boot
+
+- **WHEN** a developer runs `:qemu_pc` with QEMU and KVM
+- **THEN** the PC enters the pinned firmware's UEFI shell with a blank NVMe drive
+- **AND** the launcher needs neither Android compilation nor Cuttlefish host services
+
+#### Scenario: Try local media
+
+- **WHEN** a developer supplies a raw disk image or a bootable USB image
+- **THEN** the VM uses those images and boots USB first when both are supplied
+- **AND** guest writes to storage and firmware variables are discarded on exit
+
+### Requirement: PC early serial diagnostics
+
+GrapheneBook SHALL provide an opt-in desktop disk that enables early Linux
+serial output on the Q35 PC using the existing desktop build.
+
+#### Scenario: Diagnose startup
+
+- **WHEN** a developer attaches `:serial_disk` as NVMe using `:qemu_pc`
+- **THEN** the terminal shows the early kernel console and Android first-stage diagnostics
+- **AND** both boot slots contain the same development-signed image with the original kernel and rollback index
+- **AND** the original desktop images and the ordinary disk remain unchanged

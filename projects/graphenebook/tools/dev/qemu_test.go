@@ -2,7 +2,10 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -55,6 +58,84 @@ func TestDevDispatch(t *testing.T) {
 	cmd, _, err = root.Find([]string{"qemu", "u-boot.rom"})
 	if err != nil || cmd == root || cmd.Name() != "qemu" {
 		t.Fatalf("QEMU command missing: %v", err)
+	}
+	cmd, _, err = root.Find([]string{"qemu-pc", "code.fd", "vars.fd"})
+	if err != nil || cmd == root || cmd.Name() != "qemu-pc" {
+		t.Fatalf("PC command missing: %v", err)
+	}
+}
+
+// TestPCBoot checks that the default PC can start the firmware shell without boot media.
+func TestPCBoot(t *testing.T) {
+	t.Setenv("DISPLAY", ":1")
+	args, err := pcArgs([]string{"code.fd", "vars.fd"}, "", "", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"q35,accel=kvm", "VGA", "qemu-xhci,id=xhci", "usb-kbd,bus=xhci.0", "usb-tablet,bus=xhci.0",
+		"user,model=e1000e,restrict=on",
+		"if=pflash,unit=0,format=raw,readonly=on,file=code.fd",
+		"if=pflash,unit=1,format=raw,snapshot=on,file=vars.fd",
+		"if=none,id=os,format=raw,snapshot=on,file.driver=null-co,file.read-zeroes=on,file.size=64G",
+		"nvme,drive=os,serial=graphenebook,bootindex=2",
+	} {
+		if !slices.Contains(args, want) {
+			t.Errorf("missing %q in %q", want, args)
+		}
+	}
+	if i := slices.Index(args, "-display"); i < 0 || i+1 >= len(args) || args[i+1] != "none" {
+		t.Fatalf("headless PC requested a display: %q", args)
+	}
+	for _, arg := range args {
+		if strings.Contains(arg, "virtio") || strings.Contains(arg, "hvc") || strings.Contains(arg, "usb-storage") {
+			t.Errorf("unexpected default device %q", arg)
+		}
+	}
+}
+
+// TestPCMedia exercises disk-only boot, USB priority and host device rejection.
+func TestPCMedia(t *testing.T) {
+	dir := t.TempDir()
+	disk := filepath.Join(dir, "test, disk.img")
+	usb := filepath.Join(dir, "usb.img")
+	for _, name := range []string{disk, usb} {
+		if err := os.WriteFile(name, make([]byte, 512), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	inputs := []string{"code.fd", "vars.fd"}
+	for _, media := range []string{"", usb} {
+		args, err := pcArgs(inputs, disk, media, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(args, "if=none,id=os,format=raw,snapshot=on,file="+filepath.Join(dir, "test,, disk.img")) {
+			t.Errorf("missing disposable disk in %q", args)
+		}
+		line := strings.Join(args, " ")
+		if strings.Contains(line, "usb-storage") != (media != "") {
+			t.Errorf("wrong boot media for %q: %q", media, args)
+		}
+		if media != "" && (!slices.Contains(args, "if=none,id=usb,format=raw,readonly=on,file="+usb) ||
+			!slices.Contains(args, "usb-storage,bus=xhci.0,drive=usb,bootindex=1")) {
+			t.Error("USB image must be read only and boot first")
+		}
+	}
+	args, err := pcArgs(inputs, "", usb, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(args, "if=none,id=usb,format=raw,readonly=on,file="+usb) || !strings.Contains(strings.Join(args, " "), "file.driver=null-co") {
+		t.Error("USB-only boot must keep the blank NVMe drive")
+	}
+	for _, invalid := range []string{dir, "/dev/null", "relative.img", filepath.Join(dir, "missing.img")} {
+		if _, err := pcArgs(inputs, invalid, "", true); err == nil {
+			t.Errorf("accepted invalid disk %q", invalid)
+		}
+		if _, err := pcArgs(inputs, "", invalid, true); err == nil {
+			t.Errorf("accepted invalid USB image %q", invalid)
+		}
 	}
 }
 

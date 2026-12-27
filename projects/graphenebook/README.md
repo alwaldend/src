@@ -13,8 +13,8 @@ Physical desktop hardware and installation media are still pending.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
 `defs.bzl` build the EFI partition, desktop disk and QEMU companion disk
-as separate actions with `tools/build`. Both `:run` and `:qemu` use `tools/dev`,
-so changing a launcher doesn't invalidate the images.
+as separate actions with `tools/build`. The `:run`, `:qemu` and `:qemu_pc`
+launchers use `tools/dev`, so changing a launcher doesn't invalidate the images.
 
 ## Update the source lock
 
@@ -226,6 +226,68 @@ The launcher supplies the two disk PCI addresses used in bootconfig,
 answers the guest's OEM lock and sensor discovery requests, and uses the
 locked checkout's Rutabaga and gfxstream libraries for graphics. It reports
 a locked virtual device with no physical sensors.
+
+## Test PC boot media in QEMU
+
+Run `:qemu_pc` to open the UEFI shell on a Q35 PC with a blank 64 GiB
+NVMe drive. This profile uses OVMF from the pinned checkout and skips
+Android compilation. On Linux x86-64 it needs KVM and `qemu-system-x86_64`
+with user-mode networking. The VM has four CPUs, 6 GiB of RAM, VGA,
+a USB keyboard and tablet on xHCI, and an isolated Intel E1000E adapter.
+
+```sh
+bazel run //projects/graphenebook:qemu_pc
+bazel run //projects/graphenebook:qemu_pc -- --headless
+```
+
+By default QEMU opens an SDL window when a display is available. The
+serial console also works in the terminal. At `Shell>`, use `map` for
+storage, `pci` and `devices` for hardware, and `reset -s` to power off.
+
+Pass absolute paths to raw image files. `--disk` replaces the blank NVMe
+drive. `--usb` attaches read-only boot media and takes priority over NVMe.
+QEMU discards disk writes and firmware settings when the VM exits.
+
+```sh
+bazel run //projects/graphenebook:qemu_pc -- --usb /absolute/path/to/boot.img
+bazel run //projects/graphenebook:qemu_pc -- --disk "$PWD/bazel-bin/projects/graphenebook/graphenebook.img"
+```
+
+The second command requires the [raw desktop disk](#build-the-raw-desktop-disk).
+The EFI loader reports an unlocked, orange boot state and continues to
+Linux. The standard disk has no serial console after this handoff on Q35.
+Use the [two-disk QEMU profile](#boot-the-desktop-in-qemu) to reach Android
+setup.
+
+### Diagnose a PC reset
+
+Build `:serial_disk` with the same worker settings as the desktop build.
+It reuses the desktop images and adds early and normal COM1 logging to
+both boot slots. The builder verifies the original boot image and signs
+the copy with the same public development key. The kernel, Android build
+properties and rollback index stay unchanged. OVMF still lacks the Android
+verification protocol used by the Cuttlefish firmware.
+
+```sh
+bazel build \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:serial_disk
+bazel run //projects/graphenebook:qemu_pc -- --headless \
+  --disk "$PWD/bazel-bin/projects/graphenebook/graphenebook-serial.img"
+```
+
+Look for `earlycon: uart8250` and `console [ttyS0] enabled` in the
+terminal. On the pinned desktop, Linux detects all 19 NVMe partitions.
+Android's first-stage `init` cannot select a default filesystem mount
+table (`fstab`). It exits and the kernel panics. QEMU exits on guest reset
+and can return status zero even after this failure.
+
+The working two-disk profile supplies `androidboot.fstab_suffix` and boot
+device paths through its companion disk. In a separate Q35 probe, setting
+only `androidboot.fstab_suffix=cf.f2fs.hctr2` let `init` read the table.
+It then failed to find `/dev/block/by-name/super`.
 
 ## Build the Cuttlefish host package
 

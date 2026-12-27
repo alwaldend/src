@@ -9,6 +9,30 @@ import (
 	"testing"
 )
 
+// TestSerialHeader protects existing arguments and signatures from accidental replacement.
+func TestSerialHeader(t *testing.T) {
+	header := make([]byte, 4096)
+	copy(header, "ANDROID!")
+	binary.LittleEndian.PutUint32(header[20:], 1584)
+	binary.LittleEndian.PutUint32(header[40:], 4)
+	for name, offset := range map[string]int{"magic": 0, "size": 20, "version": 40, "command line": 44, "GKI signature": 1580} {
+		bad := bytes.Clone(header)
+		bad[offset]++
+		if err := setSerialConsole(bad); err == nil {
+			t.Errorf("accepted incompatible %s", name)
+		}
+	}
+	if err := setSerialConsole(header[:100]); err == nil {
+		t.Error("accepted a truncated boot header")
+	}
+	if err := setSerialConsole(header); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(bytes.TrimRight(header[44:1580], "\x00")); got != "console=ttyS0,115200 earlycon=uart8250,io,0x3f8" {
+		t.Fatalf("unexpected kernel command line %q", got)
+	}
+}
+
 // TestAssemble exercises the real converter with small images and paths containing spaces.
 func TestAssemble(t *testing.T) {
 	dir := t.TempDir()

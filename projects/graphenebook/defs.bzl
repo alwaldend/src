@@ -72,14 +72,14 @@ def graphenebook_build(name, config, goals, artifacts):
         **(config | _LINUX)
     )
 
-def _build_image(ctx, command, tool, inputs, env = {}):
+def _build_image(ctx, command, tool, inputs, env = {}, extra_tools = [], extra_args = []):
     args = ctx.actions.args()
-    args.add(command).add(ctx.outputs.out).add(tool).add_all(inputs)
+    args.add(command).add(ctx.outputs.out).add(tool).add_all(inputs).add_all(extra_args)
     ctx.actions.run(
         executable = ctx.executable._builder,
         arguments = [args],
         inputs = inputs,
-        tools = [tool],
+        tools = [tool] + extra_tools,
         outputs = [ctx.outputs.out],
         env = env,
         mnemonic = "GrapheneBook" + command.capitalize(),
@@ -120,8 +120,8 @@ _disk = rule(
     },
 )
 
-def _image_test(name, src, size, inputs):
-    data = [":" + name] + inputs
+def _image_test(name, src, size, inputs, image = None):
+    data = [image or (":" + name)] + inputs
     go_test(
         name = name + "_test",
         size = size,
@@ -151,6 +151,16 @@ def graphenebook_disk(name, out, esp, desktop):
     _disk(name = name, out = out, esp = esp, desktop = desktop, **_LINUX)
     _image_test(name, "test/disk_test.go", "large", [esp, desktop])
 
+def _dev_binary(name, args, data, out = None):
+    native_binary(
+        name = name,
+        src = "//projects/graphenebook/tools/dev",
+        out = out or name,
+        args = args,
+        data = data,
+        **_LINUX
+    )
+
 def graphenebook_dev(name, host, cvd, desktop):
     """Pass the Cuttlefish tools and images before the user's launcher arguments."""
     data = [
@@ -160,13 +170,11 @@ def graphenebook_dev(name, host, cvd, desktop):
         "//third_party/com_github_google_android_cuttlefish:cvdalloc",
         desktop,
     ]
-    native_binary(
+    _dev_binary(
         name = name,
-        src = "//projects/graphenebook/tools/dev",
         out = name + "_/" + name,
         args = _rootpaths(data) + ["--"],
         data = data,
-        **_LINUX
     )
 
 # PCI device numbers in the signed bootconfig must match QEMU's virtio devices.
@@ -177,30 +185,48 @@ _OPENSSL = "@grapheneos//checkout/prebuilts/build-tools:openssl"
 _TEST_KEY = "@grapheneos//:avb_test_key"
 _TEST_PUBKEY = "@grapheneos//:avb_test_pubkey"
 
-def _persistent_impl(ctx):
-    args = ctx.actions.args()
-    args.add("persistent").add(ctx.outputs.out).add(ctx.executable._avbtool)
-    inputs = [ctx.file._key, ctx.file._pubkey, ctx.file.bootconfig]
-    args.add_all(inputs).add_all(_QEMU_SLOTS)
-    ctx.actions.run(
-        executable = ctx.executable._builder,
-        arguments = [args],
-        inputs = inputs,
-        tools = [ctx.executable._avbtool, ctx.executable._openssl],
-        outputs = [ctx.outputs.out],
+_SIGNED_ATTRS = _IMAGE_ATTRS | {
+    "_avbtool": attr.label(default = _AVBTOOL, executable = True, cfg = "exec"),
+    "_openssl": attr.label(default = _OPENSSL, executable = True, cfg = "exec"),
+    "_key": attr.label(default = _TEST_KEY, allow_single_file = True),
+}
+
+def _signed_image(ctx, command, inputs, extra_args = []):
+    return _build_image(
+        ctx,
+        command,
+        ctx.executable._avbtool,
+        [ctx.file._key] + inputs,
         env = {"PATH": ctx.executable._openssl.dirname + ":/usr/bin:/bin"},
-        mnemonic = "GrapheneBookPersistent",
-        progress_message = "Signing QEMU boot settings for %{output}",
+        extra_tools = [ctx.executable._openssl],
+        extra_args = extra_args,
     )
-    return [DefaultInfo(files = depset([ctx.outputs.out]))]
+
+def _serial_desktop_impl(ctx):
+    images = ctx.files.desktop
+    boot = [img for img in images if img.basename == "boot.img"]
+    if len(boot) != 1:
+        fail("expected one desktop boot.img")
+    _signed_image(ctx, "serial", boot)
+    return [DefaultInfo(files = depset([ctx.outputs.out if img == boot[0] else img for img in images]))]
+
+_serial_desktop = rule(
+    implementation = _serial_desktop_impl,
+    attrs = _SIGNED_ATTRS | {"desktop": attr.label(mandatory = True)},
+)
+
+def graphenebook_serial_desktop(name, out, desktop):
+    """Replace only the boot image and verify its payload and AVB signature."""
+    _serial_desktop(name = name, out = out, desktop = desktop, **_LINUX)
+    _image_test(name, "test/serial_boot_test.go", "small", [_AVBTOOL, _OPENSSL, _TEST_KEY, desktop], image = ":" + out)
+
+def _persistent_impl(ctx):
+    return _signed_image(ctx, "persistent", [ctx.file._pubkey, ctx.file.bootconfig], _QEMU_SLOTS)
 
 _persistent_disk = rule(
     implementation = _persistent_impl,
-    attrs = _IMAGE_ATTRS | {
+    attrs = _SIGNED_ATTRS | {
         "bootconfig": attr.label(mandatory = True, allow_single_file = True),
-        "_avbtool": attr.label(default = _AVBTOOL, executable = True, cfg = "exec"),
-        "_openssl": attr.label(default = _OPENSSL, executable = True, cfg = "exec"),
-        "_key": attr.label(default = _TEST_KEY, allow_single_file = True),
         "_pubkey": attr.label(default = _TEST_PUBKEY, allow_single_file = True),
     },
 )
@@ -213,11 +239,13 @@ def graphenebook_persistent_disk(name, out, bootconfig):
 def graphenebook_qemu(name, firmware, disk, persistent_disk):
     """Attach the firmware and both raw images to a disposable QEMU guest."""
     data = [firmware, disk, persistent_disk, "@grapheneos//:qemu_rutabaga"]
-    native_binary(
+    _dev_binary(
         name = name,
-        src = "//projects/graphenebook/tools/dev",
-        out = name,
         args = ["qemu"] + _rootpaths(data) + _QEMU_SLOTS,
         data = data + ["@grapheneos//:qemu_gfxstream"],
-        **_LINUX
     )
+
+def graphenebook_qemu_pc(name, firmware, variables):
+    """Boot a Q35 PC with pinned UEFI firmware and no Android disk dependency."""
+    data = [firmware, variables]
+    _dev_binary(name = name, args = ["qemu-pc"] + _rootpaths(data), data = data)

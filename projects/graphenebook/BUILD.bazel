@@ -12,6 +12,8 @@ load(
     "graphenebook_graph",
     "graphenebook_persistent_disk",
     "graphenebook_qemu",
+    "graphenebook_qemu_pc",
+    "graphenebook_serial_desktop",
     "graphenebook_test",
 )
 
@@ -194,6 +196,19 @@ graphenebook_disk(
     esp = ":esp",
 )
 
+graphenebook_serial_desktop(
+    name = "serial_desktop",
+    out = "serial/boot.img",
+    desktop = ":desktop",
+)
+
+graphenebook_disk(
+    name = "serial_disk",
+    out = "graphenebook-serial.img",
+    desktop = ":serial_desktop",
+    esp = ":esp",
+)
+
 graphenebook_persistent_disk(
     name = "persistent_disk",
     out = "persistent.img",
@@ -205,6 +220,12 @@ graphenebook_qemu(
     disk = ":disk",
     firmware = "@grapheneos//:qemu_firmware",
     persistent_disk = ":persistent_disk",
+)
+
+graphenebook_qemu_pc(
+    name = "qemu_pc",
+    firmware = "@grapheneos//:ovmf_code",
+    variables = "@grapheneos//:ovmf_vars",
 )
 
 graphenebook_build(
