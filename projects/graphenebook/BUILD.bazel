@@ -1,5 +1,6 @@
 load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@rules_go//go:def.bzl", "go_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -273,6 +274,30 @@ sh_test(
 alias(
     name = "cvd",
     actual = "//tools/cvd",
+)
+
+_CVD_TOOLS = [
+    ":cvd",
+    "//third_party/com_github_google_android_cuttlefish:cf_vhost_user_input",
+    "//third_party/com_github_google_android_cuttlefish:cvdalloc",
+]
+
+go_binary(
+    name = "run",
+    args = ["$(rootpath :cuttlefish_host)"] + [
+        "$(rootpath {})".format(tool)
+        for tool in _CVD_TOOLS
+    ] + [
+        "$(rootpaths :desktop)",
+        "--",
+    ],
+    data = [
+        ":cuttlefish_host",
+        ":desktop",
+    ] + _CVD_TOOLS,
+    embed = ["//projects/graphenebook/cmd/run:run_lib"],
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
 )
 
 sh_test(

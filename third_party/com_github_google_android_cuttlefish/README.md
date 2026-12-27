@@ -9,6 +9,9 @@ Bazel unpacks the Debian archive and its payload without running installation
 scripts. The executable keeps the name `cvd` so it dispatches subcommands
 correctly.
 
+GrapheneBook also stages `cf_vhost_user_input` and `cvdalloc` from the
+same package beside the client for its disposable desktop sessions.
+
 `binary_toolchain.json` pins the package and its SHA-256 integrity. For
 updates, check the [upstream release](https://github.com/google/android-cuttlefish/releases)
 and verify the amd64 package against Google's signed
