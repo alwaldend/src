@@ -11,6 +11,7 @@ correctly.
 
 GrapheneBook also stages `cf_vhost_user_input` and `cvdalloc` from the
 same package beside the client for its disposable desktop sessions.
+It uses the bundled `mtools` to format and populate its EFI System Partition.
 
 `binary_toolchain.json` pins the package and its SHA-256 integrity. For
 updates, check the [upstream release](https://github.com/google/android-cuttlefish/releases)

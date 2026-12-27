@@ -4,3 +4,16 @@ filegroup(
     srcs = ["checkout/kernel/prebuilts/6.18/x86_64/kernel-6.18"],
     visibility = ["@//projects/graphenebook:__pkg__"],
 )
+
+# Match the x86-64 ESP inputs in bootable/prebuilts/Android.bp.
+filegroup(
+    name = "gbl_x86_64",
+    srcs = ["checkout/bootable/prebuilts/gbl_x86_64/gbl.efi"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+filegroup(
+    name = "gbl_info",
+    srcs = ["checkout/bootable/prebuilts/prebuilt-info.txt"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)

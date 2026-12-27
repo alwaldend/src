@@ -22,6 +22,10 @@
                 {
                     "name": "cvdalloc",
                     "path": "out/cvdalloc"
+                },
+                {
+                    "name": "mtools",
+                    "path": "out/mtools"
                 }
             ],
             "actions": [

@@ -319,6 +319,27 @@ The pinned generic product disables `vendor.img`. These development
 images use Android test keys and require a compatible boot and vendor
 environment. A standalone desktop disk image is still pending.
 
+## Build the x86-64 EFI System Partition
+
+On Linux x86-64, build and check the EFI System Partition (ESP) separately
+from the desktop images.
+
+```sh
+bazel build //projects/graphenebook:esp
+bazel test //projects/graphenebook:esp_test
+```
+
+The output is `bazel-bin/projects/graphenebook/android_esp.img`, a 16 MiB
+FAT16 partition image matching the Cuttlefish board configuration. It
+contains Android's Generic Bootloader at `EFI/BOOT/BOOTX64.EFI` and
+`prebuilt-info.txt` in the same directory. The test reads both files
+back and compares them with the locked Android inputs.
+
+The first build needs the full [source checkout](#fetch-the-sources).
+Bazel uses the pinned Cuttlefish `mtools` to write the partition without
+mounting it or running Soong. Booting still requires a disk layout,
+the other Android partitions and compatible firmware.
+
 ## Build the x86-64 boot image
 
 On Linux x86-64, build the kernel partition independently of Soong.

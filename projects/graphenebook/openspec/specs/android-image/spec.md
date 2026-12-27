@@ -43,3 +43,15 @@ GrapheneBook SHALL offer a separate Linux x86-64 build of the locked
 - **THEN** the driver selects the Cuttlefish desktop configuration
 - **AND** Bazel declares the device metadata, boot, dynamic partition, user data and verified boot images for that product
 - **AND** the existing generic system and standalone kernel targets remain independent
+
+### Requirement: Desktop EFI System Partition
+
+GrapheneBook SHALL build a reproducible x86-64 EFI System Partition
+independently of the other Android images.
+
+#### Scenario: Build the partition
+
+- **WHEN** a developer builds `:esp` on Linux x86-64
+- **THEN** Bazel produces a 16 MiB FAT16 image
+- **AND** `EFI/BOOT/BOOTX64.EFI` contains the locked x86-64 GBL
+- **AND** `EFI/BOOT/prebuilt-info.txt` contains its matching metadata
