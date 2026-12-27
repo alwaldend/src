@@ -24,3 +24,12 @@ Bazel SHALL expose the launch helpers from the same package as the client.
 
 - **WHEN** GrapheneBook requests the launch tools
 - **THEN** it receives the pinned input and allocation executables without installation
+
+### Requirement: Bundled FAT tools
+
+Bazel SHALL provide the mtools executable from the pinned Cuttlefish package.
+
+#### Scenario: Build a FAT image
+
+- **WHEN** GrapheneBook requests the FAT utility on Linux x86-64
+- **THEN** it can invoke the bundled executable as `mtools` without installation

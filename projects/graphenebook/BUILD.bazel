@@ -1,6 +1,6 @@
 load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("@rules_go//go:def.bzl", "go_binary")
+load("@rules_go//go:def.bzl", "go_binary", "go_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/repo:defs.bzl", "repo_lock")
@@ -145,6 +145,38 @@ sh_test(
 _BUILD_DATETIME = "1796860800"
 
 _BUILD_NUMBER = "2026121000"
+
+_ESP_INPUTS = [
+    "//third_party/com_github_google_android_cuttlefish:mtools",
+    "@grapheneos//:gbl_x86_64",
+    "@grapheneos//:gbl_info",
+]
+
+run_binary(
+    name = "esp",
+    srcs = _ESP_INPUTS,
+    outs = ["android_esp.img"],
+    # run_binary splits $@ on spaces after expansion. Bazel already quotes execpaths.
+    args = ["'$@'"] + ["$(execpath {})".format(src) for src in _ESP_INPUTS],
+    env = {
+        "SOURCE_DATE_EPOCH": _BUILD_DATETIME,
+        "TZ": "UTC",
+    },
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
+    tool = "//projects/graphenebook/cmd/esp",
+)
+
+go_test(
+    name = "esp_test",
+    size = "small",
+    srcs = ["test/esp_test.go"],
+    args = ["$(rootpath :esp)"] + ["$(rootpath {})".format(src) for src in _ESP_INPUTS],
+    data = [":esp"] + _ESP_INPUTS,
+    rundir = ".",
+    tags = ["manual"],
+    target_compatible_with = _LINUX_X86_64,
+)
 
 _GO_MEMORY_LIMIT = "32GiB"
 

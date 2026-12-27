@@ -3,7 +3,7 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//third_party:transitive_consumers")
 
-# Cuttlefish dispatches by argv[0]. The toolchain's default .exe name
+# Cuttlefish and mtools dispatch by argv[0]. The toolchain's default .exe name
 # would be interpreted as a subcommand.
 [
     copy_file(
@@ -22,6 +22,7 @@ package(transitive_visibility = "//third_party:transitive_consumers")
         "cf_vhost_user_input": "//projects/graphenebook:__pkg__",
         "cvd": "//tools/cvd:__pkg__",
         "cvdalloc": "//projects/graphenebook:__pkg__",
+        "mtools": "//projects/graphenebook:__pkg__",
     }.items()
 ]
 
