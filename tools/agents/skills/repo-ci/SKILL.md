@@ -48,8 +48,8 @@ All repository CI workflows use the local action backed by `//tools/ci`. Extend 
 of adding a second implementation. Runner acceptance probes are separate
 infrastructure verification and do not belong in normal repository CI. Package
 its inputs and dependencies through Bazel so local verification exercises the
-same code as CI. Use `repo-bazel` and `al-bazel` for target changes and agent
-invocations. Read the current BUILD file before choosing validation commands.
+same code as CI. Use `al-bazel` for invocation and add `repo-bazel` for target
+changes. Read the current BUILD file before choosing validation commands.
 
 ## Preserve authentication and execution boundaries
 

@@ -4,15 +4,15 @@ description: >-
   Run every normal Bazel build and test in this repository, including its
   root-owned rulesets, preserve restricted command logs, diagnose every failure,
   and report the issues and fixes as a Markdown table. Use for a complete
-  repository health check, release-readiness check, or build-and-test audit;
-  use repo-bazel for ordinary package-scoped validation.
+  repository health check or release-readiness audit across all workspaces.
+  Use al-bazel for package checks and affected-test selection.
 ---
 
 # Check the full repository
 
 ## Run the complete check
 
-1. Read the root `AGENTS.md` and follow the `repo-bazel` skill.
+1. Read the root `AGENTS.md` and follow `$al-bazel` for invocation.
 2. From the repository root, run:
 
    ```sh

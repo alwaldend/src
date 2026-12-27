@@ -3,7 +3,6 @@ name: repo-go
 description: >-
   Implement, refactor, and review Go code in this Bazel monorepo, including
   contextual error wrapping, subprocess boundaries, and Go dependency wiring.
-  Use alongside repo-bazel and al-bazel for builds and validation.
 ---
 
 # Work with Go in this repository
@@ -108,7 +107,7 @@ module metadata and the repository workflow for generated locks.
 
 ## Build and verify
 
-Use al-bazel and repo-bazel for every build, test, formatter, or tool run.
+Use `al-bazel` to run existing targets. Add `repo-bazel` when editing the build graph.
 Use the repository-pinned Go entry point `//tools/go:go` when a Go module
 command is needed; do not substitute host Go. Inspect generator ownership
 before changing generated source or BUILD declarations.

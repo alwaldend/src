@@ -1,7 +1,16 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/rules_promptfoo/promptfoo:defs.bzl", "promptfoo_validate_test")
 load("//tools/rules_skills/skill:defs.bzl", "skill_library")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+sh_test(
+    name = "vault_input_test",
+    size = "small",
+    srcs = ["evals/vault_input_test.sh"],
+    args = ["$(rootpath references/vault.md)"],
+    data = ["references/vault.md"],
+)
 
 skill_library(
     name = "skill",

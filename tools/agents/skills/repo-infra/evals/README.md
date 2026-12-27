@@ -4,13 +4,17 @@ title: Repository infrastructure evaluations
 
 # Repository infrastructure evaluations
 
-This suite describes the contract for routing and executing infrastructure work
-through the consolidated skill: choosing the owning stage, grouping cohesive
-Terraform resources into modules, preserving the shared packaging and injection
-flow, selecting Yandex Cloud service accounts for CLI diagnostics, distinguishing AppRole bootstrap from KV capabilities, preparing
-component credential writes with private stdin and exact authorization,
-inspecting token metadata without disclosure, and validating
-without mutating live systems. It also covers Ansible variable precedence and
+`vault_input_test` runs the documented Bash example with a fake consumer and
+dummy input. It checks the input bytes, inherited environment and consumer
+status. Empty lines, immediate EOF and partial lines ending at EOF must
+stop before the consumer runs.
+
+The offline cases cover stage ownership, Terraform and Ansible package helpers,
+local-only and mixed DNS records under the same credential settings, and
+the difference between offline validation and a live plan that can create
+backend records. Other cases cover Yandex Cloud service accounts, AppRole
+bootstrap, KV capabilities, authorized credential writes and token metadata.
+They also cover Ansible variable precedence and
 launcher listeners, host package ownership, and Host/priority/certificate
 behavior across chained Traefik proxies, DNS operational prerequisites, and
 runtime DNS discovery, non-apex ownership across types and views, and

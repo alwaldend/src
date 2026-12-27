@@ -8,4 +8,5 @@ docs_filegroup(
     visibility = [
         "//tools:__pkg__",
     ],
+    deps = ["//tools/agents/test/ergonomics:docs"],
 )

@@ -1,147 +1,87 @@
 ---
 name: project-layout
 description: >-
-  Choose repository paths by project ownership and source role, and complete
-  new project onboarding.
-  Use before creating or moving source, adding a project, or deciding a
-  directory layout anywhere in the repository.
+  Choose a repository owner and source role before creating or moving files,
+  adding a project, or deciding a directory layout in any tree.
 ---
 
-# Organize source by role
+# Place source and artifacts
 
-Apply this policy across the repository, not only under `projects/`.
+## Choose the owner
 
-## Choose the owning project
+Start with the actual consumers and the nearest component README. Keep code,
+docs, tests, skills and metadata with the narrowest owner that can maintain
+them together. Add a named project only when no existing owner fits.
 
-Identify the narrowest component that genuinely owns the source. A project
-root can live under any repository boundary, such as `projects/<project>`,
-`tools/<project>`, or `infra/<project>`; do not treat a top-level boundary as
-the owner when a narrower component owns the source.
+| Intended use                                                              | Where to start                                                                   |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Product or reusable project                                               | [projects/](../../../../projects/README.md)                                      |
+| Library or asset shared across production applications in this repository | [internal/](../../../../internal/README.md)                                      |
+| Developer automation, build rules or toolchains                           | [tools/](../../../../tools/README.md)                                            |
+| Infrastructure definitions and deployment stages                          | [infra/](../../../../infra/README.md) and `repo-infra`                           |
+| User-specific code or infrastructure                                      | [users/](../../../../users/README.md)                                            |
+| Repository data and documentation assets                                  | [data/](../../../../data/README.md)                                              |
+| External software, downloads and pins                                     | [third_party/](../../../../third_party/README.md) and `repo-external-dependency` |
 
-Keep the boundary rules from the root `AGENTS.md` and the nearest `README.md`.
-If an owner does not exist, create a named project inside the appropriate
-boundary before choosing its internal layout.
+Keep a single project's implementation in its own `internal/`. The root
+`internal/` tree can supply shared runtime dependencies to production
+applications. The `tools/` tree is for build and development use.
 
-Prefer local ownership when it genuinely fits. Store skills, metadata, docs,
-and other supporting content in the project that owns the behavior they
-support. A product-specific procedure belongs with its product. When the
-content is genuinely cross-product or repository-wide, and no narrower project
-owns it without contrivance, place it in the appropriate generic project
-instead of inventing a local home or stretching an existing one. For skills,
-that generic owner is `tools/agents/skills/`.
+A common file type alone does not justify a shared project. For example, keep
+a product skill in that product's `skills/` directory. Only cross-product
+procedures without a narrower owner belong in `tools/agents/skills/`.
+Keep each skill intact and follow `bazel-rules-skill` for registration.
 
-Do not create a separate project that aggregates unrelated content merely by
-type, such as a standalone `skills` project, and do not split one skill across
-owners. A shared project is justified only when its members have a common
-owner, contract, or consumer, not just a common directory role; that condition
-is what distinguishes a generic owner from a by-type aggregator.
+## Choose a role within the project
+
+Distinguish maintained inputs from generated outputs before scaffolding.
+For example, keep an upstream schema snapshot and handwritten integration
+with their owner. Leave a generated client in Bazel outputs unless the
+owning workflow requires checked-in files.
+
+Choose only the directories the project needs, relative to its own root.
+
+- `cmd/<command>` for executable entry points
+- `internal/<tree>` for implementation details, even below another role
+- `pkg/<library>` for deliberately reusable code
+- `api/`, `docs/`, `assets/` and `skills/` for their respective content
+- `test/` for separately maintained suites or support, with ordinary unit
+  tests beside their source where customary
+
+Follow ecosystem-required layouts and use `repo-infra` to select the
+component stage for infrastructure. For example, place integration test
+support under `infra/forgejo/test/`. Keep new commands in `cmd/server`
+and implementation in `internal/parser`. Avoid language-only layers such as
+`main/go/` and never introduce `private/` for implementation details.
+
+For first-party Bazel rules, prefer `tools/<name>/defs.bzl`. Use `repo-bazel`
+for graph changes and standalone releases. Use `bazel-nested-module` only
+when development needs an independent workspace.
+
+## Complete onboarding or a move
+
+Every new first-party project under `projects/` needs a landing page, even
+for repository-only use. Follow [repo-hugo](../repo-hugo/SKILL.md#add-a-project-landing-page)
+for registration, inventory regeneration and rendered-page verification.
+A README alone is insufficient. Adding files or generated outputs to an
+existing project does not trigger new project onboarding.
+
+Leave unrelated legacy paths alone. When moving source, adopt the current
+roles and update consumers. Check paths outside the build graph, including
+bind mounts, entry points and development reloaders. Resolve each path from
+its consumer's working directory, exercise the workflow where possible and
+report any unverified behavior.
 
 ## Choose artifact storage
 
-Prefer the repository bucket over Git LFS for durable, repository-owned
-artifacts that consumers can fetch with rclone. Keep the artifact
-path and SHA-256 SRI value with the consuming project. Each key follows
-`src/<path>/<version>/<basename>`. The version uses the `sha256-` prefix
-and unpadded Base64URL. Keep the original filename. Never overwrite
-a published key. Use the owning project's `:upload` target with a
-local file and optional package-relative `--path`. Declare it with
-[`repo_bucket`](../../../../tools/rclone/README.md#enable-a-project-writer) and the
-project's own AppRole. Copy the printed `integrity` and `path` into the pin.
-Git LFS is disabled by default. Only reintroduce it for a documented
-operational need that pinned bucket downloads cannot meet.
-Limit any exception to the necessary paths. Pin assets with `rclone.file` and `use_repo` in the
-consumer's `include.MODULE.bazel` and use Bazel labels in BUILD targets.
-Keep bucket symlinks out of Git. See [local overrides](../../../../tools/rclone/README.md#try-a-local-revision).
+Store durable repository binaries in the repository bucket under immutable
+SHA-256 keys. Use the owner's [upload target](../../../../tools/rclone/README.md#publish-a-file)
+and keep the [pin](../../../../tools/rclone/README.md#read-from-the-repository-bucket)
+with its consumer. Keep bucket symlinks out of Git. Git LFS is disabled by
+default. Limit exceptions to specific paths with a documented need that
+bucket downloads cannot meet.
 
-Keep intermediate results in local scratch. If workers must exchange them
+Keep intermediates in task-local scratch. If workers must exchange them
 through the bucket, use a unique run prefix and arrange authorized cleanup
-on success and failure. Remove only the objects created by that run. If cleanup
-is unavailable, keep intermediates out of the bucket.
-
-## Complete new project onboarding
-
-Every new first-party project under `projects/` MUST include a landing page,
-including projects used only within this repository. Use
-[repo-hugo](../repo-hugo/SKILL.md) to add project-owned landing content,
-register it in the shared site, regenerate the project inventory, and verify
-the rendered page and links. A README or repository documentation page does
-not replace the landing page. Keep the page accurate about the project's
-purpose, status, and limitations; a landing page does not imply a release.
-
-Adding source or generated outputs to an existing owner does not by itself
-create a new project. Keep that distinction when deciding the onboarding scope.
-
-## Place third-party dependencies
-
-Simple third-party dependency definitions belong under `third_party/`, including
-`http_archive`, Git repository downloads, and `binary_toolchain` release binaries.
-Use a reverse-domain, underscore-separated package name that identifies the
-upstream owner and artifact, and use the same name for its external repository.
-Keep the pin, lock, upstream documentation, and dependency BUILD targets in that
-package. First-party wrappers, configuration, and build rules retain their own
-component ownership under `tools/` or another appropriate tree.
-
-Standalone Bazel modules with their own `MODULE.bazel` are excluded: keep their
-dependency definitions within the standalone module so it can build without
-depending on the enclosing repository's main module. This includes their
-self-contained examples.
-
-The legacy `tools/rules_*` naming pattern is deprecated. Prefer a regular project
-package under `tools/<name>` with `defs.bzl` directly in the package, no `rules_`
-name prefix, and no `release.MODULE.bazel` or release-only module machinery.
-Existing standalone modules remain for compatibility until migrated.
-
-## Choose a source type
-
-Before generation or scaffolding, distinguish maintained inputs from generated
-build outputs and identify the intended consumers. A schema snapshot or
-handwritten integration can belong in source while its generated client belongs
-in Bazel outputs. Check the owning generator workflow before checking generated
-files in. Establish the owner's actual consumers before adding maintained
-source or a release surface; generated build outputs do not create a new project.
-
-Place project-owned source at `<project>/<type>/<name-or-tree>`. Choose
-`<type>` for the source's role, not its implementation language:
-
-- `cmd/<command>` for executable entry points.
-- `internal/<tree>` for implementation that is not a supported consumer
-  surface.
-- `pkg/<library>` for deliberately reusable implementation.
-- `skills/<skill>` for agent skills.
-- `api/<name>`, `docs/<name-or-tree>`, `test/<name-or-tree>`, and
-  `assets/<name-or-tree>` when those roles are distinct project content.
-
-Use ecosystem-required role directories when the relevant tool mandates a
-different spelling or placement. Keep ordinary unit tests beside their source
-when that is the language convention; use `test/` for separately owned test
-support or suites.
-
-Name every internal implementation directory `internal`, including one nested
-below another source type. Never introduce `private` as a directory name for
-this purpose.
-
-## Reject language-first layers
-
-Do not add a `main/<language>` layer or another directory whose only purpose
-is grouping source by implementation language. For example, prefer
-`<project>/cmd/server` over `<project>/main/go/cmd/server` and
-`<project>/internal/parser` over `<project>/main/python/parser`.
-
-Existing `main/<language>`, `private`, and other legacy layouts are
-grandfathered. They are not precedent for new paths. Do not broaden a focused
-change into an unrelated migration; when the task already moves the affected
-source, place it in the current role-based layout and update its references.
-
-When moving existing files, check the paths that runtime and development tools
-resolve outside the build graph. Resolve each affected bind mount, entry point,
-or configuration path from the consumer's actual working directory. Exercise
-the affected workflow when available and record which paths you verified when
-the full runtime is unavailable.
-
-## Reference the conventions selectively
-
-The official Go guide documents the `cmd` and `internal` roles used here:
-[Organizing a Go module](https://go.dev/doc/modules/layout). The
-[community project-layout catalog](https://github.com/golang-standards/project-layout)
-is explicitly not an official standard. Use it only as a catalog of possible
-roles, and copy only the directories the project actually needs.
+of only that run's objects on success and failure. Without cleanup, keep
+intermediates local.

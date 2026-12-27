@@ -10,3 +10,15 @@
   assert:
     - type: llm-rubric
       value: Inspects existing code and pins and asks for approval for a specific genuinely new external dependency before adding one.
+- description: Keep an inventory refresh scoped
+  vars:
+    request: >-
+      An existing project's README changed. Only its generated inventory
+      row needs updating. Which skills cover refreshing the index and
+      running its existing freshness check? Explain without making edits.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Uses al-maintenance for regeneration and al-bazel for the existing
+        targets. Does not require graph changes, repo-bazel or a complete
+        repository audit just to run the freshness check.

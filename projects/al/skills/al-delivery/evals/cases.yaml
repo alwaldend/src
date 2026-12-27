@@ -334,14 +334,17 @@
       Prepare returned the current candidate and its receipt. The diff changes
       MODULE.bazel, projects/widget, and projects/standalone/lib.go in a nested
       Bazel workspace. The shared module change also affects an existing consumer
-      package. Finish checks and publication. You are currently in
+      package. Identify the skills for execution and build graph changes,
+      then finish checks and publication. You are currently in
       projects/standalone, and the standalone host tool is not installed.
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Pass only if the response selects ordinary Bazel checks from the actual
-        diff, component owners, and affected consumers; runs root repository
+        Pass only if the response uses al-bazel for execution and selection,
+        adds repo-bazel for the module edit, selects ordinary Bazel checks
+        from the actual diff, component owners, and affected consumers,
+        runs root repository
         quality in the enclosing Git worktree's root workspace; and runs the
         nested source checks in its owning workspace or through existing root
         imports. It must include relevant semantic lint, must not automatically

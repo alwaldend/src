@@ -11,7 +11,7 @@ Apply the root `AGENTS.md` authority and disclosure rules. Use the dedicated
 feature worktree and preserve unrelated work. For authorized changes, proceed
 through delivery without another permission request solely for publication
 to the verified destination. Diagnose automatic approval refusals as such
-and never bypass them. Use `$al-bazel` and `$repo-bazel` for checks.
+and never bypass them.
 
 ## Choose the repository remote and forge
 
@@ -104,6 +104,9 @@ preparing a single aggregate commit. Never rewrite shared, stacked,
 human-owned, unrelated or ambiguous history. Run configured formatters,
 review changes and stage only owned paths or hunks. Follow the selected
 forge procedure and [commit conventions](references/commits.md).
+
+Use `$al-bazel` for affected-test selection and execution. For changes to
+the build graph, also use `$repo-bazel`.
 
 1. Run `git diff --check` over the prepared range, ordinary affected Bazel
    checks, root `bazel test //:repo_quality_test` and semantic lint with

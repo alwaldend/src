@@ -1,9 +1,12 @@
 ---
 name: repo-secrets
-description: Safely add, route, rotate, or review secrets and authentication in this repository using Vault, AppRole, Bazel configuration targets, injectors, and Bazel wrappers. Use whenever work involves credentials, tokens, private keys, sensitive Terraform values, Ansible secrets, Vault policy, or secret-bearing configuration.
+description: >-
+  Handle credential input, storage, injection and rotation. Use for tokens,
+  private keys, Vault policy, sensitive Terraform values, Ansible secrets
+  and secret-bearing configuration. Use repo-secret-scan for scanning Git.
 ---
 
-# Handle Secrets
+# Handle credentials
 
 ## Follow the repository trust boundary
 
@@ -24,31 +27,25 @@ description: Safely add, route, rotate, or review secrets and authentication in 
 
 ## Reuse the injection flow
 
-1. Find the nearest component `BUILD.bazel` and its parent `al_config` dependency.
-2. Declare an `al_vault_auth` target whose `extends` selects the shared
-   `//tools/al:auth` target. Compose it with the inherited configuration through
-   `al_config(configs = ...)`; overrides depend on explicit ancestry.
-3. Declare `al_inject` targets with named `res_<type>` maps, or small
-   `al_plugin` targets and existing namespaced macros for
-   built-in injection or the component plugin (`tf_backend`, provider login, or another
-   established plugin). Keep small declarations inline; use local `defs.bzl`
-   only when it provides significant reuse or substantially simplifies complex
-   graphs/templates. Call existing common target macros directly. Generic payloads use `args`. Injector entries use structured settings plus
-   explicit deps/vault_auth/vault_conn metadata; the helper produces dedicated `inject` resource declarations.
-   Put local template values in resource `data` and read them as `.Data`; file-specific
-   `extra` is removed. Vault operations use resource `data` for their write payload.
-   Generated root sections are name-keyed maps; plugin and injector groups retain
-   their merge namespaces. Injector precedence follows explicit extends, not order.
-4. Select calls with `plugin_labels` dictionaries such as `{"tf": "main"}` or
-   `{"ansible": ""}` for presence-only selection.
-5. AL evaluates injector calls internally. For external resource kinds, compose
-   the provider config target (the shared config already includes Vault).
-   Providers use al_plugin_config(resource_provider = True) and advertise kinds through
-   PluginStartResponse.resource_types at startup; config dependencies propagate their executable/runfiles.
-6. Inject the minimum values and grant the minimum Vault policy needed.
-
-Follow sibling `BUILD.bazel` files exactly for the target shape. Keep AppRole names and
-paths aligned with the component label; do not silently share a broader role.
+1. Trace the command's `configs` in the component's `BUILD.bazel`. Compose
+   small targets with `al_config` and the [shared AL configuration](../../../al/README.md).
+   Component `al_vault_auth` extends `//tools/al:auth`. Use explicit `extends`
+   for overrides. Aggregate order has no effect. Limit the AppRole to the
+   required paths and capabilities. For placement, bootstrap and KV writes
+   follow the [Vault procedure](../repo-infra/references/vault.md).
+2. Select calls with the wrapper's `plugin_labels` dictionary. For example,
+   `{"tf": "main"}` matches a specific value and `{"ansible": ""}` matches
+   any value for that key. Reserve `run_args` for other AL options.
+3. Use a component helper or declare named `res_<type>` maps with `al_inject`.
+   Give each entry structured settings, ordered `deps` and any required
+   `vault_auth` or `vault_conn`. Environment and file templates read local
+   `data` through `.Data`, the final dependency through `.Last.Data` and
+   named results through `.Res`. Preserve dependency order.
+4. The [built-in injector](../../../../projects/al/pkg/injector/README.md)
+   evaluates named `inject` groups separately from plugin calls. The shared
+   config supplies the Vault provider and its runfiles. Avoid duplicating
+   binaries in command data. For generic `al_plugin` calls use `args` and
+   override `config_name` or `plugin` only when it differs from the target name.
 
 ## Prevent disclosure while working
 
@@ -75,19 +72,18 @@ silently at runtime instead of putting the value in the command. Use
 echo. Print a newline after the hidden prompt. Stop on failed input or an empty
 value before invoking the consumer.
 
-Use a subshell to scope the temporary variable and preserve the consumer's exit
-status. Disable shell tracing before reading or expanding the secret, and unset
-the variable first so an inherited export attribute cannot expose it to child
-processes. Prefer the consumer's standard-input credential option; quote the
-expansion and use a fixed `printf` format. For example, replace the placeholder
-consumer with the actual tool and its documented stdin option:
+Use a subshell to scope the temporary variable and preserve the consumer's
+exit status. Disable automatic export and tracing with `set +ax`, then unset
+the variable to clear any inherited export attribute. Quote the expansion
+and use a fixed `printf` format. Adapt the final newline to the consumer's
+stdin contract. This example assumes a line-oriented input.
 
 ```bash
 (
-  set +x
+  set +ax
   unset secret_input
   IFS= read -r -s -p 'API token: ' secret_input || exit 1
-  printf '\n'
+  printf '\n' >&2
   [ -n "$secret_input" ] || exit 1
   printf '%s\n' "$secret_input" | consumer --token-stdin
 )
@@ -104,7 +100,7 @@ use a real credential as a fixture or run a login merely to test the example.
 
 ## Validate structure
 
-Build or test the narrow Bazel targets that package the changed `BUILD.bazel`, Vault
-policy, Terraform, or Ansible configuration. Explain when live authentication is
-required and leave the live operation to an authorized operator unless the user
-explicitly requests it and the environment is clearly non-production.
+Build or test the narrow Bazel targets that package the changed configuration.
+Keep live authentication and writes separate from validation. Follow the
+[root authority rules](../../../../AGENTS.md#authority-and-scope) for every
+environment. Preserve the exact operation, target and scope already authorized.

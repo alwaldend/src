@@ -8,12 +8,10 @@ description: >-
 
 # Create a nested Bazel module
 
-First-party rulesets in this checkout are root packages. The legacy `rules_*`
-naming pattern is deprecated; prefer a regular `tools/<name>` package with
-`defs.bzl` and no release module. Use the standalone release procedure in
-`repo-bazel` only when consumers need a published module.
-Use this procedure only when development also requires an independent Bazel
-workspace.
+Use this procedure only when development needs an independent Bazel
+workspace. First-party rulesets can build as root packages and ship a
+standalone archive through `repo-bazel`. Follow `al-bazel` for running
+existing targets and add `repo-bazel` for changes to the build graph.
 
 ## Create the standalone workspace
 
@@ -34,14 +32,14 @@ project path; the placement defaults below do not override it.
    and `bazel_compatibility = [">=8.0.0"]` until release policy requires a
    different value.
 2. Symlink `.bazeliskrc` to `../../.bazeliskrc` and `.bazelignore` to
-   `../../.bazelignore`. Every nested workspace must inherit the shared
-   repository configuration, including the `agent` profile. Use a regular
-   `.bazelrc` with one import:
+   `../../.bazelignore`. Inherit the [shared configuration](../../../bazelrc/README.md)
+   through a regular `.bazelrc` with one import:
    `import %workspace%/../../tools/bazelrc/bzl_project.bazelrc`.
    The shared wrapper owns the preset, project settings, and final user
    override. Put any required module-specific flags before that import. Do
    not symlink `.bazelrc`, duplicate the wrapper's imports, or copy or
-   independently redefine shared settings.
+   independently redefine shared settings. Keep account-specific output
+   defaults in `~/.bazelrc`. No named agent profile is required.
 3. Declare only dependencies the module needs. For repository documentation,
    depend on `rules_docs` and load `@rules_docs//docs:defs.bzl`; `rules_docs`
    itself uses the canonical `//docs:defs.bzl` label instead of depending on

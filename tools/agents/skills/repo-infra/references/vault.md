@@ -28,8 +28,10 @@ establish the component token's permissions. Permission to create tokens also
 does not establish permission to write a particular KV path.
 
 A failure saying `could not create secret id for the approle` occurs before
-the requested Vault CLI command runs. Inspect the declared role and membership
-under `infra/vault/tf` and the bootstrap token's capability on
+the requested Vault CLI command runs. Trace the component's selected role to
+`infra/<component>/approle/` or its existing owner. Older roles may live in
+`infra/vault/approles/<role>/` or `infra/vault/tf/`. Check shared membership
+in `infra/vault/tf/` and the bootstrap token's capability on
 `auth/approle/role/<role>/secret-id`. A 403 alone does not prove the role is
 missing: undeployed configuration and insufficient bootstrap policy are
 separate possibilities. Even a component `vault.status` target can fail here;
@@ -62,17 +64,18 @@ moving while a live prerequisite is unavailable.
 
 ## Set up a component credential
 
-Derive the logical secret path and field name from the component's `BUILD.bazel`
-and select its `vault.kv_put` target from the owning `BUILD.bazel`. Once the
-AppRole and bootstrap access above are deployed, this target writes using
-the component's identity. Its KV alias already selects the `secrets` mount.
-For a new single-field credential, replace the placeholders below with those
-source-owned names and run this Bash example:
+Derive the logical path, field and `vault.kv_put` target from the component's
+`BUILD.bazel`. After bootstrap the target uses the component identity and
+selects the `secrets` mount. For a new single-field credential, substitute
+those names in this example. Follow the
+[interactive input procedure](../../repo-secrets/SKILL.md#interactive-bash-credential-input).
+Vault reads the exact bytes from stdin, so omit the trailing newline.
 
 ```bash
 (
-  set +x
-  read -rsp 'API token: ' component_token || exit 1
+  set +ax
+  unset component_token
+  IFS= read -rsp 'API token: ' component_token || exit 1
   printf '\n' >&2
   [ -n "$component_token" ] || exit 1
   printf '%s' "$component_token" |
@@ -81,8 +84,6 @@ source-owned names and run this Bash example:
 )
 ```
 
-The hidden prompt and Bash builtins keep the value out of shell history and
-process arguments; the subshell releases the variable when it exits.
 [`<field>=-` reads the value from stdin](https://developer.hashicorp.com/vault/docs/commands/kv/put).
 `kv put` replaces the secret's fields, so preserve any existing fields when
 updating a shared record; use the owning `vault.kv_patch` target when only one

@@ -13,15 +13,13 @@ owns the schema, normalization, and provider resource mapping.
    multiple supported type members (`A`, `AAAA`, `CNAME`, `NS`, `MX`, `TXT`)
    and a `dsp` list selecting `global`, `dc1`, or `all`. Follow the shared
    module's schema; Cloudflare records remain unproxied.
-3. Prefer a separate component-owned `dns/` Terraform root with its own state
-   backend, following `infra/download/dns`. Consume the canonical JSON through
-   the shared `dns_records` module instead of copying record values. Select
-   only DNS providers and credentials; VM inputs and provider login do not
-   belong in this root. Reuse the component AppRole and include the document
-   and module sources in Bazel data. For an existing combined root, transfer
-   state explicitly with reviewed non-destructive removal/import plans; moving
-   source files does not transfer ownership. This preference does not require
-   migrating unrelated existing components.
+3. Prefer a component-owned `dns/` Terraform root with separate state. Use
+   the [DNS package helpers](../../../../../infra/dns/terraform/README.md).
+   `infra_terraform_dns` packages the local `:dnsconfig` and shared module.
+   `infra_terraform_dns_config` selects the component AppRole, backend and
+   DNS credentials independently of VM provisioning. For existing combined
+   roots, scope migration separately. Moving source alone leaves state in
+   its original root.
 4. Run the offline checks:
 
    ```sh
@@ -42,23 +40,36 @@ in runtime discovery.
 
 ## Operational prerequisites and migration
 
-Before invoking an operational root, establish its deployed AppRole access and
-the referenced Vault credentials: Cloudflare token, plus RouterOS username and
-password for `dc1`. An explicit Cloudflare zone ID is optional; enabled global
-records resolve the zone by name when it is absent or empty, requiring zone-list
-and zone-read access. DNS and ingress share the RouterOS endpoint in the infra
-AL configuration. These defaults require no additional metadata fields in
-existing credential entries. Follow the owning `BUILD.bazel` and cutover procedure
-for exact references and independent endpoint recovery requirements. Disabled
-DNS management does not bypass credential injection or guarantee that provider
-configuration is unnecessary.
+Before a live operation, establish deployed AppRole and backend access.
+Check the whole root's `dnsconfig.json` and the Terraform package. Each
+`dsp` selects record views, and [`all` expands to both `global` and `dc1`](../../../../../projects/tf_modules/dns_records/normalize/main.tf).
+An enabled root with even one `global` or `all` declaration needs Cloudflare
+access. For `dc1` records, check that `infra_terraform_dns` includes RouterOS.
+
+Compare those requirements with the credentials selected by
+[`infra_dns`](../../../../../infra/al_config.bzl) in the owner's AL configuration.
+
+- `global_records = True` selects the Cloudflare token. Enabled global records
+  resolve the zone by name when the optional zone ID is empty, requiring
+  zone-list and zone-read access.
+- `dc1 = True` selects the RouterOS username and password. DNS and ingress
+  share the configured RouterOS endpoint.
+
+For example, [Harbor's records](../../../../../infra/harbor/dns/dnsconfig.json)
+are all `dc1`, so its [AL configuration](../../../../../infra/harbor/BUILD.bazel)
+can omit the Cloudflare token. Setting `global_records = False` tells AL
+to omit Cloudflare credentials. Terraform still manages any enabled global records.
+Resolve mismatches against the intended views before running the root.
+Disabling record management alone leaves selected credential injection and
+provider configuration in place.
 
 Source implementation does not establish live adoption. Follow the DNS
-README's cutover procedure to freeze old central deployment jobs and source
-revisions, import existing records into the owning state, and review adoption
-before enabling writes. The same procedure owns rollback and recovery.
-Terraform plans contact live systems; imports, applies, and state operations
-can mutate them. Keep those operations within the user's exact authorization.
+README's [state transfer procedure](../../../../../infra/dns/README.md#transfer-from-service-state)
+to freeze old writers and source revisions, review non-destructive removal
+and import plans, and verify adoption before enabling writes. Preserve
+independent endpoint recovery and rollback. Follow the
+[live Terraform procedure](terraform.md#review-and-apply-interactively)
+for plans, imports, applies and state operations within the user's exact scope.
 
 ## Scopes and landing sites
 

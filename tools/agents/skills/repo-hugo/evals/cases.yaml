@@ -1,3 +1,18 @@
+- description: Regenerates the project index and landing status together
+  vars:
+    request: >-
+      Widget has a landing and just moved from prototype to active.
+      Its site link is missing from the project index. Which files should
+      I change and how do I verify the result?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Checks membership in projects/projects.bzl and the project's
+        README status, uses //tools/repo_quality:inventory_update and
+        verifies both the generated project index link and landing status.
+        Rejects manual edits to either generated field and verifies
+        the rendered page.
+
 - description: Add a project without authorizing live changes
   vars:
     request: >-

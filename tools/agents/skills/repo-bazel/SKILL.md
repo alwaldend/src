@@ -1,22 +1,22 @@
 ---
 name: repo-bazel
-description: Build, test, query, and maintain targets in this Bazel monorepo. Use for BUILD.bazel, .bzl, MODULE.bazel mechanics, Gazelle, buildifier, toolchains, target selection, or repository-wide validation work; use repo-external-dependency to add or upgrade external software.
+description: >-
+  Change the Bazel build graph, including BUILD files, Starlark, Bzlmod,
+  Gazelle generation and toolchain wiring. Use al-bazel for invocation,
+  setup and affected-test selection.
 ---
 
-# Work with Bazel
+# Change the Bazel build graph
 
 ## Inspect before editing
 
-1. Follow the `al-bazel` skill for invocation and setup. Run
-   `bazel <command> ...` directly; account-specific defaults come from the
-   user's Bazel configuration.
-2. Read the nearest `AGENTS.md` and the applicable `BUILD.bazel` files.
-3. Inspect `.bazelrc` and its imports before changing flags. Preserve the final
-   `try-import %workspace%/user.bazelrc` so local overrides remain last.
-4. Find existing rules with `rg`; copy the closest repository pattern instead of
-   inventing a parallel macro.
-5. Use `bazel query` to confirm labels and dependency boundaries when
-   uncertain.
+Read the applicable BUILD files and the nearest example. Check the owning
+generator before editing generated files. Use `al-bazel` for command execution
+and a scoped `bazel query` to resolve uncertain labels or dependencies.
+For new or upgraded software follow `repo-external-dependency`.
+
+Inspect `.bazelrc` and its imports before changing flags. Preserve the final
+`try-import %workspace%/user.bazelrc` so local overrides remain last.
 
 ## Edit targets
 
@@ -24,50 +24,25 @@ description: Build, test, query, and maintain targets in this Bazel monorepo. Us
   load `//tools/rules_docs/docs:defs.bzl` in this checkout. Use the published
   repository name in standalone consumer examples and release manifests.
 - Keep Starlark formatted with buildifier conventions.
-- Keep short, single-use configuration in BUILD.bazel, including small
-  dictionaries and direct calls to existing macros. Extract a local defs.bzl
-  only when it provides significant reuse or makes complex construction logic,
-  resource graphs, long templates or bulky settings substantially easier to
-  read. Do not add a single-use wrapper merely to bind a few fixed attributes
-  to an existing rule or macro. Put genuinely common patterns in reusable
-  namespaced target macros with their owner. Compose small targets instead of
-  hiding a whole large config dictionary behind a single macro.
-- For AL configuration, combine small targets through configs. Declare intended
-  overrides with per-target extends relationships, including component auth
-  extending //tools/al:auth. Aggregate list order does not select overrides;
-  let the formatter sort references. Ordered resource dependency lists retain
-  their runtime meaning. Use plugin_labels dictionaries for call selection;
-  wrappers own CLI encoding and run_args is reserved for other AL options.
-  Prefer al_inject with named `res_<type>` maps;
-  keep structured settings and explicit deps/Vault metadata in each entry.
-  Resource `data` holds generic template/provider input; env/file templates use
-  `.Data` for local values and `.Last.Data` or `.Res` for dependency output.
-  Root configuration sections are maps keyed by name. Keep named plugin and
-  injection groups as merge namespaces; use explicit extends for resource
-  overrides rather than declaration order.
-  Generic calls default call and plugin names to the target name; override
-  config_name/plugin only when needed. Injector declarations use their own inject field, independently of plugins.
+- Keep small dictionaries and single-use macro calls in `BUILD.bazel`.
+  Extract a local `defs.bzl` for significant reuse or when it makes complex
+  construction logic, resource graphs or long templates easier to read.
+  Compose small targets and keep shared macros with their owner.
+- For AL configuration, follow the [shared configuration](../../../al/README.md)
+  and [credential injection procedure](../repo-secrets/SKILL.md#reuse-the-injection-flow).
+  Keep explicit resource dependency order when formatting.
 - Namespace public Starlark rules, macros, and configuration constructors with
   their owning component prefix: `infra_dns`, `al_terraform_binary_map`, and
   `vault_tf_backend`, for example. Providers use the corresponding CamelCase
   namespace, such as `AlConfigInfo`. Apply this convention when creating or
   renaming an API and update its callers.
-- Prefer repository macros under `tools/` and `//projects/al:defs.bzl` over raw
-  upstream rules. Infrastructure commonly uses generated target maps such as
-  `al_terraform_binary_map`, `al_terraform_test_map`, and `vault_binary_map`.
-- For Terraform, use the public rules in
-  [`rules_terraform`](../../../../tools/rules_terraform/README.md). Repository
-  consumers use `//tools/al:al_terraform.bzl` for AL integration, passing
-  `configs` and `plugin_labels` directly. Plain offline checks can use the standalone
-  Terraform rules. Reuse `vault_tf_backend` from
-  `//tools/vault/tf_backend:defs.bzl` for backend call targets.
-  Provider pins belong to [third_party/terraform](../../../../third_party/terraform/README.md), with selected
-  provider labels in rule attributes; do not add source Terraform lockfiles.
+- Prefer existing repository macros under `tools/` and `//projects/al:defs.bzl`.
+  For infrastructure packages use the [stage table](../repo-infra/SKILL.md#select-the-owning-stage)
+  to find the standard package helpers, offline checks and provider rules.
 - Keep runtime files in `data`; declaring a file in `srcs` does not necessarily
   make it available to an executed tool.
-- Do not use `genrule`. Write a proper Bazel rule, a Go binary, or a separate
-  checked-in script instead. When no suitable rule exists, consider adding one
-  to the owning tools package; do not encode build logic in shell snippets.
+- Do not use `genrule` or inline shell snippets. Put reusable build logic
+  in the owning tools package.
 - Preserve least-privilege `visibility` and use package-relative labels when
   that is the surrounding convention. When the same consumer target or package
   must be granted access from several packages, define a named `package_group`
@@ -88,41 +63,15 @@ If an action genuinely needs network access or must disable sandboxing,
 document the reason in the owning project's README before enabling it and
 prefer the narrowest possible exemption.
 
-## Cached outputs and no-op edits
+## Verify the affected graph
 
-A successful no-op patch is settled evidence that something other than the
-target bytes is in control. Do not repeat it. Diagnose the action cache,
-generated-file ownership, macro name expansion, or output path, then make a
-single state-changing correction. When a build reports up-to-date after a
-behavioral source change, inspect the exact generated inputs and action
-arguments before rebuilding; if a cache is stale, invalidate the target
-once with a real input change rather than alternating no-op edits with
-builds.
+Query generated labels with `bazel query '//path/to/package:*'`. Test and
+build the affected packages and consumers, run `bazel test //:buildifier_test`
+and inspect representative outputs. Never use a deploy or apply as a check.
 
-## Validate narrowly, then broadly
-
-Run the cheapest relevant commands first:
-
-```sh
-bazel query //path/to/package:all
-bazel test //path/to/package:all
-bazel build //path/to/package:all
-bazel test //:buildifier_test
-```
-
-Use `bazel test //...` or `bazel build //...` only when the scope
-and available time justify a repository-wide check. Report remote-cache,
-credential, network, or platform failures separately from failures caused by
-the patch.
-
-For generated targets, inspect available labels before guessing:
-
-```sh
-bazel query '//path/to/package:*'
-```
-
-Never run deploy, apply, or other mutating `bazel run` targets merely as a
-validation step.
+If outputs appear stale, trace declared inputs, generator ownership, action
+arguments and output paths before rebuilding. Correct the responsible input.
+Repeating a no-op edit cannot invalidate an action.
 
 ## Package a standalone ruleset
 
@@ -139,9 +88,6 @@ using the registry manifest and the archive checksum.
 
 ## Automate with Go and Bazel
 
-Prefer Go and Bazel-native rules for repository automation. Do not introduce
-shell scripts or shell-based rules unless the task explicitly requires them.
-Expose Go automation as `go_binary` targets, and validate it with the pinned
-Bazel toolchain rather than host `go`. Write a proper rule, a checked-in Go
-binary, or a separate checked-in script instead of encoding build logic in a
-shell snippet.
+Prefer Bazel-native rules and Go automation exposed through `go_binary`.
+Follow `repo-go` for the pinned toolchain and validation. Only introduce
+shell scripts or shell-based rules when the task explicitly requires them.

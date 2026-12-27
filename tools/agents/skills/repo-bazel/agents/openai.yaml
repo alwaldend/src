@@ -1,4 +1,4 @@
 interface:
   display_name: "Repository Bazel"
-  short_description: "Build, test, and maintain this monorepo with Bazel"
+  short_description: "Edit and validate the repository's Bazel build graph"
   default_prompt: "Use $repo-bazel to implement and validate this Bazel change."
