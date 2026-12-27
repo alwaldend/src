@@ -20,6 +20,9 @@ behavior across chained Traefik proxies, DNS operational prerequisites, and
 runtime DNS discovery, non-apex ownership across types and views, and
 independent verification records at the zone apex.
 
+The Flux case checks ownership of the platform sync, target configuration
+and project release inputs across Helm and plain manifests.
+
 The temporary image bucket case checks the encryption default and when
 a project may document an exception.
 

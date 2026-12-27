@@ -4,26 +4,29 @@ flowchart LR
 
     subgraph master["alwaldend/src"]
         direction LR
-        chartA["Team A · Chart A<br/>projects/project-a/<br/>deploy/"]
-        platform["Platform · Manifests<br/>infra/flux/sync/"]
-        harborChart["Harbor chart and values<br/>Planned"]
+        platform["Platform manifests<br/>infra/flux/sync/"]
+        chartA["App A<br/>infra/project-a/flux/app/"]
+        harborChart["Harbor · Planned<br/>infra/harbor/flux/registry/"]
     end
 
     subgraph flux["Central Flux cluster · Managed by the platform team"]
-        operator["Flux Operator<br/>FluxInstance sync"]
-        sync["GitRepository<br/>Kustomization<br/>Applies only<br/>infra/flux/sync/"]
-        operator -.-> sync
+        subgraph system["Namespace · flux-system"]
+            operator["Flux Operator<br/>FluxInstance sync"]
+            source["GitRepository<br/>flux-system"]
+            sync["Kustomization<br/>infra/flux/sync/"]
+            operator --> source
+            operator --> sync
+            source --> sync
+        end
 
         subgraph harborHub["Namespace · harbor"]
             harborRelease["HelmRelease · Harbor<br/>Planned"]
-            harborSource["GitRepository<br/>Branch · master"] --> harborRelease
             harborTarget["Target ConfigMap<br/>ServiceAccount<br/>harbor-deployer"] -.-> harborRelease
         end
 
         subgraph nsA["Namespace · project-a"]
-            releaseA["HelmRelease<br/>Selects Chart A"]
+            releaseA["HelmRelease<br/>App A"]
             targetA["Target ConfigMap<br/>ServiceAccount A"] -.-> releaseA
-            sourceA["GitRepository<br/>Branch · master"] --> releaseA
         end
     end
 
@@ -39,10 +42,10 @@ flowchart LR
 
     vault -.->|ID token| tf
     vault -.->|Forgejo sign-in| master
-    master ----> sourceA
-    master -.-> sync
+    master ---->|master · HTTPS| source
     tf -..->|Bootstrap| operator
-    master ----> harborSource
+    source ---->|Chart A| releaseA
+    source ---->|Registry chart| harborRelease
     sync -..-> nsA
     sync -..-> harborHub
     harborRelease ---->|Deploy chart| registry

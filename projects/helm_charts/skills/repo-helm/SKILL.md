@@ -16,7 +16,8 @@ Name shared charts in `projects/helm_charts/charts/<chart>` as
 `alwaldend-<chart>`. For example, the default library is `alwaldend-default`.
 Use the same name for the archive root and in consumer dependencies.
 
-Keep component-specific charts in `infra/<owner>/charts/<chart>`, even
+For release-specific Flux inputs, follow the layout in `repo-infra`.
+Keep reusable component charts in `infra/<owner>/charts/<chart>`, even
 when a different Terraform root installs them. Name them
 `alwaldend-infra-<owner>-<chart>`. Keep the full chart basename, even
 when it repeats the owner. For example, `infra/flux/charts/flux-instance`

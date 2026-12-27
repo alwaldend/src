@@ -1,7 +1,7 @@
 ---
 name: repo-infra
 description: >-
-  Implement, review or diagnose infra/**, host_bot, Terraform, Ansible, DNS,
+  Implement, review or diagnose infra/**, host_bot, Terraform, Ansible, DNS, Flux,
   infrastructure AL configuration and Vault operations. Use for deployment
   diagnostics, including SSH, Yandex Cloud CLI and Vast.ai workers.
 ---
@@ -26,6 +26,7 @@ before editing.
 | `tf_setup/`   | Hosts, resource sets and bootstrap objects                           | [Terraform provisioning](references/terraform.md)                                                             |
 | `ansible/`    | Host packages, files, services and ingress                           | [Ansible](references/ansible.md)                                                                              |
 | `tf/`         | API-side service configuration                                       | [Terraform](references/terraform.md) and `repo-helm` for Helm releases                                        |
+| `flux/`       | Project release inputs and platform sync                             | [Flux deployments](references/flux.md)                                                                        |
 | `dns/`        | Record declarations and independent DNS state                        | [DNS packaging and migration](references/dns.md)                                                              |
 | `BUILD.bazel` | AL configuration, authentication and backend selection across stages | [Shared AL flow](references/flow.md)                                                                          |
 

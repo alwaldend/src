@@ -1,1 +1,6 @@
 deploymentTargets: []
+forgejoCA: ""
+sync:
+  url: https://forgejo.alwaldend.com/alwaldend/src.git
+  ref: refs/heads/master
+  path: ./infra/flux/sync

@@ -34,12 +34,14 @@ py_test(
     args = [
         "$(rootpath //tools/helm)",
         "$(rootpath charts/flux-instance/Chart.yaml)",
+        "$(rootpath //tools/kubectl)",
     ],
     data = [
         "charts/flux-instance/Chart.yaml",
         ":flux_instance",
         "//tools/helm",
-    ],
+        "//tools/kubectl",
+    ] + glob(["sync/**"]),
     deps = ["@com_alwaldend_src_pip//pyyaml"],
 )
 
