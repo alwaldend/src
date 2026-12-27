@@ -36,6 +36,13 @@ func translationCommand(op, description string) *cobra.Command {
 	flags.StringVar(&o.From, "from", "", "source language tag")
 	flags.StringVar(&o.To, "to", "", "target language tag")
 	flags.StringVar(&o.Work, "work", "", "scratch directory for this book and language pair")
+	if op == "separators" {
+		flags.StringVar(&o.Input, "input", "", "entry comparison directory with metadata, text and alignment")
+		flags.StringVar(&o.Decisions, "decisions", "", "check the recorded reasons for each differing separator group")
+	}
+	if op == "compare" {
+		flags.StringVar(&o.PriorWork, "prior-work", "", "verify a previous publication and display an aligned source revision")
+	}
 	if op == "concordance" {
 		flags.StringVar(&o.Entry, "entry", "", "first entry ID in the search range")
 		flags.IntVar(&o.Limit, "limit", 0, "required number of consecutive entries starting at --entry")

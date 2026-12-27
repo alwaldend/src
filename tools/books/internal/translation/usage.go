@@ -77,6 +77,8 @@ type sessionActivity struct {
 	started time.Time
 	// lookup records whether any command in this call looked up text.
 	lookup bool
+	// wait records whether a command in this call included a wait flag.
+	wait bool
 	// observed indicates a usable command receipt for this call.
 	observed bool
 	// lastResult is the last observed tool return in the measurement window.
@@ -91,6 +93,12 @@ type sessionActivity struct {
 	lookups int
 	// lookupElapsed includes all work bundled with a search.
 	lookupElapsed time.Duration
+	// waits counts observed calls with a wait flag, including mixed calls.
+	waits int
+	// waitElapsed measures the entire call, including any work alongside waiting.
+	waitElapsed time.Duration
+	// otherElapsed measures observed calls without a wait flag.
+	otherElapsed time.Duration
 	// longResponses counts timed responses of at least 1,200 output tokens.
 	longResponses int
 	// longOutput sums output tokens in those responses.
@@ -144,11 +152,14 @@ type requestRecord struct {
 // lookupCommand recognizes common text searches and the book concordance.
 var lookupCommand = regexp.MustCompile(`(?:^|[\s;|&($])(?:rg|grep|awk)\s|\bconcordance\b[^\n]*--term\b`)
 
+// waitFlag recognizes both --wait DURATION and --wait=DURATION.
+var waitFlag = regexp.MustCompile(`(?:^|\s)--wait(?:\s|=|$)`)
+
 // hereDocument recognizes ordinary shell delimiters for Markdown input.
 var hereDocument = regexp.MustCompile(`<<-?[ \t]*['"]?([[:alnum:]_]+)['"]?`)
 
-// containsLookup scans command lines, skipping draft text up to its delimiter.
-func containsLookup(command string) bool {
+// commandActivity scans command lines, skipping draft text up to its delimiter.
+func commandActivity(command string) (lookup, wait bool) {
 	delimiter := ""
 	for line := range strings.SplitSeq(command, "\n") {
 		if delimiter != "" {
@@ -157,14 +168,13 @@ func containsLookup(command string) bool {
 			}
 			continue
 		}
-		if lookupCommand.MatchString(line) {
-			return true
-		}
+		lookup = lookup || lookupCommand.MatchString(line)
+		wait = wait || waitFlag.MatchString(line)
 		if match := hereDocument.FindStringSubmatch(line); match != nil {
 			delimiter = match[1]
 		}
 	}
-	return false
+	return lookup, wait
 }
 
 // recordTool tracks sequential Codex calls. A command may be nested inside a
@@ -173,23 +183,33 @@ func (u *sessionUsage) recordTool(row requestRecord) {
 	a, p := &u.activity, row.Payload
 	switch {
 	case row.Type == "response_item" && p.Type == "custom_tool_call" && p.Name == "exec":
-		a.call, a.started, a.lookup, a.observed = p.Call, row.Timestamp, false, false
+		a.call, a.started = p.Call, row.Timestamp
+		a.lookup, a.wait, a.observed = false, false, false
 	case row.Type == "event_msg" && p.Type == "item_completed" && p.Item.Type == "CommandExecution" &&
 		p.Thread == u.thread && a.call != "":
 		var args []string
 		if err := json.Unmarshal(p.Item.Command, &args); err == nil && len(args) > 0 {
+			lookup, wait := commandActivity(strings.Join(args, " "))
 			a.observed = true
-			a.lookup = a.lookup || containsLookup(strings.Join(args, " "))
+			a.lookup = a.lookup || lookup
+			a.wait = a.wait || wait
 		}
 	case row.Type == "response_item" && (p.Type == "custom_tool_call_output" || p.Type == "function_call_output"):
 		if a.call != "" && a.call == p.Call && !row.Timestamp.Before(a.started) {
 			a.executions++
+			elapsed := row.Timestamp.Sub(a.started)
 			if a.observed {
 				a.observedCalls++
+				if a.wait {
+					a.waits++
+					a.waitElapsed += elapsed
+				} else {
+					a.otherElapsed += elapsed
+				}
 			}
 			if a.lookup {
 				a.lookups++
-				a.lookupElapsed += row.Timestamp.Sub(a.started)
+				a.lookupElapsed += elapsed
 			}
 		}
 		a.call, a.lastResult, a.compacted = "", row.Timestamp, u.compactionElapsed
@@ -483,6 +503,12 @@ func (w *workflow) showUsage(start, end time.Time) error {
 				fmt.Fprint(w.out, " lookup_calls=unavailable")
 			}
 			fmt.Fprintf(w.out, " command_coverage=%d/%d", a.observedCalls, a.executions)
+			if a.observedCalls > 0 {
+				fmt.Fprintf(w.out, " wait_calls=%d wait_call_elapsed=%s other_calls=%d other_call_elapsed=%s",
+					a.waits, a.waitElapsed, a.observedCalls-a.waits, a.otherElapsed)
+			} else {
+				fmt.Fprint(w.out, " wait_calls=unavailable other_calls=unavailable")
+			}
 			if a.longResponses > 0 {
 				fmt.Fprintf(w.out, " long_responses=%d long_output=%d long_elapsed=%s long_tokens_per_second=%.2f",
 					a.longResponses, a.longOutput, a.longElapsed, float64(a.longOutput)/a.longElapsed.Seconds())

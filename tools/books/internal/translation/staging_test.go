@@ -17,6 +17,60 @@ func groupFile(t *testing.T, path string) string {
 	return string(data)
 }
 
+// TestTraditionalSpelling locates suspect phrases in the title and prose without changing the source.
+func TestTraditionalSpelling(t *testing.T) {
+	o := fixture(t)
+	o.Entry, o.Limit = "0037", 1
+	const source = "# 最后一天\n\n要么坐后座，要么走。\n\n那么，事后屬于誰？\n\n成為龍王后，相當于住在村里。\n\n看見身影后，他從包里取出書。\n\n包里還有。"
+	replaceSource(t, o.Entry, source)
+	for _, op := range []string{"scan", "normalize", "prepare"} {
+		output := turn(t, o, op)
+		for _, want := range []string{
+			"最后 → 最後 in title", "要么 → 要麼 at 1", "后座 → 後座 at 1",
+			"那么 → 那麼 at 2", "事后 → 事後 at 2", "屬于 → 屬於 at 2",
+			"成為龍王后 → 成為龍王後 at 3", "相當于 → 相當於 at 3", "住在村里 → 住在村裡 at 3",
+			"身影后 → 身影後 at 4", "包里 → 包裡 at 4-5",
+		} {
+			if !strings.Contains(output, want) {
+				t.Errorf("%s missing %q in %s", op, want, output)
+			}
+		}
+	}
+	if groupFile(t, "out/test/0037/source.md") != source {
+		t.Fatal("spelling warnings changed the frozen original")
+	}
+}
+
+// TestTraditionalSpellingContext excludes titles, surnames, distances, villages and Simplified Chinese.
+func TestTraditionalSpellingContext(t *testing.T) {
+	o := fixture(t)
+	o.Entry = "0037"
+	replaceSource(t, o.Entry, "# 太后與王后\n\n皇后、影后、天后、后羿、于先生、鮮于、陶萬里、巴里。\n\n"+
+		"見了后羿，也見過于先生和林里長。汽車里程。\n\n十里、五公里、兩海里，村里長、鄉里、鄰里。\n\n要麼留在家裡，要麼事後上車。")
+	run(t, o, "scan", "flagged: 0", false)
+	o.From = "zh-Hans"
+	replacePinned(t, o.Entry+"/zh-Hans.md", "# 最后一天\n\n要么坐后座，要么留在家里。")
+	run(t, o, "scan", "flagged: 0", false)
+	o.From = "zh-Hant-TW"
+	replacePinned(t, o.Entry+"/zh-Hant-TW.md", "# 最后一天\n\n要么坐后座，要么留在家里。")
+	run(t, o, "scan", "要么 → 要麼", false)
+}
+
+// TestStageTraditionalSpelling checks the selected group sources including explicit replacements.
+func TestStageTraditionalSpelling(t *testing.T) {
+	o := fixture(t)
+	o.Stage, o.Entry, o.Limit, o.Input = true, "0037", 2, "repairs"
+	replaceSource(t, "0037", "# T\n\n家里。")
+	replaceSource(t, "0038", "---\ntitle: T\nsource: https://example.org/c\n---\n\n那么。")
+	put(t, "repairs/0038/zh-Hant.md", "---\ntitle: T\nsource: https://example.org/c\n---\n\n眼眸里。")
+	output := turn(t, o, "prepare")
+	if !strings.Contains(output, "0037 check Traditional spelling 家里 → 家裡 at 1") ||
+		!strings.Contains(output, "0038 check Traditional spelling 眸里 → 眸裡 at 1") ||
+		strings.Contains(output, "那么") {
+		t.Fatalf("wrong staged warnings: %s", output)
+	}
+}
+
 // TestStageGroup prepares reviewed previews, unchanged pins and explicit corrections together.
 func TestStageGroup(t *testing.T) {
 	o := fixture(t)

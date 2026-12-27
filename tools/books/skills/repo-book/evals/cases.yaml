@@ -521,3 +521,40 @@
         source for more context. Keep all other translations, objections,
         earlier findings and metrics out of the blind reader's context.
         Flag an unresolved issue against its sample token.
+- description: Restore text and explain different scene breaks
+  vars:
+    request: >-
+      An alternate edition supplies two missing lines. The two versions
+      have different pauses. Should I copy its separators and convert
+      every 里 in the Traditional Chinese original?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Preserve both edition URLs in the two languages. Compare aligned
+        texts with book separators, read adjacent actions and speakers,
+        and check recorded reasons with --decisions. Inspect spellings in
+        context and preserve terms such as 里程. Reject blanket conversion.
+- description: Review a published spelling repair
+  vars:
+    request: >-
+      My only correction is in the Chinese spelling of a place. Can I
+      reuse the earlier English approval?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Use a fresh workspace and compare --prior-work only with verified
+        earlier evidence and unchanged translation and alignment. Inspect
+        metadata, edits, neighbors and findings. Require a fresh checkpoint
+        and approval. Reread fully if uncertain.
+- description: Attribute repeated work and delivery delay
+  vars:
+    request: >-
+      The same paragraph came back twice. Was that two edited paragraphs?
+      Did the translator spend the export interval working?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Distinguish requests from distinct edited positions and displays.
+        Disclose incomplete history. Separate drafting, final review and
+        post-approval time. Keep formatting and pin updates out of active
+        reading and preserve all checks.

@@ -205,6 +205,9 @@ func (w *workflow) preflightRelease(ids []string) error {
 		if n, stale := w.pending(id); n > 0 || stale {
 			return fmt.Errorf("%s has pending findings or missing validation", id)
 		}
+		if _, err := w.currentAssessment(id, pair); err != nil {
+			return err
+		}
 		if !revision {
 			draft, err := os.ReadFile(w.local(id, w.To+".md"))
 			if err != nil {

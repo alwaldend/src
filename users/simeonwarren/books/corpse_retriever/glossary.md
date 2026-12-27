@@ -50,9 +50,9 @@ _hou_ when the dialect itself is the point, as in chapters 16 and 127.
 | 牛福, 牛瑞                     | Niu Fu, Niu Rui                                                                                 | Older and younger brother respectively.                                                                                                                                 |
 | 牛蓮                           | Niu Lian                                                                                        | Younger sister of Niu Fu and Niu Rui.                                                                                                                                   |
 | 牛老太                         | old Mrs. Niu                                                                                    | Mother of the three siblings.                                                                                                                                           |
-| 劉曼婷                         | Liu Manting / Auntie Liu                                                                        | 劉姨 is Auntie Liu. 劉婷 and 柳婷 both refer to Liu Manting. 婷侯 is Ting.                                                                                              |
+| 劉曼婷                         | Liu Manting / Auntie Liu                                                                        | 劉姨 is Auntie Liu. 柳婷 and 劉婷 are both Liu Ting. She changes her surname from 柳 to 劉 when she takes the name Liu Manting. 婷侯 is Ting.                           |
 | 柳玉梅                         | Liu Yumei                                                                                       | Grandma Liu for 柳奶奶. Distinguish her from Granny Liu (劉嬤嬤).                                                                                                       |
-| 秦力                           | Uncle Qin                                                                                       | Use Li for 力侯. His full name and his daughter’s are identical in unmarked pinyin.                                                                                     |
+| 秦力                           | Uncle Qin                                                                                       | Use Li for 力侯. 秦力 and 秦璃 are both Qin Li in unmarked pinyin. He and Auntie Liu pose as her parents.                                                               |
 | 秦璃                           | Qin Li                                                                                          | Keep both syllables even for 阿璃.                                                                                                                                      |
 | 陸山, 山爺爺, 山大爺           | Lu Shan, Grandpa Shan, Grandpa Shan                                                             | Runsheng’s grandfather. Li Sanjiang calls him “you old bumpkin” (山炮兒).                                                                                               |
 | 花婆婆, 王蓮                   | Granny Hua, Wang Lian                                                                           | Regulars at Liu Yumei’s card table. Lian for 蓮侯.                                                                                                                      |
@@ -263,6 +263,7 @@ _hou_ when the dialect itself is the point, as in chapters 16 and 127.
 | 陳雲海                         | Chen Yunhai                                                                                     | Ancestor of Chen Xiyuan. His name means sea of clouds, like his domain.                                                                                                 |
 | 七玄琴                         | Qin of the Seven Mysteries                                                                      | Qing’an’s qin, taken from a great sect’s treasury by Wei Zhengdao.                                                                                                      |
 | 聽潮觀海律                     | Cadence of Tide and Sea                                                                         | The fundamental art of the Chens. Each practitioner develops a personal domain (域), such as Chen Xiyuan’s domain of sound (音域).                                      |
+| 聽海觀潮訣                     | Cadence of Tide and Sea                                                                         | Alternate name for 聽潮觀海律 in Chapter 502.                                                                                                                           |
 | 姚姍, 姚念恩                   | Yao Shan, Yao Nian’en                                                                           | Granny Yao (姚奶) sews for the house of Liu. Her son runs the Yao Family Hotel in Luoyang.                                                                              |
 | 陸軒                           | Lu Xuan                                                                                         | White-haired formation master with a purple-gold compass (紫金羅盤) and a luminous pearl (夜明珠).                                                                      |
 | 四玄門                         | Sect of the Four Mysteries                                                                      | The houses of Lu (陸), Shi (師), Bian (邊) and Man (滿) specialize in formations, puppetry, feng shui and the study of destiny respectively.                            |
@@ -288,6 +289,33 @@ _hou_ when the dialect itself is the point, as in chapters 16 and 127.
 | 普渡真君                       | Perfected Lord of Universal Deliverance                                                         | Led the rebellion against the master of Ksitigarbha Hermitage.                                                                                                          |
 | 孫柏深                         | Sun Baishen                                                                                     | The Buddha’s Son (佛子). Founded Ksitigarbha Hermitage and raised Liyuan.                                                                                               |
 | 清安                           | Qing’an                                                                                         | Courtesy name of the Peach Blossom Immortal (桃花仙). He as Qing’an, it as the unidentified being beneath the grove. Knew Wei Zhengdao and Sun Baishen.                 |
+| 彬哥, 彬彬哥                   | Brother Bin, Brother Binbin                                                                     | Two ways of addressing Tan Wenbin. Preserve the difference when a speaker switches forms.                                                                               |
+| 花姐                           | Sister Hua                                                                                      | The tiny woman who travels with Luo Xiaoyu.                                                                                                                             |
+| 王霖                           | Wang Lin                                                                                        | From Hainan. Travels alone and appears dead when he sleeps.                                                                                                             |
+| 駱陽, 朱清                     | Luo Yang, Zhu Qing                                                                              | Blind stepbrother and legless stepsister. He carries her and she guides him.                                                                                            |
+| 穆秋穎                         | Mu Qiuying                                                                                      | Plays the guqin. Three of her forebears followed Dragon Kings of Liu.                                                                                                   |
+| 彌生                           | Misheng                                                                                         | The white-robed monk who sweeps the Demon Subduing Pagoda at Azure Dragon Temple.                                                                                       |
+| 楊虎                           | Yang Hu                                                                                         | The forest ranger. Shorten 阿虎 to Hu.                                                                                                                                  |
+| 中央鬼帝                       | Central Ghost Emperor                                                                           | One of two who preside over the center of the little hell. The one who meets Li is a skeleton.                                                                          |
+| 孫清化, 鬼母                   | Sun Qinghua, Ghost Mother                                                                       | Sun Qinghua wrote the three stone inscriptions in the little hell, where he slew the Ghost Mother.                                                                      |
+| 姜秀芝, 芝芝                   | Jiang Xiuzhi, Zhizhi                                                                            | Old Madam Chen. Her husband Chen Pingdao calls her Zhizhi.                                                                                                              |
+| 楊半仙                         | Yang the Half Immortal                                                                          | The fortune-teller on Ghost Street.                                                                                                                                     |
+| 戒奢, 戒儉                     | Jieshe, Jiejian                                                                                 | Two old monks of Azure Dragon Temple. Their names mean “shun extravagance” and “shun thrift” respectively.                                                              |
+| 覺通, 覺宇                     | Juetong, Jueyu                                                                                  | Monks from Azure Dragon Temple. Juetong carries prayer beads and Jueyu a demon-subduing staff.                                                                          |
+| 彌光                           | Miguang                                                                                         | The Dharma name Misheng gives Yang the Half Immortal’s disciple.                                                                                                        |
+| 穆雪慈                         | Mu Xueci                                                                                        | Mu Qiuying’s grandmother. Once followed Miss Liu, now Old Madam Liu.                                                                                                    |
+| 林青青, 令青青                 | Lin Qingqing, Ling Qingqing                                                                     | Two surnames for Mu Qiaoshan’s wife. She wears a lightning whip as a hair tie.                                                                                          |
+| 穆喬山                         | Mu Qiaoshan                                                                                     | Mu Qiuying’s youngest uncle.                                                                                                                                            |
+| 穆喬德, 穆喬生                 | Mu Qiaode, Mu Qiaosheng                                                                         | Mu Xueci’s eldest and second sons. Qiaode heads the house in name. Qiaosheng is Mu Qiuying’s father.                                                                    |
+| 令慕陽, 陶雲鶴                 | Ling Muyang, Tao Yunhe                                                                          | Grandfathers of Ling Wuxing and Tao Zhuming respectively.                                                                                                               |
+| 歐青峰                         | Ou Qingfeng                                                                                     | Formation master with a goose-feather fan. Helped trap Uncle Qin.                                                                                                       |
+| 金玉筱, 羅瑩                   | Jin Yuxiao, Luo Ying                                                                            | The banner bearer and the woman with the fly whisk who fought Uncle Qin years ago.                                                                                      |
+| 無臉人                         | the faceless man                                                                                | Masterminded the ascension fraud beneath Jade Dragon Snow Mountain. Infiltrated the Stele of Tide and Sea.                                                              |
+| 陳月英, 褚求風                 | Chen Yueying, Chu Qiufeng                                                                       | Chen Xiyuan’s youngest aunt and her husband, who suffers from blood poison.                                                                                             |
+| 柳家大小姐                     | First Young Lady of the house of Liu                                                            | The title recognizes talent. Use Miss Liu in familiar references, including 柳大小姐.                                                                                   |
+| 祁星瀚                         | Qi Xinghan                                                                                      | The last Dragon King. His surname is Qi (祁).                                                                                                                           |
+| 吳豐, 清風, 明月               | Wu Feng, Qingfeng, Mingyue                                                                      | The elder and the two men in straw hats from Qi Xinghan’s training ground. The two men’s names mean Clear Breeze and Bright Moon.                                       |
+| 星侯                           | Xing                                                                                            | The son-in-law in Siyuan Village who jumped down a well.                                                                                                                |
 
 ## Places
 
@@ -298,33 +326,44 @@ Use Shigang Secondary School for 石港中學 and 石港高中. 玉門關 is Jad
 Use Haihe University for 海河大學. 白家鎮 is Baijia Town, 史家橋 is Shijia Bridge
 and 崇明島 is Chongming Island.
 
-| Source         | English                                     | Usage                                                                                     |
-| -------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 將軍山, 將軍廟 | General Mountain, Temple of the General     | Near Jinling.                                                                             |
-| 民安鎮         | Min’an                                      | Town near Huangshan, home to Xue Liangliang’s family.                                     |
-| 正門村         | Zhengmen Village                            | Southwest of Min’an.                                                                      |
-| 金陵審計       | Jinling Audit College                       | The exploration club’s college, also Zhou Yunyun’s.                                       |
-| 六院           | Sixth Hospital                              | Where Zhou Yunyun recovers.                                                               |
-| 石桌村         | Shizhuo Village                             | Named for the stone table at the entrance.                                                |
-| 石桌趙, 九江趙 | the Zhaos of Shizhuo, the Zhaos of Jiujiang | The branch and main house, respectively.                                                  |
-| 萍聚照相館     | Pingju Photo Studio                         | At the crossroads on Zhengyang Street.                                                    |
-| 江湖炒菜       | Jianghu Stir-Fries                          | Fourth Uncle’s restaurant.                                                                |
-| 張家界         | Zhangjiajie                                 | The former Dayong. Use the modern name throughout, as in the note to Chapter 137.         |
-| 梅嶺鎮         | Meiling Town                                | In Zhangjiajie.                                                                           |
-| 桃花村         | Taohua Village                              | In Meiling Town.                                                                          |
-| 飲馬湖         | Horse Watering Lake                         | Behind Taohua Village. Also called Horse Watering Pool in the historical account.         |
-| 羅心島遊樂園   | Luoxin Island Amusement Park                | Where the clues supplied by the hidden hand converge.                                     |
-| 松香樓         | Songxiang House                             | The Ma family’s restaurant on the Qinhuai, once the private kitchens of the house of Liu. |
-| 高郵湖         | Lake Gaoyou                                 | Site of the waterspout near Yangzhou.                                                     |
-| 鎮國寺         | Zhenguo Temple                              | The West Pagoda in Gaoyou.                                                                |
-| 集安           | Ji’an                                       | Border city. Ji’an Civil Defense Project 572 is Engineer Luo’s one perfect love.          |
-| 白家鎮         | Baijia Town                                 | Under the Yangtze. Home of Lady Bai.                                                      |
-| 三新村         | Sanxin Village                              | The Wu family’s village near Siyuan.                                                      |
-| 木王府         | Prince Mu’s Mansion                         | Lijiang. Mu here means wood, distinct from 沐.                                            |
-| 登仙樓         | Tower of Ascension                          | Inscription on the arch beyond the black water.                                           |
-| 無心島, 裘莊   | Wuxin Island, Qiu Manor                     | In Zhoushan. Wuxin means heartless. The surname Qiu sounds like 囚, to imprison.          |
-| 地藏庵         | Ksitigarbha Hermitage                       | Beyond the black bridge beneath the sea.                                                  |
-| 地藏殿         | Ksitigarbha Hall                            | In the Ghost City tourist area in Fengdu.                                                 |
+| Source         | English                                     | Usage                                                                                        |
+| -------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 將軍山, 將軍廟 | General Mountain, Temple of the General     | Near Jinling.                                                                                |
+| 民安鎮         | Min’an                                      | Town near Huangshan, home to Xue Liangliang’s family.                                        |
+| 正門村         | Zhengmen Village                            | Southwest of Min’an.                                                                         |
+| 金陵審計       | Jinling Audit College                       | The exploration club’s college, also Zhou Yunyun’s.                                          |
+| 六院           | Sixth Hospital                              | Where Zhou Yunyun recovers.                                                                  |
+| 石桌村         | Shizhuo Village                             | Named for the stone table at the entrance.                                                   |
+| 石桌趙, 九江趙 | the Zhaos of Shizhuo, the Zhaos of Jiujiang | The branch and main house, respectively.                                                     |
+| 萍聚照相館     | Pingju Photo Studio                         | At the crossroads on Zhengyang Street.                                                       |
+| 江湖炒菜       | Jianghu Stir-Fries                          | Fourth Uncle’s restaurant.                                                                   |
+| 張家界         | Zhangjiajie                                 | The former Dayong. Use the modern name throughout, as in the note to Chapter 137.            |
+| 梅嶺鎮         | Meiling Town                                | In Zhangjiajie.                                                                              |
+| 桃花村         | Taohua Village                              | In Meiling Town.                                                                             |
+| 飲馬湖         | Horse Watering Lake                         | Behind Taohua Village. Also called Horse Watering Pool in the historical account.            |
+| 羅心島遊樂園   | Luoxin Island Amusement Park                | Where the clues supplied by the hidden hand converge.                                        |
+| 松香樓         | Songxiang House                             | The Ma family’s restaurant on the Qinhuai, once the private kitchens of the house of Liu.    |
+| 高郵湖         | Lake Gaoyou                                 | Site of the waterspout near Yangzhou.                                                        |
+| 鎮國寺         | Zhenguo Temple                              | The West Pagoda in Gaoyou.                                                                   |
+| 集安           | Ji’an                                       | Border city. Ji’an Civil Defense Project 572 is Engineer Luo’s one perfect love.             |
+| 白家鎮         | Baijia Town                                 | Under the Yangtze. Home of Lady Bai.                                                         |
+| 三新村         | Sanxin Village                              | The Wu family’s village near Siyuan.                                                         |
+| 木王府         | Prince Mu’s Mansion                         | Lijiang. Mu here means wood, distinct from 沐.                                               |
+| 登仙樓         | Tower of Ascension                          | Inscription on the arch beyond the black water.                                              |
+| 成仙塔         | Tower of Ascension                          | Another name for 登仙樓, the tower beneath Jade Dragon Snow Mountain.                        |
+| 無心島, 裘莊   | Wuxin Island, Qiu Manor                     | In Zhoushan. Wuxin means heartless. The surname Qiu sounds like 囚, to imprison.             |
+| 地藏庵         | Ksitigarbha Hermitage                       | Beyond the black bridge beneath the sea.                                                     |
+| 地藏殿         | Ksitigarbha Hall                            | In the Ghost City tourist area in Fengdu.                                                    |
+| 青龍寺, 鎮魔塔 | Azure Dragon Temple, Demon Subduing Pagoda  | Misheng’s temple and the pagoda there.                                                       |
+| 鬼城           | Ghost City                                  | The tourist site in Fengdu, where Yin Meng can meet visitors.                                |
+| 穆家村, 聽風峽 | Mu Family Village, Listening Wind Gorge     | The great houses use the gorge in Mu territory to dispose of dangerous creatures and people. |
+| 太白山         | Mount Taibai                                | The Qin ancestral residence is on this peak in the Qinling Mountains.                        |
+| 東屋, 西屋     | east wing, west wing                        | The two wings of Li Sanjiang’s house.                                                        |
+| 蟒山           | Python Mountain                             | The mountain formed by the python’s coils.                                                   |
+| 莽山           | Python Mountain                             | Alternate spelling of 蟒山 in Chapter 491.                                                   |
+| 藏經閣         | Scripture Pavilion                          | The keeper in blue-green is one of the Four Corners.                                         |
+| 三鄉精神病院   | Sanxiang Psychiatric Hospital               | Where Tan Wenbin and Lin Shuyou encounter the influence of the Demon Eye.                    |
+| 洛陽古墓博物館 | Luoyang Museum of Ancient Tombs             | Site of the ambush that Chen Xiyuan recalls.                                                 |
 
 ## River lore and rites
 
@@ -517,25 +556,43 @@ and 崇明島 is Chongming Island.
 | 靈念                   | spiritual consciousness                                                                         | A curse reacts to the traces the White Crane Boy leaves on Shuyou.                                                                        |
 | 心魔                   | inner demon                                                                                     | Little Yuan elects to be his own inner demon to fight his true self.                                                                      |
 | 業力                   | karmic force / force of karma / karma                                                           | Prefer karmic force for the power gathered in vessels for Qiu Manor. Use force of karma in explanations and karma for general references. |
+| 血瓷瓶                 | blood porcelain vase                                                                            | Qin Li’s vessel. Sun Xi is drawn into it.                                                                                                 |
+| 酆都鬼璽, 鬼璽         | Imperial Ghost Seal of Fengdu, Imperial Ghost Seal                                              | The Great Emperor remakes Sun Xi’s seal for the Young Lord of Fengdu.                                                                     |
+| 雷池, 雷獸, 雷獄       | Thunder Pool, thunder beast, Thunder Prison                                                     | The Lings rear thunder beasts at the pool and punish offenders in the prison.                                                             |
+| 四角                   | Four Corners                                                                                    | The four powers presiding over the Qin evil spirits.                                                                                      |
+| 墨麒麟                 | black qilin                                                                                     | Stone creatures at the gates of the Qin ancestral residence.                                                                              |
+| 持燈者                 | lantern bearer                                                                                  | The silent guide in a white mask who carries a red lantern.                                                                               |
+| 白虎                   | white tiger                                                                                     | The strongest of the Four Corners. Wei Zhengdao ate half its body.                                                                        |
+| 聽海觀潮碑             | Stele of Tide and Sea                                                                           | Holds the domains of Chen Yunhai and the three Chen Dragon Kings.                                                                         |
+| 觀海聽潮碑             | Stele of Tide and Sea                                                                           | Alternate name for 聽海觀潮碑 in Chapter 496.                                                                                             |
+| 天地同壽               | Long Life with Heaven and Earth                                                                 | The ancient formation on the hill where the amber coffin lies.                                                                            |
+| 屍鬼                   | corpse ghost                                                                                    | Distinguish from a corpse demon (屍妖).                                                                                                   |
+| 虎王                   | tiger king                                                                                      | Title of the white tiger among the Qin evil spirits.                                                                                      |
+| 命牌                   | life tablet                                                                                     | Signals the death of the person it belongs to.                                                                                            |
+| 京觀                   | victory mound                                                                                   | A mound built from the remains of the defeated.                                                                                           |
+| 域珠                   | domain pearl                                                                                    | The source of a Chen domain. Chen Pingdao offers one to Li in apology.                                                                    |
+| 魔眼                   | Demon Eye                                                                                       | Spreads its influence through evil thoughts. The eye itself is at Dragon King Qi’s training ground.                                       |
+| 旱魃                   | drought demon                                                                                   | She has an eye on the crown of her head. Her gaze dries up the waters.                                                                    |
 
 ## Everyday objects and titles
 
-| Source         | English                                          | Usage                                                                                                           |
-| -------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 健力寶         | Jianlibao                                        | Canned soft drink.                                                                                              |
-| 瓜子           | melon seeds                                      | A favorite snack at Li Sanjiang’s house.                                                                        |
-| 火餃, 餛飩     | fried turnover, wonton                           | Different dishes. Both appear in the breakfast scene in Chapter 264.                                            |
-| 《渡江偵察記》 | _Reconnaissance Across the Yangtze_              | The film shown at the market.                                                                                   |
-| 正道伏魔錄     | _How the Forces of Righteousness Subdued Demons_ | Wei Zhengdao’s manual. Part One covers the shore and Part Two the water.                                        |
-| 三相獸怨咒     | _Threefold Curse of Beast Resentment_            | Li Zhuiyuan’s first experiment with the wicked arts, using Li Hongsheng’s soul and three formation flags.       |
-| 龍椅           | Dragon Throne                                    | The seat in the privy.                                                                                          |
-| 炸金花         | three-card brag                                  | Played with blind bets and challenges to compare hands.                                                         |
-| 《力霸王雷歐》 | _Ultraman Leo_                                   | The TV series.                                                                                                  |
-| 《賭神》       | _God of Gamblers_                                | The Hong Kong film.                                                                                             |
-| 少年班         | program for gifted youngsters                    | The program Li Zhuiyuan attended in Beijing.                                                                    |
-| 《千千闕歌》   | A Thousand, Thousand Songs                       | Little Oriole’s song, echoing the opening.                                                                      |
-| 《陳真》       | _Chen Zhen_                                      | TV serial starring Bruce Leung.                                                                                 |
-| 《追遠密卷》   | _Zhuiyuan’s Secret Exam Papers_                  | Tan Wenbin’s series of exam papers, also used to refer to its talismans.                                        |
-| 圍棋           | Go                                               | The game Li Zhuiyuan and Qin Li usually play together, including when simply called 棋.                         |
-| 有的是錢       | pots and pots of money                           | Great-Grandpa’s reassurance returns between Li Zhuiyuan and Qin Li as “I’ve got money, pots and pots of money.” |
-| 畫本框, 畫框本 | album of framed paintings                        | Qin Li’s album of picture frames made from ancestral tablets.                                                   |
+| Source         | English                                              | Usage                                                                                                           |
+| -------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 健力寶         | Jianlibao                                            | Canned soft drink.                                                                                              |
+| 瓜子           | melon seeds                                          | A favorite snack at Li Sanjiang’s house.                                                                        |
+| 火餃, 餛飩     | fried turnover, wonton                               | Different dishes. Both appear in the breakfast scene in Chapter 264.                                            |
+| 《渡江偵察記》 | _Reconnaissance Across the Yangtze_                  | The film shown at the market.                                                                                   |
+| 正道伏魔錄     | _How the Forces of Righteousness Subdued Demons_     | Wei Zhengdao’s manual. Part One covers the shore and Part Two the water.                                        |
+| 三相獸怨咒     | _Threefold Curse of Beast Resentment_                | Li Zhuiyuan’s first experiment with the wicked arts, using Li Hongsheng’s soul and three formation flags.       |
+| 龍椅           | Dragon Throne                                        | The seat in the privy.                                                                                          |
+| 炸金花         | three-card brag                                      | Played with blind bets and challenges to compare hands.                                                         |
+| 《力霸王雷歐》 | _Ultraman Leo_                                       | The TV series.                                                                                                  |
+| 《賭神》       | _God of Gamblers_                                    | The Hong Kong film.                                                                                             |
+| 少年班         | program for gifted youngsters                        | The program Li Zhuiyuan attended in Beijing.                                                                    |
+| 《千千闕歌》   | A Thousand, Thousand Songs                           | Little Oriole’s song, echoing the opening.                                                                      |
+| 《陳真》       | _Chen Zhen_                                          | TV serial starring Bruce Leung.                                                                                 |
+| 《追遠密卷》   | _Zhuiyuan’s Secret Exam Papers_                      | Tan Wenbin’s series of exam papers, also used to refer to its talismans.                                        |
+| 圍棋           | Go                                                   | The game Li Zhuiyuan and Qin Li usually play together, including when simply called 棋.                         |
+| 有的是錢       | pots and pots of money                               | Great-Grandpa’s reassurance returns between Li Zhuiyuan and Qin Li as “I’ve got money, pots and pots of money.” |
+| 畫本框, 畫框本 | album of framed paintings                            | Qin Li’s album of picture frames made from ancestral tablets.                                                   |
+| 《問水尋心術》 | _The Art of Asking the Waters to Seek Out the Heart_ | Secret art practiced by Wang Lin and Li Zhuiyuan. Zhao Yi drew this book in Li Sanjiang’s basement.             |

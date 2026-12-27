@@ -51,7 +51,7 @@ func (w *workflow) stageRepair(id string, staged, frozen []byte) error {
 	}
 	confirmed := false
 	if valid && parseErr == nil {
-		_, err := w.readCheckpoint(id, prior, dst.Title)
+		_, err := w.readCheckpoint(id, prior, dst)
 		confirmed = err == nil
 	}
 	w.retainApprovalHistory(id)
@@ -82,13 +82,13 @@ func (w *workflow) stageRepair(id string, staged, frozen []byte) error {
 
 // repairPrefix verifies both sources and the confirmed translation again at
 // display time. Missing or incompatible evidence always requests a full read.
-func (w *workflow) repairPrefix(id string, raw []byte, src document, title string, draft []string) ([]string, []string) {
+func (w *workflow) repairPrefix(id string, raw []byte, src, dst document, draft []string) ([]string, []string) {
 	record, err := os.ReadFile(w.local(id, "reader.repair"))
 	prior, ok := bytes.CutPrefix(record, []byte(w.base(id)+digest(raw)+"\n"))
 	if err != nil || !ok {
 		return nil, nil
 	}
-	confirmed, err := w.readCheckpoint(id, prior, title)
+	confirmed, err := w.readCheckpoint(id, prior, dst)
 	if err != nil || !alignedPrefix(confirmed, draft) {
 		return nil, nil
 	}
@@ -221,7 +221,7 @@ func (w *workflow) reviewSubmission(id string, raw, draft []byte) error {
 		for _, excerpt := range result.aligned {
 			fmt.Fprintln(w.out, excerpt)
 		}
-		fmt.Fprintln(w.out, through(raw, result.dst.Title, lines))
+		fmt.Fprintln(w.out, w.through(id, raw, result.dst, lines))
 		fmt.Fprintln(w.out, "Decision:", token)
 		if w.Request != "" || w.Approve != "" {
 			return fmt.Errorf("stale decision for %s, check the current findings and pair", id)
