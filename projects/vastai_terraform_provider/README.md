@@ -32,8 +32,15 @@ The adapter retains endpoint validation and a few operations omitted from the sc
   assignments qualify; port mappings, unknown flags, and malformed quoting do not.
   Template environment values are not stored in Terraform state. Application
   code and provisioning scripts still require operator review.
-- `vastai_instance` rents an offer with `offer_id`, Docker `image`, and
-  positive `disk_gb`. Optional creation settings are `runtype` (default
+- `vastai_instance` requires a Docker `image`, positive `disk_gb` and a known
+  positive `offer_id` when planning creation or replacement. Supply an ID
+  directly or use the [offer module](../tf_modules/vastai_offer/README.md).
+  Terraform records the lookup during planning. Apply requests that exact
+  ID even if the market order changes. If the offer is no longer available,
+  review a new plan. For automatic selection, use
+  `lifecycle { ignore_changes = [offer_id] }` to keep the current contract
+  when the market changes.
+  Optional creation settings are `runtype` (default
   `ssh`), sensitive `onstart` (default empty), and `template_hash_id` (default
   empty). A template hash selects inherited defaults; explicit image, launch,
   and startup settings override scalars, while template environment and port
@@ -62,8 +69,9 @@ The adapter retains endpoint validation and a few operations omitted from the sc
 By default apply records acceptance and leaves connection fields null until
 refresh. Set `wait_for_ip = true` to poll after creation for the public IP
 and, for SSH launch modes, the SSH host and port. Set `wait_for_port` to
-require a particular mapping such as `7860/tcp`. The provider checks network
-metadata only. Services may still be starting.
+require a particular mapping such as `7860/tcp`. Use
+`wait_for_ports = ["22/tcp", "7860/tcp"]` when both mappings must appear
+in the same response. Services may still be starting when the mappings appear.
 
 The default wait is ten minutes. Configure `wait_timeout_seconds` from 1 to 3600. A timeout or observation failure emits a warning and keeps the accepted
 contract in state with null connection fields. Gate dependent resources on

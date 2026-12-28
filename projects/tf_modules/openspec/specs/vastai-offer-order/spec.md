@@ -24,3 +24,21 @@ The module SHALL submit the selected price priority while preserving hardware co
 
 - **WHEN** the caller supplies an unknown mode
 - **THEN** Terraform rejects the input before rental
+
+### Requirement: Select CUDA 13 hosts by default
+
+The default Vast.ai offer query SHALL require a reported CUDA capability of at least 13.0 while retaining the existing hardware, pricing and verification constraints.
+
+#### Scenario: Select a default host
+
+- **WHEN** a consumer requests a GPU with the shared defaults
+- **THEN** the submitted search SHALL require cuda_max_good of at least 13.0
+
+### Requirement: Plan-time offer selection
+
+The module SHALL expose the first eligible offer ID during planning. By default an empty search SHALL fail. Callers handling existing contracts MAY opt into a null ID for an empty search.
+
+#### Scenario: Retained rental without spare capacity
+
+- **WHEN** a caller opts into empty results and no offers are available
+- **THEN** the module returns a null ID, allowing the instance to retain its existing offer

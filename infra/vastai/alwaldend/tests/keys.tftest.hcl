@@ -8,7 +8,7 @@ override_data {
 
 override_data {
   target = data.vault_generic_secret.entity["one"]
-  values = { data_json = "{\"name\":\"src_infra_image_gen\"}" }
+  values = { data_json = "{\"name\":\"src_infra_comfyui\"}" }
 }
 
 override_data {
@@ -40,12 +40,12 @@ run "team_keys_and_environment" {
   }
 
   assert {
-    condition     = vastai_api_key.keys["image_gen"].name == "infra_vastai_alwaldend_image_gen" && vastai_api_key.keys["image_gen"].permissions == ""
-    error_message = "The existing alwaldend root must own the dedicated image-generation key for the infrastructure component."
+    condition     = vastai_api_key.keys["comfyui"].name == "infra_vastai_alwaldend_comfyui" && vastai_api_key.keys["comfyui"].permissions == ""
+    error_message = "The existing alwaldend root must own the dedicated ComfyUI key for the infrastructure component."
   }
 
   assert {
-    condition     = vault_kv_secret_v2.keys["image_gen"].name == "alwaldend.com/vault1/approles/src_infra_image_gen/vastai" && jsondecode(vault_kv_secret_v2.keys["image_gen"].data_json).api_key == vastai_api_key.keys["image_gen"].key
+    condition     = vault_kv_secret_v2.keys["comfyui"].name == "alwaldend.com/vault1/approles/src_infra_comfyui/vastai" && jsondecode(vault_kv_secret_v2.keys["comfyui"].data_json).api_key == vastai_api_key.keys["comfyui"].key
     error_message = "The team root must store the generated key in the component AppRole namespace."
   }
 

@@ -1,0 +1,15 @@
+filegroup(
+    name = "source",
+    srcs = glob(
+        ["**"],
+        exclude = [
+            ".github/**",
+            "BUILD.bazel",
+            "tests/**",
+            "tests-unit/**",
+            "script_examples/**",
+            "blueprints/**",
+        ],
+    ),
+    visibility = ["@//infra/comfyui/image:__pkg__"],
+)

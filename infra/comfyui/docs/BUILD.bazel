@@ -1,0 +1,33 @@
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_DIAGRAMS = [
+    "architecture",
+    "evaluations",
+]
+
+[
+    mermaid_diagram(
+        name = diagram,
+        src = diagram + ".mmd",
+        out = "rendered/" + diagram,
+        webp_aspect_ratio = [],
+        webp_scale = 2,
+    )
+    for diagram in _DIAGRAMS
+]
+
+docs_filegroup(
+    name = "docs",
+    srcs = [diagram + ".mmd" for diagram in _DIAGRAMS],
+    visibility = ["//infra/comfyui:__pkg__"],
+    deps = [":docs_assets"],
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [":" + diagram + "_svg" for diagram in _DIAGRAMS],
+    prefix = "content/docs/infra/comfyui/docs/assets",
+)

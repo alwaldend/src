@@ -99,6 +99,8 @@ type instanceModel struct {
 	WaitForIP types.Bool `tfsdk:"wait_for_ip"`
 	// WaitForPort optionally requires a published container port.
 	WaitForPort types.String `tfsdk:"wait_for_port"`
+	// WaitForPorts requires all listed mappings in the same observation.
+	WaitForPorts types.Set `tfsdk:"wait_for_ports"`
 	// WaitTimeoutSeconds limits network discovery after contract acceptance.
 	WaitTimeoutSeconds types.Int64 `tfsdk:"wait_timeout_seconds"`
 	// Status is the last observed container status.
@@ -141,8 +143,8 @@ func (r *instanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"offer_id": schema.Int64Attribute{
-				Required:      true,
-				Description:   "Positive marketplace offer ID. Creation-only and unavailable when importing; see import reconciliation guidance.",
+				Optional:      true,
+				Description:   "Positive marketplace offer ID required for creation and replacement. Ignore offer_id changes to retain a contract when the search returns no offers.",
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"image": schema.StringAttribute{
@@ -228,6 +230,11 @@ func (r *instanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Optional:    true,
 				Description: "Additionally require a mapped port such as 7860/tcp when wait_for_ip is enabled.",
 			},
+			"wait_for_ports": schema.SetAttribute{
+				Optional:    true,
+				ElementType: types.StringType,
+				Description: "Require every listed mapping, for example 22/tcp and 7860/tcp, when wait_for_ip is enabled.",
+			},
 			"wait_timeout_seconds": schema.Int64Attribute{
 				Optional:    true,
 				Description: "Network observation timeout in seconds (1–3600, default 600). A timeout preserves the accepted contract.",
@@ -243,6 +250,20 @@ func (r *instanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 // Configure receives the configured provider client.
 func (r *instanceResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	r.providerData = providerdata.From(req.ProviderData, &resp.Diagnostics)
+}
+
+// networkPorts combines the original single-port option with additional mappings.
+func (data instanceModel) networkPorts() []string {
+	var ports []string
+	if !data.WaitForPort.IsNull() && !data.WaitForPort.IsUnknown() {
+		ports = append(ports, data.WaitForPort.ValueString())
+	}
+	for _, element := range data.WaitForPorts.Elements() {
+		if !element.IsUnknown() {
+			ports = append(ports, element.(types.String).ValueString())
+		}
+	}
+	return ports
 }
 
 // validateInstance rejects known invalid parameters before any API operation.
@@ -272,11 +293,11 @@ func validateInstance(data instanceModel) diag.Diagnostics {
 	if seconds := data.WaitTimeoutSeconds; !seconds.IsNull() && !seconds.IsUnknown() && (seconds.ValueInt64() < 1 || seconds.ValueInt64() > 3600) {
 		diagnostics.AddAttributeError(path.Root("wait_timeout_seconds"), "Invalid wait timeout", "Choose between 1 and 3600 seconds.")
 	}
-	if port := data.WaitForPort; !port.IsNull() && !port.IsUnknown() {
-		number, protocol, _ := strings.Cut(port.ValueString(), "/")
+	for _, port := range data.networkPorts() {
+		number, protocol, _ := strings.Cut(port, "/")
 		n, err := strconv.ParseUint(number, 10, 16)
 		if err != nil || n == 0 || strconv.FormatUint(n, 10) != number || (protocol != "tcp" && protocol != "udp") || (!data.WaitForIP.IsUnknown() && !data.WaitForIP.ValueBool()) {
-			diagnostics.AddAttributeError(path.Root("wait_for_port"), "Invalid network wait", "Enable wait_for_ip and specify a port such as 7860/tcp.")
+			diagnostics.AddError("Invalid network wait", "Enable wait_for_ip and specify mappings such as 7860/tcp.")
 		}
 	}
 	if !data.Onstart.IsUnknown() && !data.CompressOnstart.IsUnknown() {
@@ -305,11 +326,27 @@ func (r *instanceResource) ValidateConfig(ctx context.Context, req resource.Vali
 	}
 }
 
+// ModifyPlan checks the effective offer after Terraform applies ignore_changes.
+// A replacement gets a second planning pass with no prior instance.
+func (r *instanceResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() || !req.State.Raw.IsNull() {
+		return
+	}
+	var id types.Int64
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("offer_id"), &id)...)
+	if !resp.Diagnostics.HasError() && (id.IsNull() || id.IsUnknown()) {
+		resp.Diagnostics.AddAttributeError(path.Root("offer_id"), "No eligible offer", "Select an available offer before creating or replacing the instance.")
+	}
+}
+
 // Create records the accepted contract before making any further remote requests.
 func (r *instanceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data instanceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	resp.Diagnostics.Append(validateInstance(data)...)
+	if data.OfferID.IsNull() || data.OfferID.IsUnknown() {
+		resp.Diagnostics.AddError("Missing offer ID", "Plan an eligible offer before creating an instance.")
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -348,6 +385,7 @@ func (r *instanceResource) waitForNetwork(ctx context.Context, id int64, data *i
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	ports := data.networkPorts()
 	ticker := time.NewTicker(3 * time.Second)
 	defer ticker.Stop()
 	for {
@@ -362,7 +400,8 @@ func (r *instanceResource) waitForNetwork(ctx context.Context, id int64, data *i
 				if err := observeNetwork(ctx, data, remote); err != nil {
 					return err
 				}
-				if data.WaitForPort.IsNull() || data.MappedPorts.Elements()[data.WaitForPort.ValueString()] != nil {
+				mapped := data.MappedPorts.Elements()
+				if !slices.ContainsFunc(ports, func(port string) bool { return mapped[port] == nil }) {
 					return nil
 				}
 			}
@@ -525,9 +564,11 @@ func (r *instanceResource) Update(ctx context.Context, req resource.UpdateReques
 		resp.Diagnostics.AddError("Invalid instance ID", err.Error())
 		return
 	}
-	if err := r.providerData.Client.Update(ctx, id, data.Label.ValueString(), data.State.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Cannot update instance", err.Error())
-		return
+	if !data.Label.Equal(prior.Label) || !data.State.Equal(prior.State) {
+		if err := r.providerData.Client.Update(ctx, id, data.Label.ValueString(), data.State.ValueString()); err != nil {
+			resp.Diagnostics.AddError("Cannot update instance", err.Error())
+			return
+		}
 	}
 	data.Status, data.SSHHost, data.SSHPort, data.PublicIP, data.MappedPorts = prior.Status, prior.SSHHost, prior.SSHPort, prior.PublicIP, prior.MappedPorts
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

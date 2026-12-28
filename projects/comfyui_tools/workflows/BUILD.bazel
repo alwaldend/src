@@ -11,7 +11,7 @@ _SOURCES = _LIBRARIES + ["workflows.jsonnet"]
 
 exports_files(
     ["models.json"],
-    visibility = ["//infra/image_gen:__pkg__"],
+    visibility = ["//infra/comfyui:__pkg__"],
 )
 
 jsonnet_to_json(

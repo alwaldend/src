@@ -3,9 +3,9 @@ load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_distroless//distroless:defs.bzl", "flatten")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
 load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
-load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//infra/images/defs:publish.bzl", "images_local_publish")
+load("//tools/oci:defs.bzl", "oci_layer")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -23,10 +23,10 @@ pkg_files(
     tags = ["manual"],
 )
 
-pkg_tar(
+oci_layer(
     name = "layer",
     srcs = [":distribution"],
-    extension = "tar.gz",
+    compression = "gzip",
     preserve_mode = True,
     tags = ["manual"],
 )

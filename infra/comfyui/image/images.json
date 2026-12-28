@@ -1,0 +1,6 @@
+{
+    "tags": [
+        "forgejo.alwaldend.com/alwaldend/infra_comfyui:0.44.0-8",
+        "docker.io/alwaldend/infra_comfyui:0.44.0-8"
+    ]
+}

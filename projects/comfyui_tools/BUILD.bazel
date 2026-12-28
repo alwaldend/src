@@ -12,10 +12,10 @@ repo_bucket(
 package_group(
     name = "asset_consumers",
     packages = [
-        "//infra/image_gen",
-        "//infra/image_gen/ansible",
-        "//infra/image_gen/evals",
-        "//infra/image_gen/tf_setup",
+        "//infra/comfyui",
+        "//infra/comfyui/evals",
+        "//infra/comfyui/image",
+        "//infra/comfyui/tf_setup",
         "//projects/comfyui_tools",
         "//projects/comfyui_tools/internal/evaluation",
         "//projects/comfyui_tools/nodes/chained_img2img_gif",

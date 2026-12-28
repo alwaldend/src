@@ -1,0 +1,22 @@
+flowchart LR
+    subgraph runner["Evaluation runner"]
+        direction TB
+        matrix["Validate matrix"]
+        plan["Group jobs by<br/>hardware and model"]
+        matrix --> plan
+    end
+
+    subgraph workers["Per rental"]
+        direction TB
+        rent["Rent GPU"]
+        ready["Wait for ComfyUI"]
+        queue["Queue jobs"]
+        download["Download outputs"]
+        release["Release GPU"]
+        rent --> ready --> queue --> download --> release
+    end
+
+    runner --> workers
+    workers -->|Save| results[("Local results<br/>Media and metadata")]
+    workers -.->|Final sweep| cleanup["Remove remaining<br/>evaluation rentals"]
+    operator(["Operator"]) -.->|Manual cleanup| cleanup

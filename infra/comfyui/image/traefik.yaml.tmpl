@@ -1,0 +1,26 @@
+# IP clients may omit SNI. Serve the Alwaldend IP certificate by default.
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: {{ printf "%q" .Cert }}
+        keyFile: {{ printf "%q" .Key }}
+
+http:
+  routers:
+    comfyui:
+      entryPoints: [https]
+      rule: PathPrefix(`/`)
+      tls: {}
+      middlewares: [login]
+      service: comfyui
+  middlewares:
+    login:
+      basicAuth:
+        users: [{{ printf "%q" .Login }}]
+        removeHeader: true
+  services:
+    comfyui:
+      loadBalancer:
+        servers:
+          - url: {{ printf "%q" .Backend }}

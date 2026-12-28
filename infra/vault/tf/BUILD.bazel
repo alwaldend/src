@@ -19,6 +19,7 @@ _DATA = glob([
     "approles/*/*.tf",
     "dns_access/*.tf",
 ]) + [
+    "//infra/comfyui:deployment.json",
     "//infra/local_inference/dns:dnsconfig",
     "//data/ssl/alwaldend.com:ica1",
     "//data/ssl/alwaldend.com:simeonwarren",

@@ -226,7 +226,7 @@ produces a 560-by-526 GIF of 12672821 bytes, below the decimal 15 MB limit.
 It preserves all 64 frames, 40 ms frame durations and infinite looping; SHA-256
 `f9bd6e925a4233c4f2eff1b143befcea2900efa329252058e2b54fdde211b1f4`.
 The full-size original, reduced derivative, inputs and verification receipts
-remain in ignored task output. The [infrastructure record](../../../../../../infra/image_gen/openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#retained-visible-motion-trial-2026-11-16)
+remain in ignored task output. The [infrastructure record](../../../../../../infra/comfyui/openspec/changes/archive/2026-12-26-add-parallel-evaluations/design.md#retained-visible-motion-trial-2026-11-16)
 owns rental retention and dated access observations.
 
 ### Native structural-reference trial

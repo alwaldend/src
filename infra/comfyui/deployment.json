@@ -1,0 +1,76 @@
+{
+    "port": 18188,
+    "tls": {
+        "backend": "pki/ica_servers",
+        "role": "src_infra_comfyui",
+        "common_name": "imagegen.invalid",
+        "ttl_seconds": 86400
+    },
+    "web_username": "imagegen",
+    "model_profile": "noobai",
+    "hardware_profile": "48gb",
+    "hardware_profiles": {
+        "standard": {
+            "min_gpu_ram_gb": 32,
+            "disk_gb": 100,
+            "max_hourly_price": 1
+        },
+        "48gb": {
+            "gpu_name": "RTX PRO 5000",
+            "min_gpu_ram_gb": 47,
+            "disk_gb": 100,
+            "max_hourly_price": 1
+        },
+        "96gb": {
+            "min_gpu_ram_gb": 95,
+            "disk_gb": 150,
+            "max_hourly_price": 3
+        }
+    },
+    "custom_nodes": {
+        "RES4LYF": {
+            "node_classes": ["ClownGuide_Style_Beta", "ClownsharKSampler_Beta"]
+        },
+        "ComfyUI_IPAdapter_plus": {
+            "node_classes": ["IPAdapterModelLoader", "IPAdapterAdvanced"]
+        }
+    },
+    "workspace_directory": "/workspace",
+    "first_party_nodes": {
+        "prompt_sequence": {
+            "source": "prompt_sequence.py",
+            "web_script": "app_controls.js",
+            "node_classes": [
+                "ImagegenPromptSequence",
+                "ImagegenSavePromptSequence",
+                "ImagegenDirectoryFrames",
+                "ImagegenDirectoryFrame"
+            ]
+        },
+        "chained_img2img_gif": {
+            "source": "chained_img2img_gif.py",
+            "node_classes": [
+                "ImagegenChainedImageToImageSequence",
+                "ImagegenChainedImageToImageGIF",
+                "ImagegenQwenChainedImageToImageGIF"
+            ]
+        },
+        "ming_image_layers": {
+            "source": "ming_image_layers.py",
+            "node_classes": [
+                "ImagegenMingLayerLatent",
+                "ImagegenMingLayerBatch"
+            ]
+        },
+        "image_sequence": {
+            "source": "image_sequence.py",
+            "node_classes": [
+                "ImagegenReferenceImages",
+                "ImagegenImageSequence",
+                "ImagegenScenePrompts",
+                "ImagegenOptionalLora",
+                "ImagegenKeyframeGIF"
+            ]
+        }
+    }
+}

@@ -133,8 +133,6 @@ type Options struct {
 	Terraform string
 	// StartupTemplate is the canonical image-generation startup template.
 	StartupTemplate string
-	// RuntimeDefaults is the canonical ComfyUI runtime declaration.
-	RuntimeDefaults string
 	// OfferDefaults supplies the shared image-compatible offer filters.
 	OfferDefaults string
 	// Requirements is the approved hash-locked node requirements path.
@@ -145,12 +143,26 @@ type Options struct {
 	Bridge string
 	// CLI is the existing pinned upstream ComfyUI command.
 	CLI string
-	// CAFile supplies the official Vast root certificate.
+	// AL launches each Vault operation with a fresh component session.
+	AL string
+	// VaultConfig selects the deployment AppRole through AL.
+	VaultConfig string
+	// password belongs to one rental and is supplied only to the client bridge.
+	password string
+	// VastKeyPath identifies the team API key in the component's secrets mount.
+	VastKeyPath string
+	// Vault is the packaged Vault CLI used only by the controller.
+	Vault string
+	// TLSInstaller is the same verified SSH transport as the Terraform root.
+	TLSInstaller string
+	// CAFile supplies the Alwaldend server intermediate.
 	CAFile string
 }
 
 // registry resolves approved profiles without independently maintaining their pins.
 type registry struct {
+	// TLS identifies the component's server issuer.
+	TLS issuer `json:"tls"`
 	// Image is the existing approved image reference.
 	Image string `json:"image"`
 	// Models maps public model profile names to their native download definitions.
@@ -167,6 +179,10 @@ type registry struct {
 
 // model selects already-approved model assets and node packs.
 type model struct {
+	// Gated identifies profiles requiring publisher access for downloads.
+	Gated bool `json:"hugging_face_auth"`
+	// Installation records the generated profile embedded in the worker.
+	Installation map[string]any `json:"installation"`
 	// Downloads lists registry filenames in the declared order.
 	Downloads []string `json:"downloads"`
 	// FirstPartyNodes selects packaged modules for this profile.
@@ -201,7 +217,9 @@ type asset struct {
 
 // nodeModule locates one source file in the packaged first-party bundle.
 type nodeModule struct {
-	// Source is the basename shared by evaluation and Ansible installations.
+	// WebScript is the optional browser extension shipped with this module.
+	WebScript string `json:"web_script"`
+	// Source is the basename shared by the worker and evaluation preflight.
 	Source string `json:"source"`
 }
 

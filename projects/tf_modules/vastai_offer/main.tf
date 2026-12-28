@@ -81,11 +81,15 @@ variable "direct_port_count" {
   }
 }
 
-locals {
-  offer_defaults = jsondecode(file("${path.module}/offer_defaults.json"))
+variable "allow_empty" {
+  type        = bool
+  default     = false
+  nullable    = false
+  description = "Return a null ID when no capacity is available so existing contracts can be maintained."
 }
 
-data "vastai_offers" "gpu" {
+locals {
+  offer_defaults = jsondecode(file("${path.module}/offer_defaults.json"))
   query = jsonencode(merge(local.offer_defaults.filters, {
     order             = local.offer_defaults.orders[var.rental_mode]
     gpu_ram           = { gte = var.min_gpu_ram_gb * 1024 }
@@ -94,14 +98,22 @@ data "vastai_offers" "gpu" {
     allocated_storage = var.disk_gb
     dph_total         = { lte = var.max_hourly_price }
   }, var.gpu_name == null ? {} : { gpu_name = { eq = var.gpu_name } }, var.offer_id == null ? {} : { ask_contract_id = { eq = var.offer_id } }))
+}
+
+data "vastai_offers" "gpu" {
+  query = local.query
 
   lifecycle {
     postcondition {
-      condition     = length(self.offers) > 0
+      condition     = var.allow_empty || length(self.offers) > 0
       error_message = "No verified datacenter GPU offer matches the requested memory, storage, connectivity, and hourly price limit."
     }
     postcondition {
-      condition     = alltrue([for offer in self.offers : offer.hourly_price <= var.max_hourly_price && offer.gpu_ram_mb >= var.min_gpu_ram_gb * 1024 && offer.num_gpus == 1])
+      condition = alltrue([for offer in self.offers :
+        offer.hourly_price > 0 && offer.hourly_price <= var.max_hourly_price &&
+        offer.gpu_ram_mb >= var.min_gpu_ram_gb * 1024 && offer.num_gpus == 1 &&
+        (var.gpu_name == null || offer.gpu_name == var.gpu_name)
+      ])
       error_message = "The returned offer exceeds the hourly price limit or does not meet GPU requirements."
     }
     postcondition {
@@ -116,6 +128,6 @@ data "vastai_offers" "gpu" {
 }
 
 output "id" {
-  description = "First eligible offer in marketplace order."
-  value       = data.vastai_offers.gpu.offers[0].id
+  description = "First eligible offer in marketplace order, or null when empty results are allowed."
+  value       = try(data.vastai_offers.gpu.offers[0].id, null)
 }

@@ -1,7 +1,7 @@
 mock_provider "vault" {}
 
 override_data {
-  target = data.vault_identity_entity.rental["src_infra_image_gen"]
+  target = data.vault_identity_entity.rental["src_infra_comfyui"]
   values = { entity_id = "one" }
 }
 
@@ -32,7 +32,7 @@ run "restrict_delivery" {
     error_message = "The issuer root must bootstrap the rental group from existing consumer identities."
   }
   assert {
-    condition     = keys(vault_policy.delivery) == ["blender", "image_gen", "llama", "vllm"] && vault_policy.delivery["llama"].name == "src_infra_vastai_llama_delivery"
+    condition     = keys(vault_policy.delivery) == ["blender", "comfyui", "llama", "vllm"] && vault_policy.delivery["llama"].name == "src_infra_vastai_llama_delivery"
     error_message = "Generate exactly one scoped delivery policy for each direct member."
   }
   assert {

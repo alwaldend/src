@@ -23,109 +23,123 @@ import (
 	"time"
 
 	"github.com/bazelbuild/rules_go/go/runfiles"
+	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/net/websocket"
 )
 
-// TestStartupManifest runs the packaged startup's manifest installation against a local image root.
-func TestStartupManifest(t *testing.T) {
-	directory := t.TempDir()
-	resolve := func(key string) string {
-		t.Helper()
-		path, err := runfiles.Rlocation(os.Getenv(key))
-		if err != nil {
-			t.Fatalf("resolve %s: %v", key, err)
-		}
-		return path
-	}
-	template, err := os.ReadFile(resolve("STARTUP_TEMPLATE"))
+// packaged resolves a declared test runfile.
+func packaged(t *testing.T, key string) string {
+	t.Helper()
+	path, err := runfiles.Rlocation(os.Getenv(key))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The production startup verifies the image and writes /etc before starting boot services.
-	// Substitute the fixture image directory and exit as soon as the manifest is installed.
-	install, _, found := strings.Cut(string(template), "cat > /etc/vast_boot.d/60-imagegen-services.sh")
-	if !found {
-		t.Fatal("startup template missing its service hook")
-	}
-	install = strings.ReplaceAll(install, "/opt/", directory+"/opt/")
-	install = strings.ReplaceAll(install, "/etc/", directory+"/etc/")
-	install += `test -z "$${IMAGEGEN_MANIFEST_GZIP+x}"` + "\n"
-	templatePath := filepath.Join(directory, "fixture.tftpl")
-	if err := os.WriteFile(templatePath, []byte(install), 0o600); err != nil {
+	return path
+}
+
+// TestIssuerSessions runs the packaged AL and Vault CLIs against a loopback AppRole issuer.
+func TestIssuerSessions(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("VAULT_TOKEN", "expired")
+	if err := os.WriteFile(filepath.Join(home, ".vault-token"), []byte("fixture"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"opt/instance-tools/bin/boot_default.sh", "etc/supervisor/conf.d/fixture.conf"} {
-		dest := filepath.Join(directory, path)
-		if err := os.MkdirAll(filepath.Dir(dest), 0o700); err != nil {
+	var mu sync.Mutex
+	var logins, revocations int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/auth/approle/role/src_infra_comfyui/secret-id":
+			fmt.Fprint(w, `{"data":{"secret_id":"fixture"}}`)
+		case "/v1/auth/approle/login":
+			logins++
+			fmt.Fprintf(w, `{"auth":{"client_token":"session-%d"}}`, logins)
+		case "/v1/auth/token/revoke-self":
+			revocations++
+			w.WriteHeader(http.StatusNoContent)
+		case "/v1/sys/internal/ui/mounts/secrets":
+			fmt.Fprint(w, `{"data":{"path":"secrets/","options":{"version":"2"}}}`)
+		case "/v1/secrets/data/fixture/vastai":
+			if r.Header.Get("X-Vault-Token") != "session-1" {
+				t.Error("team lookup used an unexpected session")
+			}
+			fmt.Fprint(w, `{"data":{"data":{"api_key":"fixture-key"}}}`)
+		case "/v1/sys/capabilities-self":
+			if r.Header.Get("X-Vault-Token") != "session-2" || revocations != 1 {
+				t.Error("capability check used an unexpected session")
+			}
+			fmt.Fprint(w, `{"capabilities":["update"],"data":{"capabilities":["update"]}}`)
+		case "/v1/pki/fixture/issue/evaluation":
+			if r.Header.Get("X-Vault-Token") != "session-3" || revocations != 2 {
+				t.Error("issuance reused the capability check session")
+			}
+			fmt.Fprint(w, `{"data":{"certificate":"leaf","private_key":"key","issuing_ca":"issuer"}}`)
+		default:
+			t.Errorf("unexpected Vault operation %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	var config map[string]any
+	if err := readJSON(packaged(t, "VAULT_CONFIG"), &config); err != nil {
+		t.Fatal(err)
+	}
+	config["vaultConn"] = map[string]any{"default": map[string]any{"config": map[string]string{"address": server.URL}}}
+	options := Options{
+		AL: packaged(t, "AL_BINARY"), Vault: packaged(t, "VAULT_BINARY"),
+		VaultConfig: filepath.Join(home, "al.json"), TLSInstaller: filepath.Join(home, "install.sh"),
+		Endpoint: server.URL, VastKeyPath: "fixture/vastai",
+	}
+	if err := writeJSON(options.VaultConfig, config); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(options.TLSInstaller, []byte(`[[ "$TLS_BUNDLE" == *leaf* ]]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	role := issuer{Backend: "pki/fixture", Role: "evaluation", CommonName: "fixture.invalid", Seconds: 600}
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	if _, err := rentalClient(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if err := role.checkAccess(ctx, options); err != nil {
+		t.Fatal(err)
+	}
+	if err := role.deliver(ctx, options, "127.0.0.1", 22, compiledStartup{}); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if logins != 3 || revocations != 3 {
+		t.Fatalf("got %d logins and %d revocations", logins, revocations)
+	}
+}
+
+// TestWorkerStartup checks the public launch options and separate private inputs.
+func TestWorkerStartup(t *testing.T) {
+	directory := t.TempDir()
+	options := Options{StartupTemplate: packaged(t, "STARTUP_TEMPLATE"), Terraform: packaged(t, "TERRAFORM_BINARY")}
+	var previous string
+	profiles := registry{Image: "fixture", Models: map[string]model{"public": {}, "gated": {Gated: true, Downloads: []string{"fixture"}}}}
+	for _, name := range []string{"public", "gated"} {
+		compiled, err := prepareStartup(context.Background(), options, profiles, name, filepath.Join(directory, "render"), "fixture")
+		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(dest, []byte("# fixture"), 0o700); err != nil {
-			t.Fatal(err)
+		if compiled.options != "-p 22:22 -p 7860:7860 -e IMAGEGEN_PROFILE="+name {
+			t.Fatal("unexpected public environment")
 		}
+		username, hash, _ := strings.Cut(compiled.login, ":")
+		if username != evaluationUsername || len(compiled.password) != 48 || previous == compiled.password || bcrypt.CompareHashAndPassword([]byte(hash), []byte(compiled.password)) != nil || (compiled.token == "fixture") != (name == "gated") {
+			t.Fatal("incorrect worker inputs")
+		}
+		previous = compiled.password
 	}
-	runtime := filepath.Join(directory, "runtime.json")
-	if err := os.WriteFile(runtime, []byte(`{"service":"fixture","model_directories":{}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	source := "print('fixture node')\n"
-	if err := os.WriteFile(filepath.Join(directory, "fixture.py"), []byte(source), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	var profiles registry
-	if err := json.Unmarshal([]byte(`{"first_party_nodes":{"fixture":{"source":"fixture.py"}}}`), &profiles); err != nil {
-		t.Fatal(err)
-	}
-	login := credentials{username: "test_login", password: strings.Repeat("x", 48)}
-	options := Options{StartupTemplate: templatePath, NodeSources: directory, RuntimeDefaults: runtime, Terraform: resolve("TERRAFORM_BINARY")}
-	for _, mode := range []string{"intact", "file_free", "missing", "different"} {
-		t.Run(mode, func(t *testing.T) {
-			profile := model{FirstPartyNodes: []string{"fixture"}}
-			if mode == "file_free" {
-				profile = model{}
-			}
-			compiled, err := prepareStartup(context.Background(), options, profiles, profile, filepath.Join(directory, "render"), login)
-			if err != nil {
-				t.Fatal(err)
-			}
-			valid := mode == "intact" || mode == "file_free"
-			cmd := exec.Command("/bin/bash", "-c", compiled.command)
-			cmd.Env = []string{"PATH=" + os.Getenv("PATH")}
-			if valid {
-				cmd.Env = append(cmd.Env, "IMAGEGEN_MANIFEST_GZIP="+compiled.manifest)
-			} else if mode == "different" {
-				// Valid gzip/base64 for an empty document. Decoding succeeds, digest verification must fail.
-				cmd.Env = append(cmd.Env, "IMAGEGEN_MANIFEST_GZIP=H4sIAAAAAAAAAwMAAAAAAAAAAAA=")
-			}
-			manifestPath := filepath.Join(directory, "etc", "imagegen-models.json")
-			if err := os.WriteFile(manifestPath, []byte("prior manifest"), 0o600); err != nil {
-				t.Fatal(err)
-			}
-			output, err := cmd.CombinedOutput()
-			if (err == nil) != valid {
-				t.Fatalf("fixture startup %s: %v: %s", mode, err, output)
-			}
-			if !valid {
-				previous, err := os.ReadFile(manifestPath)
-				if err != nil || string(previous) != "prior manifest" {
-					t.Fatalf("failed startup replaced the prior manifest: %v", err)
-				}
-				return
-			}
-			var manifest struct {
-				// Files are the exact packaged sources restored by the startup.
-				Files []map[string]string `json:"write_files"`
-			}
-			if err := readJSON(manifestPath, &manifest); err != nil {
-				t.Fatal(err)
-			}
-			if mode == "file_free" {
-				if manifest.Files == nil || len(manifest.Files) != 0 {
-					t.Fatal("file-free profile must supply an empty array of files")
-				}
-			} else if len(manifest.Files) != 1 || manifest.Files[0]["content"] != source {
-				t.Fatal("installed manifest did not preserve the node source")
-			}
-		})
+	if _, err := prepareStartup(context.Background(), options, profiles, "gated", filepath.Join(directory, "render"), ""); err == nil {
+		t.Fatal("missing model token accepted")
 	}
 }
 
@@ -197,7 +211,7 @@ func exerciseCLIWorkload(t *testing.T, mode string) {
 
 	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
-		if !ok || username != "fixture" || password != "fixture-web-password" {
+		if !ok || username != evaluationUsername || password != "fixture-web-password" {
 			http.Error(w, "authentication required", 401)
 			return
 		}
@@ -341,9 +355,7 @@ func exerciseCLIWorkload(t *testing.T, mode string) {
 	if err := writeJSON(filepath.Join(workflowDirectory, "fixture.json"), workflow); err != nil {
 		t.Fatalf("write native fixture graph: %v", err)
 	}
-	t.Setenv("IMAGEGEN_WEB_USERNAME", "fixture")
-	t.Setenv("IMAGEGEN_WEB_PASSWORD", "fixture-web-password")
-	options := Options{Cases: filepath.Join(directory, "cases"), Workflows: filepath.Join(directory, "workflows"), Bridge: bridge, CLI: cli, CAFile: ca}
+	options := Options{Cases: filepath.Join(directory, "cases"), Workflows: filepath.Join(directory, "workflows"), Bridge: bridge, CLI: cli, CAFile: ca, password: "fixture-web-password"}
 	steps, cfg, denoise := 2, 2.0, 0.4
 	selection := job{ID: "fixture", CaseID: "fixture", ModelProfile: "fixture", Workflow: "fixture", Seeds: []int64{42}, Sampling: &samplingOverrides{Steps: &steps, CFG: &cfg, Denoise: &denoise}}
 	if animation {
@@ -618,15 +630,13 @@ func TestCLICancellation(t *testing.T) {
 		t.Fatalf("resolve controlled CLI: %v", err)
 	}
 	marker := filepath.Join(directory, "descendant.pid")
-	t.Setenv("IMAGEGEN_WEB_USERNAME", "fixture")
-	t.Setenv("IMAGEGEN_WEB_PASSWORD", "fixture-web-password")
 	t.Setenv("EVALUATION_CLI_PROCESS_FIXTURE", "parent")
 	t.Setenv("EVALUATION_CLI_PID_FILE", marker)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	started := time.Now()
 	go func() {
-		_, err := callCLI(ctx, Options{Bridge: bridge, CLI: self, CAFile: ca}, api.URL, "--json", "system-stats")
+		_, err := callCLI(ctx, Options{Bridge: bridge, CLI: self, CAFile: ca, password: "fixture-web-password"}, api.URL, "--json", "system-stats")
 		done <- err
 	}()
 	deadline := time.Now().Add(3 * time.Second)

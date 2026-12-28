@@ -3,6 +3,13 @@ load("//tools/rules_terraform/terraform:defs.bzl", "terraform_test_map")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+filegroup(
+    name = "entry",
+    srcs = ["main.tf"],
+    data = ["offer_defaults.json"],
+    visibility = ["//projects/tf_modules:imagegen_acceptance_consumers"],
+)
+
 exports_files(
     [
         "offer_defaults.json",

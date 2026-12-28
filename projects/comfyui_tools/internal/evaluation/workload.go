@@ -37,12 +37,12 @@ type boundedOutput struct {
 // Write implements the subprocess output contract with an explicit byte limit.
 func (output *boundedOutput) Write(data []byte) (int, error) {
 	if len(data) > output.remaining {
-		return 0, errors.New("ComfyUI event output exceeds 32 MiB")
+		return 0, errors.New("subprocess output exceeds its capture limit")
 	}
 	count, err := output.buffer.Write(data)
 	output.remaining -= count
 	if err != nil {
-		return count, fmt.Errorf("capture ComfyUI events: %w", err)
+		return count, fmt.Errorf("capture subprocess output: %w", err)
 	}
 	return count, nil
 }
@@ -331,7 +331,7 @@ func callCLI(ctx context.Context, options Options, endpoint string, arguments ..
 	argv := []string{"--cli", options.CLI, "--url", endpoint, "--ca-file", options.CAFile, "--"}
 	argv = append(argv, arguments...)
 	child := processCommand(ctx, options.Bridge, argv...)
-	child.Env = workloadEnvironment()
+	child.Env = append(workloadEnvironment(), "IMAGEGEN_WEB_USERNAME="+evaluationUsername, "IMAGEGEN_WEB_PASSWORD="+options.password)
 	var output bytes.Buffer
 	child.Stdout = &boundedOutput{buffer: &output, remaining: 32 << 20}
 	child.Stderr = io.Discard
@@ -415,7 +415,7 @@ func submitWorkload(ctx context.Context, options Options, job job, seed int64, e
 	generationStarted := time.Now()
 	output, err := callCLI(ctx, options, endpoint, "run", "--workflow", workflowPath, "--json")
 	if err != nil {
-		return trial, fmt.Errorf("generate configured workload: %w", errors.Join(err, recordCLIFailure(directory, output)))
+		return trial, fmt.Errorf("generate configured workload: %w", errors.Join(err, recordCLIFailure(directory, output, options.password)))
 	}
 	if err := os.WriteFile(filepath.Join(directory, "events.ndjson"), []byte(output), 0o600); err != nil {
 		return trial, fmt.Errorf("save execution events: %w", err)
@@ -645,7 +645,7 @@ func observeTrial(ctx context.Context, options Options, trial queuedTrial, endpo
 		diagnostic, diagnosticCancel := context.WithTimeout(ctx, 10*time.Second)
 		details, _ := callCLI(diagnostic, options, endpoint, "--json", "jobs", "status", trial.promptID)
 		diagnosticCancel()
-		return trialCompletion{err: fmt.Errorf("wait for queued workflow: %w", errors.Join(err, recordCLIFailure(trial.directory, output+"\n"+details)))}
+		return trialCompletion{err: fmt.Errorf("wait for queued workflow: %w", errors.Join(err, recordCLIFailure(trial.directory, output+"\n"+details, options.password)))}
 	}
 	receipt, err := clireceipt.Decode[clireceipt.Wait]([]byte(output))
 	if err != nil {
@@ -673,7 +673,7 @@ func retrieveTrial(ctx context.Context, options Options, trial queuedTrial, comp
 	generationSeconds := completion.observedAt.Sub(trial.generationStarted).Seconds()
 	downloadStarted := time.Now()
 	if output, err := callCLI(ctx, options, endpoint, "--json", "download", trial.promptID, "-o", filepath.Join(trial.directory, "media")); err != nil {
-		return fmt.Errorf("retrieve workload results: %w", errors.Join(err, recordCLIFailure(trial.directory, output)))
+		return fmt.Errorf("retrieve workload results: %w", errors.Join(err, recordCLIFailure(trial.directory, output, options.password)))
 	}
 	report := map[string]any{"case": trial.definition, "job": trial.job, "seed": trial.seed, "prompt_id": trial.promptID, "reference_sha256": trial.hashes, "deadline_at": trial.deadline.UTC(), "completion_observed_at": completion.observedAt.UTC(), "timing_source": "independent_cli_observation", "queue_and_generation_seconds": generationSeconds, "retrieval_seconds": time.Since(downloadStarted).Seconds(), "total_seconds": time.Since(trial.started).Seconds(), "download_complete": true, "media_verified": false, "review_scores": nil}
 	if err := writeJSON(filepath.Join(trial.directory, "result.json"), report); err != nil {
@@ -683,12 +683,12 @@ func retrieveTrial(ctx context.Context, options Options, trial queuedTrial, comp
 }
 
 // recordCLIFailure preserves bounded diagnostics locally after masking injected credentials.
-func recordCLIFailure(directory, output string) error {
+func recordCLIFailure(directory, output, password string) error {
 	if output == "" {
 		return nil
 	}
-	for _, name := range []string{"IMAGEGEN_WEB_PASSWORD", "VAST_API_KEY", "HF_TOKEN", "VAULT_TOKEN"} {
-		if value := os.Getenv(name); value != "" {
+	for _, value := range []string{password, os.Getenv("VAST_API_KEY"), os.Getenv("HF_TOKEN"), os.Getenv("VAULT_TOKEN")} {
+		if value != "" {
 			output = strings.ReplaceAll(output, value, "[redacted]")
 		}
 	}

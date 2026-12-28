@@ -16,6 +16,7 @@ al_config(
     ],
     visibility = [
         "//infra/blender/image:__pkg__",
+        "//infra/comfyui/image:__pkg__",
         "//infra/images/defs:__subpackages__",
         "//infra/llama/image:__pkg__",
     ],

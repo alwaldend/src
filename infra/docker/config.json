@@ -2,6 +2,7 @@
     "repositories": {
         "base_ubuntu": {},
         "blender": {},
+        "infra_comfyui": {},
         "infra_llama": {}
     }
 }

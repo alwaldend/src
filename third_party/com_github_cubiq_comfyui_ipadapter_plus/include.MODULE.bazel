@@ -1,0 +1,36 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+repo = "cubiq/ComfyUI_IPAdapter_plus"
+
+ref = "a0f451a5113cf9becb0847b92884cb10cbdec0ef"
+
+integrity = "sha256-ejSdgIWaGmA2I90D89l0rCYdEDmmbI5bXrVBnS9PTgI="
+
+http_archive(
+    name = "com_github_cubiq_comfyui_ipadapter_plus",
+    add_prefix = "custom_nodes/ComfyUI_IPAdapter_plus",
+    build_file_content = """
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+
+filegroup(
+    name = "source",
+    srcs = glob(["custom_nodes/**"]),
+    visibility = ["@//third_party/com_github_cubiq_comfyui_ipadapter_plus:__pkg__"],
+)
+
+write_file(
+    name = "revision",
+    out = "revision.json",
+    content = [json.encode({"custom_nodes": {"ComfyUI_IPAdapter_plus": {
+        "url": "https://github.com/%s",
+        "ref": "%s",
+        "integrity": "%s",
+    }}})],
+    visibility = ["@//third_party/com_github_cubiq_comfyui_ipadapter_plus:__pkg__"],
+)
+""" % (repo, ref, integrity),
+    integrity = integrity,
+    strip_prefix = "ComfyUI_IPAdapter_plus-" + ref,
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/" + repo + "/tar.gz/" + ref],
+)

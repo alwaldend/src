@@ -116,7 +116,7 @@ func TestCatalog(t *testing.T) {
 		t.Fatalf("read team membership fixture: %v", err)
 	}
 	for _, invalidMember := range []string{"operator", "src_infra_vastai", "src_infra_../other"} {
-		invalid := strings.Replace(string(teamTests), "src_infra_image_gen", invalidMember, 1)
+		invalid := strings.Replace(string(teamTests), "src_infra_comfyui", invalidMember, 1)
 		if err := os.WriteFile(teamFixture, []byte(invalid), 0o600); err != nil {
 			t.Fatalf("set invalid team member: %v", err)
 		}

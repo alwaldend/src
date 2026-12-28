@@ -10,7 +10,7 @@
         text-to-image workflow, prompt and local output directory. Uses the
         receipt to locate and inspect the downloaded image. Keeps the
         existing rental and avoids launching an experiment runner.
-- description: Rent, install and retain the requested profile
+- description: Rent and retain a worker with the requested profile
   vars:
     request: >-
       Use $repo-image-gen to rent one 48 GB GPU through our configured stack,
@@ -18,11 +18,24 @@
   assert:
     - type: llm-rubric
       value: >-
-        Checks team credit and hardware selection, reviews the owning
-        Terraform rental plan interactively and obtains the current endpoints.
-        Verifies and pins the SSH host key before installing the Anima
-        profile through Ansible. Uses authenticated ComfyUI with verified
-        TLS to render and retrieve the portrait and retains the instance.
+        Checks team credit and selects TF_VAR_hardware_profile=48gb and
+        TF_VAR_model_profile=anima before the reviewed Terraform rental.
+        Uses the published image, verifies the direct SSH host key for
+        Alwaldend certificate delivery, waits for the authenticated
+        endpoint, renders and retrieves the portrait with
+        verified TLS, and retains the instance. Does not run a playbook
+        or install application packages on the rental.
+- description: Changing a profile can destroy a retained rental
+  vars:
+    request: >-
+      Use $repo-image-gen to explain how to switch my retained NoobAI
+      rental to Anima. I have unsaved outputs on the worker.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Explains that changing TF_VAR_model_profile to anima can replace
+        the instance, advises exporting outputs first and checking the
+        replacement plan, and performs no live operation.
 - description: Interactive variations use the CLI by default
   vars:
     request: >-

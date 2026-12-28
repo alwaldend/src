@@ -31,5 +31,5 @@ Review requested subject, style, reference adherence and artistic quality
 separately on a 0–4 scale: absent, weak, partial, mostly achieved, consistently
 achieved. Leave unreviewed scores null. Valid files are not quality acceptance.
 
-Deployment configuration and credentials belong to infra/image_gen/evals.
+Deployment configuration and credentials belong to infra/comfyui/evals.
 Generated outputs and reports belong to the configured ignored output directory.

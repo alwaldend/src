@@ -56,6 +56,10 @@ type fixture struct {
 func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if r.Header.Get("Authorization") != "Bearer fixture-key" {
+		http.Error(w, "missing team access", http.StatusForbidden)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	switch {
 	case r.URL.Path == "/bundles/":
@@ -157,7 +161,7 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				status = "exited"
 			}
 		}
-		fmt.Fprintf(w, `{"instances":{"id":%d,"label":%q,"actual_status":%q,"public_ipaddr":"127.0.0.1","ports":{"7860/tcp":[{"HostPort":"443"},{"HostPort":"443"}]}}}`, id, label, status)
+		fmt.Fprintf(w, `{"instances":{"id":%d,"label":%q,"actual_status":%q,"public_ipaddr":"127.0.0.1","ports":{"22/tcp":[{"HostPort":"31234"}],"7860/tcp":[{"HostPort":"443"},{"HostPort":"443"}]}}}`, id, label, status)
 	default:
 		http.NotFound(w, r)
 	}
@@ -196,7 +200,7 @@ func TestRunOfferExclusion(t *testing.T) {
 	for _, id := range []string{"1", "0"} {
 		t.Run(id, func(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
+			f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			command := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), []map[string]any{fixtureGroup("exclusion")})
@@ -223,7 +227,7 @@ func TestRunOfferExclusion(t *testing.T) {
 // TestCleanupNamespace verifies all matching ages/runs and failed-delete recovery.
 func TestCleanupNamespace(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	f := &fixture{labels: map[int]string{99: "src_infra_image_gen", 100: "imagegen-eval:fixture:old:job:", 101: "imagegen-eval:fixture:active:job:", 102: "imagegen-eval:another_owner:run:job:"}, active: 2, rejectDelete: true}
+	f := &fixture{labels: map[int]string{99: "src_infra_comfyui", 100: "imagegen-eval:fixture:old:job:", 101: "imagegen-eval:fixture:active:job:", 102: "imagegen-eval:another_owner:run:job:"}, active: 2, rejectDelete: true}
 	server := httptest.NewServer(f)
 	defer server.Close()
 	binary, err := runfiles.Rlocation(os.Getenv("EVALUATOR_BINARY"))
@@ -234,9 +238,10 @@ func TestCleanupNamespace(t *testing.T) {
 	if err := os.WriteFile(config, []byte(`{"owner":"fixture","max_parallel":2,"max_lifetime_seconds":30,"boot_timeout_seconds":5,"workload_timeout_seconds":5,"cleanup_timeout_seconds":0.1,"poll_seconds":0.02,"matrix":[]}`), 0o600); err != nil {
 		t.Fatalf("write cleanup matrix: %v", err)
 	}
+	auth := fixtureAuth(t, t.TempDir(), false)
 	run := func() error {
 		command := exec.Command(binary, "cleanup", "--config", config, "--endpoint", server.URL)
-		command.Env = append(os.Environ(), "VAST_API_KEY=fixture-key")
+		command.Args = append(command.Args, auth...)
 		if err := command.Run(); err != nil {
 			return fmt.Errorf("execute cleanup fixture: %w", err)
 		}
@@ -253,7 +258,7 @@ func TestCleanupNamespace(t *testing.T) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.labels) != 2 || f.labels[99] != "src_infra_image_gen" || f.labels[102] == "" {
+	if len(f.labels) != 2 || f.labels[99] != "src_infra_comfyui" || f.labels[102] == "" {
 		t.Fatal("cleanup did not remove all matching tests while preserving other namespaces")
 	}
 }
@@ -261,7 +266,7 @@ func TestCleanupNamespace(t *testing.T) {
 // TestParallelLifecycle runs the actual command with staggered workload completion.
 func TestParallelLifecycle(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
+	f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}}
 	server := httptest.NewServer(f)
 	defer server.Close()
 	groups := []map[string]any{fixtureGroup("fast"), fixtureGroup("slow")}
@@ -273,7 +278,7 @@ func TestParallelLifecycle(t *testing.T) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.labels) != 1 || f.labels[99] != "src_infra_image_gen" {
+	if len(f.labels) != 1 || f.labels[99] != "src_infra_comfyui" {
 		t.Fatal("evaluation cleanup changed a personal rental or left evaluation contracts")
 	}
 	if f.maximum != 2 {
@@ -302,15 +307,47 @@ func TestParallelLifecycle(t *testing.T) {
 	}
 }
 
+// TestEvaluationAccess checks the personal stack is optional and a failed login costs nothing.
+func TestEvaluationAccess(t *testing.T) {
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	for _, scenario := range []string{"independent", "denied"} {
+		t.Run(scenario, func(t *testing.T) {
+			f := &fixture{labels: map[int]string{}, oneOffer: true}
+			server := httptest.NewServer(f)
+			defer server.Close()
+			group := fixtureGroup(scenario)
+			group["hardware_profiles"] = []string{"test", "other"}
+			command := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), []map[string]any{group})
+			if scenario == "independent" {
+				command.Env = append(command.Env, "VAULT_TOKEN=expired")
+			}
+			output, err := command.CombinedOutput()
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if scenario == "denied" {
+				if err == nil || !bytes.Contains(output, []byte("certificate access")) || len(f.createdOffers) != 0 {
+					t.Fatalf("denied issuer must prevent allocation, got %d contracts and %v", len(f.createdOffers), err)
+				}
+				return
+			}
+			if err != nil || len(f.createdOffers) != 2 || len(f.labels) != 0 {
+				t.Fatalf("expected two successive rentals without a personal login: %v\n%s", err, output)
+			}
+		})
+	}
+}
+
 // TestFailureCleanup exercises real command failure, deadline, cancellation and lost acknowledgment.
 func TestFailureCleanup(t *testing.T) {
-	for _, scenario := range []string{"failure", "missing", "deadline", "cancel", "ambiguous"} {
+	for _, scenario := range []string{"failure", "missing", "deadline", "cancel", "ambiguous", "tls-failure"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}, ambiguousCreate: scenario == "ambiguous"}
+			f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}, ambiguousCreate: scenario == "ambiguous"}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			command := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), []map[string]any{fixtureGroup(scenario)})
+			var diagnostics bytes.Buffer
+			command.Stderr = &diagnostics
 			if err := command.Start(); err != nil {
 				t.Fatalf("start failure fixture: %v", err)
 			}
@@ -332,9 +369,12 @@ func TestFailureCleanup(t *testing.T) {
 			if err := command.Wait(); err == nil {
 				t.Fatal("failed or cancelled workload was reported as successful")
 			}
+			if scenario == "tls-failure" && (!strings.Contains(diagnostics.String(), "verified SSH") || strings.Contains(diagnostics.String(), "fixture-private")) {
+				t.Fatal("missing or unredacted certificate delivery failure")
+			}
 			f.mu.Lock()
 			defer f.mu.Unlock()
-			if len(f.createdOffers) != 1 || len(f.labels) != 1 || f.labels[99] != "src_infra_image_gen" {
+			if len(f.createdOffers) != 1 || len(f.labels) != 1 || f.labels[99] != "src_infra_comfyui" {
 				t.Fatal("failure left evaluation instances or changed the personal rental")
 			}
 		})
@@ -389,7 +429,8 @@ const lifecycleWorkflow = `{"nodes":[
 // lifecycleBridge implements the native CLI responses needed by the rental lifecycle fixture.
 const lifecycleBridge = `#!/bin/sh
 set -eu
-[ -z "${VAST_API_KEY:-}" ] || exit 1
+[ -z "${VAST_API_KEY:-}${VAULT_TOKEN:-}" ]
+[ "$IMAGEGEN_WEB_USERNAME" = evaluation ] && [ "${#IMAGEGEN_WEB_PASSWORD}" = 48 ] || exit 1
 while [ "$1" != "--" ]; do shift; done
 shift
 if [ "$1" = "--json" ]; then shift; fi
@@ -437,6 +478,45 @@ func writeFixtureFile(t *testing.T, directory, name, contents string) string {
 	return path
 }
 
+// fixtureAuth restricts every component login to a single local Vault invocation.
+func fixtureAuth(t *testing.T, directory string, deny bool) []string {
+	t.Helper()
+	auth := writeFixtureFile(t, directory, "al", `#!/bin/bash
+set -eu
+[[ -z "${VAULT_TOKEN:-}${VAST_API_KEY:-}${IMAGEGEN_WEB_PASSWORD:-}" ]]
+[[ "$1 $2 $4 $5 $6" = "run --config --plugin_label vault_env=default_default --" ]]
+export VAULT_TOKEN="fixture-$$"
+export ACCESS=$(cat "$3")
+shift 6
+exec "$@"
+`)
+	capability := "update"
+	if deny {
+		capability = "deny"
+	}
+	access := writeFixtureFile(t, directory, "access", capability)
+	vault := writeFixtureFile(t, directory, "vault", `#!/bin/bash
+set -eu
+[[ "$VAULT_TOKEN" = "fixture-$$" ]]
+if [[ "$*" == "kv get -mount=secrets -field=api_key fixture/vastai" ]]; then
+    printf fixture-key
+    exit
+fi
+if [[ "$*" == "token capabilities -format=json pki/fixture/issue/evaluation" ]]; then
+    printf '["%s"]\n' "$ACCESS"
+    exit
+fi
+[[ "$*" == "write -format=json pki/fixture/issue/evaluation common_name=fixture.invalid exclude_cn_from_sans=true ip_sans=127.0.0.1 ttl=86400s" ]]
+echo '{"data":{"certificate":"fixture-leaf","private_key":"fixture-private","issuing_ca":"fixture-issuer"}}'
+`)
+	for _, executable := range []string{auth, vault} {
+		if err := os.Chmod(executable, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return []string{"--al", auth, "--vault-config", access, "--vault", vault, "--vast-key-path", "fixture/vastai"}
+}
+
 // fixtureCommand composes public local inputs for the real controller executable.
 func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]any) *exec.Cmd {
 	t.Helper()
@@ -448,7 +528,7 @@ func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]a
 	hardware := map[string]any{"min_gpu_ram_gb": 48, "disk_gb": 100, "max_hourly_price": 1}
 	standard := []string{"prompt_sequence", "chained_img2img_gif"}
 	models := map[string]any{
-		"test":                map[string]any{"first_party_nodes": standard, "python_requirements": "fixture"},
+		"test":                map[string]any{"first_party_nodes": standard, "python_requirements": "fixture", "installation": map[string]any{"args": []string{"--offline"}}},
 		"other":               map[string]any{"first_party_nodes": standard},
 		"with_image_sequence": map[string]any{"first_party_nodes": append(standard, "image_sequence")},
 	}
@@ -458,6 +538,7 @@ func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]a
 		writeFixtureFile(t, directory, "nodes/"+node+".py", "# fixture node\n")
 	}
 	registry := map[string]any{"image": "fixture", "model_profiles": models, "first_party_nodes": nodeSources, "hardware_profiles": map[string]any{"test": hardware, "other": hardware}}
+	registry["tls"] = map[string]any{"backend": "pki/fixture", "role": "evaluation", "common_name": "fixture.invalid", "ttl_seconds": 86400}
 	registryJSON, err := json.Marshal(registry)
 	if err != nil {
 		t.Fatal(err)
@@ -481,6 +562,14 @@ func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]a
 	config := writeFixtureFile(t, directory, "config.json", string(data))
 	bridge := writeFixtureFile(t, directory, "bridge", lifecycleBridge)
 	renderer := writeFixtureFile(t, directory, "terraform", "#!/bin/sh\ncat >/dev/null\nprintf '\"dHJ1ZQo=\"\\n'\n")
+	installer := writeFixtureFile(t, directory, "install_tls.sh", `set -eu
+[[ "$RENTAL_HOST" = 127.0.0.1 && "$RENTAL_PORT" = 31234 ]]
+[[ -z "${VAULT_TOKEN:-}${VAST_API_KEY:-}${IMAGEGEN_WEB_PASSWORD:-}" ]]
+[[ "$TLS_BUNDLE" == *fixture-private* && "$TLS_BUNDLE" == *fixture-leaf* && "$TLS_BUNDLE" == *fixture-issuer* && "$TLS_BUNDLE" == *'evaluation:$2'* ]]
+`)
+	if groups[0]["id"] == "tls-failure" {
+		installer = writeFixtureFile(t, directory, "reject.sh", "echo \"$TLS_BUNDLE\" >&2\nexit 1\n")
+	}
 	for _, executable := range []string{renderer, bridge} {
 		if err := os.Chmod(executable, 0o700); err != nil {
 			t.Fatal(err)
@@ -492,14 +581,15 @@ func fixtureCommand(t *testing.T, endpoint, output string, groups []map[string]a
 	}
 	writeFixtureFile(t, directory, "image.png", imageBytes.String())
 	command := exec.Command(binary, "run", "--config", config, "--profiles", profiles, "--endpoint", endpoint, "--output", output,
+		"--tls-installer", installer,
 		"--cases", filepath.Join(directory, "cases"), "--workflows", filepath.Join(directory, "workflows"),
 		"--node-sources", filepath.Join(directory, "nodes"), "--terraform", renderer, "--bridge", bridge,
 		"--cli", writeFixtureFile(t, directory, "cli", ""), "--ca-file", writeFixtureFile(t, directory, "ca.pem", ""),
 		"--requirements", writeFixtureFile(t, directory, "requirements", "# fixture lock\n"),
 		"--startup-template", writeFixtureFile(t, directory, "startup-template", "# fixture startup\n"),
-		"--runtime-defaults", writeFixtureFile(t, directory, "runtime-defaults", `{"model_root":"/workspace/ComfyUI","model_directories":{},"arguments":"--listen 127.0.0.1"}`),
 		"--offer-defaults", fixtureOffers(t, directory))
-	command.Env = append(os.Environ(), "VAST_API_KEY=fixture-key", "IMAGEGEN_WEB_USERNAME=fixture", "IMAGEGEN_WEB_PASSWORD="+strings.Repeat("x", 48))
+	command.Args = append(command.Args, fixtureAuth(t, directory, groups[0]["id"] == "denied")...)
+	command.Env = append(os.Environ(), "VAST_API_KEY=", "VAULT_TOKEN=", "IMAGEGEN_WEB_USERNAME=", "IMAGEGEN_WEB_PASSWORD=")
 	return command
 }
 
@@ -509,7 +599,7 @@ func TestControllerCorrections(t *testing.T) {
 	observations := map[string]any{}
 	for _, scenario := range []string{"reuse", "matrix", "duplicate_seed", "duplicate_axis", "expansion_limit", "insecure_filters"} {
 		t.Run(scenario, func(t *testing.T) {
-			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}, oneOffer: true}
+			f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}, oneOffer: true}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			group := fixtureGroup(scenario)
@@ -636,7 +726,7 @@ func TestControllerCorrections(t *testing.T) {
 // TestControllerLockAcrossOutputs prevents two result directories sharing one cleanup namespace.
 func TestControllerLockAcrossOutputs(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
+	f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}}
 	server := httptest.NewServer(f)
 	defer server.Close()
 	first := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "first"), []map[string]any{fixtureGroup("hold")})
@@ -685,7 +775,7 @@ func TestControllerLockAcrossOutputs(t *testing.T) {
 // TestProviderExitCleanup stops queued work promptly when the provider container exits.
 func TestProviderExitCleanup(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}, oneOffer: true, exitAfterReady: true}
+	f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}, oneOffer: true, exitAfterReady: true}
 	server := httptest.NewServer(f)
 	defer server.Close()
 	command := fixtureCommand(t, server.URL, filepath.Join(t.TempDir(), "results"), []map[string]any{fixtureGroup("provider_exit")})
@@ -699,7 +789,7 @@ func TestProviderExitCleanup(t *testing.T) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.labels) != 1 || f.labels[99] != "src_infra_image_gen" {
+	if len(f.labels) != 1 || f.labels[99] != "src_infra_comfyui" {
 		t.Fatal("provider exit left evaluation rentals or touched a personal rental")
 	}
 	if directory := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); directory != "" {
@@ -718,7 +808,7 @@ func TestCleanupDisabled(t *testing.T) {
 	for _, outcome := range []string{"success", "failure"} {
 		t.Run(outcome, func(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
+			f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			output := filepath.Join(t.TempDir(), "results")
@@ -756,6 +846,7 @@ func TestCleanupDisabled(t *testing.T) {
 				}
 			}
 			cleanup := exec.Command(command.Path, "cleanup", "--config", config, "--endpoint", server.URL)
+			cleanup.Args = append(cleanup.Args, fixtureAuth(t, t.TempDir(), false)...)
 			cleanup.Env = command.Env
 			if data, err := cleanup.CombinedOutput(); err != nil {
 				t.Fatalf("explicit cleanup: %v\n%s", err, data)
@@ -778,10 +869,10 @@ func TestCleanupDisabled(t *testing.T) {
 // TestRetainedProvisioningInputs rejects stale code and environments before reuse.
 func TestRetainedProvisioningInputs(t *testing.T) {
 	observations := map[string]any{}
-	for _, scenario := range []string{"unchanged", "unselected_image_sequence", "prompt_sequence", "chained_img2img_gif", "image_sequence", "requirements", "runtime-defaults", "startup-template", "missing_fingerprint"} {
+	for _, scenario := range []string{"unchanged", "unselected_image_sequence", "prompt_sequence", "chained_img2img_gif", "image_sequence", "requirements", "profiles", "installation", "startup-template", "missing_fingerprint"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
+			f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			directory := t.TempDir()
@@ -807,7 +898,7 @@ func TestRetainedProvisioningInputs(t *testing.T) {
 					for _, node := range []string{"prompt_sequence", "chained_img2img_gif", "image_sequence"} {
 						paths[node] = filepath.Join(next.Args[i+1], node+".py")
 					}
-				case "--requirements", "--runtime-defaults", "--startup-template":
+				case "--requirements", "--profiles", "--startup-template":
 					paths[strings.TrimPrefix(arg, "--")] = next.Args[i+1]
 				}
 			}
@@ -833,8 +924,13 @@ func TestRetainedProvisioningInputs(t *testing.T) {
 				if err := os.WriteFile(journals[0], data, 0o600); err != nil {
 					t.Fatal(err)
 				}
-			} else if scenario == "runtime-defaults" {
-				if err := os.WriteFile(paths[scenario], []byte(`{"model_root":"/workspace/ComfyUI","model_directories":{},"arguments":"--listen 127.0.0.1 --disable-metadata"}`), 0o600); err != nil {
+			} else if scenario == "installation" {
+				data, err := os.ReadFile(paths["profiles"])
+				if err != nil {
+					t.Fatal(err)
+				}
+				data = bytes.ReplaceAll(data, []byte("--offline"), []byte("--disable-metadata"))
+				if err := os.WriteFile(paths["profiles"], data, 0o600); err != nil {
 					t.Fatal(err)
 				}
 			} else if scenario != "unchanged" {
@@ -861,7 +957,7 @@ func TestRetainedProvisioningInputs(t *testing.T) {
 				t.Fatal(err)
 			}
 			output, runErr := next.CombinedOutput()
-			accepted := scenario == "unchanged" || scenario == "unselected_image_sequence"
+			accepted := scenario == "unchanged" || scenario == "profiles" || scenario == "unselected_image_sequence"
 			if (runErr == nil) != accepted {
 				t.Fatalf("provisioning reuse %s: %v\n%s", scenario, runErr, output)
 			}
@@ -896,7 +992,7 @@ func TestRetainedRunReuse(t *testing.T) {
 	for _, scenario := range []string{"revised", "failure", "interrupted", "cleanup", "foreign", "missing", "stopped", "installation", "released", "duplicate", "endpoint", "missing_model"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Setenv("XDG_CACHE_HOME", t.TempDir())
-			f := &fixture{labels: map[int]string{99: "src_infra_image_gen"}}
+			f := &fixture{labels: map[int]string{99: "src_infra_comfyui"}}
 			server := httptest.NewServer(f)
 			defer server.Close()
 			directory := t.TempDir()
@@ -974,7 +1070,7 @@ func TestRetainedRunReuse(t *testing.T) {
 			f.mu.Lock()
 			switch scenario {
 			case "foreign":
-				f.labels[firstIdentity] = "src_infra_image_gen"
+				f.labels[firstIdentity] = "src_infra_comfyui"
 			case "missing":
 				delete(f.labels, firstIdentity)
 			case "stopped":

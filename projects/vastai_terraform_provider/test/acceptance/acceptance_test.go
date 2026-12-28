@@ -91,10 +91,13 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"offers":[{"id":17,"gpu_name":"RTX 4090","num_gpus":1,"gpu_ram":24576,"dph_total":0.25,"reliability":0.99}]}`)
 		return
 	}
-	if r.Method == http.MethodPut && r.URL.Path == "/api/v0/asks/17/" {
+	replacement := f.mode == "rerank" && r.URL.Path == "/api/v0/asks/29/"
+	if r.Method == http.MethodPut && (r.URL.Path == "/api/v0/asks/17/" || replacement) {
 		var body map[string]any
 		expectedImage := f.image
-		if expectedImage == "" {
+		if replacement {
+			expectedImage = "fixture/image:2"
+		} else if expectedImage == "" {
 			expectedImage = "fixture/image:1"
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["image"] != expectedImage || body["disk"] != float64(20) {
@@ -105,7 +108,7 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprint(w, `{"success":true}`)
 			return
 		}
-		f.exists = true
+		f.exists, f.image = true, expectedImage
 		f.onstart, _ = body["onstart"].(string)
 		f.label, _ = body["label"].(string)
 		f.state, _ = body["target_state"].(string)
@@ -168,6 +171,10 @@ func (f *fixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				f.mode = ""
 			} else if f.mode == "timeout" {
 				delete(instance, "ssh_host")
+			} else if f.mode == "https-first" {
+				f.mode = "both-ports"
+			} else if f.mode == "both-ports" {
+				instance["ports"].(map[string]any)["22/tcp"] = []any{map[string]any{"HostPort": "31234"}}
 			}
 			if f.onstart != "" {
 				instance["onstart"] = f.onstart
@@ -491,6 +498,7 @@ func TestValidation(t *testing.T) {
 		expected string
 	}{
 		{"offer", "offer_id = 17", "offer_id = 0", "Invalid offer ID"},
+		{"invalid port", "offer_id = 17", "offer_id = 17\n  wait_for_ip = true\n  wait_for_ports = [\"22/tcp\", \"0/tcp\"]", "Invalid network wait"},
 		{"disk", "disk_gb = 20", "disk_gb = -1", "Invalid disk allocation"},
 		{"image", `image = "fixture/image:1"`, `image = " "`, "Invalid image"},
 		{"state", `state = "running"`, `state = "paused"`, "Invalid power state"},
@@ -636,9 +644,12 @@ func TestLaunchModes(t *testing.T) {
 
 // TestNetworkWait exercises delayed assignment and retention of a paid rental on timeout.
 func TestNetworkWait(t *testing.T) {
-	for _, mode := range []string{"waiting", "timeout"} {
+	for _, mode := range []string{"waiting", "timeout", "https-first"} {
 		t.Run(mode, func(t *testing.T) {
 			f := &fixture{mode: mode, runtype: "ssh_direct"}
+			if mode == "https-first" {
+				f.runtype = "args"
+			}
 			srv := httptest.NewServer(f)
 			defer srv.Close()
 			h := newHarness(t, srv.URL+"/api/v0")
@@ -651,20 +662,30 @@ func TestNetworkWait(t *testing.T) {
 			if mode == "timeout" {
 				seconds = 1
 			}
+			wait := `wait_for_port = "7860/tcp"`
+			if mode == "https-first" {
+				wait = `wait_for_ports = ["22/tcp", "7860/tcp"]`
+			}
 			config := strings.Replace(string(original), "offer_id = 17", fmt.Sprintf(`offer_id = 17
-  runtype = "ssh_direct"
+  runtype = %q
   wait_for_ip = true
-  wait_for_port = "7860/tcp"
-  wait_timeout_seconds = %d`, seconds), 1) + `
+  %s
+  wait_timeout_seconds = %d`, f.runtype, wait, seconds), 1) + `
 output "contract" { value = vastai_instance.gpu.id }
 output "endpoint" { value = try(format("%s:%d", vastai_instance.gpu.public_ip, vastai_instance.gpu.mapped_ports["7860/tcp"]), null) }
 `
+			if mode == "https-first" {
+				config += "output \"direct_ssh\" { value = vastai_instance.gpu.mapped_ports[\"22/tcp\"] }\n"
+			}
 			if err := os.WriteFile(file, []byte(config), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			result := h.run(t, true, "apply", "-auto-approve", "-no-color")
 			if h.run(t, true, "output", "-raw", "contract") != "91" {
 				t.Fatal("lost contract")
+			}
+			if mode == "https-first" && h.run(t, true, "output", "-raw", "direct_ssh") != "31234" {
+				t.Fatal("returned before direct SSH was mapped")
 			}
 			if mode == "timeout" {
 				if !strings.Contains(result, "Rental network unavailable") {
