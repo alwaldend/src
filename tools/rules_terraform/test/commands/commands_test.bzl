@@ -57,6 +57,17 @@ def _invocation_test_impl(ctx):
     asserts.equals(env, ctx.attr.expected_kind, invocation.kind)
     asserts.true(env, invocation.testonly, "operation fixtures must remain test-only")
     asserts.true(env, TerraformRunInfo in target, "maps must use the public Terraform execution contract")
+    output = target[DefaultInfo].files_to_run.executable
+    inputs = [
+        file
+        for action in analysistest.target_actions(env)
+        if output in action.outputs.to_list()
+        for file in action.inputs.to_list()
+    ]
+    asserts.true(env, ctx.executable.expected_launcher in inputs, "wrong executable behind the invocation")
+    runfiles = target[DefaultInfo].default_runfiles.files.to_list()
+    for file in ctx.attr.expected_launcher[DefaultInfo].default_runfiles.files.to_list():
+        asserts.true(env, file in runfiles, "missing launcher runfile: " + file.short_path)
     return analysistest.end(env)
 
 invocation_test = analysistest.make(
@@ -64,6 +75,7 @@ invocation_test = analysistest.make(
     attrs = {
         "expected_arguments": attr.string_list(),
         "expected_kind": attr.string(default = "terraform_binary"),
+        "expected_launcher": attr.label(default = "//tools/rules_terraform/cmd/terraform", executable = True, cfg = "target"),
     },
     extra_target_under_test_aspects = [_invocation_aspect],
 )

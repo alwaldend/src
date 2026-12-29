@@ -18,3 +18,41 @@ use_repo(rust_host_tools, "rust_host_tools")
 soong_host_tools = use_repo_rule("//tools/soong:defs.bzl", "soong_host_tools")
 
 soong_host_tools(name = "soong_host_tools")
+
+local_tools = use_extension("//tools/local_tools:extensions.bzl", "local_tools")
+local_tools.binary(
+    name = "al",
+    exec_type = "//projects/al/rules:al_toolchain_type",
+    target = "//tools/al",
+)
+local_tools.binary(
+    name = "al-forgejo-login",
+    target = "//tools/al:forgejo_login_bin",
+)
+local_tools.binary(
+    name = "al-harbor-login",
+    target = "//tools/al:harbor_login_bin",
+)
+local_tools.binary(
+    name = "al-pve-login",
+    target = "//tools/al:pve_login_bin",
+)
+local_tools.binary(
+    name = "al-tf-backend",
+    target = "//tools/al:tf_backend_bin",
+)
+local_tools.binary(
+    name = "al-vault",
+    target = "//tools/al:vault_plugin",
+)
+local_tools.binary(
+    name = "terraform-runner",
+    target = "//tools/al:terraform_runner",
+)
+local_tools.binary(
+    name = "vault-login",
+    target = "//tools/vault/login:vault_login",
+)
+use_repo(local_tools, "local_tools")
+
+register_toolchains("@local_tools//:all")

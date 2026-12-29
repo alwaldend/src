@@ -96,6 +96,12 @@ The initial supported executable platform is Linux amd64. The optional
 `@rules_terraform//terraform:cli` exposes the pinned CLI for formatting and
 other consumers that do not initialize providers.
 
+The optional `launcher` attribute on rules and command maps selects the
+executable that reads the [generated invocation JSON](cmd/terraform/README.md).
+It defaults to the bundled runner. A replacement must support the same
+configuration format and runfiles layout. Bazel packages its runfiles with
+the selected Terraform CLI, configuration files and provider mirror.
+
 Initialization and generated locks remain in runtime workspaces. No source
 `.terraform.lock.hcl` is required. The [launcher contract](cmd/terraform/README.md)
 describes working directories, direct commands, saved plans, and manifest-only

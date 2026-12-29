@@ -1,4 +1,5 @@
-load("@bazel_skylib//rules:common_settings.bzl", "bool_flag")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "bool_setting")
+load("@platforms//host:constraints.bzl", "HOST_CONSTRAINTS")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//tools:build_api_consumers")
@@ -59,4 +60,25 @@ bool_flag(
     name = "harbor_flag",
     build_setting_default = False,
     visibility = ["//:__subpackages__"],
+)
+
+bool_setting(
+    name = "local_tools_exec",
+    build_setting_default = False,
+)
+
+config_setting(
+    name = "local_tools_exec_enabled",
+    flag_values = {":local_tools_exec": "true"},
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "local_tools_enabled",
+    constraint_values = HOST_CONSTRAINTS,
+    flag_values = {
+        ":ci_flag": "false",
+        ":release_flag": "false",
+    },
+    visibility = ["//visibility:public"],
 )

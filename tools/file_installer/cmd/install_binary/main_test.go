@@ -18,6 +18,124 @@ func TestInstalledPayload(t *testing.T) {
 	}
 }
 
+// TestCacheDestination keeps cached tools independent of shell commands.
+func TestCacheDestination(t *testing.T) {
+	installer := filepath.Join(os.Getenv("TEST_SRCDIR"), os.Getenv("TEST_WORKSPACE"),
+		"tools/file_installer/cmd/install_binary/install_binary_/install_binary")
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	source := filepath.Join(home, "source")
+	cache := filepath.Join(home, ".cache", "alwaldend", "tools", "al")
+	shell := filepath.Join(home, ".local", "bin", "al")
+	override := filepath.Join(home, "custom directory")
+	write := func(content string, flags ...string) {
+		t.Helper()
+		if err := os.WriteFile(source, []byte(content), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		args := append([]string{"--source", source, "--name", "al"}, flags...)
+		if output, err := exec.CommandContext(t.Context(), installer, args...).CombinedOutput(); err != nil {
+			t.Fatalf("install: %v: %s", err, output)
+		}
+	}
+	write("shell")
+	write("cached", "--cache")
+	stamp := filepath.Join(filepath.Dir(cache), ".al.repair")
+	if _, err := os.Lstat(stamp); !os.IsNotExist(err) {
+		t.Fatalf("ordinary installation produced repair metadata: %v", err)
+	}
+	var previous string
+	for range 2 {
+		if err := os.Chmod(cache, 0o111); err != nil {
+			t.Fatal(err)
+		}
+		_, readErr := os.ReadFile(cache)
+		write("refreshed", "--cache")
+		if readErr == nil {
+			// A privileged account can read the original without a repair stamp.
+			break
+		}
+		content, err := os.ReadFile(stamp)
+		if err != nil || len(content) == 0 || string(content) == previous {
+			t.Fatalf("cache repair did not invalidate the previous lookup: %v", err)
+		}
+		previous = string(content)
+	}
+	write("custom", "--cache", "--directory", override)
+	for path, want := range map[string]string{
+		shell: "shell", cache: "refreshed", filepath.Join(override, "al"): "custom",
+	} {
+		if got, err := os.ReadFile(path); err != nil || string(got) != want {
+			t.Errorf("%s: got %q, %v, want %q", path, got, err, want)
+		}
+	}
+}
+
+// TestInaccessibleCacheEntry covers a readable mode behind an access restriction.
+func TestInaccessibleCacheEntry(t *testing.T) {
+	installer := filepath.Join(os.Getenv("TEST_SRCDIR"), os.Getenv("TEST_WORKSPACE"),
+		"tools/file_installer/cmd/install_binary/install_binary_/install_binary")
+	directory := t.TempDir()
+	private := t.TempDir()
+	target := filepath.Join(private, "target")
+	if err := os.WriteFile(target, []byte("old"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(directory, "tool")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(private, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(private, 0o700); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := os.Stat(target); err == nil {
+		t.Skip("cannot restrict access for this account")
+	} else if !os.IsPermission(err) {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), installer, "--cache", "--directory", directory,
+		"--source", installer, "--name", "tool")
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("install: %v: %s", err, output)
+	}
+	if _, err := os.Stat(filepath.Join(directory, ".tool.repair")); err != nil {
+		t.Fatalf("inaccessible entry replaced without a repair stamp: %v", err)
+	}
+}
+
+// TestInstallMany checks source and name pairing before any cache writes.
+func TestInstallMany(t *testing.T) {
+	installer := filepath.Join(os.Getenv("TEST_SRCDIR"), os.Getenv("TEST_WORKSPACE"),
+		"tools/file_installer/cmd/install_binary/install_binary_/install_binary")
+	directory := t.TempDir()
+	args := []string{"--cache", "--directory", directory}
+	for _, name := range []string{"first", "second"} {
+		source := filepath.Join(directory, name+".source")
+		if err := os.WriteFile(source, []byte(name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		args = append(args, "--source", source, "--name", name)
+	}
+	if err := exec.CommandContext(t.Context(), installer, args[:len(args)-2]...).Run(); err == nil {
+		t.Fatal("accepted a source without a matching name")
+	}
+	if _, err := os.Stat(filepath.Join(directory, "first")); !os.IsNotExist(err) {
+		t.Fatalf("malformed request changed the cache: %v", err)
+	}
+	if output, err := exec.CommandContext(t.Context(), installer, args...).CombinedOutput(); err != nil {
+		t.Fatalf("install: %v: %s", err, output)
+	}
+	for _, name := range []string{"first", "second"} {
+		if content, err := os.ReadFile(filepath.Join(directory, name)); err != nil || string(content) != name {
+			t.Errorf("wrong payload for %s: %q, %v", name, content, err)
+		}
+	}
+}
+
 // TestInstallBinary exercises the built installer and the resulting executable.
 func TestInstallBinary(t *testing.T) {
 	installer := filepath.Join(os.Getenv("TEST_SRCDIR"), os.Getenv("TEST_WORKSPACE"),

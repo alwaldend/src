@@ -7,10 +7,11 @@ _BIN = "$(rootpath //third_party/org_codeberg_forgejo_bin)"
 
 al_binary_run_map(
     name = "forgejo",
+    src = "//tools/al",
     args = {
         "": [_BIN],
     },
-    configs = ["//tools/al:config"],
+    configs = ["//tools/al:command_config"],
     data = [
         "//third_party/org_codeberg_forgejo_bin",
     ],

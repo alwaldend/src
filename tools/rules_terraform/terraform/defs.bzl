@@ -65,13 +65,13 @@ def _terraform_impl(ctx):
     }) + "\n")
     ctx.actions.symlink(
         output = executable,
-        target_file = ctx.executable._launcher,
+        target_file = ctx.executable.launcher,
         is_executable = True,
     )
     runfiles = ctx.runfiles(
         files = inputs + provider_files + [config, marker, terraform],
         root_symlinks = {owner + "/" + path: file for path, file in symlinks.items()},
-    ).merge_all(data_runfiles + [ctx.attr._launcher[DefaultInfo].default_runfiles])
+    ).merge_all(data_runfiles + [ctx.attr.launcher[DefaultInfo].default_runfiles])
     if ctx.attr.terraform:
         runfiles = runfiles.merge(ctx.attr.terraform[DefaultInfo].default_runfiles)
     else:
@@ -88,7 +88,12 @@ _ATTRS = {
     "providers": attr.label_list(providers = [TerraformProviderInfo], doc = "Pinned provider archives available to this invocation."),
     "chdir": attr.string(doc = "Working directory relative to the consuming workspace; defaults to this package."),
     "terraform": attr.label(executable = True, cfg = "exec", doc = "Optional executable override; otherwise use the pinned Terraform toolchain."),
-    "_launcher": attr.label(default = Label("//tools/rules_terraform/cmd/terraform:terraform"), executable = True, cfg = "target"),
+    "launcher": attr.label(
+        default = Label("//tools/rules_terraform/cmd/terraform:terraform"),
+        executable = True,
+        cfg = "target",
+        doc = "Launcher that reads the generated invocation JSON and runs the declared Terraform CLI.",
+    ),
 }
 
 terraform_binary = rule(
@@ -115,6 +120,7 @@ def _terraform_invocation(
         providers = [],
         chdir = None,
         terraform = None,
+        launcher = None,
         is_test = False,
         wrapper = None,
         wrapper_kwargs = {},
@@ -132,6 +138,7 @@ def _terraform_invocation(
         "providers": providers,
         "chdir": chdir,
         "terraform": terraform,
+        "launcher": launcher,
     }
     if wrapper == None:
         invocation = terraform_test if is_test else terraform_binary

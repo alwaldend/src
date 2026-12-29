@@ -1,8 +1,15 @@
 load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 load("//projects/al:defs.bzl", "al_binary_run")
+load("//tools/local_tools:defs.bzl", "local_tools_binary")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":wrapper_test.bzl", "vault_login_wrapper_test")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+vault_login_wrapper_test(
+    name = "wrapper_test",
+    target_under_test = ":login",
+)
 
 docs_filegroup(
     name = "docs",
@@ -38,13 +45,17 @@ go_test(
     deps = ["@rules_go//go/runfiles"],
 )
 
+local_tools_binary(
+    name = "vault_login",
+    src = ":login_bin",
+)
+
 al_binary_run(
     name = "login",
-    args = ["$(rootpath :login_bin)"],
-    configs = ["//tools/al:config"],
-    data = [
-        ":login_bin",
-    ],
+    src = "//tools/al",
+    args = ["$(rootpath :vault_login)"],
+    configs = ["//tools/al:certificate_login"],
+    data = [":vault_login"],
     plugin_labels = {"vault_env": "default_no_auth"},
 )
 
