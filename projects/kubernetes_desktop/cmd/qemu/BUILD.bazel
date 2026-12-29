@@ -4,21 +4,35 @@ package(transitive_visibility = "//projects:transitive_consumers")
 
 _DISK = "//projects/kubernetes_desktop/talos:disk"
 
+_GNOME = "//projects/kubernetes_desktop/gnome:image"
+
+_LIVE = "//projects/kubernetes_desktop/kustomize/dev:live"
+
 go_binary(
     name = "qemu",
     args = ["$(rlocationpath %s)" % _DISK],
-    data = [_DISK],
+    data = [
+        _DISK,
+        _GNOME,
+        _LIVE,
+    ],
     embed = [":qemu_lib"],
     tags = ["manual"],
     visibility = ["//projects/kubernetes_desktop:__pkg__"],
+    x_defs = {
+        "imageCacheRunfile": "$(rlocationpath %s)" % _GNOME,
+        "manifestsRunfile": "$(rlocationpath %s)" % _LIVE,
+    },
 )
 
 go_binary(
     name = "deploy",
     args = ["deploy"],
+    data = [_LIVE],
     embed = [":qemu_lib"],
     tags = ["manual"],
     visibility = ["//projects/kubernetes_desktop:__pkg__"],
+    x_defs = {"manifestsRunfile": "$(rlocationpath %s)" % _LIVE},
 )
 
 go_library(
@@ -65,11 +79,13 @@ go_test(
         "$(rlocationpath :qemu)",
         "$(rlocationpath :deploy)",
         "$(rlocationpath %s)" % _DISK,
+        "$(rlocationpath //tools/kubectl)",
     ],
     data = [
         ":deploy",
         ":qemu",
         _DISK,
+        "//tools/kubectl",
     ],
     tags = [
         "external",

@@ -1,7 +1,7 @@
 ---
 title: Kubernetes Desktop
 linkTitle: Kubernetes Desktop
-description: A planned desktop for running Linux applications in Kubernetes pods
+description: A GNOME desktop on a single-node Kubernetes cluster in QEMU
 layout: landing
 date: 2026-12-29
 tags:
@@ -17,6 +17,7 @@ to let you keep working and change the desktop configuration even if
 your internet connection drops.
 
 You can [build a reusable Talos disk and boot it in QEMU](/docs/projects/kubernetes_desktop/).
-A connected launch bootstraps a disposable Kubernetes cluster and applies
-the development Kustomization. You can redeploy to the same guest while
-it runs. The graphical desktop is still planned.
+A connected launch bootstraps a disposable Kubernetes cluster and deploys
+GNOME to the virtual monitor. You can rebuild and redeploy GNOME while
+the cluster runs. A changed image starts a fresh desktop session.
+Separate application pods are planned.

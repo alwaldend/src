@@ -1,0 +1,56 @@
+load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
+load("@aspect_bazel_lib//lib:yq.bzl", "yq")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+_BASE = "@docker_io_library_ubuntu_noble_linux_amd64//:docker_io_library_ubuntu_noble_linux_amd64"
+
+yq(
+    name = "reference",
+    srcs = ["//projects/kubernetes_desktop/kustomize/dev:gnome.yaml"],
+    outs = ["reference.txt"],
+    expression = ".spec.template.spec.containers[] | select(.name == \"gnome\") | .image",
+    tags = ["manual"],
+    visibility = ["//projects/kubernetes_desktop/internal/talos:__pkg__"],
+)
+
+sh_binary(
+    name = "build",
+    srcs = ["build.sh"],
+    tags = ["manual"],
+)
+
+run_binary(
+    name = "image",
+    srcs = [
+        "Containerfile",
+        "check.sh",
+        "custom.conf",
+        "desktop.gschema.override",
+        ":reference",
+        _BASE,
+    ],
+    args = [
+        "$@",
+        "$(location %s)" % _BASE,
+        "$(location :reference)",
+        "$(location Containerfile)",
+        "$(location check.sh)",
+        "$(location custom.conf)",
+        "$(location desktop.gschema.override)",
+    ],
+    execution_requirements = {
+        "no-remote": "1",
+        "no-sandbox": "1",
+        "requires-network": "1",
+    },
+    mnemonic = "BuildGNOME",
+    out_dirs = ["cache"],
+    tags = ["manual"],
+    tool = ":build",
+    visibility = [
+        "//projects/kubernetes_desktop:guest_launchers",
+        "//projects/kubernetes_desktop/kustomize/dev:__pkg__",
+    ],
+)

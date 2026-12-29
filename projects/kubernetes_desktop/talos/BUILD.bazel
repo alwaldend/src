@@ -6,7 +6,7 @@ talos_image(
     name = "disk",
     platform = "nocloud",
     tags = ["manual"],
-    visibility = ["//projects/kubernetes_desktop/cmd/qemu:__pkg__"],
+    visibility = ["//projects/kubernetes_desktop:guest_launchers"],
 )
 
 filegroup(

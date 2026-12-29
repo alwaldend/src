@@ -1,0 +1,7 @@
+# The QEMU user network maps the host's loopback interface to 10.0.2.2.
+apiVersion: v1alpha1
+kind: RegistryMirrorConfig
+name: desktop.invalid
+endpoints:
+  - url: http://10.0.2.2:3172
+skipFallback: true

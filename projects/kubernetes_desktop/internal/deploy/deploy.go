@@ -12,17 +12,15 @@ import (
 	"time"
 
 	"github.com/bazelbuild/rules_go/go/runfiles"
+	"github.com/goccy/go-yaml"
 )
 
 // kubectlRunfile locates the pinned client.
 var kubectlRunfile string
 
-// manifestsRunfile locates the staged development Kustomization.
-var manifestsRunfile string
-
 // manifestRoot resolves the entry file so Kustomize can load siblings even
 // when Bazel's test sandbox represents each runfile as a separate symlink.
-func manifestRoot() (string, error) {
+func manifestRoot(manifestsRunfile string) (string, error) {
 	dir, err := runfiles.Rlocation(manifestsRunfile)
 	if err != nil {
 		return "", fmt.Errorf("locate development manifests: %w", err)
@@ -34,9 +32,9 @@ func manifestRoot() (string, error) {
 	return filepath.Dir(path), nil
 }
 
-// Apply waits for the guest's single node and applies the dev Kustomization.
+// Apply waits for the guest node, applies the dev Kustomization and waits for GNOME.
 // The caller supplies the launch deadline and owns the private session.
-func Apply(ctx context.Context, session string, hostPort uint16, out io.Writer) error {
+func Apply(ctx context.Context, session string, hostPort uint16, manifestsRunfile string, out io.Writer) error {
 	if _, ok := ctx.Deadline(); !ok {
 		return errors.New("deploy requires a deadline")
 	}
@@ -59,13 +57,13 @@ func Apply(ctx context.Context, session string, hostPort uint16, out io.Writer) 
 	if err != nil {
 		return fmt.Errorf("locate kubectl runfiles: %w", err)
 	}
-	dir, err := manifestRoot()
+	dir, err := manifestRoot(manifestsRunfile)
 	if err != nil {
 		return fmt.Errorf("prepare deployment: %w", err)
 	}
 	server := fmt.Sprintf("https://127.0.0.1:%d", hostPort)
 	flags := []string{"--kubeconfig=" + config, "--server=" + server, "--cache-dir=" + filepath.Join(session, "cache")}
-	run := func(stdout io.Writer, args ...string) error {
+	run := func(stdin io.Reader, stdout io.Writer, args ...string) error {
 		current, err := os.Lstat(config)
 		if err != nil {
 			return fmt.Errorf("locate active guest kubeconfig: %w", err)
@@ -75,7 +73,7 @@ func Apply(ctx context.Context, session string, hostPort uint16, out io.Writer) 
 		}
 		cmd := exec.CommandContext(ctx, client, append(flags, args...)...)
 		cmd.Env = append(env, "HOME="+session, "PATH="+os.Getenv("PATH"))
-		cmd.Stdout = stdout
+		cmd.Stdin, cmd.Stdout = stdin, stdout
 		// Kubectl diagnostics may contain credential or manifest contents.
 		cmd.Stderr = io.Discard
 		if err := cmd.Run(); err != nil {
@@ -85,7 +83,7 @@ func Apply(ctx context.Context, session string, hostPort uint16, out io.Writer) 
 	}
 	for {
 		var ready bytes.Buffer
-		err := run(&ready, "get", "nodes", "--request-timeout=10s", `-o=jsonpath={.items[*].status.conditions[?(@.type=="Ready")].status}`)
+		err := run(nil, &ready, "get", "nodes", "--request-timeout=10s", `-o=jsonpath={.items[*].status.conditions[?(@.type=="Ready")].status}`)
 		if err == nil && ready.String() == "True" {
 			break
 		}
@@ -102,8 +100,59 @@ func Apply(ctx context.Context, session string, hostPort uint16, out io.Writer) 
 		case <-time.After(2 * time.Second):
 		}
 	}
-	if err := run(out, "apply", "-k", dir, "-o", "name"); err != nil {
+	// Render once so the rollout target always belongs to the applied resources.
+	var manifests bytes.Buffer
+	if err := run(nil, &manifests, "kustomize", dir); err != nil {
+		return fmt.Errorf("render kustomize/dev: %w", err)
+	}
+	name, namespace, err := desktopDeployment(manifests.Bytes())
+	if err != nil {
+		return fmt.Errorf("select desktop: %w", err)
+	}
+	if err := run(&manifests, out, "apply", "-f", "-", "-o", "name"); err != nil {
 		return fmt.Errorf("apply kustomize/dev to %s: %w", server, err)
 	}
+	if err := run(nil, out, "rollout", "status", "deployment/"+name, "--namespace="+namespace); err != nil {
+		return fmt.Errorf("wait for the GNOME session: %w", err)
+	}
 	return nil
+}
+
+// objectMetadata identifies a rendered Kubernetes resource.
+type objectMetadata struct {
+	// Name is the rendered deployment name.
+	Name string `yaml:"name"`
+	// Namespace scopes the deployment to the desktop.
+	Namespace string `yaml:"namespace"`
+	// Labels identify the desktop workload.
+	Labels map[string]string `yaml:"labels"`
+}
+
+// desktopDeployment selects the compositor, ignoring other resources with the same app label.
+func desktopDeployment(data []byte) (string, string, error) {
+	decoder := yaml.NewDecoder(bytes.NewReader(data))
+	var name, namespace string
+	for {
+		var resource struct {
+			// Kind distinguishes Deployments from supporting resources.
+			Kind string `yaml:"kind"`
+			// Metadata identifies the rollout after Kustomize transformations.
+			Metadata objectMetadata `yaml:"metadata"`
+		}
+		if err := decoder.Decode(&resource); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
+			return "", "", errors.New("invalid rendered Kubernetes resource")
+		}
+		if resource.Kind == "Deployment" && resource.Metadata.Labels["app.kubernetes.io/name"] == "gnome" {
+			if name != "" || resource.Metadata.Name == "" || resource.Metadata.Namespace == "" {
+				return "", "", errors.New("expected one named GNOME deployment with a namespace")
+			}
+			name, namespace = resource.Metadata.Name, resource.Metadata.Namespace
+		}
+	}
+	if name == "" {
+		return "", "", errors.New("missing GNOME deployment")
+	}
+	return name, namespace, nil
 }

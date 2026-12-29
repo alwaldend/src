@@ -1,6 +1,6 @@
 ---
 title: Kubernetes Desktop
-description: Planned Linux desktop with graphical apps running in Kubernetes pods
+description: A GNOME desktop running in a Kubernetes pod on Talos in QEMU
 statuses:
   - maintenance
 tags:
@@ -8,9 +8,13 @@ tags:
 ---
 
 Kubernetes Desktop boots a disposable single-node Talos cluster in QEMU.
-The launcher bootstraps Kubernetes and applies the development manifests
-from `kustomize/dev`. The first resource is the `kubernetes-desktop`
-namespace. The graphical desktop and applications are still planned.
+The launcher bootstraps Kubernetes and applies `kustomize/dev`. One
+GNOME pod uses the guest's virtual monitor, keyboard and mouse. The image
+provides a GNOME Shell session without a terminal or separate app pods.
+
+Run this prototype only in the test VM. The privileged desktop pod can
+control the guest. It signs in automatically and screen locking is
+disabled. Keep untrusted workloads out of its namespace.
 
 ## Build the disk
 
@@ -25,13 +29,38 @@ Bazel caches the compressed NoCloud image at
 contains no project settings or cluster credentials. You can change the
 guest configuration without rebuilding the image.
 
+## Build GNOME
+
+```sh
+bazel build //projects/kubernetes_desktop/gnome:image
+```
+
+The `gnome/Containerfile` uses the repository's pinned
+Ubuntu 24.04 image and a dated Ubuntu archive for updates. GDM signs
+the unprivileged `desktop` user into GNOME on Wayland. Mesa renders in
+software so the prototype can run without GPU passthrough.
+
+The GNOME image build runs rootless Podman locally outside the Bazel
+sandbox because it needs the user's container storage, user namespaces
+and network access to signed Ubuntu archives. Only the image build uses
+these exceptions. The guest pulls the result from a loopback-only Talos
+image cache. No public image registry account is needed. The first
+build downloads the desktop packages. Later builds can reuse the
+Podman layers and the Bazel output.
+
+Both `:qemu` and `:deploy` build this cache automatically. The image action reads
+the image name from `kustomize/dev/gnome.yaml`, exports the image to a
+local directory and writes the blobs and manifests in Talos's flat
+cache format under `bazel-bin/projects/kubernetes_desktop/gnome/cache`.
+Kubernetes control plane images still come from their upstream registries.
+
 ## Boot in QEMU
 
 The launcher needs `xz`, `qemu-system-x86_64` and a combined x86-64 OVMF
-firmware image. It builds the disk if needed, expands a sparse writable
+firmware image. It builds the disk and desktop image, expands a sparse writable
 copy to the configured size and attaches a read-only NoCloud seed. Allow
 outbound access for DNS, time synchronization and container image pulls.
-A first boot under software emulation can take several minutes.
+Allow about 15 minutes for a first boot under software emulation.
 
 ```sh
 bazel run //projects/kubernetes_desktop:qemu
@@ -44,29 +73,43 @@ session, append `-- --headless`. To override the default firmware at
 
 The launcher uses the authenticated Talos API to wait for etcd to enter
 `Preparing`, bootstraps it once and retrieves a private kubeconfig.
-Once the node is Ready, it runs
-`kubectl apply -k` with the development manifests. Wait for
-`Desktop cluster ready`. Use `-- --timeout=20m` to change the default
-15-minute startup deadline. Press Ctrl+A, then `x` to quit.
+Once the node is Ready, it renders the development Kustomization, applies
+the result and waits for the desktop user's Wayland socket.
+After `Desktop cluster ready`, GNOME Shell can take another minute or two
+to draw the desktop under emulation. Use
+`-- --timeout=30m` to change the default 20-minute startup deadline.
+Press Ctrl+A, then `x` in the launching terminal to quit.
 
 For an isolated Talos boot without bootstrap, port forwarding or
 deployment, append `-- --isolated`.
 
 ## Deploy changes to the running guest
 
-Keep the launcher running. Put `.yaml` or `.yml` resources under
-`projects/kubernetes_desktop/kustomize/dev/` and list them in
-`kustomization.yaml`. From a second terminal in the same checkout, run
+Keep the launcher running. Edit the image inputs in
+`projects/kubernetes_desktop/gnome/` or the manifests in
+`projects/kubernetes_desktop/kustomize/dev/`. List new `.yaml` or `.yml`
+resources in `kustomization.yaml`. From a second terminal
+in the same checkout with the same Bazel configuration, run
 
 ```sh
 bazel run //projects/kubernetes_desktop:deploy
 ```
 
-This reapplies the development Kustomization to the current guest. The
-target fails if no connected session has completed its first deployment.
-It never uses your default Kubernetes context. Apply leaves resources in
-place if you remove them from the Kustomization. To check a manifest
-error without contacting the cluster, render the directory locally.
+The running image server picks up the refreshed cache. A generated
+Kustomize overlay pins GNOME to the local image digest. If the digest
+and pod template are unchanged, the session stays open. Changing either
+replaces the GNOME pod and discards its session and home directory.
+Talos, Kubernetes and unrelated pods stay up.
+
+The target requires a connected session that has finished its first
+deployment. It never uses your default Kubernetes context. The launcher
+watches the Deployment labeled `app.kubernetes.io/name=gnome` in the
+rendered resources.
+Apply leaves removed or renamed resources in place. Start a fresh VM when
+renaming the desktop so two sessions cannot compete for the display.
+
+To check a manifest error without contacting the cluster, render the
+directory locally.
 
 ```sh
 bazel run //tools/kubectl -- kustomize "$PWD/projects/kubernetes_desktop/kustomize/dev"
@@ -76,7 +119,7 @@ One connected guest can run per checkout. Its disk, seed and client
 credentials live in a unique directory under the private, ignored
 `out/kubernetes-desktop/`. The launcher removes the session on exit.
 Each launch starts a new cluster. A pending deploy cannot switch to a
-replacement guest. Restart to pick up VM or Talos configuration
+replacement guest. Restart QEMU to pick up VM or Talos configuration
 changes. If the launcher was forcibly killed, confirm that its guest
 has stopped before removing a leftover session directory.
 
@@ -108,6 +151,7 @@ QEMU target again to use the new settings.
 | ------------------------- | ------------------------------------------------------------------------------- |
 | `config.yaml`             | Set the cluster name, API port, system disk, discovery, network and patch order |
 | `desktop.yaml`            | Set the hostname and tag graphics and input devices for a desktop session       |
+| `registry.yaml`           | Map the GNOME registry to the host loopback address through QEMU                |
 | `controlplane.patch.yaml` | Remove the default scheduling taint so workloads can run on the only node       |
 
 The `patches` list in `talos/config.yaml` determines application order. To
@@ -118,6 +162,12 @@ configuration, instance metadata and network settings to the private seed
 directory. QEMU attaches the seed as a read-only drive. The matching Talos
 client credentials and kubeconfig stay on the host outside the seed.
 No credentials enter the build cache.
+
+During a connected launch, `talosctl image cache-serve` serves the
+desktop layers on host loopback. The VM reaches this service through
+QEMU's `10.0.2.2` alias. Only `desktop.invalid` uses that mirror. The
+launcher reads the matching mirror from the generated Talos configuration
+and stops the server on exit.
 
 ## Test the image
 
@@ -133,8 +183,9 @@ in its Bazel test outputs. For a different firmware path, pass
 
 To check the Kustomization offline, run the deployment library test. To
 test the full connected launch, stop any guest using the configured ports
-and allow outbound image pulls. The connected test applies the development
-resources twice and records the result in `deployment.log`.
+and allow outbound image pulls. The connected test waits for GNOME,
+verifies that reapplying keeps the same pod and records the result in
+`deployment.log`.
 
 ```sh
 bazel test //projects/kubernetes_desktop/internal/deploy:deploy_test
@@ -143,10 +194,10 @@ bazel test //projects/kubernetes_desktop/cmd/qemu:connected_test
 
 ## Desktop plan
 
-The planned single-node Kubernetes cluster will run Linux applications in
-separate pods. A Wayland compositor would display their windows on the
-virtual monitor and route keyboard and mouse input to them. The pods
-would share the guest kernel. Per-application VMs are future work.
+The first desktop uses a single system container. The next step is to
+run applications in separate pods and display their windows through
+GNOME's Wayland compositor. The pods would share the guest kernel.
+Per-application VMs are future work.
 
 The goal is to manage the desktop from its own terminal. A user would
 commit configuration changes to a Git repository inside the guest, and
