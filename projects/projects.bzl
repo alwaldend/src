@@ -22,6 +22,7 @@ PROJECTS = [
     "icon_generator",
     "inference_android",
     "infinitime",
+    "kubernetes_desktop",
     "kustomization",
     "leetcode_downloader",
     "llama_responses_bridge",
