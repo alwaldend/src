@@ -20,7 +20,7 @@ import (
 // imageCacheRunfile supplies the image server started by the QEMU binary.
 var imageCacheRunfile string
 
-// manifestsRunfile stages the development resources pinned to the built image.
+// manifestsRunfile stages the development resources pinned to the built images.
 var manifestsRunfile string
 
 // main lets the launcher clean up the guest disk on interruption.
@@ -35,7 +35,7 @@ func main() {
 // newCommand boots a writable disk copy with a private seed supplied by Talos.
 func newCommand() *cobra.Command {
 	var firmware string
-	var headless, isolated bool
+	var headless, isolated, noApps bool
 	var timeout time.Duration
 	cmd := &cobra.Command{
 		Use:          "qemu DISK",
@@ -82,7 +82,7 @@ func newCommand() *cobra.Command {
 			if err := unpack(cmd.Context(), disk, filepath.Join(dir, "disk.raw"), cfg.DiskGiB); err != nil {
 				return fmt.Errorf("prepare guest disk: %w", err)
 			}
-			if err := runGuest(cmd, dir, firmware, headless, cfg, apiPort, timeout); err != nil {
+			if err := runGuest(cmd, dir, firmware, headless, noApps, cfg, apiPort, timeout); err != nil {
 				return fmt.Errorf("boot Talos: %w", err)
 			}
 			return nil
@@ -90,14 +90,15 @@ func newCommand() *cobra.Command {
 	}
 	cmd.PersistentFlags().DurationVar(&timeout, "timeout", 20*time.Minute, "Time allowed for cluster startup or redeployment")
 	cmd.Flags().BoolVar(&isolated, "isolated", false, "Boot Talos without external networking, bootstrap or deployment")
-	cmd.AddCommand(deployCommand(&timeout))
+	cmd.AddCommand(deployCommand(&timeout), kubectlCommand())
+	cmd.Flags().BoolVar(&noApps, "no-apps", false, "Start GNOME with an empty application catalog")
 	cmd.Flags().BoolVar(&headless, "headless", false, "Use only the serial console")
 	cmd.Flags().StringVar(&firmware, "firmware", "/usr/share/edk2/ovmf/OVMF.stateless.fd", "Path to a combined x86-64 OVMF firmware image")
 	return cmd
 }
 
 // runGuest keeps QEMU alive after deployment and cancels setup if the guest exits.
-func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg config, apiPort uint16, timeout time.Duration) (result error) {
+func runGuest(cmd *cobra.Command, dir, firmware string, headless, noApps bool, cfg config, apiPort uint16, timeout time.Duration) (result error) {
 	bios, err := filepath.Abs(firmware)
 	if err != nil {
 		return fmt.Errorf("resolve firmware %q: %w", firmware, err)
@@ -108,11 +109,13 @@ func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg confi
 	}
 	ctx, cancel := context.WithCancel(cmd.Context())
 	defer cancel()
+	var cache, overlay string
 	if !*cfg.Network.Isolated {
-		cache, err := runfiles.Rlocation(imageCacheRunfile)
+		cache, overlay, err = stageDesktop(dir)
 		if err != nil {
-			return fmt.Errorf("locate GNOME image: %w", err)
+			return fmt.Errorf("prepare initial desktop: %w", err)
 		}
+		defer os.RemoveAll(overlay)
 		stopped := make(chan error, 1)
 		go func() {
 			stopped <- talos.ServeImages(ctx, dir, cache)
@@ -139,7 +142,7 @@ func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg confi
 		done <- err
 	}()
 	if !*cfg.Network.Isolated {
-		if err := setup(ctx, dir, cfg, timeout, cmd.ErrOrStderr()); err != nil && ctx.Err() == nil {
+		if err := setup(ctx, dir, overlay, cfg, timeout, noApps, cmd.ErrOrStderr()); err != nil && ctx.Err() == nil {
 			cancel()
 			<-done
 			return fmt.Errorf("set up desktop: %w", err)

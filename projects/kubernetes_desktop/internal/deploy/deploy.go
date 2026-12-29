@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/bazelbuild/rules_go/go/runfiles"
@@ -32,52 +33,89 @@ func manifestRoot(manifestsRunfile string) (string, error) {
 	return filepath.Dir(path), nil
 }
 
-// Apply waits for the guest node, applies the dev Kustomization and waits for GNOME.
-// The caller supplies the launch deadline and owns the private session.
-func Apply(ctx context.Context, session string, hostPort uint16, manifestsRunfile string, out io.Writer) error {
-	if _, ok := ctx.Deadline(); !ok {
-		return errors.New("deploy requires a deadline")
-	}
+// Client runs the pinned kubectl against one guest for the lifetime of its session.
+type Client struct {
+	// config locates the guest's private kubeconfig.
+	config string
+	// original identifies the kubeconfig at connection time.
+	original os.FileInfo
+	// executable is the pinned kubectl binary.
+	executable string
+	// env excludes the host Kubernetes configuration.
+	env []string
+	// server addresses the guest through the QEMU port forward.
+	server string
+}
+
+// Connect validates the guest credentials and resolves the pinned client.
+func Connect(session string, hostPort uint16) (*Client, error) {
 	if !filepath.IsAbs(session) || hostPort == 0 {
-		return errors.New("deploy requires an absolute session directory and a forwarded port")
+		return nil, errors.New("expected an absolute session directory and a forwarded port")
 	}
 	config := filepath.Join(session, "kubeconfig")
 	info, err := os.Lstat(config)
 	if err != nil {
-		return fmt.Errorf("locate guest kubeconfig: %w", err)
+		return nil, fmt.Errorf("locate guest kubeconfig: %w", err)
 	}
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 || info.Size() == 0 {
-		return errors.New("expected a private, nonempty guest kubeconfig")
+		return nil, errors.New("expected a private, nonempty guest kubeconfig")
 	}
 	client, err := runfiles.Rlocation(kubectlRunfile)
 	if err != nil {
-		return fmt.Errorf("locate kubectl: %w", err)
+		return nil, fmt.Errorf("locate kubectl: %w", err)
 	}
 	env, err := runfiles.Env()
 	if err != nil {
-		return fmt.Errorf("locate kubectl runfiles: %w", err)
+		return nil, fmt.Errorf("locate kubectl runfiles: %w", err)
+	}
+	return &Client{
+		config: config, original: info, executable: client,
+		env:    append(env, "HOME="+session, "PATH="+os.Getenv("PATH")),
+		server: fmt.Sprintf("https://127.0.0.1:%d", hostPort),
+	}, nil
+}
+
+// Kubectl runs a command in the caller's working directory with guest credentials.
+func (c *Client) Kubectl(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, args ...string) error {
+	current, err := os.Lstat(c.config)
+	if err != nil {
+		return fmt.Errorf("locate active guest kubeconfig: %w", err)
+	}
+	if !os.SameFile(c.original, current) {
+		return errors.New("desktop session changed")
+	}
+	// A combined flag such as -As can change the server. Pin it last,
+	// ahead of any remote command following the kubectl separator.
+	end := slices.Index(args, "--")
+	if end < 0 {
+		end = len(args)
+	}
+	flags := append([]string{"--kubeconfig=" + c.config}, args[:end]...)
+	flags = append(flags, "--cache-dir="+filepath.Join(filepath.Dir(c.config), "cache"), "--server="+c.server)
+	cmd := exec.CommandContext(ctx, c.executable, append(flags, args[end:]...)...)
+	cmd.Env = c.env
+	cmd.Dir = os.Getenv("BUILD_WORKING_DIRECTORY")
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("run kubectl: %w", errors.Join(err, ctx.Err()))
+	}
+	return nil
+}
+
+// Apply waits for the guest node, applies the dev Kustomization and waits for GNOME.
+// The caller supplies the launch deadline and owns the private session.
+func (c *Client) Apply(ctx context.Context, manifestsRunfile string, noApps bool, out io.Writer) error {
+	if _, ok := ctx.Deadline(); !ok {
+		return errors.New("deploy requires a deadline")
 	}
 	dir, err := manifestRoot(manifestsRunfile)
 	if err != nil {
 		return fmt.Errorf("prepare deployment: %w", err)
 	}
-	server := fmt.Sprintf("https://127.0.0.1:%d", hostPort)
-	flags := []string{"--kubeconfig=" + config, "--server=" + server, "--cache-dir=" + filepath.Join(session, "cache")}
 	run := func(stdin io.Reader, stdout io.Writer, args ...string) error {
-		current, err := os.Lstat(config)
-		if err != nil {
-			return fmt.Errorf("locate active guest kubeconfig: %w", err)
-		}
-		if !os.SameFile(info, current) {
-			return errors.New("desktop session changed")
-		}
-		cmd := exec.CommandContext(ctx, client, append(flags, args...)...)
-		cmd.Env = append(env, "HOME="+session, "PATH="+os.Getenv("PATH"))
-		cmd.Stdin, cmd.Stdout = stdin, stdout
 		// Kubectl diagnostics may contain credential or manifest contents.
-		cmd.Stderr = io.Discard
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("run kubectl: %w", errors.Join(err, ctx.Err()))
+		if err := c.Kubectl(ctx, stdin, stdout, io.Discard, args...); err != nil {
+			return fmt.Errorf("deploy with kubectl: %w", err)
 		}
 		return nil
 	}
@@ -94,7 +132,7 @@ func Apply(ctx context.Context, session string, hostPort uint16, manifestsRunfil
 		select {
 		case <-ctx.Done():
 			if err != nil {
-				return fmt.Errorf("wait for Kubernetes API at %s: %w", server, errors.Join(err, ctx.Err()))
+				return fmt.Errorf("wait for Kubernetes API at %s: %w", c.server, errors.Join(err, ctx.Err()))
 			}
 			return fmt.Errorf("wait for a Ready guest node: %w", ctx.Err())
 		case <-time.After(2 * time.Second):
@@ -109,11 +147,18 @@ func Apply(ctx context.Context, session string, hostPort uint16, manifestsRunfil
 	if err != nil {
 		return fmt.Errorf("select desktop: %w", err)
 	}
-	if err := run(&manifests, out, "apply", "-f", "-", "-o", "name"); err != nil {
-		return fmt.Errorf("apply kustomize/dev to %s: %w", server, err)
+	apply := []string{"apply", "-f", "-", "-o", "name"}
+	if noApps {
+		apply = append(apply, "--selector=desktop.alwaldend.com/application!=true")
+	}
+	if err := run(&manifests, out, apply...); err != nil {
+		return fmt.Errorf("apply kustomize/dev to %s: %w", c.server, err)
 	}
 	if err := run(nil, out, "rollout", "status", "deployment/"+name, "--namespace="+namespace); err != nil {
 		return fmt.Errorf("wait for the GNOME session: %w", err)
+	}
+	if err := run(nil, io.Discard, "config", "set-context", "--current", "--namespace="+namespace); err != nil {
+		return fmt.Errorf("set guest namespace: %w", err)
 	}
 	return nil
 }

@@ -1,0 +1,30 @@
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+
+# Preserve the immutable object paths used when the recordings were uploaded.
+rclone.file(
+    name = "asset_kubernetes_desktop_cluster",
+    integrity = "sha256-s0J6duApkzTBr/ue4/XGcOky4rdQPM8WAcqT1iHuI8Y=",
+    path = "projects/media/kubernetes_desktop/assets/cluster.webm",
+)
+rclone.file(
+    name = "asset_kubernetes_desktop_launcher",
+    integrity = "sha256-yjivdZWJfcUNd3AiUQEV77fB4j2Flx+mVasKIKZJuks=",
+    path = "projects/media/kubernetes_desktop/assets/launcher.webm",
+)
+rclone.file(
+    name = "asset_kubernetes_desktop_qemu",
+    integrity = "sha256-8rfprL5z119nDEYWp3uCLiAxcVVcIwHXp76mY1LtOKE=",
+    path = "projects/media/kubernetes_desktop/assets/qemu.webm",
+)
+rclone.file(
+    name = "asset_kubernetes_desktop_soundtrack",
+    integrity = "sha256-SN4aS7lp6n2dh5koj8D/EsPZyDbKoR4wo+L/PiJS2f8=",
+    path = "projects/media/kubernetes_desktop/assets/soundtrack.wav",
+)
+use_repo(
+    rclone,
+    "asset_kubernetes_desktop_cluster",
+    "asset_kubernetes_desktop_launcher",
+    "asset_kubernetes_desktop_qemu",
+    "asset_kubernetes_desktop_soundtrack",
+)

@@ -18,20 +18,25 @@ spec:
       labels:
         app.kubernetes.io/name: gnome
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: catalog
       containers:
         - name: gnome
-          image: desktop.invalid/gnome:dev
+          image: &desktopImage desktop.invalid/gnome:dev
           imagePullPolicy: IfNotPresent
           # The trusted session needs the guest's DRM, input and VT devices.
           securityContext:
             privileged: true
+          # Ask systemd to halt the session when Kubernetes replaces this pod.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/usr/bin/systemctl", "halt"]
           readinessProbe:
             exec:
               command:
-                - /bin/sh
-                - -ec
-                - test -S "/run/user/$(id -u desktop)/wayland-0"
+                - /usr/local/bin/catalog
+                - probe
+                - /run/desktop-wayland/wayland-0
             timeoutSeconds: 5
           volumeMounts:
             - name: runtime
@@ -39,7 +44,34 @@ spec:
             - name: udev
               mountPath: /run/udev
               readOnly: true
+            - name: wayland
+              mountPath: /run/desktop-wayland
+            - name: applications
+              mountPath: /usr/local/share/applications
+              readOnly: true
+        - name: catalog
+          image: *desktopImage
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/local/bin/catalog", "sync"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: applications
+              mountPath: /usr/local/share/applications
       volumes:
+        - name: applications
+          emptyDir: {}
+        - name: wayland
+          hostPath:
+            path: /var/run/kubernetes-desktop/wayland
+            type: DirectoryOrCreate
         - name: runtime
           emptyDir:
             medium: Memory

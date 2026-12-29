@@ -1,0 +1,22 @@
+[Unit]
+Description=Prepare the desktop session before automatic login
+Before=gdm.service accounts-daemon.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=DEBIAN_FRONTEND=noninteractive
+UMask=0022
+
+# Preserve UID 1000 and drop the base account's administrative groups.
+ExecStart=/usr/sbin/usermod --login desktop --home /home/desktop --groups video,render,audio ubuntu
+ExecStart=/usr/sbin/groupmod --new-name desktop ubuntu
+ExecStart=/usr/sbin/pam-auth-update --package --enable systemd
+
+# Rebuild the desktop caches normally populated by package triggers.
+ExecStart=/usr/bin/glib-compile-schemas --strict /usr/share/glib-2.0/schemas
+ExecStart=/usr/bin/gio-querymodules /usr/lib/x86_64-linux-gnu/gio/modules
+ExecStart=/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders --update-cache
+ExecStart=/usr/lib/x86_64-linux-gnu/libgtk-3-0t64/gtk-query-immodules-3.0 --update-cache
+ExecStart=/usr/bin/update-mime-database /usr/share/mime
+ExecStart=/usr/bin/update-desktop-database /usr/share/applications

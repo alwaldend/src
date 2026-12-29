@@ -88,7 +88,8 @@ func TestRender(t *testing.T) {
 // TestMain emulates an initially unready node without contacting any cluster.
 func TestMain(m *testing.M) {
 	args := os.Args[1:]
-	if !slices.Contains(args, "get") && !slices.Contains(args, "apply") && !slices.Contains(args, "rollout") && !slices.Contains(args, "kustomize") {
+	if !slices.Contains(args, "get") && !slices.Contains(args, "apply") && !slices.Contains(args, "rollout") &&
+		!slices.Contains(args, "kustomize") && !slices.Contains(args, "config") {
 		os.Exit(m.Run())
 	}
 	dir := os.Getenv("HOME")
@@ -103,6 +104,12 @@ func TestMain(m *testing.M) {
 	}
 	if os.Getenv("KUBECONFIG") != "" {
 		os.Exit(1)
+	}
+	if split := slices.Index(args, "--"); split > 0 {
+		if args[split-1] != "--server=https://127.0.0.1:23456" || !slices.Equal(args[split+1:], []string{"tool", "-s"}) {
+			os.Exit(1)
+		}
+		os.Exit(0)
 	}
 	marker := filepath.Join(dir, "ready")
 	if slices.Contains(args, "get") && slices.Contains(args, "nodes") {
@@ -139,12 +146,21 @@ func TestMain(m *testing.M) {
 	if slices.Contains(args, "apply") && slices.Contains(args, "-") {
 		data, err := io.ReadAll(os.Stdin)
 		if err == nil && bytes.Contains(data, []byte("settings")) && bytes.Contains(data, []byte("dev-gnome")) {
+			if slices.Contains(args, "--selector=desktop.alwaldend.com/application!=true") {
+				fmt.Print("desktop only ")
+			}
 			fmt.Print("applied")
 			os.Exit(0)
 		}
 	}
 	if slices.Contains(args, "rollout") && slices.Contains(args, "deployment/dev-gnome") && slices.Contains(args, "--namespace=lab") {
 		fmt.Print("available")
+		os.Exit(0)
+	}
+	if slices.Contains(args, "set-context") && slices.Contains(args, "--current") && slices.Contains(args, "--namespace=lab") {
+		if err := os.WriteFile(filepath.Join(dir, "context-updated"), nil, 0o600); err != nil {
+			os.Exit(1)
+		}
 		os.Exit(0)
 	}
 	os.Exit(1)
@@ -163,7 +179,17 @@ func TestApply(t *testing.T) {
 	t.Setenv("KUBECONFIG", filepath.Join(dir, "unrelated"))
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	if err := Apply(ctx, dir, 23456, manifestsRunfile, io.Discard); !errors.Is(err, os.ErrNotExist) {
+	apply := func(noApps bool, out io.Writer) error {
+		client, err := Connect(dir, 23456)
+		if err != nil {
+			return fmt.Errorf("connect to test guest: %w", err)
+		}
+		if err := client.Apply(ctx, manifestsRunfile, noApps, out); err != nil {
+			return fmt.Errorf("deploy to test guest: %w", err)
+		}
+		return nil
+	}
+	if err := apply(false, io.Discard); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("missing guest session accepted: %v", err)
 	}
 	path := filepath.Join(dir, "kubeconfig")
@@ -173,24 +199,38 @@ func TestApply(t *testing.T) {
 	if err := os.Chmod(path, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := Apply(ctx, dir, 23456, manifestsRunfile, io.Discard); err == nil {
+	if err := apply(false, io.Discard); err == nil {
 		t.Fatal("accepted a public kubeconfig")
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	guest, err := Connect(dir, 23456)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := guest.Kubectl(ctx, nil, io.Discard, io.Discard, "get", "-Ashttps://example.invalid", "--", "tool", "-s"); err != nil {
+		t.Fatalf("pin the server after combined flags and preserve trailing arguments: %v", err)
+	}
 	var result strings.Builder
-	if err := Apply(ctx, dir, 23456, manifestsRunfile, &result); err != nil {
+	if err := apply(false, &result); err != nil {
 		t.Fatal(err)
 	}
 	if result.String() != "appliedavailable" {
 		t.Fatal("expected one apply followed by a GNOME rollout check")
 	}
+	if _, err := os.Stat(filepath.Join(dir, "context-updated")); err != nil {
+		t.Fatal("the guest client did not select the rendered GNOME namespace")
+	}
+	result.Reset()
+	if err := apply(true, &result); err != nil || result.String() != "desktop only appliedavailable" {
+		t.Fatalf("boot without applications: %q, %v", result.String(), err)
+	}
 	// A ConfigMap with the desktop label is not a rollout target.
 	if err := os.WriteFile(filepath.Join(dir, "no-match"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := Apply(ctx, dir, 23456, manifestsRunfile, io.Discard); err == nil || !strings.Contains(err.Error(), "GNOME deployment") {
+	if err := apply(false, io.Discard); err == nil || !strings.Contains(err.Error(), "GNOME deployment") {
 		t.Fatalf("expected a missing GNOME deployment, got %v", err)
 	}
 	if err := os.Remove(filepath.Join(dir, "ready")); err != nil {
@@ -200,11 +240,11 @@ func TestApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	result.Reset()
-	if err := Apply(ctx, dir, 23456, manifestsRunfile, &result); err == nil || !strings.Contains(err.Error(), "session changed") || result.Len() != 0 {
+	if err := apply(false, &result); err == nil || !strings.Contains(err.Error(), "session changed") || result.Len() != 0 {
 		t.Fatalf("deployment crossed guest sessions: output %q, error %v", result.String(), err)
 	}
 	cancel()
-	if err := Apply(ctx, dir, 23456, manifestsRunfile, io.Discard); !errors.Is(err, context.Canceled) {
+	if err := apply(false, io.Discard); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled deployment: %v", err)
 	}
 }

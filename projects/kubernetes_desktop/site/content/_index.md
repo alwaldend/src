@@ -11,13 +11,13 @@ statuses:
   - maintenance
 ---
 
-Kubernetes Desktop explores how a terminal and a text editor could run in
-separate containers and appear side by side on one desktop. The aim is
-to let you keep working and change the desktop configuration even if
-your internet connection drops.
+[Boot Kubernetes Desktop in QEMU](/docs/projects/kubernetes_desktop/)
+to try a GNOME desktop on a disposable, single-node Talos cluster. The
+default profile uses KVM. Open Firefox from Activities or GNOME Settings
+to start a separate pod on the same display. The browser keeps its
+profile until you stop the VM.
 
-You can [build a reusable Talos disk and boot it in QEMU](/docs/projects/kubernetes_desktop/).
-A connected launch bootstraps a disposable Kubernetes cluster and deploys
-GNOME to the virtual monitor. You can rebuild and redeploy GNOME while
-the cluster runs. A changed image starts a fresh desktop session.
-Separate application pods are planned.
+You can update the application catalog without restarting GNOME. A
+browser image change takes effect on the next launch. Replacing the
+GNOME image starts a fresh desktop session. Use this prototype only in
+the test VM. The pods share a kernel, and startup needs internet access.

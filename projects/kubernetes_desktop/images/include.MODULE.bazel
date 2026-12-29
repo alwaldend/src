@@ -1,0 +1,13 @@
+apt = use_extension("@rules_distroless//apt:extensions.bzl", "apt")
+apt.install(
+    name = "desktop_packages",
+    lock = "//projects/kubernetes_desktop/images:packages.lock.json",
+    manifest = "//projects/kubernetes_desktop/images:packages.yaml",
+    mergedusr = True,
+    resolve_transitive = False,
+)
+use_repo(apt, "desktop_packages")
+
+image_tools = use_extension("@aspect_bazel_lib//lib:extensions.bzl", "toolchains")
+image_tools.jq()
+use_repo(image_tools, "jq_toolchains")

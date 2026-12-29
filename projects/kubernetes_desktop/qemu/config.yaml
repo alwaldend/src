@@ -1,7 +1,7 @@
 cpus: 2
 memoryMiB: 4096
 diskGiB: 32
-acceleration: tcg
+acceleration: kvm
 gpu: virtio-vga
 network:
   isolated: false

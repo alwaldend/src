@@ -43,8 +43,12 @@ network:
 			t.Errorf("missing %q in %v", want, args)
 		}
 	}
+	cfg.Acceleration = "tcg"
 	*cfg.Network.Isolated = true
 	isolated := strings.Join(cfg.args("firmware.fd", 7443), " ")
+	if !strings.Contains(isolated, "-accel tcg -cpu max") {
+		t.Errorf("software profile did not select the emulated CPU: %s", isolated)
+	}
 	if !strings.Contains(isolated, "restrict=on") || strings.Contains(isolated, "hostfwd") {
 		t.Errorf("isolated launch opened a network: %s", isolated)
 	}
@@ -69,15 +73,177 @@ network:
 	}
 }
 
-// TestDeployWithoutGuest rejects a missing session before looking for a cluster.
-func TestDeployWithoutGuest(t *testing.T) {
+// TestCommandsWithoutGuest rejects both commands before looking for a cluster.
+func TestCommandsWithoutGuest(t *testing.T) {
 	t.Setenv("BUILD_WORKSPACE_DIRECTORY", t.TempDir())
 	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "unrelated"))
+	for _, args := range [][]string{{"deploy"}, {"kubectl", "get", "pods", "-o=name"}} {
+		cmd := newCommand()
+		cmd.SetArgs(args)
+		cmd.SetErr(io.Discard)
+		if err := cmd.ExecuteContext(t.Context()); err == nil || !strings.Contains(err.Error(), "no active desktop") {
+			t.Errorf("%s without a guest: %v", args[0], err)
+		}
+	}
+}
+
+// testGuest reserves an active session with a private, offline kubeconfig.
+func testGuest(t *testing.T) session {
+	t.Helper()
+	t.Setenv("BUILD_WORKSPACE_DIRECTORY", t.TempDir())
+	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "unrelated"))
+	guest, err := newSession(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for file, data := range map[string]string{
+		"kube-port":  "23456",
+		"kubeconfig": "apiVersion: v1\nkind: Config\ncurrent-context: desktop-test\n",
+	} {
+		if err := os.WriteFile(filepath.Join(guest.dir, file), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return guest
+}
+
+// TestGuestKubectl exercises the pinned client offline with a private test session.
+func TestGuestKubectl(t *testing.T) {
+	testGuest(t)
+	run := func(args ...string) (string, error) {
+		cmd := newCommand()
+		cmd.SetArgs(append([]string{"kubectl"}, args...))
+		var output strings.Builder
+		cmd.SetOut(&output)
+		cmd.SetErr(io.Discard)
+		if err := cmd.ExecuteContext(t.Context()); err != nil {
+			return "", fmt.Errorf("run guest client: %w", err)
+		}
+		return strings.TrimSpace(output.String()), nil
+	}
+	if got, err := run("config", "view", "-o=jsonpath={.current-context}"); err != nil || got != "desktop-test" {
+		t.Fatalf("read test guest context: %q, %v", got, err)
+	}
+	for _, flag := range []string{"--kubeconfig=/dev/null", "--server=https://example.invalid", "-shttps://example.invalid"} {
+		if _, err := run("config", "view", flag); err == nil {
+			t.Errorf("accepted a guest connection override %q", flag)
+		}
+	}
+}
+
+// TestSessionImages models rebuilding the cache before a failed deployment.
+// The old digest must still work even on the first pull after that failure.
+func TestSessionImages(t *testing.T) {
+	guest, build := testGuest(t), t.TempDir()
+	rebuild := func(version string) {
+		t.Helper()
+		for _, path := range []string{
+			"blob/sha256-" + version,
+			"manifests/test.invalid/browser/digest/sha256-" + version,
+			"manifests/test.invalid/browser/reference/dev",
+		} {
+			file := filepath.Join(build, path)
+			if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, []byte(version), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	rebuild("old")
+	cache, err := stageImages(guest.dir, build)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(build); err != nil {
+		t.Fatal(err)
+	}
+	rebuild("new")
+	// A missing overlay stops the apply before it can contact any cluster.
+	oldCache, oldManifests := imageCacheRunfile, manifestsRunfile
+	t.Cleanup(func() { imageCacheRunfile, manifestsRunfile = oldCache, oldManifests })
+	imageCacheRunfile, manifestsRunfile = build, t.TempDir()
 	cmd := newCommand()
 	cmd.SetArgs([]string{"deploy"})
 	cmd.SetErr(io.Discard)
-	if err := cmd.ExecuteContext(t.Context()); err == nil || !strings.Contains(err.Error(), "no active desktop") {
-		t.Fatalf("expected a missing desktop session, got %v", err)
+	if err := cmd.ExecuteContext(t.Context()); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected a missing overlay: %v", err)
+	}
+	if err := os.RemoveAll(build); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		"blob/sha256-old": "old",
+		"blob/sha256-new": "new",
+		"manifests/test.invalid/browser/digest/sha256-old": "old",
+		"manifests/test.invalid/browser/digest/sha256-new": "new",
+		"manifests/test.invalid/browser/reference/dev":     "new",
+	} {
+		got, err := os.ReadFile(filepath.Join(cache, path))
+		if err != nil || string(got) != want {
+			t.Errorf("%s: got %q (%v), want %q", path, got, err, want)
+		}
+	}
+}
+
+// TestBootOverlay models rebuilding :deploy while Kubernetes bootstraps.
+func TestBootOverlay(t *testing.T) {
+	guest, build := t.TempDir(), t.TempDir()
+	cache := filepath.Join(guest, "images")
+	digest := filepath.Join(cache, "manifests", "test.invalid", "browser", "digest")
+	if err := os.MkdirAll(digest, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	blobs := filepath.Join(cache, "blob")
+	if err := os.Mkdir(blobs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"sha256-config", "sha256-layer"} {
+		if err := os.WriteFile(filepath.Join(blobs, name), []byte(name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const manifest = `{"config":{"digest":"sha256:config"},"layers":[{"digest":"sha256:layer"}]}`
+	if err := os.WriteFile(filepath.Join(digest, "sha256-old"), []byte(manifest), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// Bazel's test sandbox exposes each input as a symlink.
+	inputs := t.TempDir()
+	for _, name := range []string{"kustomization.yaml", "app.yaml"} {
+		if err := os.Symlink(filepath.Join(inputs, name), filepath.Join(build, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const pins = "images:\n- name: test.invalid/browser\n  digest: sha256:"
+	writeOverlay := func(version string) {
+		t.Helper()
+		for file, data := range map[string]string{"kustomization.yaml": pins + version, "app.yaml": version} {
+			if err := os.WriteFile(filepath.Join(build, file), []byte(data), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	writeOverlay("old")
+	dir, err := snapshotOverlay(cache, build)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	writeOverlay("new")
+	for file, want := range map[string]string{"kustomization.yaml": pins + "old", "app.yaml": "old"} {
+		if got, err := os.ReadFile(filepath.Join(dir, file)); err != nil || string(got) != want {
+			t.Errorf("%s changed during bootstrap: got %q (%v)", file, got, err)
+		}
+	}
+	if _, err := snapshotOverlay(cache, build); err == nil {
+		t.Error("accepted a pin that the session mirror cannot serve")
+	}
+	if err := os.Remove(filepath.Join(blobs, "sha256-layer")); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyPins(dir, cache); err == nil {
+		t.Error("accepted a manifest whose layer disappeared during staging")
 	}
 }
 

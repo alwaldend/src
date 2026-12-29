@@ -1,0 +1,33 @@
+flowchart LR
+    tools(["Host tools<br/>:qemu<br/>:deploy"])
+    window(["QEMU<br/>window"])
+
+    subgraph vm["Talos VM · Single-node Kubernetes cluster"]
+        subgraph api["Kubernetes API"]
+            desktop["GNOME<br/>Deployment"]
+            template["Firefox<br/>PodTemplate"]
+            job["Firefox<br/>Job"]
+        end
+
+        subgraph gnome["GNOME pod · Desktop session"]
+            catalog["Catalog sidecar<br/>Polls for apps"]
+            helper["Launch helper"]
+            shell["GNOME Shell<br/>Composes windows"]
+        end
+
+        browser["Firefox pod<br/>On demand"]
+        profile[("Firefox profile<br/>Guest disk")]
+    end
+
+    tools -.->|Applies| desktop
+    tools -.->|Installs| template
+    desktop -->|Maintains| gnome
+    template -.->|App metadata| catalog
+    template -.->|Pod spec| helper
+    job ---|Created by| helper
+    job -->|Starts| browser
+    catalog -->|Writes launcher| shell
+    helper ---|Invoked by| shell
+    browser <-->|Wayland socket| shell
+    browser <--> profile
+    shell <-->|Virtual GPU<br/>and input| window

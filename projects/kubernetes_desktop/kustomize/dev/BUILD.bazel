@@ -3,8 +3,11 @@ load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 package(transitive_visibility = "//projects:transitive_consumers")
 
 exports_files(
-    ["gnome.yaml"],
-    visibility = ["//projects/kubernetes_desktop/gnome:__pkg__"],
+    [
+        "firefox.yaml",
+        "gnome.yaml",
+    ],
+    visibility = ["//projects/kubernetes_desktop/images:builders"],
 )
 
 # Kustomize only loads resources inside its root. Keep the files together
@@ -18,13 +21,13 @@ copy_to_directory(
     visibility = ["//projects/kubernetes_desktop/internal/deploy:__pkg__"],
 )
 
-# Stage the image digest above the editable resources. Keep the image
+# Stage the image digests above the editable resources. Keep the image
 # blobs out of the Kustomize tree and the offline renderer test.
 copy_to_directory(
     name = "live",
     srcs = [
         ":manifests",
-        "//projects/kubernetes_desktop/gnome:image",
+        "//projects/kubernetes_desktop/images:cache",
     ],
     include_srcs_patterns = [
         "cache/kustomization.yaml",
@@ -35,7 +38,7 @@ copy_to_directory(
         "manifests/": "dev/",
     },
     root_paths = [
-        "projects/kubernetes_desktop/gnome",
+        "projects/kubernetes_desktop/images",
         "projects/kubernetes_desktop/kustomize/dev",
     ],
     tags = ["manual"],
