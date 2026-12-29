@@ -118,8 +118,44 @@ run "select_configured_default_model" {
   command = plan
 
   assert {
-    condition     = local.disk_gb == 100 && local.max_hourly_price == null && strcontains(join(" ", local.arguments), "-ngl all") && strcontains(join(" ", local.arguments), "-c 524288 -np 2") && local.model_identifier == local.profile_identifiers[local.configuration.model_profile]
+    condition     = local.disk_gb == 100 && local.max_hourly_price == null && strcontains(join(" ", local.arguments), "-ngl all") && strcontains(join(" ", local.arguments), "-c 524288 -np 2") && local.model_identifier == "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-Q5_K_M"
     error_message = "Omitting the model input must select the deployment configuration's default profile."
+  }
+}
+
+run "select_qwen4_q8_profile" {
+  command = plan
+  variables { model = "atomicchat-qwen4-q8" }
+
+  assert {
+    condition = (
+      strcontains(join(" ", local.arguments), "-hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:Q8_0 ") &&
+      strcontains(join(" ", local.arguments), "-c 262144 -np 1") &&
+      local.assets == [local.profiles["atomicchat-qwen4"].projector, local.profiles["atomicchat-qwen4"].lora] &&
+      strcontains(join(" ", local.arguments), "--mmproj ${local.assets[0].path} --lora ${local.assets[1].path}")
+    )
+    error_message = "The single-session Q8 profile must retain Qwen4 vision and repair."
+  }
+}
+
+run "custom_qwen4_q8_context" {
+  command = plan
+  variables {
+    model        = "atomicchat-qwen4-q8"
+    context_size = 131072
+  }
+  assert {
+    condition     = strcontains(join(" ", local.arguments), "-c 131072 -np 1")
+    error_message = "Q8 must give the requested context to one slot."
+  }
+}
+
+run "direct_qwen4_quantization" {
+  command = plan
+  variables { model = "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:Q8_0" }
+  assert {
+    condition     = local.model_identifier == var.model && length(local.assets) == 2 && strcontains(join(" ", local.arguments), "-c 524288 -np 2")
+    error_message = "Direct identifiers must keep the original repository settings."
   }
 }
 

@@ -16,12 +16,20 @@ using cached or newly downloaded companions.
 ## Model selection
 
 The `model_profile` field in [deployment.json](../deployment.json) selects the
-default from `model_profiles`. Each profile defines a Hugging Face `repository`
-and can specify `quantization`. Omitting `quantization` lets llama.cpp select
-its default. Optional `disk_gb`, `max_hourly_price`, `slots` and `args` apply
-to the repository even when the caller selects another quantization.
+default from `model_profiles` and `model_variants`. Each base profile defines
+a Hugging Face `repository` and can specify `quantization`. Omitting
+`quantization` lets llama.cpp select its default. Each variant names its
+base in `profile` and overrides individual settings. Direct repository
+selections inherit the base profile's `disk_gb`, `max_hourly_price`, `slots`
+and `args` even when the caller selects another quantization.
 Set `TF_VAR_model` to a profile name or a public Hugging Face
 repository identifier with an optional quantization suffix.
+
+Set `TF_VAR_model=atomicchat-qwen4-q8` for one 262144-token session with
+[AtomicChat Qwen4 Q8_0](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF).
+This variant inherits the F16 projector and v6 repair LoRA from the two-slot
+`atomicchat-qwen4` default. Passing the repository with a `:Q8_0` suffix
+keeps the base profile's two slots.
 
 Set `TF_VAR_model=deepseek` to select AtomicChat's
 [DeepSeek V4.1 Flash 1214 Uncensored](https://huggingface.co/AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF)
@@ -30,7 +38,7 @@ Set `TF_VAR_model=deepseek` to select AtomicChat's
 with any quantization. Transfer charges are separate.
 
 DeepSeek starts with one slot, a 28 GiB GPU expert cache and the RAM
-prompt cache disabled. Other models have two slots.
+prompt cache disabled.
 
 Set `TF_VAR_model=muse-glimmer` to run the
 [AtomicChat Muse Glimmer 1.5 30B Uncensored](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF)
@@ -97,11 +105,13 @@ The private key is sensitive and retained in Vault-backed Terraform state.
 The deployment host needs OpenSSH, the corresponding private key, and a
 verified host key for the rental public IP and mapped port for `22/tcp`.
 
-Verify the host key independently through the provider console and pin it in
-`~/.ssh/known_hosts` under `[host]:port` for a nonstandard port. OpenSSH
-retries connection failures. If the key is missing or has changed, verify it
-before updating the pin and retrying `tf.rent` with the same inputs.
-A failed transfer leaves the rental in state.
+OpenSSH retries connection failures. A failed transfer leaves the paid rental
+in state. If the host key is missing or has changed, compare its Ed25519
+fingerprint with the worker's startup log in the Vast.ai console. Pin the
+verified key in `~/.ssh/known_hosts` under `[host]:port` for a nonstandard
+port. Rerun `tf.rent` with the same inputs and check that the plan keeps the
+existing instance. Use `timeout --foreground` when bounding an interactive
+apply so Terraform can read the approval.
 
 Terraform renders the [Traefik configuration](traefik.yaml.tftpl) with the
 certificate chain, private key and bcrypt login. SSH streams it as a single

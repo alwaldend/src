@@ -6,6 +6,13 @@
         "ttl_seconds": 86400
     },
     "model_profile": "atomicchat-qwen4",
+    "model_variants": {
+        "atomicchat-qwen4-q8": {
+            "profile": "atomicchat-qwen4",
+            "quantization": "Q8_0",
+            "slots": 1
+        }
+    },
     "model_profiles": {
         "deepseek": {
             "repository": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",

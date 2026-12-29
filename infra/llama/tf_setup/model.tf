@@ -20,18 +20,22 @@ variable "context_size" {
 }
 
 locals {
-  profiles = local.configuration.model_profiles
+  base_profiles = local.configuration.model_profiles
+  profiles = merge(local.base_profiles, {
+    for name, variant in local.configuration.model_variants :
+    name => merge(local.base_profiles[variant.profile], variant)
+  })
   profile_identifiers = {
     for name, profile in local.profiles :
     name => join(":", compact([profile.repository, try(profile.quantization, null)]))
   }
 
-  # A direct repository with a different quantization keeps its profile settings.
+  # Only an explicit profile name selects a variant. Direct identifiers keep the base settings.
   selection        = coalesce(var.model, local.configuration.model_profile)
   model_identifier = lookup(local.profile_identifiers, local.selection, local.selection)
   repository       = split(":", local.model_identifier)[0]
-  by_repository    = { for profile in local.profiles : profile.repository => profile }
-  profile          = try(local.by_repository[local.repository], {})
+  by_repository    = { for profile in local.base_profiles : profile.repository => profile }
+  profile          = try(local.profiles[local.selection], local.by_repository[local.repository], {})
   slots            = try(local.profile.slots, 2)
   disk_gb          = try(local.profile.disk_gb, 100)
   max_hourly_price = try(local.profile.max_hourly_price, null)
