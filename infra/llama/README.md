@@ -11,10 +11,12 @@ serves every profile on a 48 GB-class GPU. It includes the pinned llama.cpp
 server, CUDA libraries and matching writing UI. Only the selected model and
 its optional companions download on the rental.
 
-| Model    | Slots | Tokens per slot | Local disk | Hourly ceiling |
-| -------- | ----- | --------------- | ---------- | -------------- |
-| DeepSeek | 1     | 262144          | 350 GB     | USD 1.05       |
-| Other    | 2     | 262144          | 100 GB     | USD 1          |
+| Profile                      | Slots | Tokens per slot | Local disk | Hourly ceiling |
+| ---------------------------- | ----- | --------------- | ---------- | -------------- |
+| `atomicchat-qwen4` (default) | 2     | 262144          | 100 GB     | USD 1          |
+| `atomicchat-qwen4-q8`        | 1     | 262144          | 100 GB     | USD 1          |
+| DeepSeek                     | 1     | 262144          | 350 GB     | USD 1.05       |
+| Other                        | 2     | 262144          | 100 GB     | USD 1          |
 
 Retrieve the web login from Vault before
 connecting. Traefik verifies HTTP Basic credentials locally for the writing UI
