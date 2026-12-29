@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,8 +40,12 @@ func seedToken(t *testing.T, want settings) string {
 	t.Helper()
 	seed := filepath.Join(t.TempDir(), "seed")
 	address := netip.MustParseAddr("10.0.2.31")
-	if err := WriteSeed(t.Context(), seed, address); err != nil {
+	port, err := WriteSeed(t.Context(), seed, address)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if port != want.APIPort {
+		t.Fatal("forwarded API port must match the configured endpoint")
 	}
 	for name, mode := range map[string]os.FileMode{"": 0o700, "meta-data": 0o600, "network-config": 0o600, "user-data": 0o600} {
 		info, err := os.Stat(filepath.Join(seed, name))
@@ -69,6 +74,7 @@ func seedToken(t *testing.T, want settings) string {
 		t.Fatal(err)
 	}
 	config := string(data)
+	checkCredentials(t, seed, data)
 	for _, rule := range []string{
 		`SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="seat", TAG+="master-of-seat"`,
 		`SUBSYSTEM=="input", KERNEL=="input*", TAG+="seat"`,
@@ -78,7 +84,7 @@ func seedToken(t *testing.T, want settings) string {
 		}
 	}
 	endpoint := fmt.Sprintf("https://%s:%d", address, want.APIPort)
-	checkCluster(t, data, want.ClusterName, endpoint)
+	checkCluster(t, data, want, endpoint)
 	for _, setting := range []string{"type: controlplane", "kind: HostnameConfig", want.InstallDisk} {
 		if !strings.Contains(config, setting) {
 			t.Errorf("generated configuration lacks %q", setting)
@@ -96,27 +102,79 @@ func seedToken(t *testing.T, want settings) string {
 	return ""
 }
 
+// checkCredentials checks that only the host retains the matching client identity.
+func checkCredentials(t *testing.T, seed string, data []byte) {
+	t.Helper()
+	entries, err := os.ReadDir(seed)
+	if err != nil || len(entries) != 3 {
+		t.Fatal("only NoCloud files may be visible to the guest")
+	}
+	path := filepath.Join(filepath.Dir(seed), "talosconfig")
+	info, err := os.Stat(path)
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatal("expected a private host talosconfig")
+	}
+	credentials, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var admin struct {
+		// Contexts maps cluster names to the generated client credentials.
+		Contexts map[string]map[string]any `yaml:"contexts"`
+	}
+	if err := yaml.Unmarshal(credentials, &admin); err != nil || len(admin.Contexts) != 1 {
+		t.Fatal("invalid host talosconfig")
+	}
+	for _, client := range admin.Contexts {
+		ca, _ := client["ca"].(string)
+		if ca == "" || !bytes.Contains(data, []byte(ca)) || client["crt"] == nil || client["key"] == nil {
+			t.Fatal("client and machine must share a Talos identity")
+		}
+	}
+}
+
 // checkCluster compares the generated values independently of YAML quoting.
-func checkCluster(t *testing.T, data []byte, name, endpoint string) {
+func checkCluster(t *testing.T, data []byte, want settings, endpoint string) {
 	t.Helper()
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
-	for {
+	var machine, cluster, server bool
+	for !machine || !cluster || !server {
 		var doc struct {
-			// Kind selects the Kubernetes cluster document in the private seed.
+			// Kind selects each Talos configuration document in the private seed.
 			Kind string `yaml:"kind"`
+			// Machine includes the guest's Talos API certificate settings.
+			Machine struct {
+				// CertSANs lists additional names for the Talos API.
+				CertSANs []string `yaml:"certSANs"`
+			} `yaml:"machine"`
 			// ClusterName identifies this cluster.
 			ClusterName string `yaml:"clusterName"`
 			// Endpoint is the advertised Kubernetes API URL.
 			Endpoint string `yaml:"endpoint"`
+			// APIPort controls the server listener independently of the endpoint.
+			APIPort uint16 `yaml:"apiPort"`
+			// CertExtraSANs lists additional names for the Kubernetes API.
+			CertExtraSANs []string `yaml:"certExtraSANs"`
 		}
 		if err := decoder.Decode(&doc); err != nil {
 			t.Fatal("missing or unreadable cluster configuration in private seed")
 		}
-		if doc.Kind == "KubeClusterConfig" {
-			if doc.ClusterName != name || doc.Endpoint != endpoint {
+		switch doc.Kind {
+		case "":
+			machine = true
+			if !slices.Contains(doc.Machine.CertSANs, "127.0.0.1") {
+				t.Error("Talos API certificate lacks host loopback address")
+			}
+		case "KubeClusterConfig":
+			cluster = true
+			if doc.ClusterName != want.ClusterName || doc.Endpoint != endpoint {
 				t.Error("cluster name or API endpoint differs from the profile")
 			}
-			return
+		case "KubeAPIServerConfig":
+			server = true
+			if doc.APIPort != want.APIPort || !slices.Contains(doc.CertExtraSANs, "127.0.0.1") {
+				t.Error("Kubernetes API listener or certificate does not match the host forward")
+			}
 		}
 	}
 }

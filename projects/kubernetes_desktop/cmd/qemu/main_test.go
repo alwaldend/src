@@ -26,21 +26,31 @@ gpu: virtio-gpu-pci
 network:
   isolated: false
   dhcpStart: 10.0.2.31
+  talosHostPort: 50123
+  kubeHostPort: 16443
 `
 	cfg, err := parseConfig([]byte(profile))
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := strings.Join(cfg.args("firmware.fd"), " ")
+	args := strings.Join(cfg.args("firmware.fd", 7443), " ")
 	for _, want := range []string{
 		"-accel kvm", "-cpu host", "-smp 3", "-m 3072", "-device virtio-gpu-pci",
-		"-nic user,model=virtio-net-pci,restrict=off,dhcpstart=10.0.2.31",
+		"-nic user,model=virtio-net-pci,dhcpstart=10.0.2.31,restrict=off,",
+		"hostfwd=tcp:127.0.0.1:50123-10.0.2.31:50000", "hostfwd=tcp:127.0.0.1:16443-10.0.2.31:7443",
 	} {
 		if !strings.Contains(args, want) {
 			t.Errorf("missing %q in %v", want, args)
 		}
 	}
+	*cfg.Network.Isolated = true
+	isolated := strings.Join(cfg.args("firmware.fd", 7443), " ")
+	if !strings.Contains(isolated, "restrict=on") || strings.Contains(isolated, "hostfwd") {
+		t.Errorf("isolated launch opened a network: %s", isolated)
+	}
 	for from, to := range map[string]string{
+		"50123":             "0",
+		"16443":             "50123",
 		"isolated: false":   "isolated: null",
 		"false":             "not-a-boolean",
 		"21":                "-1",
@@ -59,12 +69,49 @@ network:
 	}
 }
 
+// TestDeployWithoutGuest rejects a missing session before looking for a cluster.
+func TestDeployWithoutGuest(t *testing.T) {
+	t.Setenv("BUILD_WORKSPACE_DIRECTORY", t.TempDir())
+	t.Setenv("KUBECONFIG", filepath.Join(t.TempDir(), "unrelated"))
+	cmd := newCommand()
+	cmd.SetArgs([]string{"deploy"})
+	cmd.SetErr(io.Discard)
+	if err := cmd.ExecuteContext(t.Context()); err == nil || !strings.Contains(err.Error(), "no active desktop") {
+		t.Fatalf("expected a missing desktop session, got %v", err)
+	}
+}
+
+// TestSessionOwnership protects a running guest from a competing launcher.
+func TestSessionOwnership(t *testing.T) {
+	t.Setenv("BUILD_WORKSPACE_DIRECTORY", t.TempDir())
+	first, err := newSession(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(first.dir); err != nil || info.Mode().Perm() != 0o700 {
+		t.Fatal("expected a private session directory")
+	}
+	if _, err := newSession(false); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("second launch did not preserve the active guest: %v", err)
+	}
+	if err := os.RemoveAll(first.root); err != nil {
+		t.Fatal(err)
+	}
+	next, err := newSession(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.dir == first.dir {
+		t.Fatal("replacement guest reused the previous credential path")
+	}
+}
+
 // TestCancelledLaunch checks that failed seed creation cannot leave a partial guest.
 func TestCancelledLaunch(t *testing.T) {
 	scratch := t.TempDir()
 	t.Setenv("TMPDIR", scratch)
 	cmd := newCommand()
-	cmd.SetArgs([]string{flag.Arg(0)})
+	cmd.SetArgs([]string{flag.Arg(0), "--isolated"})
 	cmd.SetErr(io.Discard)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -137,7 +184,7 @@ func TestBoot(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 	cmd := newCommand()
-	cmd.SetArgs(append(flag.Args(), "--headless"))
+	cmd.SetArgs(append(flag.Args(), "--headless", "--isolated"))
 	cmd.SetIn(input)
 	cmd.SetOut(console)
 	done := make(chan error, 1)

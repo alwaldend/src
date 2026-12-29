@@ -13,17 +13,27 @@ go_binary(
     visibility = ["//projects/kubernetes_desktop:__pkg__"],
 )
 
+go_binary(
+    name = "deploy",
+    args = ["deploy"],
+    embed = [":qemu_lib"],
+    tags = ["manual"],
+    visibility = ["//projects/kubernetes_desktop:__pkg__"],
+)
+
 go_library(
     name = "qemu_lib",
     srcs = [
         "config.go",
         "doc.go",
         "main.go",
+        "session.go",
     ],
     data = ["//projects/kubernetes_desktop:qemu/config.yaml"],
     importpath = "git.alwaldend.com/alwaldend/src/projects/kubernetes_desktop/cmd/qemu",
     visibility = ["//visibility:private"],
     deps = [
+        "//projects/kubernetes_desktop/internal/deploy",
         "//projects/kubernetes_desktop/internal/talos",
         "@com_github_goccy_go_yaml//:go-yaml",
         "@com_github_spf13_cobra//:cobra",
@@ -45,4 +55,27 @@ go_test(
         "no-remote",
     ],
     deps = ["@com_github_goccy_go_yaml//:go-yaml"],
+)
+
+go_test(
+    name = "connected_test",
+    size = "enormous",
+    srcs = ["connected_test.go"],
+    args = [
+        "$(rlocationpath :qemu)",
+        "$(rlocationpath :deploy)",
+        "$(rlocationpath %s)" % _DISK,
+    ],
+    data = [
+        ":deploy",
+        ":qemu",
+        _DISK,
+    ],
+    tags = [
+        "external",
+        "manual",
+        "no-remote",
+        "requires-network",
+    ],
+    deps = ["@rules_go//go/runfiles"],
 )

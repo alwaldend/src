@@ -13,6 +13,12 @@ alias(
     tags = ["manual"],
 )
 
+alias(
+    name = "deploy",
+    actual = "//projects/kubernetes_desktop/cmd/qemu:deploy",
+    tags = ["manual"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],

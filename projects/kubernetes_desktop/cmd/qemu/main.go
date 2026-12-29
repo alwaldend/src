@@ -29,7 +29,8 @@ func main() {
 // newCommand boots a writable disk copy with a private seed supplied by Talos.
 func newCommand() *cobra.Command {
 	var firmware string
-	var headless bool
+	var headless, isolated bool
+	var timeout time.Duration
 	cmd := &cobra.Command{
 		Use:          "qemu DISK",
 		Short:        "Boot a disposable Talos guest",
@@ -48,54 +49,83 @@ func newCommand() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("load qemu/config.yaml: %w", err)
 			}
+			if isolated {
+				cfg.Network.Isolated = &isolated
+			}
+			if *cfg.Network.Isolated {
+				fmt.Fprintln(cmd.ErrOrStderr(), "Isolated Talos boot. Kubernetes bootstrap and deployment are disabled.")
+			}
 			disk, err := files.Rlocation(args[0])
 			if err != nil {
 				return fmt.Errorf("resolve guest disk: %w", err)
 			}
-			dir, err := os.MkdirTemp("", "talos-qemu-")
+			guest, err := newSession(*cfg.Network.Isolated)
 			if err != nil {
 				return fmt.Errorf("create guest directory: %w", err)
 			}
 			defer func() {
-				if cleanup := os.RemoveAll(dir); cleanup != nil {
+				if cleanup := os.RemoveAll(guest.root); cleanup != nil {
 					err = errors.Join(err, fmt.Errorf("remove guest directory: %w", cleanup))
 				}
 			}()
-			if err := talos.WriteSeed(cmd.Context(), filepath.Join(dir, "seed"), cfg.Network.DHCPStart); err != nil {
+			dir := guest.dir
+			apiPort, err := talos.WriteSeed(cmd.Context(), filepath.Join(dir, "seed"), cfg.Network.DHCPStart)
+			if err != nil {
 				return fmt.Errorf("prepare NoCloud seed: %w", err)
 			}
 			if err := unpack(cmd.Context(), disk, filepath.Join(dir, "disk.raw"), cfg.DiskGiB); err != nil {
 				return fmt.Errorf("prepare guest disk: %w", err)
 			}
-			if err := runGuest(cmd, dir, firmware, headless, cfg); err != nil {
+			if err := runGuest(cmd, dir, firmware, headless, cfg, apiPort, timeout); err != nil {
 				return fmt.Errorf("boot Talos: %w", err)
 			}
 			return nil
 		},
 	}
+	cmd.PersistentFlags().DurationVar(&timeout, "timeout", 15*time.Minute, "Time allowed for cluster startup or redeployment")
+	cmd.Flags().BoolVar(&isolated, "isolated", false, "Boot Talos without external networking, bootstrap or deployment")
+	cmd.AddCommand(deployCommand(&timeout))
 	cmd.Flags().BoolVar(&headless, "headless", false, "Use only the serial console")
 	cmd.Flags().StringVar(&firmware, "firmware", "/usr/share/edk2/ovmf/OVMF.stateless.fd", "Path to a combined x86-64 OVMF firmware image")
 	return cmd
 }
 
-// runGuest keeps the disk filename relative to the private working directory.
-func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg config) error {
+// runGuest keeps QEMU alive after deployment and cancels setup if the guest exits.
+func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg config, apiPort uint16, timeout time.Duration) error {
 	bios, err := filepath.Abs(firmware)
 	if err != nil {
 		return fmt.Errorf("resolve firmware %q: %w", firmware, err)
 	}
-	args := cfg.args(bios)
+	args := cfg.args(bios, apiPort)
 	if headless || os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
 		args = append(args, "-display", "none")
 	}
-	guest := exec.CommandContext(cmd.Context(), "qemu-system-x86_64", args...)
+	ctx, cancel := context.WithCancel(cmd.Context())
+	defer cancel()
+	guest := exec.CommandContext(ctx, "qemu-system-x86_64", args...)
 	// Give QEMU time to restore the serial terminal before forcing it to exit.
 	guest.Cancel = func() error { return guest.Process.Signal(syscall.SIGTERM) }
 	guest.WaitDelay = 5 * time.Second
 	guest.Dir = dir
 	guest.Stdin, guest.Stdout, guest.Stderr = cmd.InOrStdin(), cmd.OutOrStdout(), cmd.ErrOrStderr()
-	if err := guest.Run(); err != nil {
-		return fmt.Errorf("run QEMU: %w", err)
+	if err := guest.Start(); err != nil {
+		return fmt.Errorf("start QEMU: %w", err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		err := guest.Wait()
+		cancel()
+		done <- err
+	}()
+	if !*cfg.Network.Isolated {
+		if err := setup(ctx, dir, cfg, timeout, cmd.ErrOrStderr()); err != nil && ctx.Err() == nil {
+			cancel()
+			<-done
+			return fmt.Errorf("set up desktop: %w", err)
+		}
+	}
+	if err := <-done; err != nil {
+		return fmt.Errorf("wait for QEMU: %w", err)
 	}
 	return nil
 }
