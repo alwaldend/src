@@ -9,7 +9,7 @@ access from administrative credentials.
 
 ### Requirement: Manage declared Docker Hub repositories
 
-The component SHALL default to public visibility, declare blender and base_ubuntu in alwaldend and limit operations to declared repositories.
+The component SHALL default to public visibility, declare blender, base_ubuntu, infra_comfyui and infra_llama in alwaldend and limit operations to declared repositories.
 
 #### Scenario: Private repository requested
 

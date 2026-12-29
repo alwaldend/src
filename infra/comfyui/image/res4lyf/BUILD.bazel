@@ -1,0 +1,18 @@
+load("@rules_python//python/uv:lock.bzl", "lock")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+exports_files(
+    ["uv.lock"],
+    visibility = [
+        "//:__pkg__",
+        "//infra/comfyui/evals:__pkg__",
+    ],
+)
+
+lock(
+    name = "uv_lock",
+    srcs = ["pyproject.toml"],
+    out = "uv.lock",
+    python_version = "3.12.13",
+)

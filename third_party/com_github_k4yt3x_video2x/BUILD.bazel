@@ -11,7 +11,7 @@ alias(
 alias(
     name = "portable_appimage",
     actual = "@com_github_k4yt3x_video2x//:video2x_toolchain_resolved",
-    visibility = ["//infra/image_gen/ansible:__pkg__"],
+    visibility = ["//infra/comfyui/image:__pkg__"],
 )
 
 docs_filegroup(

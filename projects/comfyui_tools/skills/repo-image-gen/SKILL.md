@@ -3,7 +3,7 @@ name: repo-image-gen
 description: >-
   Generate and edit images in this repository with ComfyUI workflows and Apps
   on existing endpoints. Use for authorized Vast.ai image-generation rentals,
-  profile installation, prompt and reference inputs, pose guidance, output
+  worker profile selection, prompt and reference inputs, pose guidance, output
   retrieval and finite experiments.
 ---
 
@@ -20,10 +20,10 @@ models, inputs and controls each workflow supports.
 
 For the managed rental, the authenticated Bazel target obtains the HTTPS URL
 from Terraform and the web login from Vault. If supplying the endpoint with
-`COMFY_HTTPS_URL`, use the root URL. The client verifies the TLS certificate
-and hostname. Check the connection with
-`bazel run //infra/image_gen:comfy -- --json system-stats`.
-[CLI access and troubleshooting](../../../../infra/image_gen/README.md#command-line-access)
+`COMFY_HTTPS_URL`, use the root URL. The client verifies the rental IP certificate against
+the Alwaldend server intermediate. Check the connection with
+`bazel run //infra/comfyui:comfy -- --json system-stats`.
+[CLI access and troubleshooting](../../../../infra/comfyui/README.md#command-line-access)
 
 For example, on a rental with the `noobai` profile, run this from the
 repository root. Choose a task-owned output directory.
@@ -31,7 +31,7 @@ repository root. Choose a task-owned output directory.
 ```sh
 output="$PWD/out/image-gen"
 mkdir -p "$output"
-bazel run //infra/image_gen:comfy -- render \
+bazel run //infra/comfyui:comfy -- render \
   --workflow noobai/txt2img-noobai \
   --slot '2.text=A watercolor of a red fox asleep on a mossy log' \
   --output-dir "$output" > "$output/render.json"
@@ -75,37 +75,48 @@ skeleton takes its own `--image` argument. Inspect the final image for limb
 placement, facing and crop, then compare the face, clothing and other requested
 traits with the character reference.
 
-## Rent and install a model profile
+## Rent a worker with a model profile
 
-For an authorized rental, check remaining team credit and select the hardware
-profile within the agreed budget. For example, with `repo-infra`, provision
-the 48 GB profile from the repository root:
+For an authorized rental, check [remaining team credit](../../../../infra/vastai/README.md#check-remaining-credit)
+and the agreed hardware and price limits. Confirm that the
+[worker release](../../../../infra/comfyui/image/README.md) is published.
+Confirm that the image-generation AppRole can issue Alwaldend server
+certificates and that the registered SSH identity is available. Choose
+the model and hardware together before reviewing the rental plan.
+For gated profiles, confirm publisher access and the existing component Vault
+token before renting. Public profiles need no model credential.
+
+For example, to rent the 48 GB GPU with Anima, run from the repository root.
 
 ```sh
 export TF_VAR_hardware_profile=48gb
-bazel run //infra/image_gen/tf_setup:tf.plan
-bazel run //infra/image_gen/tf_setup:tf.rent
+export TF_VAR_model_profile=anima
+bazel run //infra/comfyui/tf_setup:tf.plan
+bazel run //infra/comfyui/tf_setup:tf.rent
 ```
 
-Review the interactive rental plan before applying it. After boot, use the
-same root's `tf.refresh` and `tf.output` targets to obtain the current
-instance and connection endpoints. Export wanted outputs before an authorized
-`tf.release` and honor requests to retain the rental.
-[Rent and connect](../../../../infra/image_gen/tf_setup/README.md#rent-and-connect) ·
-[Check remaining credit](../../../../infra/vastai/README.md#check-remaining-credit)
+Review the interactive plan before applying. Keep both selections for
+subsequent operations. Image or profile changes can replace a paid rental
+and discard its disk. Export wanted files first and confirm replacement is
+in scope. Use the same root's `tf.output` and, when authorized and needed,
+`tf.refresh` to obtain the current endpoints.
 
-For an authorized installation, verify the rental's SSH host key and pin the
-accepted key in the task's `known_hosts`. Set `IMAGEGEN_SSH_HOST`,
-`IMAGEGEN_SSH_PORT` and `IMAGEGEN_KNOWN_HOSTS` as documented. For example,
-install the public Anima model and its workflows on the selected hardware:
+The Ubuntu worker starts its own OpenSSH server in Vast entrypoint mode.
+Compare the direct endpoint's Ed25519 fingerprint with the worker's
+fingerprint in the authenticated instance logs. Terraform sends the
+24-hour Vault IP certificate, hashed login and any gated model token
+over verified SSH. If delivery fails, the paid rental may
+still be running. [Verify and pin the direct SSH host key](../../../../infra/comfyui/tf_setup/README.md#verify-the-rental-ssh-host-key)
+and retry the authorized apply with the same selections. Keep strict host-key
+checking enabled. A longer rental needs an authorized renewal apply in the
+final hour of validity.
 
-```sh
-bazel run //infra/image_gen/ansible:ansible -- --extra-vars imagegen_model_profile=anima
-```
-
-Use the Vault-injected Ansible target for a gated profile. Check the
-authenticated endpoint and run the matching workflow to verify the installed profile.
-[Host-key verification and profile installation](../../../../infra/image_gen/ansible/README.md)
+The image includes the application, nodes and workflows. It downloads the
+selected weights at startup. Traefik opens HTTPS after certificate delivery
+and node loading. Check the authenticated endpoint with
+`bazel run //infra/comfyui:comfy -- --json system-stats`, then render and
+inspect a matching workflow. Honor retention requests. Export results before
+an authorized `tf.release`. See [rent and connect](../../../../infra/comfyui/tf_setup/README.md#rent-and-connect).
 
 ## Run comparisons and experiments
 

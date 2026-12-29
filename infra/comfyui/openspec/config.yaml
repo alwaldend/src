@@ -1,0 +1,7 @@
+schema: spec-driven
+
+context: |
+  This OpenSpec workspace belongs to infra/comfyui in alwaldend/src.
+  This project owns the ComfyUI rental, login and dedicated state.
+  Vault AppRole declarations belong to infra/vault/tf; team key issuance belongs
+  to infra/vastai/alwaldend. Specifications describe desired state, not deployment.

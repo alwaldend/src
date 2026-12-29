@@ -14,16 +14,17 @@ go_library(
     ],
     importpath = "git.alwaldend.com/alwaldend/src/projects/comfyui_tools/internal/evaluation",
     visibility = [
-        "//infra/image_gen/evals:__pkg__",
+        "//infra/comfyui/evals:__pkg__",
         "//projects/comfyui_tools:__subpackages__",
     ],
     deps = [
         "//internal/vastai_sdk/pkg/client",
         "//projects/comfyui_tools/pkg/clireceipt",
+        "@org_golang_x_crypto//bcrypt",
     ],
 )
 
 exports_files(
     ["workload_e2e_test.go"],
-    visibility = ["//infra/image_gen/evals:__pkg__"],
+    visibility = ["//infra/comfyui/evals:__pkg__"],
 )

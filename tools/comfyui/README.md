@@ -22,7 +22,7 @@ point opts out of telemetry and selects `out/comfyui/cli` for settings/cache
 before importing the upstream command. `COMFY_REPOSITORY_PROFILE` selects another
 task-owned profile. No host Python installation or shared CLI settings change.
 
-The rental's [authenticated target](../../infra/image_gen/README.md#command-line-access)
+The rental's [authenticated target](../../infra/comfyui/README.md#command-line-access)
 adds its Vault login and verified HTTPS connection. The temporary Go bridge
 binds loopback, checks Linux TCP socket ownership, rejects browser origins,
 refuses upstream redirects and closes when the command exits. It removes the
@@ -39,7 +39,7 @@ procfs; the raw packaged CLI retains upstream platform support.
 Use the authenticated target's `render` command with a packaged catalog name
 such as `noobai/txt2img-noobai` or the absolute path to your workflow.
 The command sets workflow inputs, uploads optional references, and downloads
-the generated files. See the [rental command guide](../../infra/image_gen/README.md#command-line-access).
+the generated files. See the [rental command guide](../../infra/comfyui/README.md#command-line-access).
 The [local tag search](../../projects/comfyui_tools/nodes/danbooru_tag_search/README.md)
 is available as `//tools/comfyui:tags`.
 

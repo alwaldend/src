@@ -81,7 +81,7 @@ deadlines and ownership monitoring; retention SHALL NOT imply a spending timer.
 
 #### Scenario: Changed installed source or requirements
 
-- **WHEN** selected first-party node contents, requirements, effective runtime or startup template differ from the prior installation, or the prior journal lacks its fingerprint
+- **WHEN** the worker release, selected first-party node contents, requirements, effective runtime or startup template differ from the prior installation, or the prior journal lacks its fingerprint
 - **THEN** reuse SHALL fail before execution without changing account resources, while identical contents at another local path and unused model-specific source changes SHALL remain compatible
 
 ### Requirement: Inspectable Qwen keyframe animation
@@ -149,12 +149,18 @@ generated and composited PNGs SHALL remain inspectable.
 
 ### Requirement: Profile-selected evaluation modules
 
-The evaluator SHALL install and enable exactly the first-party modules declared by the selected model profile. It SHALL read each source from the packaged directory using the deployment registry and include the installed bytes in its provisioning fingerprint.
+The evaluator SHALL select a versioned worker and pass the model profile at startup. The image SHALL enable only the selected modules. The reuse fingerprint SHALL cover the release and selected profile inputs without including credentials.
 
 #### Scenario: Model profiles select different modules
 
 - **WHEN** a Juggernaut evaluation and a NoobAI evaluation are prepared
 - **THEN** both installations SHALL include Prompt Sequence, and only the NoobAI installation SHALL include Image Sequence
+
+#### Scenario: Secure the rental endpoint
+
+- **WHEN** the rental has an assigned public IP and mapped SSH port
+- **THEN** the controller SHALL deliver a Vault-issued Alwaldend IP certificate and bcrypt login over verified SSH
+- **AND** clients SHALL verify the endpoint using the Alwaldend server issuer
 
 ### Requirement: Workflow-declared evaluation inputs
 
@@ -164,3 +170,26 @@ The evaluator SHALL apply case inputs through the roles declared in the generate
 
 - **WHEN** an editable canvas and a fixed reference crop both start at 512 pixels wide
 - **THEN** the evaluator SHALL resize the declared canvas while preserving the crop
+
+### Requirement: Resolved worker compatibility
+
+Reuse checks SHALL depend on the resolved installation of the selected profile and SHALL ignore formatting and settings that do not affect that installation.
+
+#### Scenario: Equivalent configuration
+
+- **WHEN** only formatting or an unrelated profile changes
+- **THEN** the retained installation is eligible for reuse
+
+### Requirement: Rental authentication lifetime
+
+The evaluator SHALL check fresh issuance access before paying for each rental and use a fresh session to request its certificate. It SHALL generate temporary web credentials for client requests and deliver only the password verifier to the installer.
+
+#### Scenario: Queued rental
+
+- **WHEN** the next rental starts after the first token expires
+- **THEN** it can obtain a certificate without the initial session or a personal login
+
+#### Scenario: Lost issuance access
+
+- **WHEN** the controller cannot confirm permission to issue a certificate
+- **THEN** it skips the paid create request and reports the failure

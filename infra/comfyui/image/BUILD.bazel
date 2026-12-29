@@ -1,0 +1,403 @@
+load("@aspect_bazel_lib//lib:jq.bzl", "jq")
+load("@bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@bazel_lib//lib:transitions.bzl", "platform_transition_filegroup")
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@com_alwaldend_src_imagegen_pip//:requirements.bzl", runtime = "all_whl_requirements_by_package")
+load("@com_alwaldend_src_res4lyf_pip//:requirements.bzl", res4lyf = "all_whl_requirements_by_package")
+load("@rules_distroless//distroless:defs.bzl", "cacerts", "flatten")
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
+load("@rules_pkg//pkg:mappings.bzl", "REMOVE_BASE_DIRECTORY", "pkg_attributes", "pkg_files", "strip_prefix")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("@rules_python//python/uv:lock.bzl", "lock")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("//infra/images/defs:publish.bzl", "images_local_publish")
+load("//tools/oci:defs.bzl", "oci_layer")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+exports_files(
+    ["uv.lock"],
+    visibility = ["//:__pkg__"],
+)
+
+exports_files(
+    ["images.json"],
+    visibility = ["//infra/comfyui:__pkg__"],
+)
+
+go_library(
+    name = "worker_lib",
+    srcs = [
+        "doc.go",
+        "main.go",
+        "profile.go",
+    ],
+    embedsrcs = ["traefik.yaml.tmpl"],
+    importpath = "git.alwaldend.com/alwaldend/src/infra/comfyui/image",
+    deps = ["//infra/images/worker"],
+)
+
+go_binary(
+    name = "worker",
+    embed = [":worker_lib"],
+    pure = "on",
+)
+
+pkg_files(
+    name = "nodes",
+    srcs = [
+        "//third_party/com_github_clownsharkbatwing_res4lyf:source",
+        "//third_party/com_github_cubiq_comfyui_ipadapter_plus:source",
+    ],
+    strip_prefix = strip_prefix.from_root(),
+)
+
+oci_layer(
+    name = "packages",
+    srcs = [
+        ":nodes",
+        ":res4lyf_files",
+    ],
+    package_dir = "opt/imagegen",
+    tags = ["manual"],
+)
+
+pkg_tar(
+    name = "poses",
+    srcs = ["//third_party/com_civitai_chrgriffin_openposes:comfyui_inputs"],
+    package_dir = "poses",
+)
+
+pkg_files(
+    name = "interpolation",
+    srcs = ["//third_party/com_github_k4yt3x_video2x:portable_appimage"],
+    attributes = pkg_attributes(mode = "0755"),
+    renames = {"//third_party/com_github_k4yt3x_video2x:portable_appimage": "Video2X.AppImage"},
+)
+
+oci_layer(
+    name = "auxiliary",
+    srcs = [":interpolation"],
+    package_dir = "opt/imagegen",
+    tags = ["manual"],
+    deps = [
+        ":poses",
+        "//projects/comfyui_tools/nodes/danbooru_tag_search:installation",
+        "//third_party/co_huggingface_claquasse_anima_control_pose:installation",
+    ],
+)
+
+pkg_files(
+    name = "sources",
+    srcs = [
+        "//infra/comfyui:config.json",
+        "//projects/comfyui_tools:node_sources",
+        "//projects/comfyui_tools/workflows:catalog",
+    ],
+    renames = {
+        "//infra/comfyui:config.json": "config.json",
+        "//projects/comfyui_tools:node_sources": "nodes",
+        "//projects/comfyui_tools/workflows:catalog": "workflows",
+    },
+)
+
+oci_layer(
+    name = "catalog",
+    srcs = [":sources"],
+    package_dir = "opt/imagegen",
+)
+
+oci_layer(
+    name = "traefik",
+    srcs = ["@io_traefik_traefik_linux_x86_64//:traefik_filegroup"],
+    mode = "0755",
+    package_dir = "usr/local/bin",
+)
+
+oci_layer(
+    name = "executable",
+    srcs = [":worker"],
+    mode = "0755",
+    package_dir = "opt/imagegen",
+)
+
+cacerts(
+    name = "certificates",
+    package = "@ubuntu_packages//ca-certificates:data",
+    tags = ["manual"],
+)
+
+flatten(
+    name = "runtime",
+    deduplicate = True,
+    tags = ["manual"],
+    tars = [
+        "@ubuntu_packages//libdb5.3t64",
+        "@ubuntu_packages//libexpat1",
+        "@ubuntu_packages//libgdbm6t64",
+        "@ubuntu_packages//libgl1",
+        "@ubuntu_packages//libglvnd0",
+        "@ubuntu_packages//libglx0",
+        "@ubuntu_packages//libncursesw6",
+        "@ubuntu_packages//libpython3.12-minimal",
+        "@ubuntu_packages//libpython3.12-stdlib",
+        "@ubuntu_packages//libreadline8t64",
+        "@ubuntu_packages//libsqlite3-0",
+        "@ubuntu_packages//libuuid1",
+        "@ubuntu_packages//libvulkan1",
+        "@ubuntu_packages//libx11-6",
+        "@ubuntu_packages//libx11-data",
+        "@ubuntu_packages//libxau6",
+        "@ubuntu_packages//libxcb1",
+        "@ubuntu_packages//libxdmcp6",
+        "@ubuntu_packages//libxext6",
+        "@ubuntu_packages//python3-minimal",
+        "@ubuntu_packages//python3.12-minimal",
+    ],
+)
+
+# Keep the large binary layers reusable across application updates.
+_CUDA = [name for name in runtime if name.startswith("nvidia_")]
+
+_TORCH = [
+    "torch",
+    "torchvision",
+    "triton",
+]
+
+_LAYERS = {
+    "cuda": _CUDA,
+    "pytorch": _TORCH,
+    "packages": [name for name in runtime if name not in _CUDA + _TORCH],
+}
+
+# Ubuntu supplies the worker interpreter independently of the host toolchain.
+platform(
+    name = "worker_platform",
+    constraint_values = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    flags = ["--@rules_python//python/config_settings:python_version=3.12.13"],
+)
+
+_WHEELS = {
+    layer: ["@com_alwaldend_src_imagegen_pip//%s:extracted_whl_files" % name for name in packages]
+    for layer, packages in _LAYERS.items()
+} | {
+    "res4lyf": ["@com_alwaldend_src_res4lyf_pip//%s:extracted_whl_files" % name for name in res4lyf],
+}
+
+[
+    platform_transition_filegroup(
+        name = layer + "_wheels",
+        srcs = wheels,
+        target_platform = ":worker_platform",
+    )
+    for layer, wheels in _WHEELS.items()
+]
+
+# pkg_files assigns one mode to an entire directory. Keep the programs
+# invoked by Torch and Triton executable without marking libraries as tools.
+_PYTORCH_TOOLS = [
+    "site-packages/torch/bin/**",
+    "site-packages/triton/FileCheck",
+    "site-packages/triton/backends/nvidia/bin/**",
+]
+
+[
+    copy_to_directory(
+        name = layer + "_installed",
+        srcs = [":" + layer + "_wheels"],
+        exclude_srcs_patterns = [
+            "**/__pycache__/**",
+            "**/test/**",
+            "**/tests/**",
+            "site-packages/nvidia/*/include/**",
+            "site-packages/torch/include/**",
+        ] + (_PYTORCH_TOOLS if layer == "pytorch" else []),
+        include_external_repositories = ["**"],
+        include_srcs_patterns = ["site-packages/**"],
+        replace_prefixes = {"site-packages/": ""},
+        tags = ["manual"],
+    )
+    for layer in _WHEELS
+]
+
+copy_to_directory(
+    name = "pytorch_tools",
+    srcs = [":pytorch_wheels"],
+    include_external_repositories = ["**"],
+    include_srcs_patterns = _PYTORCH_TOOLS,
+    replace_prefixes = {"site-packages/": ""},
+    tags = ["manual"],
+)
+
+pkg_files(
+    name = "pytorch_executables",
+    srcs = [":pytorch_tools"],
+    attributes = pkg_attributes(mode = "0755"),
+    renames = {":pytorch_tools": REMOVE_BASE_DIRECTORY},
+)
+
+pkg_tar(
+    name = "pytorch_bin",
+    srcs = [":pytorch_executables"],
+    tags = ["manual"],
+)
+
+[
+    pkg_files(
+        name = layer + "_files",
+        srcs = [":" + layer + "_installed"],
+        prefix = "python" if layer == "res4lyf" else "",
+        renames = {":" + layer + "_installed": REMOVE_BASE_DIRECTORY},
+    )
+    for layer in _WHEELS
+]
+
+[
+    oci_layer(
+        name = layer + "_layer",
+        srcs = [":" + layer + "_files"],
+        package_dir = "usr/local/lib/python3.12/dist-packages",
+        tags = ["manual"],
+        deps = [":pytorch_bin"] if layer == "pytorch" else [],
+    )
+    for layer in _LAYERS
+]
+
+pkg_files(
+    name = "comfyui_source",
+    srcs = ["@com_github_comfy_org_comfyui_gpu//:source"],
+    strip_prefix = strip_prefix.from_root(),
+)
+
+oci_layer(
+    name = "comfyui",
+    srcs = [":comfyui_source"],
+    package_dir = "opt/ComfyUI",
+    tags = ["manual"],
+)
+
+_WORKER_LAYERS = [
+    ":cuda_layer",
+    ":pytorch_layer",
+    ":packages_layer",
+    ":comfyui",
+    ":packages",
+    ":auxiliary",
+    ":traefik",
+    ":catalog",
+    ":executable",
+]
+
+oci_image(
+    name = "image",
+    base = "//infra/images/defs/base/ubuntu:image",
+    entrypoint = ["/opt/imagegen/worker"],
+    env = {
+        "LD_LIBRARY_PATH": "/usr/local/nvidia/lib64:/usr/local/nvidia/lib",
+        "NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics",
+        "NVIDIA_VISIBLE_DEVICES": "all",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "SSL_CERT_FILE": "/etc/ssl/certs/ca-certificates.crt",
+    },
+    tags = ["manual"],
+    tars = [
+        "//infra/images/worker:runtime",
+        ":runtime",
+        ":certificates",
+    ] + _WORKER_LAYERS,
+)
+
+sh_binary(
+    name = "smoke",
+    srcs = ["smoke.sh"],
+    args = [
+        "$(location :image)",
+        "$(location //infra/images/defs/base/ubuntu:image)",
+        str(len(_WORKER_LAYERS)),
+    ],
+    data = [
+        ":image",
+        "//infra/images/defs/base/ubuntu:image",
+    ],
+    tags = ["manual"],
+)
+
+images_local_publish(
+    name = "publish",
+    layout = ":image",
+    release = "images.json",
+)
+
+jq(
+    name = "references",
+    srcs = ["images.json"],
+    out = "references.txt",
+    args = ["--raw-output"],
+    filter = ".tags[]",
+)
+
+oci_load(
+    name = "load",
+    image = ":image",
+    repo_tags = ":references",
+    tags = ["manual"],
+)
+
+jq(
+    name = "publication_digest",
+    srcs = [":publish_inventory"],
+    out = "publication_digest.txt",
+    args = ["--raw-output"],
+    filter = ".images[0].digest",
+)
+
+diff_test(
+    name = "publication_test",
+    file1 = ":publication_digest",
+    file2 = ":image.digest",
+    tags = ["manual"],
+)
+
+go_test(
+    name = "worker_test",
+    size = "medium",
+    srcs = ["main_test.go"],
+    data = [
+        ":auxiliary",
+        ":catalog",
+        ":packages",
+        ":traefik",
+    ],
+    embed = [":worker_lib"],
+    env = {
+        "AUXILIARY": "$(rlocationpath :auxiliary)",
+        "CATALOG": "$(rlocationpath :catalog)",
+        "PACKAGES": "$(rlocationpath :packages)",
+        "TRAEFIK": "$(rlocationpath :traefik)",
+    },
+    deps = [
+        "@com_github_klauspost_compress//zstd",
+        "@org_golang_x_crypto//bcrypt",
+        "@org_golang_x_net//websocket",
+        "@rules_go//go/runfiles",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/comfyui:__pkg__"],
+)
+
+lock(
+    name = "uv_lock",
+    srcs = ["pyproject.toml"],
+    out = "uv.lock",
+    python_version = "3.12.13",
+)

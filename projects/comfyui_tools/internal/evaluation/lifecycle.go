@@ -107,13 +107,29 @@ func cleanup(ctx context.Context, api *vastclient.Client, owner string) error {
 	}
 }
 
+// rentalClient closes the team key lookup session before the long-running evaluation starts.
+func rentalClient(ctx context.Context, options Options) (*vastclient.Client, error) {
+	if options.AL == "" || options.VaultConfig == "" || options.Vault == "" || options.VastKeyPath == "" {
+		return nil, errors.New("evaluation requires component authentication and the team key path")
+	}
+	key, err := runVault(ctx, options, "kv", "get", "-mount=secrets", "-field=api_key", options.VastKeyPath)
+	if err != nil {
+		return nil, fmt.Errorf("read evaluation team key: %w", err)
+	}
+	api, err := vastclient.New(vastclient.Options{Endpoint: options.Endpoint, APIKey: strings.TrimSpace(string(key))})
+	if err != nil {
+		return nil, fmt.Errorf("configure rental API: %w", err)
+	}
+	return api, nil
+}
+
 // Cleanup executes the same namespace-wide sweep used at the end of Run.
 func Cleanup(ctx context.Context, options Options) error {
 	configuration, err := loadConfiguration(options.Configuration, nil)
 	if err != nil {
 		return fmt.Errorf("configure cleanup: %w", err)
 	}
-	api, err := vastclient.New(vastclient.Options{Endpoint: options.Endpoint, APIKey: os.Getenv("VAST_API_KEY")})
+	api, err := rentalClient(ctx, options)
 	if err != nil {
 		return fmt.Errorf("configure cleanup client: %w", err)
 	}
@@ -134,6 +150,8 @@ type preparedRental struct {
 	rental rental
 	// hardware supplies approved offer constraints.
 	hardware hardware
+	// issuer selects the Vault role for this rental.
+	issuer issuer
 	// startup contains the encoded instance inputs and their installation fingerprint.
 	startup compiledStartup
 	// query retains the shared image-compatible filters for this allocation.
@@ -181,6 +199,9 @@ func Run(ctx context.Context, options Options) (resultErr error) {
 		options.Progress = io.Discard
 	}
 	options.logger = log.New(options.Progress, "", 0)
+	if options.TLSInstaller == "" {
+		return errors.New("evaluation requires the the TLS delivery script")
+	}
 	configuration, err := loadConfiguration(options.Configuration, options.Groups)
 	if err != nil {
 		return fmt.Errorf("configure evaluation: %w", err)
@@ -232,7 +253,7 @@ func Run(ctx context.Context, options Options) (resultErr error) {
 	if err := os.Mkdir(directory, 0o700); err != nil {
 		return fmt.Errorf("create run directory: %w", err)
 	}
-	api, err := vastclient.New(vastclient.Options{Endpoint: options.Endpoint, APIKey: os.Getenv("VAST_API_KEY")})
+	api, err := rentalClient(ctx, options)
 	if err != nil {
 		return fmt.Errorf("configure evaluation client: %w", err)
 	}
@@ -270,7 +291,7 @@ func Run(ctx context.Context, options Options) (resultErr error) {
 	if strings.TrimSpace(profiles.Image) == "" {
 		return errors.New("model registry requires an explicit image")
 	}
-	rentals, err := prepareRentals(ctx, options, configuration, profiles, query, directory, credentials{username: os.Getenv("IMAGEGEN_WEB_USERNAME"), password: os.Getenv("IMAGEGEN_WEB_PASSWORD"), huggingface: os.Getenv("HF_TOKEN")})
+	rentals, err := prepareRentals(ctx, options, configuration, profiles, query, directory, os.Getenv("HF_TOKEN"))
 	if err != nil {
 		return fmt.Errorf("prepare evaluation inputs: %w", err)
 	}
@@ -323,6 +344,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 	ctx, cancel := context.WithTimeout(ctx, duration(configuration.MaxLifetimeSeconds))
 	defer cancel()
 	rental := prepared.rental
+	options.password = prepared.startup.password
 	rentalDirectory := filepath.Join(directory, rental.ID)
 	label := prefix(configuration.Owner) + runID + ":" + rental.ID + ":"
 	state := journal{Rental: rental, Label: label, Phase: "planned", StartedAt: time.Now().UTC(), InstallationFingerprint: prepared.startup.fingerprint}
@@ -432,8 +454,11 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 		if err := writeJSON(filepath.Join(rentalDirectory, "offer.json"), selected); err != nil {
 			return fmt.Errorf("save selected offer: %w", err)
 		}
+		if err := prepared.issuer.checkAccess(ctx, options); err != nil {
+			return fmt.Errorf("check certificate access before allocation: %w", err)
+		}
 		createAttempted = true
-		id, err := api.Create(ctx, selected.ID, vastclient.CreateInput{Image: image, Disk: hardware.Disk, Label: label, Runtype: "ssh_direct", State: "running", DockerOptions: prepared.startup.dockerOptions(), Onstart: prepared.startup.command})
+		id, err := api.Create(ctx, selected.ID, vastclient.CreateInput{Image: image, Disk: hardware.Disk, Label: label, Runtype: "args", State: "running", DockerOptions: prepared.startup.options})
 		if err != nil {
 			reconcileContext, reconcileCancel := context.WithTimeout(context.Background(), duration(configuration.CleanupTimeoutSeconds))
 			defer reconcileCancel()
@@ -459,7 +484,7 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 	id := state.InstanceID
 	bootContext, bootCancel := context.WithTimeout(ctx, duration(configuration.BootTimeoutSeconds))
 	defer bootCancel()
-	var endpoint string
+	var endpoint, secured string
 	for {
 		instance, err := api.Get(bootContext, id)
 		if err != nil {
@@ -495,8 +520,24 @@ func runRental(ctx context.Context, api *vastclient.Client, options Options, con
 				return errors.New("rental returned an invalid public IP")
 			}
 			endpoint = (&url.URL{Scheme: "https", Host: net.JoinHostPort(host, strconv.FormatInt(port, 10))}).String()
-			if _, err := callCLI(bootContext, options, endpoint, "--json", "system-stats"); err == nil {
-				break
+			sshPort, err := vastclient.PublishedPort(instance.Ports["22/tcp"])
+			if err != nil {
+				return fmt.Errorf("read rental SSH port: %w", err)
+			}
+			if sshPort > 0 && secured == "" {
+				options.logger.Printf("rental %s: verify the SSH host key for [%s]:%d before certificate delivery", rental.ID, host, sshPort)
+				if err := prepared.issuer.deliver(bootContext, options, host, sshPort, prepared.startup); err != nil {
+					return fmt.Errorf("configure rental HTTPS: %w", err)
+				}
+				secured = endpoint
+			}
+			if secured != "" && secured != endpoint {
+				return errors.New("rental endpoint changed after TLS delivery")
+			}
+			if secured != "" {
+				if _, err := callCLI(bootContext, options, endpoint, "--json", "system-stats"); err == nil {
+					break
+				}
 			}
 		}
 		if err := pause(bootContext, duration(configuration.PollSeconds)); err != nil {
@@ -537,7 +578,7 @@ func workloadEnvironment() []string {
 	var result []string
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
-		if name == "VAST_API_KEY" || name == "HF_TOKEN" || name == "HUGGING_FACE_HUB_TOKEN" || strings.HasPrefix(name, "VAULT_") || strings.HasPrefix(name, "AL_") || name == "TF_CLI_CONFIG_FILE" || strings.HasPrefix(name, "TF_VAR_") {
+		if name == "IMAGEGEN_WEB_USERNAME" || name == "IMAGEGEN_WEB_PASSWORD" || name == "VAST_API_KEY" || name == "HF_TOKEN" || name == "HUGGING_FACE_HUB_TOKEN" || strings.HasPrefix(name, "VAULT_") || strings.HasPrefix(name, "AL_") || name == "TF_CLI_CONFIG_FILE" || strings.HasPrefix(name, "TF_VAR_") {
 			continue
 		}
 		result = append(result, entry)

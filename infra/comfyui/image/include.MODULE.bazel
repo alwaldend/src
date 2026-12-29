@@ -1,0 +1,21 @@
+imagegen_python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+imagegen_python.toolchain(python_version = "3.12.13")
+
+imagegen_pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+imagegen_pip.parse(
+    download_only = True,
+    enable_implicit_namespace_pkgs = True,
+    hub_name = "com_alwaldend_src_imagegen_pip",
+    python_version = "3.12.13",
+    target_platforms = ["linux_x86_64"],
+    uv_lock = "//infra/comfyui/image:uv.lock",
+)
+imagegen_pip.parse(
+    download_only = True,
+    enable_implicit_namespace_pkgs = True,
+    hub_name = "com_alwaldend_src_res4lyf_pip",
+    python_version = "3.12.13",
+    target_platforms = ["linux_x86_64"],
+    uv_lock = "//infra/comfyui/image/res4lyf:uv.lock",
+)
+use_repo(imagegen_pip, "com_alwaldend_src_imagegen_pip", "com_alwaldend_src_res4lyf_pip")

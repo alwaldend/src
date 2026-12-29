@@ -16,7 +16,7 @@ Check for missing assets, changed legacy links, reordered or merged references, 
 
 ## Station trial
 
-The [installation trial](../../../../../../infra/image_gen/openspec/changes/archive/2026-12-26-add-moss-reference-storyboards/design.md)
+The [installation trial](../../../../../../infra/comfyui/openspec/changes/archive/2026-12-26-add-moss-reference-storyboards/design.md)
 used original illustrations of a snowy platform, a traveler, a watercolor
 train and a red suitcase. The two sequence prompts asked for a seated
 traveler and a standing traveler extending an arm.

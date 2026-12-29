@@ -16,7 +16,7 @@ alias(
     name = "comfyui_inputs",
     actual = "@com_civitai_chrgriffin_openposes//:comfyui_inputs",
     tags = ["manual"],
-    visibility = ["//infra/image_gen/ansible:__pkg__"],
+    visibility = ["//infra/comfyui/image:__pkg__"],
 )
 
 docs_filegroup(

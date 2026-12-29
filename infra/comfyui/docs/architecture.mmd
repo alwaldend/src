@@ -1,0 +1,39 @@
+flowchart LR
+    subgraph build["Image build · Bazel"]
+        direction TB
+        files["ComfyUI + nodes<br/>PyTorch + CUDA<br/>Worker + Traefik"]
+        layers["oci_layer"]
+        image["oci_image<br/>Ubuntu 24.04"]
+        registry[("Docker Hub<br/>Tagged image")]
+        files --> layers
+        layers -->|zstd layers| image
+        image -->|Publish| registry
+    end
+
+    subgraph provisioning["Provisioning"]
+        direction TB
+        terraform["Terraform"]
+        vault[("Vault<br/>PKI + login")]
+        host["Vast.ai<br/>GPU host"]
+        worker["Worker<br/>Selected profile"]
+        models[("Hugging Face")]
+        terraform -.->|Save login<br/>Get IP cert| vault
+        terraform -->|Rent GPU| host
+        host -->|Launch| worker
+        terraform -.->|Verified<br/>SSH| worker
+        worker -.->|Fetch weights| models
+    end
+
+    subgraph requests["Requests"]
+        direction TB
+        client(["Browser or CLI"])
+        proxy["Traefik<br/>Basic auth"]
+        comfyui["ComfyUI<br/>Loopback"]
+        workspace[("Workspace<br/>Models + outputs")]
+        client -->|HTTPS| proxy
+        proxy -->|HTTP| comfyui
+        comfyui --> workspace
+    end
+
+    build -->|Image| provisioning
+    provisioning -->|URL| requests

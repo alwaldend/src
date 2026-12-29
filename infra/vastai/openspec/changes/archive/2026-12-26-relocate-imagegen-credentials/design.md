@@ -11,7 +11,7 @@ fresh key named `infra_vastai_alwaldend_image_gen`, delivered directly to
 `src_infra_image_gen/vastai`. The new entry deletes all versions on destroy;
 Vault's exact metadata-delete grant is owned by infra/vault. These replacement
 resources were created after the user authorized applying IaC without renting
-capacity. The [component receipt](../../../../../image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#credential-only-deployment)
+capacity. The [component receipt](../../../../../comfyui/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#credential-only-deployment)
 records the reviewed operation. Earlier handoff receipts below describe the
 revoked personal key.
 

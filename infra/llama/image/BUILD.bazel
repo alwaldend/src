@@ -1,10 +1,10 @@
 load("@aspect_bazel_lib//lib:jq.bzl", "jq")
-load("@rules_distroless//distroless:defs.bzl", "cacerts", "flatten")
+load("@rules_distroless//distroless:defs.bzl", "cacerts")
 load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 load("@rules_oci//oci:defs.bzl", "oci_image")
-load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//infra/images/defs:publish.bzl", "images_local_publish")
+load("//tools/oci:defs.bzl", "oci_layer")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -15,9 +15,9 @@ exports_files(
 )
 
 [
-    pkg_tar(
+    oci_layer(
         name = layer,
-        extension = "tar.gz",
+        compression = "gzip",
         package_dir = "opt/" + layer,
         tags = ["manual"],
         deps = ["//third_party/com_github_ggml_org_llama_cpp:" + archive],
@@ -36,7 +36,7 @@ go_library(
         "main.go",
     ],
     importpath = "git.alwaldend.com/alwaldend/src/infra/llama/image",
-    deps = ["@org_golang_x_crypto//ssh"],
+    deps = ["//infra/images/worker"],
 )
 
 go_binary(
@@ -59,13 +59,13 @@ jq(
     filter = ".entrypoint",
 )
 
-pkg_tar(
+oci_layer(
     name = "worker",
     srcs = [
         ":llama-entrypoint",
         "@io_traefik_traefik_linux_x86_64//:traefik_filegroup",
     ],
-    extension = "tar.gz",
+    compression = "gzip",
     mode = "0755",
     package_dir = "usr/local/bin",
     tags = ["manual"],
@@ -96,28 +96,6 @@ cacerts(
     tags = ["manual"],
 )
 
-flatten(
-    name = "runtime",
-    deduplicate = True,
-    tags = ["manual"],
-    tars = [
-        "@ubuntu_packages//libbsd0",
-        "@ubuntu_packages//libcbor0.10",
-        "@ubuntu_packages//libedit2",
-        "@ubuntu_packages//libfido2-1",
-        "@ubuntu_packages//libgomp1",
-        "@ubuntu_packages//libgssapi-krb5-2",
-        "@ubuntu_packages//libk5crypto3",
-        "@ubuntu_packages//libkeyutils1",
-        "@ubuntu_packages//libkrb5-3",
-        "@ubuntu_packages//libkrb5support0",
-        "@ubuntu_packages//libmd0",
-        "@ubuntu_packages//libwrap0",
-        "@ubuntu_packages//openssh-client",
-        "@ubuntu_packages//openssh-server",
-    ],
-)
-
 oci_image(
     name = "image",
     base = "//infra/images/defs/base/ubuntu:image",
@@ -125,7 +103,7 @@ oci_image(
     env = ":runtime_env",
     tags = ["manual"],
     tars = [
-        ":runtime",
+        "//infra/images/worker:runtime",
         ":certificates",
         ":cuda",
         ":server",

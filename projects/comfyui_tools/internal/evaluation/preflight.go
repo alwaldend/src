@@ -6,18 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"strings"
 )
-
-// credentials stays in memory and is never part of a journal or report.
-type credentials struct {
-	// username is the component's Vault-owned HTTPS login name.
-	username string
-	// password is the component's Vault-owned HTTPS password.
-	password string
-	// huggingface optionally authorizes already-approved gated model downloads.
-	huggingface string
-}
 
 // offerQuery resolves the shared search policy before the run can contact Vast.ai.
 func offerQuery(path string, configuration configuration) (map[string]any, error) {
@@ -57,7 +46,10 @@ func offerQuery(path string, configuration configuration) (map[string]any, error
 }
 
 // prepareRentals compiles every local input before any allocation is possible.
-func prepareRentals(ctx context.Context, options Options, configuration configuration, profiles registry, query map[string]any, directory string, login credentials) ([]preparedRental, error) {
+func prepareRentals(ctx context.Context, options Options, configuration configuration, profiles registry, query map[string]any, directory string, huggingface string) ([]preparedRental, error) {
+	if profiles.TLS.Backend == "" || profiles.TLS.Role == "" || profiles.TLS.CommonName == "" || profiles.TLS.Seconds <= 0 {
+		return nil, fmt.Errorf("missing rental certificate settings")
+	}
 	var rentals []preparedRental
 	for _, selection := range groupRentals(configuration.Jobs) {
 		model, found := profiles.Models[selection.ModelProfile]
@@ -73,21 +65,17 @@ func prepareRentals(ctx context.Context, options Options, configuration configur
 				return nil, fmt.Errorf("validate workload %q: %w", workload.ID, err)
 			}
 		}
-		jobLogin := login
-		if selection.ModelProfile != "flux" {
-			jobLogin.huggingface = ""
-		}
-		startup, err := prepareStartup(ctx, options, profiles, model, filepath.Join(directory, "render-"+selection.ID), jobLogin)
+		startup, err := prepareStartup(ctx, options, profiles, selection.ModelProfile, filepath.Join(directory, "render-"+selection.ID), huggingface)
 		if err != nil {
 			return nil, fmt.Errorf("compile rental %q provisioning: %w", selection.ID, err)
 		}
 		// Workers add hardware predicates to their own top-level query.
-		rentals = append(rentals, preparedRental{rental: selection, hardware: hardware, startup: startup, query: maps.Clone(query)})
+		rentals = append(rentals, preparedRental{issuer: profiles.TLS, rental: selection, hardware: hardware, startup: startup, query: maps.Clone(query)})
 	}
 	return rentals, nil
 }
 
-// Check validates real packaged inputs with public dummy login values and no API client.
+// Check validates real packaged inputs with a dummy publisher token and no API client.
 func Check(ctx context.Context, options Options) error {
 	configuration, err := loadConfiguration(options.Configuration, options.Groups)
 	if err != nil {
@@ -107,13 +95,13 @@ func Check(ctx context.Context, options Options) error {
 	if err != nil {
 		return fmt.Errorf("check evaluation offers: %w", err)
 	}
-	rentals, err := prepareRentals(ctx, options, configuration, profiles, query, options.Output, credentials{username: "imagegen", password: strings.Repeat("x", 48)})
+	rentals, err := prepareRentals(ctx, options, configuration, profiles, query, options.Output, "offline")
 	if err != nil {
 		return fmt.Errorf("validate packaged evals: %w", err)
 	}
 	var summaries []map[string]any
 	for _, prepared := range rentals {
-		summaries = append(summaries, map[string]any{"rental": prepared.rental, "startup_bytes": len(prepared.startup.command), "docker_options_bytes": len(prepared.startup.dockerOptions()), "limit_bytes": 16384})
+		summaries = append(summaries, map[string]any{"rental": prepared.rental, "startup_bytes": 0, "docker_options_bytes": len(prepared.startup.options), "limit_bytes": 16384})
 	}
 	if err := writeJSON(filepath.Join(options.Output, "configuration-check.json"), map[string]any{"rentals": summaries, "workloads": configuration.Jobs, "live_operations": 0, "gpu_acceptance": false}); err != nil {
 		return fmt.Errorf("save configuration check: %w", err)

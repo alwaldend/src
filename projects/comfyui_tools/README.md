@@ -9,7 +9,7 @@ This project owns reusable ComfyUI nodes, workflows and evaluation tooling. Each
 own directory under nodes/, with its implementation, test and
 README. Workflow definitions are grouped by model under workflows/. Their [model catalog](workflows/models.json) defines model profiles and download metadata shared with deployment. Evaluation code and reusable cases live here; run configuration and deployment,
 model downloads, credentials and rental state belong to
-[image-generation infrastructure](../../infra/image_gen/README.md). The
+[image-generation infrastructure](../../infra/comfyui/README.md). The
 [repository CLI and local launchers](../../tools/comfyui/README.md) remain in
 `tools/comfyui`.
 
@@ -21,7 +21,7 @@ Juggernaut XL v9, NoobAI XL 1.1, Illustrious XL v2.0-STABLE, HiDream-I1 Full,
 full Chroma, MOSS-Image and archived Chroma Flash examples. All files use `<type-and-qualifiers>-<profile>.json`; the saved
 workflow name uses that same basename. Load a matching JSON in ComfyUI or pass it to the
 authenticated infrastructure CLI. Each graph requires its matching models and
-nodes; the rental's [model profile](../../infra/image_gen/tf_setup/README.md#download-models)
+nodes; the rental's [model profile](../../infra/comfyui/tf_setup/README.md#download-models)
 selects which files to install. Keeping a workflow here does not install its
 dependencies or establish runtime acceptance.
 
@@ -95,7 +95,7 @@ load matching model adapters and preserve the publisher's reference positioning.
 All sequences reuse the same original reference inputs per prompt and keep
 progress plus uniquely grouped filenames. Both families expose output size
 and native sampling controls. At CFG 1 their sequence negative output is
-unused. See the [model options](../../infra/image_gen/tf_setup/README.md#additional-model-options)
+unused. See the [model options](../../infra/comfyui/tf_setup/README.md#additional-model-options)
 for workflow names, reference roles and starting settings. Source and offline
 packaging are available; GPU compatibility and reference quality are untested.
 
@@ -105,7 +105,7 @@ completed without the reported dtype error. This establishes execution for the
 selected runtime; reference fidelity and scene adherence still depend on inputs
 and guidance settings. The original WCT paths produced softer images in this
 check than the adapter path. Deployment evidence belongs to the
-[owning infrastructure record](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#replacement-gpu-acceptance).
+[owning infrastructure record](../../infra/comfyui/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#replacement-gpu-acceptance).
 
 For FLUX.2 dev 32B, use `txt2img-flux2-dev` without a reference,
 `ref-flux2-dev` with one image, or `ref-multi-flux2-dev`
@@ -128,7 +128,7 @@ composition; the style path guides style from fresh noise and does not promise
 character identity. The archived `*-chroma` workflows retain their Flash
 defaults as archived examples.
 
-The [full Chroma GPU acceptance](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
+The [full Chroma GPU acceptance](../../infra/comfyui/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#full-chroma-deployment-on-rtx-pro-5000)
 verifies execution and ordered outputs, with significant visual limits: img2img
 can preserve the source too strongly, the style guide can blur detail, and comic
 wording can elicit extra panels and lettering. Start with native text-to-image;
@@ -201,7 +201,7 @@ scheduler and CFG 4. Anima accepts illustration descriptions, tags or both.
 - `prompt-seq-ref-multi-anima` starts each panel from the same blend
   of two uploaded reference images. Its App exposes the blend and denoise controls.
 
-See the [Anima profile](../../infra/image_gen/tf_setup/README.md#anima-base-v1)
+See the [Anima profile](../../infra/comfyui/tf_setup/README.md#anima-base-v1)
 for managed installation.
 
 ## Krea 2 Turbo
@@ -233,7 +233,7 @@ for the same positive-only prediction.
 Style workflows apply the Krea 2 style-reference LoRA. For sequences, enter
 one prompt per nonempty line and put details that apply to every panel in
 the shared context. See [prompt sequences](#prompt-sequences) for output
-files and the [rental profile](../../infra/image_gen/tf_setup/README.md#krea-2-turbo)
+files and the [rental profile](../../infra/comfyui/tf_setup/README.md#krea-2-turbo)
 for installation.
 
 ## MOSS-Image examples
@@ -283,12 +283,12 @@ Control variants reuse the selected maps. Panels are independent generations,
 with no joint attention or guaranteed character continuity. Sampling defaults
 and reference requirements match the corresponding single-image examples.
 
-The image-generation Ansible stage installs the selected examples.
+The worker image supplies the selected examples.
 You can also save a generated workflow through the authenticated API, for example:
 
 ```sh
 bazel build //projects/comfyui_tools/workflows:catalog
-bazel run //infra/image_gen:comfy -- workflow save \
+bazel run //infra/comfyui:comfy -- workflow save \
   "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/moss-image/prompt-seq-moss-image.json" \
   --name prompt-seq-moss-image --where local
 ```
@@ -298,7 +298,7 @@ workflows without replacing the running rental or changing its startup command.
 
 These are editable examples, not guarantees of exact edits, layout or reference
 fidelity. Actual GPU execution and its limitations belong to the
-[deployment record](../../infra/image_gen/openspec/changes/archive/2026-12-26-add-moss-image-examples/design.md).
+[deployment record](../../infra/comfyui/openspec/changes/archive/2026-12-26-add-moss-image-examples/design.md).
 
 ### MOSS storyboards
 
@@ -352,7 +352,7 @@ The text-to-image and prompt-only sequence Apps expose prompt, size and
 sampling controls. The storyboard Apps use the first image or pose guide
 for framing and expose the references, edit checkpoint and instructions.
 The sequence requires the first-party [Prompt Sequence node](nodes/prompt_sequence/README.md).
-The [image-generation Ansible profile](../../infra/image_gen/ansible/README.md)
+The [worker profile](../../infra/comfyui/tf_setup/README.md)
 installs the models, node and workflow files.
 
 ## Qwen-Image-2.1
@@ -370,12 +370,12 @@ workflow:
 The graphs start at 1024 pixels, 25 Euler steps, simple scheduling, and CFG 1.
 Set CFG above 1 to use the negative prompt. Edit workflows derive the output
 aspect ratio from the first reference. Prompt Sequence exports independent
-results together. See the [model profile](../../infra/image_gen/tf_setup/README.md#qwen-image-21)
+results together. See the [model profile](../../infra/comfyui/tf_setup/README.md#qwen-image-21)
 for installation.
 
 ### Qwen-Image 2.1 Omni
 
-Select `qwen-image-2-1-omni` with the [Ansible model profile selector](../../infra/image_gen/ansible/README.md#run-the-playbook).
+Select `qwen-image-2-1-omni` with the [Terraform model profile selector](../../infra/comfyui/tf_setup/README.md#rent-and-connect).
 It installs the [ChatR Labs FP8 checkpoint](https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized)
 and uses the Qwen-Image 2.1 text encoder and VAE.
 
@@ -402,7 +402,7 @@ decomposition uses CFG 2 and the separate Design-Layer checkpoint. The editable
 graphs also let you select the bundled INT8 Design checkpoint to reduce
 memory pressure.
 
-[Profile installation](../../infra/image_gen/tf_setup/README.md#ming-image-02-design)
+[Profile installation](../../infra/comfyui/tf_setup/README.md#ming-image-02-design)
 
 ## MiniMax H3 Video
 
@@ -458,7 +458,7 @@ bazel test //projects/comfyui_tools/workflows:format_test
 Native JSON is generated beneath
 `bazel-bin/projects/comfyui_tools/workflows/catalog/<profile>/` at the documented names.
 Edit Libsonnet source rather than generated JSON. The evaluator reads that directory directly.
-Ansible and documentation package its contents under their workflow directories. The pinned Jsonnet compiler and
+The worker and documentation package its contents under their workflow directories. The pinned Jsonnet compiler and
 formatter are build tools and are never installed on the rental. To format an
 edited source, pass its absolute path to
 `bazel run //tools/jsonnet:format -- --in-place /absolute/path/to/source.libsonnet`.
@@ -497,8 +497,7 @@ canvas. Each run saves one PNG with native generation metadata.
 
 Offline graph and deployment checks do not establish sketch fidelity, anatomical
 correctness or precise pose edits. GPU inference for these new graphs has not
-been performed. Profile selection stages the files through the normal Ansible
-deployment; importing an App does not install its model weights.
+been performed. Profile selection stages the files at worker startup. Importing an App does not install its model weights.
 
 ## NoobAI image sequence App
 
@@ -507,9 +506,7 @@ into ComfyUI. It opens in native App mode with a reference uploader, shared
 appearance/style text, an action editor and a results gallery. Use **Graph Mode**
 to inspect its editable graph. The App targets frontend 1.57.6, bundled with the
 configured ComfyUI v0.44.0. Its `.app.json` filename also identifies it in ComfyUI's
-Apps list. NoobAI workflows are saved through the authenticated workflow API after
-boot, keeping its startup within the provider limit. The complete catalog remains
-generated and importable; model and node installation still uses normal provisioning.
+Apps list. The worker seeds the NoobAI workflows from the image on first use.
 The matching `image-seq-noobai.json` opens the same graph in Graph
 Mode. It requires the NoobAI checkpoint, approved SDXL Plus
 adapter/CLIP vision weights and the first-party `image_sequence` module; an imported
@@ -571,14 +568,12 @@ SDXL adapter can overwhelm this checkpoint at stronger weights. Shared appearanc
 tags and previous-image continuation provide additional continuity; exact identity
 across fresh scenes and precise pose edits are not guaranteed.
 
-After an authorized NoobAI deployment, use the infrastructure owner's
-[in-place update](../../infra/image_gen/ansible/README.md) to install the node,
-approved Canny checkpoint, App and RIFE engine. NoobAI defers this node's source
-and workflow documents to that stage to keep startup below its payload limit.
+The [worker image](../../infra/comfyui/image/README.md) includes the node,
+App and RIFE engine. The NoobAI profile downloads the approved Canny weights.
 The App can also be refreshed through the authenticated workflow API:
 
 ```sh
-bazel run //infra/image_gen:comfy -- workflow save \
+bazel run //infra/comfyui:comfy -- workflow save \
   "$PWD/bazel-bin/projects/comfyui_tools/workflows/catalog/noobai/image-seq-noobai.app.json" \
   --name image-seq-noobai.app --where local
 ```
@@ -812,15 +807,15 @@ smooths accepted poses and cannot repair malformed hands. The assembly node
 also accepts any native IMAGE batch of 2 to 128 keyframes. Each input is retained
 as a PNG. The older chained Qwen GIF workflows remain available for comparison.
 
-The image-generation Ansible deployment packages the selected node sources and
-workflow files through Bazel and installs them with the shared `comfyui_tools` role. This project
+The worker image packages the node sources and workflow files through Bazel.
+This project
 does not own the upstream ComfyUI CLI, server image or infrastructure state.
 
 ## Offline validation
 
 ```sh
 bazel test //projects/comfyui_tools/nodes/prompt_sequence:prompt_sequence_test
-bazel test //infra/image_gen/tf_setup:tf_tests.test_test
+bazel test //infra/comfyui/tf_setup:tf_tests.test_test
 ```
 
 These checks exercise node behavior and Terraform's packaged workflow inputs.
@@ -842,7 +837,7 @@ covers queue observation, feedback and result review.
 The evaluator runs independent, bounded rental workloads using the existing
 Vast SDK and ComfyUI CLI. Reusable [cases](evals/README.md) include the supplied
 thorn-landscape artwork prompt/reference and the plush-petting GIF reference.
-[Infrastructure composition](../../infra/image_gen/evals/README.md) owns the
+[Infrastructure composition](../../infra/comfyui/evals/README.md) owns the
 run matrix, credentials, limits and final/manual cleanup targets. No personal
 Terraform state is read or changed. All executable code stays in this project.
 

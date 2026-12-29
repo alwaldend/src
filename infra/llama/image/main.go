@@ -12,13 +12,12 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"os/user"
 	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
-	"golang.org/x/crypto/ssh"
+	"git.alwaldend.com/alwaldend/src/infra/images/worker"
 )
 
 // asset describes a companion file selected by the rental profile.
@@ -51,13 +50,8 @@ func decodeBoot(raw string) (bootConfig, error) {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return cfg, fmt.Errorf("decode rental inputs: %w", err)
 	}
-	publicKey := strings.TrimSpace(os.Getenv("SSH_PUBLIC_KEY"))
-	key, _, options, rest, err := ssh.ParseAuthorizedKey([]byte(publicKey))
-	if err != nil || len(options) != 0 || len(rest) != 0 || strings.ContainsAny(publicKey, "\r\n") {
-		return cfg, errors.New("SSH_PUBLIC_KEY must contain one OpenSSH public key without options")
-	}
-	cfg.authorizedKey = string(ssh.MarshalAuthorizedKey(key))
-	return cfg, nil
+	cfg.authorizedKey, err = worker.AccountKey()
+	return cfg, err
 }
 
 // main forwards server arguments unchanged and preserves child exit codes.
@@ -75,38 +69,6 @@ func main() {
 	}
 }
 
-// startSSH supplies the account and host key normally created by Debian postinst.
-func startSSH(ctx context.Context, key string) (*exec.Cmd, error) {
-	if _, err := user.Lookup("sshd"); err != nil {
-		if err := child(ctx, "useradd", "--system", "--no-create-home", "--home-dir", "/run/sshd", "--shell", "/usr/sbin/nologin", "sshd").Run(); err != nil {
-			return nil, fmt.Errorf("create privilege separation user: %w", err)
-		}
-	}
-	if err := os.MkdirAll("/run/sshd", 0o755); err != nil {
-		return nil, fmt.Errorf("create privilege separation directory: %w", err)
-	}
-	if err := os.WriteFile("/run/authorized_keys", []byte(key), 0o600); err != nil {
-		return nil, fmt.Errorf("install operator key: %w", err)
-	}
-	const host = "/etc/ssh/ssh_host_ed25519_key"
-	if _, err := os.Stat(host); errors.Is(err, os.ErrNotExist) {
-		if err := child(ctx, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", host).Run(); err != nil {
-			return nil, fmt.Errorf("generate host key: %w", err)
-		}
-	}
-	if err := child(ctx, "ssh-keygen", "-lf", host+".pub").Run(); err != nil {
-		return nil, fmt.Errorf("report host fingerprint: %w", err)
-	}
-	daemon := child(ctx, "/usr/sbin/sshd", "-D", "-e", "-f", "/dev/null", "-h", host,
-		"-o", "AuthorizedKeysFile=/run/authorized_keys", "-o", "AuthenticationMethods=publickey",
-		"-o", "PermitRootLogin=prohibit-password", "-o", "AllowUsers=root", "-o", "AllowAgentForwarding=no",
-		"-o", "AllowTcpForwarding=local", "-o", "PermitOpen=127.0.0.1:18000")
-	if err := daemon.Start(); err != nil {
-		return nil, fmt.Errorf("start sshd: %w", err)
-	}
-	return daemon, nil
-}
-
 // run prepares the profile before exposing the service.
 func run(ctx context.Context, args []string) error {
 	const dynamic = "/etc/traefik/dynamic"
@@ -119,22 +81,11 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return fmt.Errorf("prepare rental: %w", err)
 		}
-		rental, stop := context.WithCancelCause(ctx)
-		daemon, err := startSSH(rental, cfg.authorizedKey)
+		rental, stop, err := worker.StartSSH(ctx, cfg.authorizedKey, 18000)
 		if err != nil {
-			stop(err)
-			return fmt.Errorf("prepare SSH: %w", err)
+			return err
 		}
-		done := make(chan struct{})
-		go func() {
-			err := daemon.Wait()
-			if err == nil {
-				err = errors.New("unexpected exit")
-			}
-			stop(fmt.Errorf("sshd: %w", err))
-			close(done)
-		}()
-		defer func() { stop(nil); <-done }()
+		defer stop()
 		ctx = rental
 		args = cfg.Args
 		for _, a := range cfg.Assets {

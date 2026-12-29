@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -27,6 +28,9 @@ var imagegenModulePath = flag.String("imagegen-module", "", "Image generation mo
 
 // comfyuiModulePath locates the native ComfyUI wrapper.
 var comfyuiModulePath = flag.String("comfyui-module", "", "ComfyUI module runfile")
+
+// offerModulePath resolves the shared search policy independently of application wrappers.
+var offerModulePath = flag.String("offer-module", "", "Offer module runfile")
 
 // imagegenFixture adds template discovery and creation guards to the rental fixture.
 type imagegenFixture struct {
@@ -70,31 +74,47 @@ func (f *imagegenFixture) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		cuda, ok := query["cuda_max_good"].(map[string]any)
+		if !ok || cuda["gte"] != float64(13) {
+			http.Error(w, "expected CUDA 13 minimum for worker hosts", http.StatusBadRequest)
+			return
+		}
 		memory, ok := query["gpu_ram"].(map[string]any)
 		if !ok || memory["gte"] != float64(32768) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		if f.rental.mode == "empty-offers" {
+		f.rental.mu.Lock()
+		f.offerOrder = fmt.Sprint(query["order"])
+		id, mode := f.offerID, f.rental.mode
+		// The shared query requests one offer. Alternate which one ranks first.
+		if mode == "rerank" {
+			f.offerID = 29
+			if id == 29 {
+				f.offerID = 17
+			}
+		}
+		f.rental.mu.Unlock()
+		if mode == "empty-offers" {
 			fmt.Fprint(w, `{"offers":[]}`)
 			return
 		}
-		f.rental.mu.Lock()
-		f.offerOrder = fmt.Sprint(query["order"])
-		id := f.offerID
-		f.rental.mu.Unlock()
 		if id == 0 {
 			id = 17
 		}
 		tier := `,"hosting_type":1,"verification":"verified"`
-		if f.rental.mode == "uncertified" {
+		if mode == "uncertified" {
 			tier = `,"hosting_type":0,"verification":"verified"`
 		}
-		if f.rental.mode == "missing-tier" {
+		if mode == "missing-tier" {
 			tier = ""
 		}
-		fmt.Fprintf(w, `{"offers":[{"id":%d,"gpu_name":"RTX 5090","num_gpus":1,"gpu_ram":32768,"dph_total":0.25%s}]}`, id, tier)
+		price := 0.25
+		if mode == "overpriced" {
+			price = 2
+		}
+		fmt.Fprintf(w, `{"offers":[{"id":%d,"gpu_name":"RTX 5090","num_gpus":1,"gpu_ram":32768,"dph_total":%g%s}]}`, id, price, tier)
 		return
 	}
 	if r.Method == http.MethodGet && r.URL.Path == "/api/v0/template/" {
@@ -427,6 +447,115 @@ func TestImagegenTemplateRejection(t *testing.T) {
 			writeImagegen(t, h, server.URL+"/api/v0", strings.Repeat("a", 32))
 			h.run(t, false, "plan", "-no-color")
 		})
+	}
+}
+
+// TestReviewedOffer verifies stable selection through apply and maintenance without spare capacity.
+func TestReviewedOffer(t *testing.T) {
+	f := &imagegenFixture{}
+	var searches atomic.Int32
+	market := func(mode string, id int) {
+		f.rental.mu.Lock()
+		defer f.rental.mu.Unlock()
+		f.rental.mode, f.offerID = mode, id
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v0/bundles/" {
+			searches.Add(1)
+			f.ServeHTTP(w, r)
+			return
+		}
+		f.rental.ServeHTTP(w, r)
+	}))
+	defer server.Close()
+	h := newHarness(t, server.URL+"/api/v0")
+	linkRentalModules(t, h, *offerModulePath)
+	write := func(image, certificate string) {
+		t.Helper()
+		config := fmt.Sprintf(`terraform {
+  required_providers { vastai = { source = "alwaldend/vastai" } }
+}
+provider "vastai" { endpoint = %q }
+variable "release" {
+  type = bool
+  default = false
+}
+module "offer" {
+  count = var.release ? 0 : 1
+  source = "./modules/vastai_offer"
+  disk_gb = 20
+  direct_port_count = 2
+  rental_mode = "short"
+  allow_empty = true
+}
+resource "vastai_instance" "gpu" {
+  offer_id = one(module.offer[*].id)
+  lifecycle { ignore_changes = [offer_id] }
+  image = %q
+  disk_gb = 20
+}
+resource "terraform_data" "certificate" {
+  triggers_replace = [vastai_instance.gpu.id, %q]
+}
+output "offer" { value = vastai_instance.gpu.offer_id }
+`, server.URL+"/api/v0", image, certificate)
+		if err := os.WriteFile(filepath.Join(h.directory, "main.tf"), []byte(config), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("fixture/image:1", "first")
+	h.run(t, true, "get", "-no-color")
+	for mode, diagnostic := range map[string]string{
+		"empty-offers": "No eligible offer",
+		"missing-tier": "certified datacenter",
+		"uncertified":  "certified datacenter",
+		"overpriced":   "hourly price limit",
+	} {
+		market(mode, 17)
+		if result := h.run(t, false, "plan", "-no-color"); !strings.Contains(result, diagnostic) {
+			t.Fatalf("unexpected %s plan: %s", mode, result)
+		}
+	}
+	market("rerank", 17)
+	before := searches.Load()
+	h.run(t, true, "apply", "-auto-approve", "-no-color")
+	created := h.run(t, true, "output", "-raw", "offer")
+	if searches.Load() != before+1 || created != "17" {
+		t.Fatal("did not record the selected offer")
+	}
+	market("empty-offers", 17)
+	write("fixture/image:1", "renewed")
+	h.run(t, true, "apply", "-auto-approve", "-no-color")
+	h.run(t, true, "plan", "-detailed-exitcode", "-no-color")
+	renewed := h.run(t, true, "output", "-raw", "offer")
+	if renewed != created {
+		t.Fatal("renewing a certificate changed the offer")
+	}
+	write("fixture/image:2", "renewed")
+	if result := h.run(t, false, "plan", "-no-color"); !strings.Contains(result, "No eligible offer") {
+		t.Fatal("replacement did not require a fresh offer")
+	}
+	market("rerank", 29)
+	before = searches.Load()
+	if result := h.run(t, true, "apply", "-auto-approve", "-no-color"); !strings.Contains(result, "17 -> 29") {
+		t.Fatalf("replacement did not select a new offer: %s", result)
+	}
+	replaced := h.run(t, true, "output", "-raw", "offer")
+	if searches.Load() != before+1 || replaced != "29" {
+		t.Fatal("replacement did not retain the reviewed offer")
+	}
+	h.run(t, true, "plan", "-detailed-exitcode", "-no-color")
+	market("empty-offers", 17)
+	before = searches.Load()
+	h.run(t, true, "apply", "-destroy", "-var=release=true", "-auto-approve", "-no-color")
+	if searches.Load() != before {
+		t.Fatal("destroy searched for replacement capacity")
+	}
+	if dir := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); dir != "" {
+		report := fmt.Sprintf(`{"created":%q,"renewed":%q,"replaced":%q,"live_operations":0}`, created, renewed, replaced)
+		if err := os.WriteFile(filepath.Join(dir, "reviewed-offer.json"), []byte(report), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

@@ -1,0 +1,3 @@
+oci_tools = use_extension("@aspect_bazel_lib//lib:extensions.bzl", "toolchains")
+oci_tools.zstd()
+use_repo(oci_tools, "zstd_toolchains")

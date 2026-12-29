@@ -1,0 +1,10 @@
+[project]
+name = "com-alwaldend-src-imagegen-res4lyf"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = ["matplotlib", "opencv-python-headless", "pywavelets"]
+
+[tool.uv]
+environments = [
+  "python_version == '3.12' and sys_platform == 'linux' and platform_machine == 'x86_64'",
+]

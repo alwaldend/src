@@ -1,0 +1,48 @@
+## MODIFIED Requirements
+
+### Requirement: MOSS bundle and examples
+
+The configuration SHALL provide a selectable `moss-image` profile with immutable
+publisher URLs for both SFT and Base models, a compatible local text encoder,
+VAE, edit adapter and color/depth adapter, and matching text, layout, edit and control examples.
+
+#### Scenario: Provision the requested profile
+
+- **WHEN** the operator deploys the selected profile
+- **THEN** the worker downloads its models to their matching directories and stages
+  the catalog under the ComfyUI user's workflows
+
+### Requirement: Sequence example catalog
+
+The MOSS catalog SHALL include prompt sequences for SFT and Base generation,
+SFT and Base layout, editing and color/depth control. The worker SHALL install
+these examples alongside the individual workflows at startup.
+
+#### Scenario: Start the MOSS profile
+
+- **WHEN** the operator selects the profile at creation
+- **THEN** ComfyUI lists the individual and sequence examples on the rental
+
+#### Scenario: Extend the running instance's examples
+
+- **WHEN** an operator saves additional compatible workflows through the authenticated API
+- **THEN** the worker SHALL preserve those entries on restart
+
+### Requirement: Install the Euler Base variant
+
+The MOSS profile SHALL include the Euler Base variant in its image catalog.
+
+#### Scenario: Install the MOSS workflows
+
+- **WHEN** the worker installs workflows for the MOSS profile
+- **THEN** the Euler Base variant is installed alongside the existing examples
+
+### Requirement: Install the two-reference edit workflow
+
+The MOSS profile SHALL include the two-reference edit workflow in its image
+catalog.
+
+#### Scenario: Deploy the MOSS workflows
+
+- **WHEN** the worker installs the MOSS workflow catalog
+- **THEN** the two-reference and single-image edit workflows are both available

@@ -254,7 +254,7 @@
                 "vae": "ae.safetensors"
             },
             "custom_nodes": ["RES4LYF"],
-            "python_requirements": "res4lyf-requirements.txt",
+            "python_requirements": "image/res4lyf/uv.lock",
             "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
         "qwen": {
@@ -330,7 +330,7 @@
                 "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
             },
             "custom_nodes": ["RES4LYF", "ComfyUI_IPAdapter_plus"],
-            "python_requirements": "res4lyf-requirements.txt",
+            "python_requirements": "image/res4lyf/uv.lock",
             "first_party_nodes": ["prompt_sequence"]
         },
         "flux2-dev": {
@@ -388,7 +388,7 @@
                 "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
             },
             "custom_nodes": ["RES4LYF", "ComfyUI_IPAdapter_plus"],
-            "python_requirements": "res4lyf-requirements.txt",
+            "python_requirements": "image/res4lyf/uv.lock",
             "first_party_nodes": ["prompt_sequence", "image_sequence"],
             "danbooru_tag_search": true,
             "interpolation": true
@@ -416,7 +416,7 @@
                 "clip_vision": "CLIP-ViT-H-14-laion2B-s32B-b79K.safetensors"
             },
             "custom_nodes": ["RES4LYF", "ComfyUI_IPAdapter_plus"],
-            "python_requirements": "res4lyf-requirements.txt",
+            "python_requirements": "image/res4lyf/uv.lock",
             "first_party_nodes": ["prompt_sequence"]
         },
         "hidream-i1-full": {
@@ -443,7 +443,7 @@
                 "vae": "ae.safetensors"
             },
             "custom_nodes": ["RES4LYF"],
-            "python_requirements": "res4lyf-requirements.txt",
+            "python_requirements": "image/res4lyf/uv.lock",
             "first_party_nodes": ["prompt_sequence", "chained_img2img_gif"]
         },
         "uso": {

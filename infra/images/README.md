@@ -46,9 +46,10 @@ separately.
 Local builds include the [Blender worker](../blender/image/README.md) and the
 [Talos NoCloud installer](defs/talos_nocloud/README.md#publish-an-installer).
 
-## Ubuntu, Blender and llama.cpp publication
+## Local image publication
 
-For Ubuntu, Blender and the [llama.cpp worker](../llama/image/README.md), `images.json` lists fully qualified tags.
+For Ubuntu, Blender, the [ComfyUI worker](../comfyui/image/README.md)
+and the [llama.cpp worker](../llama/image/README.md), `images.json` lists fully qualified tags.
 Bazel generates `:publish_inventory` from those tags and the single manifest
 digest in the OCI layout. The Ubuntu pull remains pinned in its module declaration.
 Run `:publish` to publish the Forgejo tags or `:publish_dockerhub` for Docker Hub.
@@ -61,7 +62,16 @@ for the public Linux AMD64 layouts on Docker Hub.
 | ------------------------------------------------------------- | ----------------------------------- |
 | `bazel run //infra/images/defs/base/ubuntu:publish_dockerhub` | `alwaldend/base_ubuntu:24.04`       |
 | `bazel run //infra/blender/image:publish_dockerhub`           | `alwaldend/blender:5.3.1`           |
+| `bazel run //infra/comfyui/image:publish_dockerhub`           | `alwaldend/infra_comfyui:0.44.0-7`  |
 | `bazel run //infra/llama/image:publish_dockerhub`             | `alwaldend/infra_llama:b13578-ssh1` |
+
+## Worker layers
+
+Use [`oci_layer`](../../tools/oci/README.md) for worker file layers.
+The ComfyUI worker uses the Zstandard default. Use Docker Engine 23 or
+newer for Zstandard pulls. Blender and Llama explicitly select gzip to
+preserve their released image digests. Base images and imported system
+layers keep their original compression.
 
 ## Base images
 

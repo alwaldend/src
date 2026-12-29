@@ -1,6 +1,60 @@
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
+load("@rules_python//python:py_test.bzl", "py_test")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":defs.bzl", "oci_layer")
 
 package(transitive_visibility = "//tools:transitive_consumers")
+
+# pkg_tar needs an executable target for the selected execution platform.
+copy_file(
+    name = "zstd",
+    src = "@zstd_toolchains//:resolved_toolchain",
+    out = "zstd_bin",
+    allow_symlink = True,
+    is_executable = True,
+    visibility = ["//:__subpackages__"],
+)
+
+oci_layer(
+    name = "default_layer",
+    testonly = True,
+    srcs = ["README.md"],
+    mode = "0640",
+    package_dir = "example",
+)
+
+[
+    oci_layer(
+        name = compression + "_layer",
+        testonly = True,
+        srcs = ["README.md"],
+        compression = compression,
+        mode = "0640",
+        package_dir = "example",
+    )
+    for compression in [
+        "gzip",
+        "none",
+    ]
+]
+
+py_test(
+    name = "layer_test",
+    size = "small",
+    srcs = ["layer_test.py"],
+    data = [
+        "README.md",
+        ":default_layer",
+        ":gzip_layer",
+        ":none_layer",
+    ],
+    env = {
+        "DEFAULT_LAYER": "$(rootpath :default_layer)",
+        "GZIP_LAYER": "$(rootpath :gzip_layer)",
+        "PLAIN_LAYER": "$(rootpath :none_layer)",
+        "SOURCE": "$(rootpath README.md)",
+    },
+)
 
 docs_filegroup(
     name = "docs",

@@ -19,7 +19,7 @@ pkg_tar(
     srcs = [":node_files"],
     out = "anima_control_lora.tar.gz",
     extension = "tar.gz",
-    visibility = ["//infra/image_gen/ansible:__pkg__"],
+    visibility = ["//infra/comfyui/image:__pkg__"],
 )
 
 docs_filegroup(

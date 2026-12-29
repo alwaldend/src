@@ -1,0 +1,207 @@
+load("@aspect_bazel_lib//lib:jq.bzl", "jq")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config", "al_inject", "al_vault_auth")
+load("//tools/jsonnet:defs.bzl", "jsonnet_to_json")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/ssh:defs.bzl", "ssh_binary")
+load("//tools/vault:defs.bzl", "vault_binary_map")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+load(":credentials.bzl", "COMFYUI_VAST_KEY_PATH")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+ssh_binary(
+    name = "ssh",
+    args = [
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
+    ],
+    configs = [],
+)
+
+exports_files(
+    ["deployment.json"],
+    visibility = ["//infra/vault/tf:__pkg__"],
+)
+
+filegroup(
+    name = "server_ca",
+    srcs = ["//data/ssl/alwaldend.com:ica_servers"],
+    visibility = ["//infra/comfyui:__subpackages__"],
+)
+
+package_group(
+    name = "configuration_acceptance_consumers",
+    packages = ["//projects/vastai_terraform_provider/test/acceptance"],
+)
+
+exports_files(
+    [
+        "install_tls.sh",
+        "docker_options.tftpl",
+    ],
+    visibility = [
+        ":configuration_acceptance_consumers",
+        "//infra/comfyui:__subpackages__",
+    ],
+)
+
+package_group(
+    name = "node_consumers",
+    packages = [
+        "//infra/comfyui",
+        "//infra/comfyui/image",
+    ],
+)
+
+jsonnet_to_json(
+    name = "profiles",
+    src = "configuration.jsonnet",
+    outs = ["profiles.json"],
+    deps = [
+        "deployment.json",
+        "//infra/comfyui/image:images.json",
+        "//projects/comfyui_tools/workflows:models.json",
+    ],
+)
+
+# Retained rentals must match the revisions used to package their nodes.
+jq(
+    name = "rental_configuration",
+    srcs = [
+        "profiles.json",
+        "//third_party/com_github_clownsharkbatwing_res4lyf:revision",
+        "//third_party/com_github_cubiq_comfyui_ipadapter_plus:revision",
+    ],
+    out = "config.json",
+    args = ["--slurp"],
+    filter = "reduce .[] as $part ({}; . * $part)",
+    visibility = [
+        ":configuration_acceptance_consumers",
+        "//infra/comfyui:__subpackages__",
+    ],
+)
+
+filegroup(
+    name = "configuration",
+    srcs = [
+        "config.json",
+    ],
+    visibility = [
+        ":configuration_acceptance_consumers",
+        "//infra/comfyui:__subpackages__",
+    ],
+)
+
+al_vault_auth(
+    name = "auth",
+    approle = "src_infra_comfyui",
+    extends = "//tools/al:auth",
+    visibility = ["//infra/comfyui:__subpackages__"],
+)
+
+vault_tf_backend(
+    name = "tf_backend_setup",
+    labels = {"tf": "setup"},
+    path = "alwaldend.com/vault1/approles/src_infra_comfyui/tf_backend/setup",
+)
+
+al_inject(
+    name = "rental_auth",
+    labels = {"tf": "setup"},
+    res_env = {"VAST_API_KEY": {
+        "value": "{{ .Last.Data.api_key }}",
+        "deps": ["rental_key"],
+    }},
+    res_kv = {"rental_key": {
+        "mount": "secrets",
+        "path": COMFYUI_VAST_KEY_PATH,
+    }},
+    res_vault_env = {"component": {
+        "auth": "default",
+        "conn": "default",
+    }},
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":auth",
+        ":rental_auth",
+        ":tf_backend_setup",
+        ":web_auth",
+        "//infra:al",
+    ],
+    visibility = ["//infra/comfyui:__subpackages__"],
+)
+
+al_inject(
+    name = "web_auth",
+    labels = {"comfy": "1"},
+    res_env = {
+        "IMAGEGEN_WEB_USERNAME": {
+            "value": "{{ .Last.Data.username }}",
+            "deps": ["web_login"],
+        },
+        "IMAGEGEN_WEB_PASSWORD": {
+            "value": "{{ .Last.Data.password }}",
+            "deps": ["web_login"],
+        },
+    },
+    res_kv = {"web_login": {
+        "mount": "secrets",
+        "path": "alwaldend.com/vault1/approles/src_infra_comfyui/web",
+    }},
+    visibility = ["//infra/comfyui:__subpackages__"],
+)
+
+al_binary_run(
+    name = "comfy",
+    args = [
+        "$(rootpath //tools/comfyui/cmd/remote)",
+        "--cli",
+        "$(rlocationpath //tools/comfyui/cli:comfy)",
+        "--endpoint-command",
+        "$(rlocationpath //infra/comfyui/tf_setup:connection_output)",
+        "--endpoint-arg=-raw",
+        "--endpoint-arg=-no-color",
+        "--endpoint-arg=https_url",
+        "--ca-file",
+        "$(rlocationpath :server_ca)",
+        "--workflow-catalog",
+        "$(rlocationpath //projects/comfyui_tools/workflows:catalog)",
+        "--",
+    ],
+    configs = [":al"],
+    data = [
+        ":server_ca",
+        "//infra/comfyui/tf_setup:connection_output",
+        "//projects/comfyui_tools/workflows:catalog",
+        "//tools/comfyui/cli:comfy",
+        "//tools/comfyui/cmd/remote",
+    ],
+    plugin_labels = {
+        "comfy": "1",
+        "tf": "setup",
+    },
+)
+
+vault_binary_map(
+    name = "vault",
+    configs = [":al"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = [
+        "README.md",
+        "config.json",
+        "deployment.json",
+    ],
+    visibility = ["//infra:__pkg__"],
+    deps = subpackages(
+        include = ["*"],
+        allow_empty = True,
+    ),
+)

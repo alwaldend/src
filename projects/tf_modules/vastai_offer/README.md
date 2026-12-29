@@ -10,8 +10,16 @@ to create their own instances. Set `direct_port_count` to include SSH
 and every directly published service port. Pass the same `disk_gb` to
 the search and the rental so the hourly quote includes the requested storage.
 
+Terraform reads the marketplace during planning and uses that ID through
+apply. An empty market fails the plan by default.
+[ComfyUI](../../../infra/comfyui/tf_setup/README.md) sets `allow_empty = true`
+to receive a null `id` if no offers are available. Its instance uses
+`lifecycle { ignore_changes = [offer_id] }` to retain the contracted ID
+during maintenance. The provider requires a known positive ID when planning
+creation or replacement.
+
 Offer selection requests one verified datacenter NVIDIA GPU, an amd64 host with
-CUDA 12.9 compatibility, at least 32 GiB VRAM, 99% reported reliability and the
+CUDA 13.0 compatibility, at least 32 GiB VRAM, 99% reported reliability and the
 requested disk and port capacity. Vast calls its
 certified tier [Secure Cloud (Datacenter)](https://docs.vast.ai/guides/instances/choosing/find-and-rent).
 The returned offer must confirm `hosting_type=1` and `verification=verified`.

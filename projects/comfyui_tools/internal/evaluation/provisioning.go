@@ -2,117 +2,101 @@ package evaluation
 
 import (
 	"bytes"
-	"compress/gzip"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
+	"strconv"
 	"strings"
+	"time"
 
-	vastclient "git.alwaldend.com/alwaldend/src/internal/vastai_sdk/pkg/client"
+	"golang.org/x/crypto/bcrypt"
 )
+
+// evaluationUsername identifies the temporary Basic Auth login on each evaluation worker.
+const evaluationUsername = "evaluation"
 
 // compiledStartup holds instance inputs in memory through creation.
 type compiledStartup struct {
-	// command is the bounded onstart script containing the runtime login.
-	command string
-	// manifest transports only packaged sources and public installation settings.
-	manifest string
+	// password is transient and passed only to the authenticated CLI for this rental.
+	password string
+	// login is the bcrypt verifier delivered only over verified SSH.
+	login string
+	// options exposes only SSH, HTTPS and a public profile.
+	options string
+	// token is sent only to the verified SSH installer for gated profiles.
+	token string
 	// fingerprint identifies the exact installation inputs before credentials are added.
 	fingerprint string
 }
 
 // prepareStartup compiles the canonical template without providers, plans or state.
-func prepareStartup(ctx context.Context, options Options, profiles registry, model model, directory string, login credentials) (result compiledStartup, resultErr error) {
-	password := login.password
-	username := login.username
-	if !regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`).MatchString(username) || !regexp.MustCompile(`^[A-Za-z0-9]{32,64}$`).MatchString(password) {
-		return compiledStartup{}, errors.New("evaluation requires the component's Vault-injected HTTPS username/password")
+func prepareStartup(ctx context.Context, options Options, profiles registry, name string, directory string, huggingface string) (result compiledStartup, resultErr error) {
+	selected, found := profiles.Models[name]
+	if !found || !regexp.MustCompile(`^[A-Za-z0-9_-]+$`).MatchString(name) {
+		return compiledStartup{}, errors.New("invalid worker profile")
 	}
-	var runtime map[string]any
-	if err := readJSON(options.RuntimeDefaults, &runtime); err != nil {
-		return compiledStartup{}, fmt.Errorf("read shared runtime declaration: %w", err)
-	}
-	directories, ok := runtime["model_directories"].(map[string]any)
-	if !ok {
-		return compiledStartup{}, errors.New("runtime declaration omits model directories")
-	}
-	if model.CheckpointDirectory != "" {
-		directories["checkpoint"] = model.CheckpointDirectory
-	}
-	downloads := []map[string]string{}
-	for _, filename := range model.Downloads {
-		entry, found := profiles.Downloads[filename]
-		destination, valid := directories[entry.Kind].(string)
-		u, err := url.Parse(entry.URL)
-		if !found || !valid || err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || filepath.Base(filename) != filename || filename == "." || filename == ".." || strings.ContainsAny(filename, "'\r\n\\") || !strings.HasPrefix(destination, "models/") || strings.Contains(destination, "..") {
-			return compiledStartup{}, fmt.Errorf("model asset %q has an invalid publisher or destination", filename)
+	token := ""
+	if selected.Gated && len(selected.Downloads) > 0 {
+		if strings.TrimSpace(huggingface) == "" {
+			return compiledStartup{}, errors.New("the selected profile requires a Hugging Face read token")
 		}
-		downloads = append(downloads, map[string]string{"url": entry.URL, "dest": fmt.Sprint(runtime["model_root"]) + "/" + destination + "/" + filename})
+		token = huggingface
 	}
-	repositories := []map[string]string{}
-	var enabled []string
-	names := append([]string{}, model.Nodes...)
-	sort.Strings(names)
-	for _, name := range names {
-		node, found := profiles.Nodes[name]
-		if !found || !regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`).MatchString(name) || !regexp.MustCompile(`^https://github[.]com/[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$`).MatchString(node.URL) || !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(node.Ref) {
-			return compiledStartup{}, fmt.Errorf("node pack %q is not a valid approved registry entry", name)
-		}
-		repositories = append(repositories, map[string]string{"url": node.URL, "ref": node.Ref, "dest": "/workspace/ComfyUI/custom_nodes/" + name})
-		enabled = append(enabled, name)
+	// A retained worker must still match the local release inputs, even if a
+	// developer edits a node before incrementing the image revision.
+	inputs := map[string]string{"template": options.StartupTemplate}
+	if selected.Requirements != "" {
+		inputs["requirements"] = options.Requirements
 	}
-	files := []map[string]string{}
-	for _, name := range model.FirstPartyNodes {
-		source, found := profiles.FirstPartyNodes[name]
-		if !found || !regexp.MustCompile(`^[A-Za-z0-9_]+$`).MatchString(name) || !filepath.IsLocal(source.Source) || filepath.Base(source.Source) != source.Source || filepath.Ext(source.Source) != ".py" {
-			return compiledStartup{}, fmt.Errorf("invalid first-party node registry entry %q", name)
+	for _, node := range selected.FirstPartyNodes {
+		src, ok := profiles.FirstPartyNodes[node]
+		if !ok || src.Source == "" || options.NodeSources == "" {
+			return compiledStartup{}, fmt.Errorf("missing first-party node %q", node)
 		}
-		if options.NodeSources == "" {
-			return compiledStartup{}, errors.New("profile requires a directory of first-party node sources")
+		for _, file := range []string{src.Source, src.WebScript} {
+			if file == "" {
+				continue
+			}
+			if !filepath.IsLocal(file) || filepath.Base(file) != file {
+				return compiledStartup{}, fmt.Errorf("invalid node source %q", file)
+			}
+			inputs["nodes/"+file] = filepath.Join(options.NodeSources, file)
 		}
-		data, err := os.ReadFile(filepath.Join(options.NodeSources, source.Source))
+	}
+	files := make(map[string][]byte, len(inputs))
+	for key, path := range inputs {
+		data, err := os.ReadFile(path)
 		if err != nil {
-			return compiledStartup{}, fmt.Errorf("read first-party node %q: %w", name, err)
+			return compiledStartup{}, fmt.Errorf("read worker input %q: %w", key, err)
 		}
-		files = append(files, map[string]string{"path": "/workspace/ComfyUI/custom_nodes/" + name + "/__init__.py", "content": string(data), "permissions": "0600"})
-		enabled = append(enabled, name)
+		files[key] = data
 	}
-	packages := []map[string]any{}
-	if model.Requirements != "" {
-		data, err := os.ReadFile(options.Requirements)
-		if err != nil {
-			return compiledStartup{}, fmt.Errorf("read approved node requirements: %w", err)
-		}
-		files = append(files, map[string]string{"path": "/etc/imagegen-python-requirements.txt", "content": string(data), "permissions": "0600"})
-		packages = append(packages, map[string]any{"venv": "/venv/main", "requirements": []string{"/etc/imagegen-python-requirements.txt"}, "args": "--require-hashes --no-deps"})
-	}
-	sort.Strings(enabled)
-	if len(enabled) > 0 {
-		runtime["arguments"] = fmt.Sprint(runtime["arguments"]) + " --whitelist-custom-nodes " + strings.Join(enabled, " ")
-	}
-	manifest, err := json.Marshal(map[string]any{"version": 1, "downloads": downloads, "git_repos": repositories, "write_files": files, "pip_packages": packages})
-	if err != nil {
-		return compiledStartup{}, fmt.Errorf("encode native provisioner manifest: %w", err)
-	}
-	template, err := os.ReadFile(options.StartupTemplate)
-	if err != nil {
-		return compiledStartup{}, fmt.Errorf("read startup template: %w", err)
-	}
-	// Hash only installation inputs, before adding any credential values.
-	publicInputs, err := json.Marshal(map[string]any{"version": 1, "template": string(template), "runtime": runtime, "model_manifest": string(manifest)})
+	template := files["template"]
+	publicInputs, err := json.Marshal(map[string]any{"image": profiles.Image, "tls": profiles.TLS, "profile": name, "definition": selected, "files": files})
 	if err != nil {
 		return compiledStartup{}, fmt.Errorf("encode installation fingerprint: %w", err)
 	}
 	fingerprint := fmt.Sprintf("%x", sha256.Sum256(publicInputs))
-	parameters, err := json.Marshal(map[string]any{"environment_manifest_sha256": fmt.Sprintf("%x", sha256.Sum256(manifest)), "model_manifest": "", "hf_token_b64": base64.StdEncoding.EncodeToString([]byte(login.huggingface)), "runtime": runtime, "runtime_files": map[string]string{}, "exposed": true, "web_username": username, "web_password": password})
+	var secret [24]byte
+	if _, err := rand.Read(secret[:]); err != nil {
+		return compiledStartup{}, fmt.Errorf("generate temporary evaluation login: %w", err)
+	}
+	password := hex.EncodeToString(secret[:])
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return compiledStartup{}, fmt.Errorf("hash proxy password: %w", err)
+	}
+	parameters, err := json.Marshal(map[string]string{"profile": name})
 	if err != nil {
 		return compiledStartup{}, fmt.Errorf("encode template parameters: %w", err)
 	}
@@ -124,7 +108,7 @@ func prepareStartup(ctx context.Context, options Options, profiles registry, mod
 			resultErr = errors.Join(resultErr, fmt.Errorf("remove renderer directory: %w", err))
 		}
 	}()
-	templatePath := filepath.Join(directory, "startup.sh.tftpl")
+	templatePath := filepath.Join(directory, "docker_options.tftpl")
 	if err := os.WriteFile(templatePath, template, 0o600); err != nil {
 		return compiledStartup{}, fmt.Errorf("write startup template snapshot: %w", err)
 	}
@@ -151,29 +135,119 @@ func prepareStartup(ctx context.Context, options Options, profiles registry, mod
 	if err != nil {
 		return compiledStartup{}, fmt.Errorf("decode rendered startup: %w", err)
 	}
-	command, err := vastclient.StartupCommand(string(decoded), true)
-	if err != nil {
-		return compiledStartup{}, fmt.Errorf("encode compiled startup: %w", err)
+	docker := strings.TrimSpace(string(decoded))
+	if docker == "" || len(docker) > 16384 {
+		return compiledStartup{}, errors.New("invalid worker Docker options")
 	}
-	// Keep the public model manifest in one Docker environment assignment. The
-	// provider bounds the startup arguments at 32768 bytes, below Linux's
-	// single-argument and environment-string limit. Account for the option syntax.
-	var compressed bytes.Buffer
-	writer := gzip.NewWriter(&compressed)
-	if _, err := writer.Write(manifest); err != nil {
-		return compiledStartup{}, fmt.Errorf("compress public provisioning manifest: %w", err)
-	}
-	if err := writer.Close(); err != nil {
-		return compiledStartup{}, fmt.Errorf("finish public provisioning manifest: %w", err)
-	}
-	result = compiledStartup{command: command, manifest: base64.StdEncoding.EncodeToString(compressed.Bytes()), fingerprint: fingerprint}
-	if len(result.command)+len(result.dockerOptions()) > 32768 {
-		return compiledStartup{}, errors.New("encoded startup and Docker options exceed 32768 bytes")
-	}
-	return result, nil
+	return compiledStartup{options: docker, fingerprint: fingerprint, password: password, login: evaluationUsername + ":" + string(hash), token: token}, nil
 }
 
-// dockerOptions publishes HTTPS and transfers the public manifest in a per-instance variable.
-func (s compiledStartup) dockerOptions() string {
-	return "-p 7860:7860 -e IMAGEGEN_MANIFEST_GZIP=" + s.manifest
+// issuer describes the same short-lived IP certificate used by Terraform.
+type issuer struct {
+	// Backend is the server PKI mount.
+	Backend string `json:"backend"`
+	// Role grants issuance to the deployment identity.
+	Role string `json:"role"`
+	// CommonName is excluded from DNS SANs.
+	CommonName string `json:"common_name"`
+	// Seconds bounds the requested validity.
+	Seconds int `json:"ttl_seconds"`
+}
+
+// runVault runs one Vault operation under a new AL-managed AppRole session.
+// Only the bootstrap login and packaged runfiles are needed across operations.
+func runVault(ctx context.Context, options Options, args ...string) ([]byte, error) {
+	argv := []string{"run", "--config", options.VaultConfig, "--plugin_label", "vault_env=default_default", "--", options.Vault}
+	cmd := processCommand(ctx, options.AL, append(argv, args...)...)
+	cmd.Env = []string{}
+	for _, entry := range os.Environ() {
+		name, _, _ := strings.Cut(entry, "=")
+		switch name {
+		case "HOME", "PATH", "TMPDIR", "RUNFILES_DIR", "RUNFILES_MANIFEST_FILE":
+			cmd.Env = append(cmd.Env, entry)
+		}
+	}
+	var output bytes.Buffer
+	cmd.Stdout = &boundedOutput{buffer: &output, remaining: 65536}
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("run component Vault command: %w", err)
+	}
+	return output.Bytes(), nil
+}
+
+// issuePath is the exact PKI endpoint checked before allocation and used after network assignment.
+func (i issuer) issuePath() string { return i.Backend + "/issue/" + i.Role }
+
+// checkAccess fails before paying for a rental when the operator cannot issue its certificate.
+func (i issuer) checkAccess(ctx context.Context, options Options) error {
+	output, err := runVault(ctx, options, "token", "capabilities", "-format=json", i.issuePath())
+	if err != nil {
+		return fmt.Errorf("query issuer capabilities: %w", err)
+	}
+	var capabilities []string
+	if err := json.Unmarshal(output, &capabilities); err != nil {
+		return fmt.Errorf("decode issuer capabilities: %w", err)
+	}
+	if !slices.Contains(capabilities, "update") {
+		return errors.New("component session lacks permission to issue rental certificates")
+	}
+	return nil
+}
+
+// deliver keeps the private key in memory and out of requests, journals and child diagnostics.
+func (i issuer) deliver(ctx context.Context, options Options, host string, port int64, startup compiledStartup) error {
+	output, err := runVault(ctx, options, "write", "-format=json", i.issuePath(),
+		"common_name="+i.CommonName, "exclude_cn_from_sans=true", "ip_sans="+host, "ttl="+strconv.Itoa(i.Seconds)+"s")
+	if err != nil {
+		return fmt.Errorf("request rental certificate: %w", err)
+	}
+	var response struct {
+		// Data is the Vault PKI issuance response.
+		Data struct {
+			// Certificate is the server leaf.
+			Certificate string `json:"certificate"`
+			// IssuingCA supplies the intermediate certificate.
+			IssuingCA string `json:"issuing_ca"`
+			// PrivateKey is carried only to the verified rental.
+			PrivateKey string `json:"private_key"`
+			// Login is added locally after issuance.
+			Login string `json:"login"`
+			// Token authorizes a gated model download.
+			Token string `json:"token,omitempty"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(output, &response); err != nil || response.Data.Certificate == "" || response.Data.PrivateKey == "" || response.Data.IssuingCA == "" {
+		return errors.New("incomplete Vault certificate response")
+	}
+	response.Data.Login = startup.login
+	response.Data.Token = startup.token
+	bundle, err := json.Marshal(response.Data)
+	if err != nil {
+		return fmt.Errorf("encode TLS delivery: %w", err)
+	}
+	var environment []string
+	for _, entry := range os.Environ() {
+		name, _, _ := strings.Cut(entry, "=")
+		switch name {
+		case "HOME", "PATH", "SSH_AUTH_SOCK":
+			environment = append(environment, entry)
+		}
+	}
+	// A new rental may still be starting sshd or waiting for the operator's
+	// verified host pin. Retry transport failures only, within the boot deadline.
+	for {
+		installer := processCommand(ctx, "/bin/bash", options.TLSInstaller)
+		installer.Env = append(environment, "RENTAL_HOST="+host, "RENTAL_PORT="+strconv.FormatInt(port, 10), "TLS_BUNDLE="+string(bundle))
+		err := installer.Run()
+		if err == nil {
+			return nil
+		}
+		var failure *exec.ExitError
+		if !errors.As(err, &failure) || failure.ExitCode() != 255 {
+			return fmt.Errorf("install rental certificate over verified SSH: %w", err)
+		}
+		if err := pause(ctx, 5*time.Second); err != nil {
+			return fmt.Errorf("wait for verified rental SSH access: %w", err)
+		}
+	}
 }

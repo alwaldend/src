@@ -56,7 +56,7 @@ func command() *cobra.Command {
 				}
 				options.DisableCleanup = !enabled
 			}
-			paths := []*string{&options.Configuration, &options.Profiles, &options.Cases, &options.Workflows, &options.Terraform, &options.StartupTemplate, &options.RuntimeDefaults, &options.Requirements, &options.NodeSources, &options.Bridge, &options.CLI, &options.CAFile, &options.ReuseRun}
+			paths := []*string{&options.Configuration, &options.Profiles, &options.Cases, &options.Workflows, &options.Terraform, &options.StartupTemplate, &options.Requirements, &options.NodeSources, &options.Bridge, &options.CLI, &options.CAFile, &options.AL, &options.VaultConfig, &options.Vault, &options.TLSInstaller, &options.ReuseRun}
 			for _, path := range paths {
 				value, err := resolve(*path)
 				if err != nil {
@@ -109,13 +109,17 @@ func command() *cobra.Command {
 		flags.StringVar(&options.Workflows, "workflows", "", "Generated native workflow directory")
 		flags.StringVar(&options.Terraform, "terraform", "", "Pinned pure-template compiler")
 		flags.StringVar(&options.StartupTemplate, "startup-template", "", "Canonical Vast startup template")
-		flags.StringVar(&options.RuntimeDefaults, "runtime-defaults", "", "Shared ComfyUI runtime JSON")
 		flags.StringVar(&options.OfferDefaults, "offer-defaults", "", "Shared image-compatible offer filters")
 		flags.StringVar(&options.Requirements, "requirements", "", "Existing approved node requirements")
 		flags.StringVar(&options.NodeSources, "node-sources", "", "Directory of packaged first-party node sources")
 		flags.StringVar(&options.Bridge, "bridge", "", "Existing authenticated CLI bridge")
 		flags.StringVar(&options.CLI, "cli", "", "Pinned ComfyUI CLI")
-		flags.StringVar(&options.CAFile, "ca-file", "", "Pinned Vast root certificate")
+		flags.StringVar(&options.CAFile, "ca-file", "", "Alwaldend server trust anchor")
+		flags.StringVar(&options.AL, "al", "", "AL command for fresh component logins")
+		flags.StringVar(&options.VaultConfig, "vault-config", "", "Component AL configuration")
+		flags.StringVar(&options.VastKeyPath, "vast-key-path", "", "Component Vault path for the Vast team key")
+		flags.StringVar(&options.Vault, "vault", "", "Controller Vault CLI")
+		flags.StringVar(&options.TLSInstaller, "tls-installer", "", "Verified SSH delivery script")
 		cmd.MarkFlagRequired("config")
 		root.AddCommand(cmd)
 	}

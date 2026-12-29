@@ -25,7 +25,7 @@ exports_files(
         "configuration_test.go",
         "doc.go",
     ],
-    visibility = ["//infra/image_gen/evals:__pkg__"],
+    visibility = ["//infra/comfyui/evals:__pkg__"],
 )
 
 go_library(

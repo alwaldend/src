@@ -1,0 +1,204 @@
+load("@rules_go//go:def.bzl", "go_test")
+load("//infra/comfyui:credentials.bzl", "COMFYUI_VAST_KEY_PATH")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/ssh:defs.bzl", "ssh_binary")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_CONFIGURATION = [
+    "--config",
+    "$(rlocationpath :config.json)",
+]
+
+_GIF_SELECTION = [
+    "--group",
+    "plush",
+    "--group",
+    "plush_anchored",
+    "--group",
+    "plush_edit",
+]
+
+_ASSETS = [
+    "--profiles",
+    "$(rlocationpath //infra/comfyui:config.json)",
+    "--cases",
+    "$(rlocationpath //projects/comfyui_tools/evals:README.md)",
+    "--workflows",
+    "$(rlocationpath //projects/comfyui_tools/workflows:catalog)",
+    "--terraform",
+    "$(rlocationpath //tools/rules_terraform/terraform:cli)",
+    "--startup-template",
+    "$(rlocationpath //infra/comfyui:docker_options.tftpl)",
+    "--offer-defaults",
+    "$(rlocationpath //projects/tf_modules/vastai_offer:offer_defaults.json)",
+    "--requirements",
+    "$(rlocationpath //infra/comfyui/image/res4lyf:uv.lock)",
+    "--node-sources",
+    "$(rlocationpath //projects/comfyui_tools:node_sources)",
+    "--bridge",
+    "$(rlocationpath //tools/comfyui/cmd/remote)",
+    "--cli",
+    "$(rlocationpath //tools/comfyui/cli:comfy)",
+    "--ca-file",
+    "$(rlocationpath //infra/comfyui:server_ca)",
+]
+
+_AUTH = [
+    "--vast-key-path",
+    COMFYUI_VAST_KEY_PATH,
+    "--al",
+    "$(rlocationpath //projects/al/cmd/al)",
+    "--vault-config",
+    "$(rlocationpath :credentials)",
+    "--vault",
+    "$(rlocationpath //tools/vault:vault)",
+]
+
+_LIVE = _AUTH + [
+    "--tls-installer",
+    "$(rlocationpath //infra/comfyui:install_tls.sh)",
+]
+
+_DATA = [
+    ":config.json",
+    "//infra/comfyui:config.json",
+    "//infra/comfyui/image/res4lyf:uv.lock",
+    "//projects/comfyui_tools/cmd/evaluate",
+    "//projects/comfyui_tools/evals:README.md",
+    "//projects/comfyui_tools/evals:cases",
+    "//projects/comfyui_tools:node_sources",
+    "//projects/comfyui_tools/workflows:catalog",
+    "//infra/comfyui:docker_options.tftpl",
+    "//projects/tf_modules/vastai_offer:offer_defaults.json",
+    "//infra/comfyui:server_ca",
+    "//tools/comfyui/cli:comfy",
+    "//tools/comfyui/cmd/remote",
+    "//tools/rules_terraform/terraform:cli",
+]
+
+_AUTH_DATA = [
+    ":credentials",
+    "//projects/al/cmd/al",
+    "//tools/vault:vault",
+]
+
+_LIVE_DATA = _DATA + _AUTH_DATA + ["//infra/comfyui:install_tls.sh"]
+
+al_config(
+    name = "credentials",
+    configs = [
+        "//infra:al",
+        "//infra/comfyui:auth",
+    ],
+)
+
+al_binary_run(
+    name = "run",
+    args = [
+        "$(rootpath //projects/comfyui_tools/cmd/evaluate)",
+        "run",
+    ] + _CONFIGURATION + _ASSETS + _LIVE,
+    data = _LIVE_DATA,
+)
+
+al_binary_run(
+    name = "gif",
+    args = [
+        "$(rootpath //projects/comfyui_tools/cmd/evaluate)",
+        "run",
+    ] + _GIF_SELECTION + _CONFIGURATION + _ASSETS + _LIVE,
+    data = _LIVE_DATA,
+)
+
+al_binary_run(
+    name = "cleanup",
+    args = [
+        "$(rootpath //projects/comfyui_tools/cmd/evaluate)",
+        "cleanup",
+    ] + _CONFIGURATION + _AUTH,
+    data = _AUTH_DATA + [
+        ":config.json",
+        "//projects/comfyui_tools/cmd/evaluate",
+    ],
+)
+
+al_binary_run(
+    name = "check",
+    args = [
+        "$(rootpath //projects/comfyui_tools/cmd/evaluate)",
+        "check",
+    ] + _CONFIGURATION + _ASSETS,
+    configs = [],
+    data = _DATA,
+    visibility = ["//projects/comfyui_tools:asset_consumers"],
+)
+
+exports_files(
+    ["config.json"],
+    visibility = ["//projects/comfyui_tools:asset_consumers"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = [
+        "README.md",
+        "config.json",
+    ],
+    visibility = ["//infra/comfyui:__pkg__"],
+)
+
+go_test(
+    name = "configuration_test",
+    size = "small",
+    srcs = [
+        "//projects/comfyui_tools/test/evaluation:configuration_test.go",
+        "//projects/comfyui_tools/test/evaluation:doc.go",
+    ],
+    data = _DATA,
+    env = {
+        "EVALUATOR_BINARY": "$(rlocationpath //projects/comfyui_tools/cmd/evaluate)",
+        "EVALUATION_ARGUMENTS": json.encode(_CONFIGURATION + _ASSETS),
+        "EVALUATION_GIF_ARGUMENTS": json.encode(_GIF_SELECTION),
+    },
+    deps = ["@rules_go//go/runfiles"],
+)
+
+go_test(
+    name = "workload_e2e_test",
+    size = "small",
+    srcs = ["//projects/comfyui_tools/internal/evaluation:workload_e2e_test.go"],
+    data = _AUTH_DATA + [
+        "//infra/comfyui:docker_options.tftpl",
+        "//tools/comfyui/cli:comfy",
+        "//tools/comfyui/cmd/remote",
+        "//tools/rules_terraform/terraform:cli",
+    ],
+    embed = ["//projects/comfyui_tools/internal/evaluation"],
+    env = {
+        "AL_BINARY": "$(rlocationpath //projects/al/cmd/al)",
+        "VAULT_BINARY": "$(rlocationpath //tools/vault:vault)",
+        "VAULT_CONFIG": "$(rlocationpath :credentials)",
+        "STARTUP_TEMPLATE": "$(rlocationpath //infra/comfyui:docker_options.tftpl)",
+        "TERRAFORM_BINARY": "$(rlocationpath //tools/rules_terraform/terraform:cli)",
+        "BRIDGE_BINARY": "$(rlocationpath //tools/comfyui/cmd/remote)",
+        "CLI_BINARY": "$(rlocationpath //tools/comfyui/cli:comfy)",
+    },
+    deps = [
+        "@org_golang_x_crypto//bcrypt",
+        "@org_golang_x_net//websocket",
+        "@rules_go//go/runfiles",
+    ],
+)
+
+ssh_binary(
+    name = "ssh",
+    args = [
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
+    ],
+    configs = [],
+)

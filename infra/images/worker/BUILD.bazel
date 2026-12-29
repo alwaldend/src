@@ -1,0 +1,47 @@
+load("@rules_distroless//distroless:defs.bzl", "flatten")
+load("@rules_go//go:def.bzl", "go_library")
+
+package(
+    default_visibility = [":consumers"],
+    transitive_visibility = "//infra:transitive_consumers",
+)
+
+package_group(
+    name = "consumers",
+    packages = [
+        "//infra/comfyui/image",
+        "//infra/llama/image",
+    ],
+)
+
+go_library(
+    name = "worker",
+    srcs = [
+        "doc.go",
+        "ssh.go",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/infra/images/worker",
+    deps = ["@org_golang_x_crypto//ssh"],
+)
+
+flatten(
+    name = "runtime",
+    deduplicate = True,
+    tags = ["manual"],
+    tars = [
+        "@ubuntu_packages//libbsd0",
+        "@ubuntu_packages//libcbor0.10",
+        "@ubuntu_packages//libedit2",
+        "@ubuntu_packages//libfido2-1",
+        "@ubuntu_packages//libgomp1",
+        "@ubuntu_packages//libgssapi-krb5-2",
+        "@ubuntu_packages//libk5crypto3",
+        "@ubuntu_packages//libkeyutils1",
+        "@ubuntu_packages//libkrb5-3",
+        "@ubuntu_packages//libkrb5support0",
+        "@ubuntu_packages//libmd0",
+        "@ubuntu_packages//libwrap0",
+        "@ubuntu_packages//openssh-client",
+        "@ubuntu_packages//openssh-server",
+    ],
+)

@@ -51,7 +51,7 @@ command to review that target without loading the 30-day cleanup rules.
 ## Image generation
 
 The image-generation rental is owned by
-[infra/image_gen](../../infra/image_gen/README.md), with its own Vault AppRole,
+[infra/comfyui](../../infra/comfyui/README.md), with its own Vault AppRole,
 credentials and Terraform state.
 
 ## OpenCode authentication

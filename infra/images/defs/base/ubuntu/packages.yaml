@@ -37,3 +37,15 @@ packages:
   - libfido2-1
   - libcbor0.10
   - libmd0
+  - python3-minimal
+  - python3.12-minimal
+  - libpython3.12-minimal
+  - libpython3.12-stdlib
+  - libexpat1
+  - libsqlite3-0
+  - libreadline8t64
+  - libncursesw6
+  - libgdbm6t64
+  - libdb5.3t64
+  - libuuid1
+  - libvulkan1

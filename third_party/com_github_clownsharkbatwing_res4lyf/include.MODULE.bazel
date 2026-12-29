@@ -1,0 +1,36 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+repo = "ClownsharkBatwing/RES4LYF"
+
+ref = "6780724de0ddb98e7454d54bb80387836a911ece"
+
+integrity = "sha256-K9JmQU4tKPRVOKmms0nBJdBayZTdUvIY9431i7gZBOM="
+
+http_archive(
+    name = "com_github_clownsharkbatwing_res4lyf",
+    add_prefix = "custom_nodes/RES4LYF",
+    build_file_content = """
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+
+filegroup(
+    name = "source",
+    srcs = glob(["custom_nodes/**"]),
+    visibility = ["@//third_party/com_github_clownsharkbatwing_res4lyf:__pkg__"],
+)
+
+write_file(
+    name = "revision",
+    out = "revision.json",
+    content = [json.encode({"custom_nodes": {"RES4LYF": {
+        "url": "https://github.com/%s",
+        "ref": "%s",
+        "integrity": "%s",
+    }}})],
+    visibility = ["@//third_party/com_github_clownsharkbatwing_res4lyf:__pkg__"],
+)
+""" % (repo, ref, integrity),
+    integrity = integrity,
+    strip_prefix = "RES4LYF-" + ref,
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/" + repo + "/tar.gz/" + ref],
+)

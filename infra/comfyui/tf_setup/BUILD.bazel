@@ -1,0 +1,84 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+_DATA = [
+    "//infra/comfyui:configuration",
+    "//infra/comfyui:install_tls.sh",
+    "//infra/comfyui:docker_options.tftpl",
+    "//projects/tf_modules/vastai_offer",
+]
+
+# The parent component supplies the same AL/backend context while embedding
+# this self-describing read-only Terraform invocation in its CLI bridge.
+alias(
+    name = "connection_output",
+    actual = ":tf.output.terraform",
+    visibility = ["//infra/comfyui:__pkg__"],
+)
+
+al_terraform_package(
+    name = "tf",
+    args = {
+        "plan": ["plan"],
+        "rent": ["apply"],
+        "release": [
+            "apply",
+            "-destroy",
+            "-var=release=true",
+        ],
+        "refresh": [
+            "apply",
+            "-refresh-only",
+        ],
+        "output": ["output"],
+    },
+    command_kwargs = {
+        "visibility": ["//infra/comfyui:__pkg__"],
+    },
+    configs = ["//infra/comfyui:al"],
+    data = glob(["*.tf"]) + _DATA,
+    plugin_labels = {"tf": "setup"},
+    providers = [
+        "//projects/vastai_terraform_provider:provider",
+        "@terraform_provider_hashicorp_random//:provider",
+        "@terraform_provider_hashicorp_vault//:provider",
+    ],
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "validate": ["validate"],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+        },
+        "data": glob(
+            [
+                "*.tf",
+                "tests/*.tftest.hcl",
+            ],
+            exclude = ["backend.tf"],
+        ) + _DATA,
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/comfyui:__pkg__"],
+)
+
+sh_test(
+    name = "install_tls_test",
+    srcs = ["tests/install_tls_test.sh"],
+    args = ["$(location //infra/comfyui:install_tls.sh)"],
+    data = ["//infra/comfyui:install_tls.sh"],
+)

@@ -87,50 +87,50 @@ and report other findings.
 This table owns routing. Each skill owns its procedure. Select individual
 OpenSpec operations through the table in `al-openspec`.
 
-| When                                                                              | Load                                                                                  |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Before the first write or on a Git status failure cleaning a hydrated LFS file    | `al-workspace`                                                                        |
-| Assessing quality or accuracy, including "is this good/accurate?"                 | `quality-assessment`                                                                  |
-| Explicit decision review, consequential choice, or repeatedly failing approach    | `decision-review`                                                                     |
-| Creating or moving source, or choosing a directory layout                         | `project-layout`                                                                      |
-| Running an existing Bazel target or selecting affected tests                      | `al-bazel`                                                                            |
-| Changing BUILD, Starlark, Bzlmod, toolchains, or the build graph                  | `al-bazel`, `repo-bazel`                                                              |
-| Python implementation, refactoring, or review                                     | `repo-python`                                                                         |
-| Go implementation, refactoring, or review                                         | `repo-go`                                                                             |
-| A standalone nested workspace with its own `MODULE.bazel`                         | `bazel-nested-module`                                                                 |
-| External dependencies, archives, toolchains, or lockfiles                         | `repo-external-dependency`                                                            |
-| Refreshing repository-generated metadata                                          | `al-maintenance`                                                                      |
-| Gazelle generation behavior or a language plugin                                  | `repo-gazelle-plugin`                                                                 |
-| Structure-aware search or rewrite by syntax shape                                 | `ast-grep`                                                                            |
-| `infra/**`, `host_bot`, AL configuration, tf/Ansible/DNS, deployment diagnostics  | `repo-infra`                                                                          |
-| Helm charts, templates, dependencies, packaging, and release integration          | `repo-helm`                                                                           |
-| Credentials, tokens, private keys, Vault policy, secret-bearing config            | `repo-secrets`                                                                        |
-| Repository secret scans and all-ref credential audits                             | `repo-secret-scan`                                                                    |
-| Workflow changes, reusable CI commands, or CI diagnostics                         | `repo-ci`                                                                             |
-| Hugo site or theme, or landing-site onboarding                                    | `repo-hugo`                                                                           |
-| Authoring or rendering Mermaid diagrams                                           | `mermaid-diagrams`                                                                    |
-| Creating or extending a product description from observed behavior                | `product-description`                                                                 |
-| Manual ComfyUI work on a supplied endpoint, including when the runner is declined | [Image-generation command-line access](infra/image_gen/README.md#command-line-access) |
-| ComfyUI image generation, image-generation rentals, pose guidance or experiments  | `repo-image-gen`                                                                      |
-| Authoring, editing, or rendering OpenPose body keypoints                          | `repo-openpose`                                                                       |
-| Android app build, packaging, or publication                                      | `android`                                                                             |
-| Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                                        |
-| Importing books, translating chapters, or building EPUB editions                  | `repo-book`                                                                           |
-| Video creation, editing, conversion, muxing, or media validation                  | `repo-video`                                                                          |
-| Creating, editing, previewing or rendering HyperFrames compositions               | `repo-hyperframes`                                                                    |
-| Host Codex model, provider, authentication, or shared-config migration            | `codex-migration`                                                                     |
-| Every repository change, specifications, or continuation state                    | `al-openspec`                                                                         |
-| Adding or updating a repository skill                                             | `bazel-rules-skill`                                                                   |
-| Readability, proofreading, polishing or rewriting prose without content review    | `spellcheck`                                                                          |
-| Proofreading with a content review or fact-check                                  | `spellcheck-and-review`                                                               |
-| Publishing an article to the blog                                                 | `alwaldend-blog`                                                                      |
-| Uploading a blog post to X as an Article draft, or a 429 from X                   | `x-article-upload`                                                                    |
-| Complete repository build-and-test health check                                   | `al-checks`                                                                           |
-| Computing a development, nightly, or weekly version                               | `al-versioning`                                                                       |
-| Reviewing any repository change, including local edits and supplied patches       | Select [`review-agent`](.agents/skills/review-agent/SKILL.md) explicitly              |
-| Preparing authorized repository changes for publication or handoff                | `al-delivery`                                                                         |
-| Synchronizing an advancing remote base, or rebasing task-owned commits            | `al-rebase`                                                                           |
-| Reviewing a substantial or inefficient session at task close                      | `agent-ergonomics-review`                                                             |
+| When                                                                              | Load                                                                       |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Before the first write or on a Git status failure cleaning a hydrated LFS file    | `al-workspace`                                                             |
+| Assessing quality or accuracy, including "is this good/accurate?"                 | `quality-assessment`                                                       |
+| Explicit decision review, consequential choice, or repeatedly failing approach    | `decision-review`                                                          |
+| Creating or moving source, or choosing a directory layout                         | `project-layout`                                                           |
+| Running an existing Bazel target or selecting affected tests                      | `al-bazel`                                                                 |
+| Changing BUILD, Starlark, Bzlmod, toolchains, or the build graph                  | `al-bazel`, `repo-bazel`                                                   |
+| Python implementation, refactoring, or review                                     | `repo-python`                                                              |
+| Go implementation, refactoring, or review                                         | `repo-go`                                                                  |
+| A standalone nested workspace with its own `MODULE.bazel`                         | `bazel-nested-module`                                                      |
+| External dependencies, archives, toolchains, or lockfiles                         | `repo-external-dependency`                                                 |
+| Refreshing repository-generated metadata                                          | `al-maintenance`                                                           |
+| Gazelle generation behavior or a language plugin                                  | `repo-gazelle-plugin`                                                      |
+| Structure-aware search or rewrite by syntax shape                                 | `ast-grep`                                                                 |
+| `infra/**`, `host_bot`, AL configuration, tf/Ansible/DNS, deployment diagnostics  | `repo-infra`                                                               |
+| Helm charts, templates, dependencies, packaging, and release integration          | `repo-helm`                                                                |
+| Credentials, tokens, private keys, Vault policy, secret-bearing config            | `repo-secrets`                                                             |
+| Repository secret scans and all-ref credential audits                             | `repo-secret-scan`                                                         |
+| Workflow changes, reusable CI commands, or CI diagnostics                         | `repo-ci`                                                                  |
+| Hugo site or theme, or landing-site onboarding                                    | `repo-hugo`                                                                |
+| Authoring or rendering Mermaid diagrams                                           | `mermaid-diagrams`                                                         |
+| Creating or extending a product description from observed behavior                | `product-description`                                                      |
+| Manual ComfyUI work on a supplied endpoint, including when the runner is declined | [ComfyUI command-line access](infra/comfyui/README.md#command-line-access) |
+| ComfyUI image generation, image-generation rentals, pose guidance or experiments  | `repo-image-gen`                                                           |
+| Authoring, editing, or rendering OpenPose body keypoints                          | `repo-openpose`                                                            |
+| Android app build, packaging, or publication                                      | `android`                                                                  |
+| Opening, editing, rendering, or exporting a `.blend` asset                        | `repo-blender`                                                             |
+| Importing books, translating chapters, or building EPUB editions                  | `repo-book`                                                                |
+| Video creation, editing, conversion, muxing, or media validation                  | `repo-video`                                                               |
+| Creating, editing, previewing or rendering HyperFrames compositions               | `repo-hyperframes`                                                         |
+| Host Codex model, provider, authentication, or shared-config migration            | `codex-migration`                                                          |
+| Every repository change, specifications, or continuation state                    | `al-openspec`                                                              |
+| Adding or updating a repository skill                                             | `bazel-rules-skill`                                                        |
+| Readability, proofreading, polishing or rewriting prose without content review    | `spellcheck`                                                               |
+| Proofreading with a content review or fact-check                                  | `spellcheck-and-review`                                                    |
+| Publishing an article to the blog                                                 | `alwaldend-blog`                                                           |
+| Uploading a blog post to X as an Article draft, or a 429 from X                   | `x-article-upload`                                                         |
+| Complete repository build-and-test health check                                   | `al-checks`                                                                |
+| Computing a development, nightly, or weekly version                               | `al-versioning`                                                            |
+| Reviewing any repository change, including local edits and supplied patches       | Select [`review-agent`](.agents/skills/review-agent/SKILL.md) explicitly   |
+| Preparing authorized repository changes for publication or handoff                | `al-delivery`                                                              |
+| Synchronizing an advancing remote base, or rebasing task-owned commits            | `al-rebase`                                                                |
+| Reviewing a substantial or inefficient session at task close                      | `agent-ergonomics-review`                                                  |
 
 For committed reviews, the following rule overrides the review skill's use of
 `HEAD` and its single-argument diff. Resolve the requested candidate and

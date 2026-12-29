@@ -8,3 +8,13 @@ http_archive(
     type = "tar.gz",
     urls = ["https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/426f5eea52a7ece1dd599fff4cb6cd1f352ddd24"],
 )
+
+# The GPU worker follows the ComfyUI version used by its model profiles.
+http_archive(
+    name = "com_github_comfy_org_comfyui_gpu",
+    build_file = "//third_party/com_github_comfy_org_comfyui:gpu.BUILD.bazel",
+    integrity = "sha256-nnATYmdmZfW3avx3s543QIEgn5utwsoOThMVnIrrJ6w=",
+    strip_prefix = "ComfyUI-2c75dc1b379a59e0880619d029607af5169a62ef",
+    type = "tar.gz",
+    urls = ["https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/2c75dc1b379a59e0880619d029607af5169a62ef"],
+)

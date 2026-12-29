@@ -74,7 +74,7 @@ Each direct member is eligible for a full-access alwaldend team key.
 Follow the [membership rollout order](../../vastai/approle/README.md#membership-changes)
 when adding or removing consumers.
 
-[The image-generation role](approle_src_infra_image_gen.tf) owns its own KV and
+[The ComfyUI role](approle_src_infra_comfyui.tf) owns its own KV and
 state subtree. Its operator member can bootstrap the AppRole and browse that
 namespace in Vault. List-only permissions on exact metadata ancestors support
 UI navigation without access to other secret values. An additional exact-path
@@ -82,9 +82,15 @@ metadata read/delete policy lets the component manage and remove all versions
 of its web-login entry. Its explicit read permission retains metadata access
 when this exact-path policy takes precedence over the namespace wildcard. It does not join the broad infrastructure AppRole group.
 
-The legacy personal image-generation grant was removed through a reviewed
-scoped apply on 2026-11-10. The replacement role and delivery grant were then
-deployed under the user's credential-only authorization; no rental was created.
-The [component receipt](../../image_gen/openspec/changes/archive/2026-12-26-add-imagegen-rental/design.md#credential-only-deployment)
-records the operation. The existing personal user role and its browser access are independent
-and remain unchanged.
+The deployment AppRole can also request 24-hour server certificates for
+rental IPs through the dedicated `src_infra_comfyui` role on the existing
+server intermediate. The policy grants issuance on that exact role and
+read access to the mount metadata for Terraform refresh. The rental
+receives only its leaf, issuer chain, key and bcrypt login over verified SSH.
+The [rental root](../../comfyui/tf_setup/README.md#rent-and-connect)
+owns delivery and renewal.
+
+The 2026-12-29 rollout replaced the previous image-generation identity.
+The operator's Hugging Face and Civitai credentials now live under the
+ComfyUI AppRole. Only the historical Terraform backend remains in the
+old namespace.
