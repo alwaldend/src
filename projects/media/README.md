@@ -15,17 +15,19 @@ used to create and verify it. Maintained work uses the shared
 collects Monday music videos with editable HyperFrames and Blender sources and
 rendering instructions. [Week 52 · Sunrise](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/another_week_in_the_prompt_factory/2026_w52/)
 includes the finished film and editable Blender scene.
+[Week 53 · Sisyphus](another_week_in_the_prompt_factory/2026_w53/README.md)
+follows Reimu pushing a boulder up a glacier in _Highpass · Circuit_.
+Build the HyperFrames loop, still and full film locally from the
+scene and the recording of _Rite Of Ascendancy_. The two earlier
+causeway studies remain available separately.
 
 [IBM Bob](ibm_bob/README.md) is a rigged Blender character with
 articulated hands, a cobalt hard hat and a tailored suit.
 [IBM Bob’s Killer Bean dance](ibm_bob_killer_bean_dance/README.md)
 puts ten variations of the character on a machine-room floor.
 
-[Reimu Fumo](https://github.com/alwaldend/src/tree/master/projects/media/reimu_fumo/)
-is an unfinished Blender asset. Its
-[OpenSpec change](https://github.com/alwaldend/src/tree/master/projects/media/openspec/changes/reimu-fumo-finish/)
-records the remaining
-work, the acceptance criteria, and links to the historical records.
+[Reimu Fumo](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/reimu_fumo/README.md) is a reusable 25 cm plush with a
+Blender rig, four actions and a [review record](https://forgejo.alwaldend.com/alwaldend/src/src/branch/master/projects/media/openspec/changes/archive/2026-12-28-tailor-reimu-temple-hair/review.md).
 
 [Series of Tubes](series_of_tubes/series_of_tubes.blend)
 is a Blender portrait of Lain Iwakura from _Serial Experiments Lain_. The

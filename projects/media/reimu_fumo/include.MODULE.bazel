@@ -139,6 +139,31 @@ rclone.file(
     integrity = "sha256-tCNo6SG9BV1z+7t79lwlCamq8ZDKsC+JgkuStMt17OQ=",
     path = "projects/media/reimu_fumo/assets/references/turn.gif",
 )
+rclone.file(
+    name = "asset_reimu_review_clay",
+    integrity = "sha256-dnAtlTyNGGgkfj3fK0POiBjEuMiYRxa0Ztnr7nIVV1Y=",
+    path = "projects/media/reimu_fumo/assets/review/clay150.zip",
+)
+rclone.file(
+    name = "asset_reimu_review_neutral",
+    integrity = "sha256-o8YMrl02Vzjh4rpBSk2AXI9mifAAzQJlPwMh0+2G/WA=",
+    path = "projects/media/reimu_fumo/assets/review/neutral157.zip",
+)
+rclone.file(
+    name = "asset_reimu_plush",
+    integrity = "sha256-O0nl92zOvaHa0lfd5FAPf7vzDCziBo+uKe+2zMpal3I=",
+    path = "projects/media/reimu_fumo/assets/Reimu.blend",
+)
+rclone.file(
+    name = "asset_reimu_review_motion",
+    integrity = "sha256-DTgdma1hQmBLaomgCk9n52mIZlSZCThy1DDFV+AXOEc=",
+    path = "projects/media/reimu_fumo/assets/review/rig215.zip",
+)
+rclone.file(
+    name = "asset_reimu_review_rig",
+    integrity = "sha256-/HVQZrHH/LCkLwJ/TcL+Ti4yi+MgX7YN5WcF3iomx/I=",
+    path = "projects/media/reimu_fumo/assets/review/rig159.zip",
+)
 use_repo(
     rclone,
     "asset_reimu_curved_cap_004_front",
@@ -159,6 +184,7 @@ use_repo(
     "asset_reimu_integrated_hair_005_side",
     "asset_reimu_integrated_hair_005_three_quarter",
     "asset_reimu_integrated_hair_005_three_quarter_mirror",
+    "asset_reimu_plush",
     "asset_reimu_references_canonical_front_25cm",
     "asset_reimu_references_canonical_turn_180",
     "asset_reimu_references_clean_front",
@@ -166,6 +192,10 @@ use_repo(
     "asset_reimu_references_physical_side",
     "asset_reimu_references_sofa",
     "asset_reimu_references_turn",
+    "asset_reimu_review_clay",
+    "asset_reimu_review_motion",
+    "asset_reimu_review_neutral",
+    "asset_reimu_review_rig",
     "asset_reimu_shingled_hair_006_front",
     "asset_reimu_shingled_hair_006_side",
     "asset_reimu_shingled_hair_006_three_quarter",

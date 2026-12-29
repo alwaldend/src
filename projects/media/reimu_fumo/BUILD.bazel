@@ -6,6 +6,23 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 package(transitive_visibility = "//projects:transitive_consumers")
 
 bucket_files(
+    name = "reimu_fumo",
+    files = {"Reimu.blend": "@asset_reimu_plush//file"},
+    visibility = ["//:__subpackages__"],
+)
+
+bucket_files(
+    name = "reimu_fumo_review",
+    files = {
+        "assets/review/rig215.zip": "@asset_reimu_review_motion//file",
+        "assets/review/rig159.zip": "@asset_reimu_review_rig//file",
+        "assets/review/neutral157.zip": "@asset_reimu_review_neutral//file",
+        "assets/review/clay150.zip": "@asset_reimu_review_clay//file",
+    },
+    visibility = ["//:__subpackages__"],
+)
+
+bucket_files(
     name = "donors_assets",
     files = {
         "assets/donors/a202/model.blend": "@asset_reimu_donors_a202_model//file",
@@ -97,7 +114,7 @@ go_test(
     data = [
         ":reimu_fumo_failure_evidence",
         ":reimu_fumo_references",
-        "//projects/media/openspec:reimu_fumo_change",
+        "//projects/media/openspec:reimu_fumo_spec",
     ],
     deps = ["@rules_go//go/runfiles"],
 )
@@ -109,21 +126,66 @@ blender_test(
         "--background",
         "--factory-startup",
         "--disable-autoexec",
-        "$(location assets/donors/a202/model.blend)",
+        "$(rootpath assets/donors/a202/model.blend)",
         "--python-exit-code",
         "2",
         "--python",
-        "$(location test/a202_blend_audit.py)",
+        "$(location test/blend_audit.py)",
         "--",
-        "$(location assets/donors/a202/model.blend)",
+        "$(rootpath assets/donors/a202/model.blend)",
         "$(location assets/review_contract.json)",
         "$(location //third_party/org_blender_blender:binary_toolchain.json)",
     ],
     data = [
         "assets/donors/a202/model.blend",
         "assets/review_contract.json",
-        "test/a202_blend_audit.py",
+        "test/blend_audit.py",
         "//third_party/org_blender_blender:binary_toolchain.json",
+    ],
+)
+
+blender_test(
+    name = "reimu_fumo_blend_audit_test",
+    size = "medium",
+    arguments = [
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "$(rootpath Reimu.blend)",
+        "--python-exit-code",
+        "2",
+        "--python",
+        "$(location test/blend_audit.py)",
+        "--",
+        "$(rootpath Reimu.blend)",
+        "$(location assets/review_contract.json)",
+        "$(location //third_party/org_blender_blender:binary_toolchain.json)",
+    ],
+    data = [
+        "Reimu.blend",
+        "assets/review_contract.json",
+        "test/blend_audit.py",
+        "//third_party/org_blender_blender:binary_toolchain.json",
+    ],
+)
+
+blender_test(
+    name = "reimu_fumo_animation_test",
+    size = "medium",
+    arguments = [
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "--python-exit-code",
+        "2",
+        "--python",
+        "$(location test/animation.py)",
+        "--",
+        "$(rootpath Reimu.blend)",
+    ],
+    data = [
+        "Reimu.blend",
+        "test/animation.py",
     ],
 )
 

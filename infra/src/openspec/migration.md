@@ -1,6 +1,6 @@
 # Goal migration to OpenSpec
 
-On 2026-09-08, all nine tracked maintained project goal records at source commit `550d7e79b1f5fdbc2b6017b75178471d6914082f` were migrated into native OpenSpec changes. Each change now lives in its owning project’s `openspec/` workspace. Eight completed records are imported as archived history. The Reimu Fumo change remains open with blocked execution and no accepted candidate.
+On 2026-09-08, all nine tracked maintained project goal records at source commit `550d7e79b1f5fdbc2b6017b75178471d6914082f` were migrated into native OpenSpec changes. Each change now lives in its owning project’s `openspec/` workspace. Eight completed records were imported as archived history. Reimu Fumo was open and blocked at migration. Media archived it after accepting the model.
 
 The [machine-readable inventory](migration.json) records the destination of all 222 tracked source files (834,320 bytes) at migration. Test fixtures and ignored task scratch are outside the maintained-record inventory.
 
@@ -15,7 +15,7 @@ The [machine-readable inventory](migration.json) records the destination of all 
 | `projects/agents/goals/agent-system-phase-five-followup`  | [agent-system-phase-five-followup](../../../tools/agents/openspec/changes/archive/2026-09-08-agent-system-phase-five-followup/proposal.md)   | achieved          | paused                |
 | `projects/agents/goals/agent-system-phase-six-ergonomics` | [agent-system-phase-six-ergonomics](../../../tools/agents/openspec/changes/archive/2026-09-08-agent-system-phase-six-ergonomics/proposal.md) | achieved          | paused                |
 | `projects/agents/goals/repo-agent-system`                 | [repo-agent-system](../../../tools/agents/openspec/changes/archive/2026-09-08-repo-agent-system/proposal.md)                                 | achieved          | paused                |
-| `projects/renders/goals/reimu-fumo-finish`                | [reimu-fumo-finish](../../../projects/media/openspec/changes/reimu-fumo-finish/proposal.md)                                                  | open              | blocked               |
+| `projects/renders/goals/reimu-fumo-finish`                | [reimu-fumo-finish](../../../projects/media/openspec/changes/archive/2026-12-27-reimu-fumo-finish/proposal.md)                               | open              | blocked               |
 | `projects/mcp_cordis/goals/runtime_extensions`            | [runtime_extensions](../../../projects/mcp_cordis/openspec/changes/archive/2026-09-08-runtime-extensions/proposal.md)                        | achieved          | unavailable in source |
 
 ## Mapping and acceptance
@@ -23,7 +23,7 @@ The [machine-readable inventory](migration.json) records the destination of all 
 - Objective and scope map to `proposal.md`; accepted plans, decisions, rejected approaches, and constraints map to `design.md`.
 - The latest acceptance criteria map to `tasks.md` and meaningful capability delta requirements. Each YAML criterion keeps its stable ID and revision in `migration.json`; original revisions, attempts, review verdicts, and evidence remain in provenance.
 - Completed task checkboxes reproduce explicit historical acceptance reviews. They do not revalidate today's source. The Markdown Cordis record declares Complete and no failing criteria; its absent execution field stays unavailable rather than being guessed.
-- Reimu acceptance and continuation tasks remain unchecked. A supported authorized unblock can change execution while the outcome remains open until every required criterion passes.
+- Reimu acceptance and continuation tasks were unchecked at migration. The Media change records their subsequent verification.
 - Completed records were placed directly in their owner’s `openspec/changes/archive/2026-09-08-<id>/`. No archive or spec-sync command applied their historical deltas. Current baseline specifications were derived separately from maintained owner source. Do not reapply historical deltas.
 - Historical Phase 5 acceptance includes an explicit fixture-gap inventory. Its accepted review and still-pending prose are both retained; migration does not claim the missing infrastructure fixtures were implemented.
 

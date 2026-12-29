@@ -115,18 +115,18 @@ and publish its machine-readable result. This preserves legacy
 ### Requirement: Reimu exact-byte delivery
 
 A self-contained packet SHALL prove pinned-Blender rendering from the exact
-committed Git LFS object, preserve the exact controlling reference identities
+pinned repository bucket object, preserve the exact controlling reference identities
 with the repository fan-work notice, and ensure
 `//projects/media/reimu_fumo:reimu_fumo` exposes only the accepted reusable asset.
-Verification SHALL hydrate and rerender the committed LFS object, compare
+Verification SHALL hydrate and rerender the pinned bucket object, compare
 packet and object digests, verify the fan-work notice and reference
 identities, and inspect the final Bazel target. This preserves legacy
 `criterion-008`, revision 3, required by criteria revision 4.
 
-#### Scenario: Verify the committed asset before exposing it
+#### Scenario: Verify the pinned asset before exposing it
 
 - **WHEN** the reusable asset is prepared for final delivery
-- **THEN** the exact committed Git LFS object is hydrated and rerendered with pinned Blender and its object and packet digests are compared
+- **THEN** the exact pinned repository bucket object is hydrated and rerendered with pinned Blender and its object and packet digests are compared
 - **AND** the self-contained packet preserves the exact controlling reference identities and repository fan-work notice
 - **AND** `//projects/media/reimu_fumo:reimu_fumo` exposes only the asset that passed every required criterion on those exact bytes
 - **AND** a donor, rejected candidate, or successful capability coupon is not exposed as the accepted reusable asset
@@ -161,7 +161,7 @@ and does not replace an acceptance criterion.
 
 ### Requirement: Continue the process contract without the removed goal tool
 
-The authoritative [process contract](../../../../../reimu_fumo/assets/PROCESS.md) SHALL
+The authoritative [process contract](../../../../../../reimu_fumo/assets/PROCESS.md) SHALL
 remain executable after the legacy goal tool was removed. Its attempt, plan,
 checkpoint, blocker, and closure state SHALL be recorded in this OpenSpec change
 and its durable evidence, not in a goal store. The contract SHALL NOT require a
@@ -176,3 +176,16 @@ gate.
 
 [criteria]: https://forgejo.alwaldend.com/alwaldend/src/src/commit/4977e807867f7f9fec3d437402f4551c94eb7a67/projects/renders/openspec/changes/reimu-fumo-finish/provenance/source/criteria.yaml
 [flatten-dose-response-018-result]: https://forgejo.alwaldend.com/alwaldend/src/src/commit/4977e807867f7f9fec3d437402f4551c94eb7a67/projects/renders/openspec/changes/reimu-fumo-finish/provenance/source/attempts/flatten-dose-response-018/result.md
+
+### Requirement: Editable Sisyphus stage
+
+The production SHALL provide a separately reopenable Blender scene with
+an uphill rock face and a weathered boulder that rolls uphill and back.
+Its camera SHALL preserve the pale sky, large upper-left stone and
+lower-left to upper-right climb of the supplied reference. The scene
+SHALL leave the lower-left character position open for later integration.
+
+#### Scenario: Open and render the uphill roll
+
+- **WHEN** an artist opens the stage on its own with automatic script execution disabled
+- **THEN** the slope and stone are independently editable and the animated camera view renders without a character, text overlay or external files

@@ -19,6 +19,7 @@ docs_filegroup(
         "//projects:__pkg__",
     ],
     deps = [
+        "//projects/media/another_week_in_the_prompt_factory/2026_w53:docs",
         "//projects/media/ibm_bob:docs",
         "//projects/media/ibm_bob_killer_bean_dance:docs",
     ],

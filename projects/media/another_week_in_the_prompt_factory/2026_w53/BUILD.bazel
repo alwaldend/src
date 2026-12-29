@@ -1,0 +1,164 @@
+# The scene tests run in Blender's embedded Python.
+# gazelle:python_extension disabled
+load("@aspect_rules_js//js:defs.bzl", "js_test")
+load("@asset_media_2026_w53//:files.bzl", "FILES")
+load("@org_blender_blender//:defs.bzl", "blender_run_binary", "blender_test")
+load("//tools/ffmpeg:defs.bzl", "ffmpeg_convert")
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load(":render.bzl", "week53_film", "week53_plate")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "bucket_assets",
+    files = FILES,
+)
+
+filegroup(
+    name = "circuit",
+    srcs = ["Highpass-Circuit.blend"],
+)
+
+blender_run_binary(
+    name = "frames",
+    srcs = [":circuit"],
+    arguments = [
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "$(location :circuit)",
+        "--render-output",
+        "$(frames)/####",
+        "--render-format",
+        "PNG",
+        "--render-anim",
+    ],
+    out_dirs = ["frames"],
+    tags = ["manual"],
+)
+
+label_flag(
+    name = "source",
+    build_setting_default = ":frames",
+    tags = ["manual"],
+)
+
+filegroup(
+    name = "saved",
+    srcs = ["out/saved.webm"],
+    tags = ["manual"],
+)
+
+week53_plate(
+    name = "plate",
+    src = ":source",
+    out = "circuit.webm",
+    tags = ["manual"],
+)
+
+hyperframes_render(
+    name = "loop",
+    src = "index.html",
+    out = "Highpass-Circuit.webm",
+    assets = [":plate"],
+    fps = "60",
+    tags = ["manual"],
+)
+
+ffmpeg_convert(
+    name = "still",
+    src = ":loop",
+    out = "Highpass-Circuit.png",
+    output_args = [
+        "-vf",
+        "select=eq(n\\,1091)",
+        "-frames:v",
+        "1",
+    ],
+    tags = ["manual"],
+)
+
+week53_film(
+    name = "render",
+    out = "Highpass-Rite-of-Ascendancy.webm",
+    loop = ":loop",
+    song = "soundtrack.opus",
+    tags = ["manual"],
+)
+
+js_test(
+    name = "render_test",
+    size = "medium",
+    args = [
+        "$(rootpath :loop)",
+        "$(rootpath :render)",
+        "$(rootpath :still)",
+        "$(rootpath soundtrack.opus)",
+    ],
+    data = [
+        "soundtrack.opus",
+        ":loop",
+        ":render",
+        ":still",
+    ],
+    entry_point = "render_test.mjs",
+    tags = ["manual"],
+)
+
+filegroup(
+    name = "afterglow",
+    srcs = ["Afterglow.blend"],
+)
+
+filegroup(
+    name = "afterglow_preview",
+    srcs = ["Afterglow.png"],
+)
+
+filegroup(
+    name = "eventide",
+    srcs = ["Eventide.blend"],
+)
+
+filegroup(
+    name = "eventide_preview",
+    srcs = ["Eventide.png"],
+)
+
+[
+    blender_test(
+        name = test_name,
+        size = "medium",
+        arguments = [
+            "--background",
+            "--factory-startup",
+            "--disable-autoexec",
+            "$(rootpath %s)" % scene,
+            "--python-exit-code",
+            "2",
+            "--python",
+            "$(rootpath %s)" % script,
+        ],
+        data = [
+            scene,
+            script,
+        ],
+    )
+    for test_name, scene, script in [
+        ("circuit_scene_test", "Highpass-Circuit.blend", "circuit_test.py"),
+        ("afterglow_scene_test", "Afterglow.blend", "scene_test.py"),
+        ("eventide_scene_test", "Eventide.blend", "scene_test.py"),
+    ]
+]
+
+docs_filegroup(
+    name = "docs",
+    srcs = [
+        "Afterglow.png",
+        "Eventide.png",
+        "README.md",
+    ],
+    visibility = ["//projects/media:__pkg__"],
+)
