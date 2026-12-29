@@ -1,3 +1,4 @@
-// Package main boots a cached Talos disk in QEMU and discards the writable
-// copy and its private NoCloud seed when the guest exits.
+// Package main manages one disposable Talos VM and its private client files.
+// A connected launch bootstraps Kubernetes and applies the dev Kustomization.
+// The deploy command reuses that session until the guest exits.
 package main

@@ -27,6 +27,10 @@ type config struct {
 		Isolated *bool `yaml:"isolated"`
 		// DHCPStart is the first IPv4 lease and the guest's API address.
 		DHCPStart netip.Addr `yaml:"dhcpStart"`
+		// TalosHostPort exposes the guest's Talos API on host loopback.
+		TalosHostPort uint16 `yaml:"talosHostPort"`
+		// KubeHostPort exposes the Kubernetes API on host loopback.
+		KubeHostPort uint16 `yaml:"kubeHostPort"`
 	} `yaml:"network"`
 }
 
@@ -48,18 +52,26 @@ func parseConfig(data []byte) (config, error) {
 	if cfg.Network.Isolated == nil || !cfg.Network.DHCPStart.Is4() {
 		return config{}, errors.New("network requires isolated and an IPv4 dhcpStart")
 	}
+	n := cfg.Network
+	if !*n.Isolated && (n.TalosHostPort == 0 || n.KubeHostPort == 0 || n.TalosHostPort == n.KubeHostPort) {
+		return config{}, errors.New("connected guests need distinct, nonzero talosHostPort and kubeHostPort")
+	}
 	return cfg, nil
 }
 
 // args translates validated settings into QEMU options.
-func (cfg config) args(bios string) []string {
+func (cfg config) args(bios string, apiPort uint16) []string {
 	cpu := "max"
 	if cfg.Acceleration == "kvm" {
 		cpu = "host"
 	}
-	restrict := "on"
-	if !*cfg.Network.Isolated {
-		restrict = "off"
+	n := cfg.Network
+	nic := "user,model=virtio-net-pci,dhcpstart=" + n.DHCPStart.String()
+	if *n.Isolated {
+		nic += ",restrict=on"
+	} else {
+		nic += fmt.Sprintf(",restrict=off,hostfwd=tcp:127.0.0.1:%d-%s:50000,hostfwd=tcp:127.0.0.1:%d-%s:%d",
+			n.TalosHostPort, n.DHCPStart, n.KubeHostPort, n.DHCPStart, apiPort)
 	}
 	return []string{
 		"-machine", "q35", "-accel", cfg.Acceleration, "-cpu", cpu,
@@ -71,7 +83,7 @@ func (cfg config) args(bios string) []string {
 		"-blockdev", "driver=vvfat,node-name=seed,dir=seed,label=CIDATA,read-only=on,floppy=on",
 		"-device", "virtio-blk-pci,drive=seed",
 		"-vga", "none", "-device", cfg.GPU,
-		"-nic", "user,model=virtio-net-pci,restrict=" + restrict + ",dhcpstart=" + cfg.Network.DHCPStart.String(),
+		"-nic", nic,
 		"-serial", "mon:stdio", "-no-reboot",
 	}
 }

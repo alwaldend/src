@@ -1,0 +1,33 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+go_library(
+    name = "deploy",
+    srcs = [
+        "deploy.go",
+        "doc.go",
+    ],
+    data = [
+        "//projects/kubernetes_desktop/kustomize/dev:manifests",
+        "//tools/kubectl",
+    ],
+    importpath = "git.alwaldend.com/alwaldend/src/projects/kubernetes_desktop/internal/deploy",
+    visibility = ["//projects/kubernetes_desktop/cmd/qemu:__pkg__"],
+    x_defs = {
+        "kubectlRunfile": "$(rlocationpath //tools/kubectl)",
+        "manifestsRunfile": "$(rlocationpath //projects/kubernetes_desktop/kustomize/dev:manifests)",
+    },
+    deps = ["@rules_go//go/runfiles"],
+)
+
+go_test(
+    name = "deploy_test",
+    srcs = ["deploy_test.go"],
+    embed = [":deploy"],
+    tags = ["block-network"],
+    deps = [
+        "@com_github_goccy_go_yaml//:go-yaml",
+        "@rules_go//go/runfiles",
+    ],
+)

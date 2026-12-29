@@ -17,6 +17,6 @@ to let you keep working and change the desktop configuration even if
 your internet connection drops.
 
 You can [build a reusable Talos disk and boot it in QEMU](/docs/projects/kubernetes_desktop/).
-Each launch supplies the desktop settings and fresh credentials to a
-disposable guest. The guest starts the Talos API. Kubernetes bootstrap
-and the graphical desktop are still planned.
+A connected launch bootstraps a disposable Kubernetes cluster and applies
+the development Kustomization. You can redeploy to the same guest while
+it runs. The graphical desktop is still planned.

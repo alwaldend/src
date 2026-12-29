@@ -4,5 +4,7 @@ diskGiB: 32
 acceleration: tcg
 gpu: virtio-vga
 network:
-  isolated: true
+  isolated: false
   dhcpStart: 10.0.2.15
+  talosHostPort: 15000
+  kubeHostPort: 16443

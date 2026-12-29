@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"net/netip"
 	"os"
@@ -59,74 +58,82 @@ func parseSettings(data []byte) (settings, error) {
 	return cfg, nil
 }
 
-// WriteSeed creates a private NoCloud directory for the guest's first IPv4 lease.
-// The caller removes the directory and any partial seed on exit.
-func WriteSeed(ctx context.Context, dir string, address netip.Addr) error {
+// WriteSeed creates the NoCloud directory, keeps the matching talosconfig
+// in its private parent and returns the guest Kubernetes API port.
+func WriteSeed(ctx context.Context, dir string, address netip.Addr) (uint16, error) {
 	files, err := runfiles.New()
 	if err != nil {
-		return fmt.Errorf("locate seed inputs: %w", err)
+		return 0, fmt.Errorf("locate seed inputs: %w", err)
 	}
 	data, err := fs.ReadFile(files, configDir+"config.yaml")
 	if err != nil {
-		return fmt.Errorf("read config.yaml: %w", err)
+		return 0, fmt.Errorf("read config.yaml: %w", err)
 	}
 	cfg, err := parseSettings(data)
 	if err != nil {
-		return fmt.Errorf("load guest settings: %w", err)
+		return 0, fmt.Errorf("load guest settings: %w", err)
 	}
 	metadata, err := yaml.Marshal(map[string]string{"instance-id": cfg.ClusterName})
 	if err != nil {
-		return fmt.Errorf("encode NoCloud metadata: %w", err)
+		return 0, fmt.Errorf("encode NoCloud metadata: %w", err)
 	}
 	network, err := yaml.Marshal(cfg.Network)
 	if err != nil {
-		return fmt.Errorf("encode NoCloud network settings: %w", err)
-	}
-	config, err := cfg.controlPlane(ctx, files, address)
-	if err != nil {
-		return fmt.Errorf("prepare control plane: %w", err)
+		return 0, fmt.Errorf("encode NoCloud network settings: %w", err)
 	}
 	if err := os.Mkdir(dir, 0o700); err != nil {
-		return fmt.Errorf("create seed directory: %w", err)
+		return 0, fmt.Errorf("create seed directory: %w", err)
 	}
-	for name, data := range map[string][]byte{"meta-data": metadata, "network-config": network, "user-data": config} {
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
-			return fmt.Errorf("write %s: %w", name, err)
+	session := filepath.Dir(dir)
+	if err := cfg.controlPlane(ctx, files, session, address); err != nil {
+		return 0, fmt.Errorf("prepare control plane: %w", err)
+	}
+	// talosctl uses the process umask when creating these private files.
+	for _, name := range []string{"talosconfig", "controlplane.yaml"} {
+		if err := os.Chmod(filepath.Join(session, name), 0o600); err != nil {
+			return 0, fmt.Errorf("restrict %s permissions: %w", name, err)
 		}
 	}
-	return nil
+	if err := os.Rename(filepath.Join(session, "controlplane.yaml"), filepath.Join(dir, "user-data")); err != nil {
+		return 0, fmt.Errorf("install NoCloud user-data: %w", err)
+	}
+	for name, data := range map[string][]byte{"meta-data": metadata, "network-config": network} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			return 0, fmt.Errorf("write %s: %w", name, err)
+		}
+	}
+	return cfg.APIPort, nil
 }
 
-// controlPlane applies the desktop settings and scheduling patch to a fresh identity.
-func (cfg settings) controlPlane(ctx context.Context, files *runfiles.Runfiles, address netip.Addr) ([]byte, error) {
+// controlPlane generates both sides of one identity with loopback API certificates.
+func (cfg settings) controlPlane(ctx context.Context, files *runfiles.Runfiles, session string, address netip.Addr) error {
 	client, err := files.Rlocation(talosctlRunfile)
 	if err != nil {
-		return nil, fmt.Errorf("resolve talosctl: %w", err)
+		return fmt.Errorf("resolve talosctl: %w", err)
 	}
 	endpoint := netip.AddrPortFrom(address, cfg.APIPort)
 	args := []string{
 		"gen", "config", cfg.ClusterName, "https://" + endpoint.String(),
 		"--install-disk", cfg.InstallDisk, "--with-cluster-discovery=" + strconv.FormatBool(cfg.ClusterDiscovery),
 		"--with-docs=false", "--with-examples=false",
-		"--output-types", "controlplane", "--output", "-",
+		"--additional-sans", "127.0.0.1",
+		"--output-types", "controlplane,talosconfig", "--output", session,
 	}
 	for _, name := range cfg.Patches {
 		path, err := files.Rlocation(configDir + name)
 		if err != nil {
-			return nil, fmt.Errorf("resolve %s: %w", name, err)
+			return fmt.Errorf("resolve %s: %w", name, err)
 		}
 		args = append(args, "--config-patch-control-plane", "@"+path)
 	}
+	// The endpoint alone does not set the port that kube-apiserver binds.
+	listener := fmt.Sprintf("apiVersion: v1alpha1\nkind: KubeAPIServerConfig\napiPort: %d", cfg.APIPort)
+	args = append(args, "--config-patch-control-plane", listener)
 	cmd := exec.CommandContext(ctx, client, args...)
 	cmd.Env = append(os.Environ(), files.Env()...)
-	// Generator diagnostics may include rendered credentials.
-	cmd.Stderr = io.Discard
-	config, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("generate machine configuration with talosctl: %w", err)
+	// Leave stdout and stderr disconnected because diagnostics may contain credentials.
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("generate machine configuration with talosctl: %w", err)
 	}
-	if len(config) == 0 {
-		return nil, errors.New("talosctl produced an empty configuration")
-	}
-	return config, nil
+	return nil
 }

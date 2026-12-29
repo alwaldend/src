@@ -7,10 +7,10 @@ tags:
   - k8s
 ---
 
-Kubernetes Desktop builds a reusable Talos Linux disk and boots it in
-QEMU. Each launch supplies the desktop settings and fresh credentials
-through a private NoCloud seed. The guest starts the Talos API. Kubernetes
-bootstrap and the graphical desktop are still planned.
+Kubernetes Desktop boots a disposable single-node Talos cluster in QEMU.
+The launcher bootstraps Kubernetes and applies the development manifests
+from `kustomize/dev`. The first resource is the `kubernetes-desktop`
+namespace. The graphical desktop and applications are still planned.
 
 ## Build the disk
 
@@ -29,8 +29,9 @@ guest configuration without rebuilding the image.
 
 The launcher needs `xz`, `qemu-system-x86_64` and a combined x86-64 OVMF
 firmware image. It builds the disk if needed, expands a sparse writable
-copy to the configured size and attaches a read-only NoCloud seed. It removes
-the copy and seed when QEMU exits. Each run starts a new node.
+copy to the configured size and attaches a read-only NoCloud seed. Allow
+outbound access for DNS, time synchronization and container image pulls.
+A first boot under software emulation can take several minutes.
 
 ```sh
 bazel run //projects/kubernetes_desktop:qemu
@@ -41,9 +42,43 @@ session, append `-- --headless`. To override the default firmware at
 `/usr/share/edk2/ovmf/OVMF.stateless.fd`, append
 `-- --firmware /absolute/path/to/OVMF.fd`.
 
-Look for `desktop-qemu` on the dashboard. The serial console reports
-`machine config loaded successfully` from `nocloud`, followed
-by a successful `apid` health check. Press Ctrl+A, then `x` to quit.
+The launcher uses the authenticated Talos API to wait for etcd to enter
+`Preparing`, bootstraps it once and retrieves a private kubeconfig.
+Once the node is Ready, it runs
+`kubectl apply -k` with the development manifests. Wait for
+`Desktop cluster ready`. Use `-- --timeout=20m` to change the default
+15-minute startup deadline. Press Ctrl+A, then `x` to quit.
+
+For an isolated Talos boot without bootstrap, port forwarding or
+deployment, append `-- --isolated`.
+
+## Deploy changes to the running guest
+
+Keep the launcher running. Put `.yaml` or `.yml` resources under
+`projects/kubernetes_desktop/kustomize/dev/` and list them in
+`kustomization.yaml`. From a second terminal in the same checkout, run
+
+```sh
+bazel run //projects/kubernetes_desktop:deploy
+```
+
+This reapplies the development Kustomization to the current guest. The
+target fails if no connected session has completed its first deployment.
+It never uses your default Kubernetes context. Apply leaves resources in
+place if you remove them from the Kustomization. To check a manifest
+error without contacting the cluster, render the directory locally.
+
+```sh
+bazel run //tools/kubectl -- kustomize "$PWD/projects/kubernetes_desktop/kustomize/dev"
+```
+
+One connected guest can run per checkout. Its disk, seed and client
+credentials live in a unique directory under the private, ignored
+`out/kubernetes-desktop/`. The launcher removes the session on exit.
+Each launch starts a new cluster. A pending deploy cannot switch to a
+replacement guest. Restart to pick up VM or Talos configuration
+changes. If the launcher was forcibly killed, confirm that its guest
+has stopped before removing a leftover session directory.
 
 ## Virtual machine settings
 
@@ -57,12 +92,12 @@ defaults are two emulated CPUs, 4096 MiB of RAM and a 32 GiB disk.
 - Set `network.dhcpStart` to the guest IPv4 address on QEMU's user network.
   The launcher uses this address for the first lease and the Kubernetes
   API endpoint.
-- Keep `network.isolated: true` for a disconnected guest. Setting it to
-  `false` enables outbound networking. The launcher requires an explicit
-  choice.
-
-With isolation enabled, external DNS, time synchronization and image
-pulls can fail. The node stays unready until the cluster is bootstrapped.
+- Set `network.isolated: true` to make isolated Talos boots the default.
+  The checked-in profile enables outbound networking.
+- The connected launcher forwards the Talos and Kubernetes APIs only on
+  host loopback. Change `network.talosHostPort` and `network.kubeHostPort`
+  to choose two free ports. The guest Kubernetes API listens on the
+  `apiPort` in the Talos profile.
 
 ## Talos configuration
 
@@ -80,8 +115,9 @@ add a patch, place a public `.yaml` file beside it and add its filename
 to the list. At launch, `internal/talos` uses the pinned `talosctl` to
 generate a fresh control plane with those patches. It writes the resulting
 configuration, instance metadata and network settings to the private seed
-directory. QEMU attaches the seed as a read-only drive. The credentials
-stay outside the build cache.
+directory. QEMU attaches the seed as a read-only drive. The matching Talos
+client credentials and kubeconfig stay on the host outside the seed.
+No credentials enter the build cache.
 
 ## Test the image
 
@@ -91,9 +127,19 @@ bazel test //projects/kubernetes_desktop/cmd/qemu:qemu_test
 ```
 
 The seed test checks credential freshness, file permissions and machine
-settings. The boot test saves selected milestones in `console.log` in its
-Bazel test outputs. For a different firmware path, pass
+settings. The isolated boot test saves selected milestones in `console.log`
+in its Bazel test outputs. For a different firmware path, pass
 `--test_arg=--firmware=/absolute/path/to/OVMF.fd`.
+
+To check the Kustomization offline, run the deployment library test. To
+test the full connected launch, stop any guest using the configured ports
+and allow outbound image pulls. The connected test applies the development
+resources twice and records the result in `deployment.log`.
+
+```sh
+bazel test //projects/kubernetes_desktop/internal/deploy:deploy_test
+bazel test //projects/kubernetes_desktop/cmd/qemu:connected_test
+```
 
 ## Desktop plan
 
@@ -108,8 +154,6 @@ Flux would apply them to the local cluster.
 
 ## Offline operation
 
-Startup may require internet access. Once the desktop is running, disconnect
-the guest from the internet while keeping the cluster network available.
-The user should still be able to restart an app whose image is cached, edit
-and save a local file, and apply or revert a desktop configuration change
-using only local resources.
+The connected launch downloads Kubernetes images. The longer-term goal is
+to run cached applications and apply local changes after disconnecting.
+The current isolated mode stops at the Talos API.

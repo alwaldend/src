@@ -1,0 +1,14 @@
+load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+# Kustomize only loads resources inside its root. Keep the files together
+# in a single tree instead of separate symlinks in the runfiles directory.
+copy_to_directory(
+    name = "manifests",
+    srcs = glob([
+        "**/*.yaml",
+        "**/*.yml",
+    ]),
+    visibility = ["//projects/kubernetes_desktop/internal/deploy:__pkg__"],
+)
