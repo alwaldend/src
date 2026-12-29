@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gnome
+  namespace: kubernetes-desktop
+  labels:
+    app.kubernetes.io/name: gnome
+spec:
+  replicas: 1
+  # Release the virtual terminal and GPU before replacing the compositor.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gnome
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gnome
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: gnome
+          image: desktop.invalid/gnome:dev
+          imagePullPolicy: IfNotPresent
+          # The trusted session needs the guest's DRM, input and VT devices.
+          securityContext:
+            privileged: true
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -ec
+                - test -S "/run/user/$(id -u desktop)/wayland-0"
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: runtime
+              mountPath: /run
+            - name: udev
+              mountPath: /run/udev
+              readOnly: true
+      volumes:
+        - name: runtime
+          emptyDir:
+            medium: Memory
+        - name: udev
+          hostPath:
+            path: /run/udev
+            type: Directory

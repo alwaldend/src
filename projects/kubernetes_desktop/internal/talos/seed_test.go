@@ -15,6 +15,9 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
+// referenceRunfile points at the image name extracted from the GNOME Deployment.
+var referenceRunfile string
+
 // TestSeed checks the private, complete machine configuration passed to QEMU.
 func TestSeed(t *testing.T) {
 	path, err := runfiles.Rlocation(configDir + "config.yaml")
@@ -75,6 +78,18 @@ func seedToken(t *testing.T, want settings) string {
 	}
 	config := string(data)
 	checkCredentials(t, seed, data)
+	ref, err := runfiles.Rlocation(referenceRunfile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	image, err := os.ReadFile(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, _, _ := strings.Cut(string(image), "/")
+	if _, err := mirrorPort(data, registry); err != nil {
+		t.Errorf("missing desktop mirror in generated seed: %v", err)
+	}
 	for _, rule := range []string{
 		`SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="seat", TAG+="master-of-seat"`,
 		`SUBSYSTEM=="input", KERNEL=="input*", TAG+="seat"`,
@@ -100,6 +115,33 @@ func seedToken(t *testing.T, want settings) string {
 	}
 	t.Fatal("no machine token in generated configuration")
 	return ""
+}
+
+// TestMirrorPort selects the actual registry after all Talos patches were applied.
+func TestMirrorPort(t *testing.T) {
+	const seed = `kind: RegistryMirrorConfig
+name: other.invalid
+endpoints:
+  - url: https://other.invalid:443
+---
+kind: RegistryMirrorConfig
+name: test.invalid
+endpoints:
+  - url: http://10.0.2.2:35172
+skipFallback: true
+`
+	if port, err := mirrorPort([]byte(seed), "test.invalid"); err != nil || port != "35172" {
+		t.Fatalf("expected the matching guest mirror on its configured port, got %q, %v", port, err)
+	}
+	for _, invalid := range []string{
+		strings.Replace(seed, "test.invalid", "absent.invalid", 1),
+		strings.Replace(seed, "10.0.2.2", "10.0.2.3", 1),
+		strings.Replace(seed, "true", "false", 1),
+	} {
+		if _, err := mirrorPort([]byte(invalid), "test.invalid"); err == nil {
+			t.Error("accepted a missing or misdirected guest mirror")
+		}
+	}
 }
 
 // checkCredentials checks that only the host retains the matching client identity.

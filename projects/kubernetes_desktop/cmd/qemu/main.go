@@ -17,6 +17,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// imageCacheRunfile supplies the image server started by the QEMU binary.
+var imageCacheRunfile string
+
+// manifestsRunfile stages the development resources pinned to the built image.
+var manifestsRunfile string
+
 // main lets the launcher clean up the guest disk on interruption.
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGHUP, syscall.SIGTERM)
@@ -82,7 +88,7 @@ func newCommand() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.PersistentFlags().DurationVar(&timeout, "timeout", 15*time.Minute, "Time allowed for cluster startup or redeployment")
+	cmd.PersistentFlags().DurationVar(&timeout, "timeout", 20*time.Minute, "Time allowed for cluster startup or redeployment")
 	cmd.Flags().BoolVar(&isolated, "isolated", false, "Boot Talos without external networking, bootstrap or deployment")
 	cmd.AddCommand(deployCommand(&timeout))
 	cmd.Flags().BoolVar(&headless, "headless", false, "Use only the serial console")
@@ -91,7 +97,7 @@ func newCommand() *cobra.Command {
 }
 
 // runGuest keeps QEMU alive after deployment and cancels setup if the guest exits.
-func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg config, apiPort uint16, timeout time.Duration) error {
+func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg config, apiPort uint16, timeout time.Duration) (result error) {
 	bios, err := filepath.Abs(firmware)
 	if err != nil {
 		return fmt.Errorf("resolve firmware %q: %w", firmware, err)
@@ -102,6 +108,21 @@ func runGuest(cmd *cobra.Command, dir, firmware string, headless bool, cfg confi
 	}
 	ctx, cancel := context.WithCancel(cmd.Context())
 	defer cancel()
+	if !*cfg.Network.Isolated {
+		cache, err := runfiles.Rlocation(imageCacheRunfile)
+		if err != nil {
+			return fmt.Errorf("locate GNOME image: %w", err)
+		}
+		stopped := make(chan error, 1)
+		go func() {
+			stopped <- talos.ServeImages(ctx, dir, cache)
+			cancel()
+		}()
+		defer func() {
+			cancel()
+			result = errors.Join(result, <-stopped)
+		}()
+	}
 	guest := exec.CommandContext(ctx, "qemu-system-x86_64", args...)
 	// Give QEMU time to restore the serial terminal before forcing it to exit.
 	guest.Cancel = func() error { return guest.Process.Signal(syscall.SIGTERM) }

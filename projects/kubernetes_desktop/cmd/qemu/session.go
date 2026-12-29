@@ -69,7 +69,7 @@ func setup(ctx context.Context, dir string, cfg config, timeout time.Duration, o
 		return fmt.Errorf("bootstrap guest: %w", err)
 	}
 	fmt.Fprintln(out, "Waiting for a Ready node before applying kustomize/dev")
-	if err := deploy.Apply(ctx, dir, n.KubeHostPort, out); err != nil {
+	if err := deploy.Apply(ctx, dir, n.KubeHostPort, manifestsRunfile, out); err != nil {
 		return fmt.Errorf("deploy to fresh guest: %w", err)
 	}
 	port := strconv.Itoa(int(n.KubeHostPort))
@@ -106,7 +106,7 @@ func deployCommand(timeout *time.Duration) *cobra.Command {
 			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), *timeout)
 			defer cancel()
-			if err := deploy.Apply(ctx, dir, uint16(port), cmd.OutOrStdout()); err != nil {
+			if err := deploy.Apply(ctx, dir, uint16(port), manifestsRunfile, cmd.OutOrStdout()); err != nil {
 				return fmt.Errorf("reapply desktop: %w", err)
 			}
 			return nil

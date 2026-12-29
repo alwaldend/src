@@ -8,24 +8,23 @@ go_library(
         "deploy.go",
         "doc.go",
     ],
-    data = [
-        "//projects/kubernetes_desktop/kustomize/dev:manifests",
-        "//tools/kubectl",
-    ],
+    data = ["//tools/kubectl"],
     importpath = "git.alwaldend.com/alwaldend/src/projects/kubernetes_desktop/internal/deploy",
-    visibility = ["//projects/kubernetes_desktop/cmd/qemu:__pkg__"],
-    x_defs = {
-        "kubectlRunfile": "$(rlocationpath //tools/kubectl)",
-        "manifestsRunfile": "$(rlocationpath //projects/kubernetes_desktop/kustomize/dev:manifests)",
-    },
-    deps = ["@rules_go//go/runfiles"],
+    visibility = ["//projects/kubernetes_desktop:guest_launchers"],
+    x_defs = {"kubectlRunfile": "$(rlocationpath //tools/kubectl)"},
+    deps = [
+        "@com_github_goccy_go_yaml//:go-yaml",
+        "@rules_go//go/runfiles",
+    ],
 )
 
 go_test(
     name = "deploy_test",
     srcs = ["deploy_test.go"],
+    data = ["//projects/kubernetes_desktop/kustomize/dev:manifests"],
     embed = [":deploy"],
     tags = ["block-network"],
+    x_defs = {"manifestsRunfile": "$(rlocationpath //projects/kubernetes_desktop/kustomize/dev:manifests)"},
     deps = [
         "@com_github_goccy_go_yaml//:go-yaml",
         "@rules_go//go/runfiles",

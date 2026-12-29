@@ -2,9 +2,14 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+package_group(
+    name = "guest_launchers",
+    packages = ["//projects/kubernetes_desktop/cmd/qemu"],
+)
+
 exports_files(
     ["qemu/config.yaml"],
-    visibility = ["//projects/kubernetes_desktop/cmd/qemu:__pkg__"],
+    visibility = [":guest_launchers"],
 )
 
 alias(
