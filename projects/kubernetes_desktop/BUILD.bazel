@@ -2,6 +2,17 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+exports_files(
+    ["qemu/config.yaml"],
+    visibility = ["//projects/kubernetes_desktop/cmd/qemu:__pkg__"],
+)
+
+alias(
+    name = "qemu",
+    actual = "//projects/kubernetes_desktop/cmd/qemu",
+    tags = ["manual"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = ["README.md"],

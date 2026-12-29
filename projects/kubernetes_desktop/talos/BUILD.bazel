@@ -1,0 +1,16 @@
+load("//tools/talos:defs.bzl", "talos_image")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+talos_image(
+    name = "disk",
+    platform = "nocloud",
+    tags = ["manual"],
+    visibility = ["//projects/kubernetes_desktop/cmd/qemu:__pkg__"],
+)
+
+filegroup(
+    name = "seed_files",
+    srcs = glob(["*.yaml"]),
+    visibility = ["//projects/kubernetes_desktop/internal/talos:__pkg__"],
+)

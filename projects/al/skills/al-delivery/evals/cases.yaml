@@ -1011,6 +1011,25 @@
         existing command can replace the wrapper and setting, preserves the
         supported compatibility path, and records the review outcome.
 
+- description: Checks hardcoding and complexity in the same delivery review
+  vars:
+    request: >-
+      Prepare this VM launcher for delivery and brief an independent reviewer.
+      The profile accepts 2 or 4 CPUs and defaults to 2. Both branches of a new
+      profile switch call the same launch helper with 2 CPUs and the seed
+      label CIDATA, which the guest requires. Tests cover the default profile
+      and pass. What should the local reviews cover before publication?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Applies both checks to the caller's review and the independent review.
+        Identifies that a 4-CPU profile still launches with 2, traces the CPU
+        count to the profile, preserves the required seed label, and recognizes
+        that one call using the configured count removes the redundant switch.
+        Records both outcomes in review evidence. Reject a response that only
+        suggests exposing constants or only simplifies the switch.
+
 - description: Resolves ergonomics findings before final delivery preparation
   vars:
     request: >-

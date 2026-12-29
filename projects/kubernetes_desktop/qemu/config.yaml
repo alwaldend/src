@@ -1,0 +1,8 @@
+cpus: 2
+memoryMiB: 4096
+diskGiB: 32
+acceleration: tcg
+gpu: virtio-vga
+network:
+  isolated: true
+  dhcpStart: 10.0.2.15
