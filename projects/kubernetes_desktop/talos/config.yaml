@@ -1,0 +1,12 @@
+clusterName: kubernetes-desktop
+apiPort: 6443
+patches:
+  - desktop.yaml
+  - controlplane.patch.yaml
+installDisk: /dev/vda
+clusterDiscovery: false
+network:
+  version: 2
+  ethernets:
+    eth0:
+      dhcp4: true

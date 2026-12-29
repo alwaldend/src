@@ -119,12 +119,22 @@ the build graph, also use `$repo-bazel`.
    publication until all required checks pass.
 2. Before every PR creation or update explicitly select `$review-agent`.
    Locally review the entire merge-base-to-prepared-candidate diff including
-   docs and configuration. Check simplification opportunities, supported
-   callers, deployed state and persisted data. Prefer existing APIs and the
-   final contract for new interfaces unless compatibility is required.
-   Look for counterexamples to changed behavior. Record base, candidate,
-   verdict, simplification outcome and finding dispositions in task evidence.
+   docs and configuration. Look for counterexamples in supported callers,
+   deployed state and persisted data. Perform both checks yourself and
+   include them in any independent review brief.
+
+   - **Hardcoding.** Trace values that vary by user, environment or deployment
+     from their owner to their consumers. Try a supported nondefault value to
+     expose ignored settings or duplicated defaults. Keep protocol constants
+     and required invariants fixed.
+   - **Complexity.** Check whether existing APIs or a simpler path can replace
+     duplicated logic, redundant branches or unnecessary layers. Preserve
+     required compatibility and prefer the final contract for new interfaces.
+
+   Record the base, candidate, verdict and finding dispositions in task
+   evidence. Briefly state what you checked and found for each check.
    Fix in-scope defects. Neither tests nor remote feedback replaces review.
+
 3. After any candidate edit prepare again and repeat required checks,
    including message-only changes. Let Bazel decide reuse from declared
    inputs. Inspect stamp-sensitive outputs when identity matters. Repeat

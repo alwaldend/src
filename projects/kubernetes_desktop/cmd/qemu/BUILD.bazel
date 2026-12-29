@@ -1,0 +1,48 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+_DISK = "//projects/kubernetes_desktop/talos:disk"
+
+go_binary(
+    name = "qemu",
+    args = ["$(rlocationpath %s)" % _DISK],
+    data = [_DISK],
+    embed = [":qemu_lib"],
+    tags = ["manual"],
+    visibility = ["//projects/kubernetes_desktop:__pkg__"],
+)
+
+go_library(
+    name = "qemu_lib",
+    srcs = [
+        "config.go",
+        "doc.go",
+        "main.go",
+    ],
+    data = ["//projects/kubernetes_desktop:qemu/config.yaml"],
+    importpath = "git.alwaldend.com/alwaldend/src/projects/kubernetes_desktop/cmd/qemu",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//projects/kubernetes_desktop/internal/talos",
+        "@com_github_goccy_go_yaml//:go-yaml",
+        "@com_github_spf13_cobra//:cobra",
+        "@rules_go//go/runfiles",
+    ],
+)
+
+go_test(
+    name = "qemu_test",
+    size = "large",
+    srcs = ["main_test.go"],
+    args = ["$(rlocationpath %s)" % _DISK],
+    data = [_DISK],
+    embed = [":qemu_lib"],
+    tags = [
+        "block-network",
+        "external",
+        "manual",
+        "no-remote",
+    ],
+    deps = ["@com_github_goccy_go_yaml//:go-yaml"],
+)

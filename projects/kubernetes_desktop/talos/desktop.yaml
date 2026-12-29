@@ -1,0 +1,11 @@
+# Mark the graphics and input devices for a local desktop session.
+apiVersion: v1alpha1
+kind: UdevRulesConfig
+rules:
+  - 'SUBSYSTEM=="drm", KERNEL=="card[0-9]*", TAG+="seat", TAG+="master-of-seat"'
+  - 'SUBSYSTEM=="input", KERNEL=="input*", TAG+="seat"'
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: desktop-qemu

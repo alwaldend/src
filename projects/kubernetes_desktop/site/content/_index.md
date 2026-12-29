@@ -16,5 +16,7 @@ separate containers and appear side by side on one desktop. The aim is
 to let you keep working and change the desktop configuration even if
 your internet connection drops.
 
-The first prototype will target QEMU. No image is available yet.
-Read the [prototype plan](/docs/projects/kubernetes_desktop/).
+You can [build a reusable Talos disk and boot it in QEMU](/docs/projects/kubernetes_desktop/).
+Each launch supplies the desktop settings and fresh credentials to a
+disposable guest. The guest starts the Talos API. Kubernetes bootstrap
+and the graphical desktop are still planned.
