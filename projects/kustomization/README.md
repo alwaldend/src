@@ -33,6 +33,18 @@ bazel run //tools/kubectl -- kustomize "$PWD/projects/kustomization/flux-operato
 bazel test //infra/images/defs/flux_operator:inventory_test
 ```
 
+## MetalLB
+
+The [MetalLB overlay](metallb/kustomization.yaml) uses the
+[vendored native manifest](../../third_party/io_metallb_metallb/README.md)
+and pins both Forgejo images to the [mirror inventory](../../infra/images/defs/metallb/images.json).
+It includes the privileged namespace, CRDs, RBAC, admission webhook,
+controller and speaker. The controller populates the empty webhook
+certificate Secret at runtime. No key material is checked in.
+
+Keep the speaker's node policy and the address pool with the consuming
+cluster. See the [single-node Flux installation](../../infra/flux/README.md#metallb).
+
 ## Server CA
 
 The [server CA base](alwaldend-server-ca/kustomization.yaml) generates an

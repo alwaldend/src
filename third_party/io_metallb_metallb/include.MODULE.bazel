@@ -1,0 +1,17 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+_METALLB_VERSION = "0.16.2"
+
+http_file(
+    name = "io_metallb_metallb_native",
+    downloaded_file_path = "metallb-native.yaml",
+    integrity = "sha256-5ffCaPEUxEbcYKqtcbfKv4YfY3dD4DPjVNfUhZKAfG0=",
+    urls = ["https://raw.githubusercontent.com/metallb/metallb/v{}/config/manifests/metallb-native.yaml".format(_METALLB_VERSION)],
+)
+
+http_file(
+    name = "io_metallb_metallb_license",
+    downloaded_file_path = "LICENSE",
+    integrity = "sha256-z8d0m5b2O9McPEK1xHG/dWgUBT6EfBDz6wA0F7xSPTA=",
+    urls = ["https://raw.githubusercontent.com/metallb/metallb/v{}/LICENSE".format(_METALLB_VERSION)],
+)

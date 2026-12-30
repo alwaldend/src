@@ -34,10 +34,10 @@ Kubernetes API remains at `https://flux.alwaldend.com:6443`.
 The [FluxInstance](bootstrap/instance.yaml)
 asks the operator to create the `flux-system` GitRepository and Kustomization
 in `flux-system`. They follow `master` on Forgejo and reconcile
-[infra/flux/sync](sync/kustomization.yaml). The initial resource list is empty.
+[infra/flux/sync](sync/kustomization.yaml). Merging changes there activates
+the registered workloads without another Terraform apply.
 
-Changes to that directory can deploy to the Flux cluster. Keep it under
-platform control. Register remote workloads there using a Flux Kustomization
+Keep that directory under platform control. Register remote workloads there using a Flux Kustomization
 with an explicit target cluster and a path to the workload overlay under
 `infra/<project>/kustomization/`. Never include a remote workload's manifests
 directly in the hub's resource list.
@@ -47,6 +47,37 @@ registered nodes. The [Harbor cluster](../harbor/tf_setup/README.md#flux-access)
 still trusts the `harbor/harbor-deployer` identity. Only platform administrators
 should be able to recreate that namespace and ServiceAccount. Remote deployments
 also require [issuer discovery](tf_setup/README.md#service-account-discovery).
+
+## MetalLB
+
+The [platform sync](sync/metallb.yaml) reconciles two local Flux
+Kustomizations in `flux-system` using the existing GitRepository.
+
+1. `metallb` installs the [native controller and speaker](kustomization/metallb/kustomization.yaml)
+   and waits for readiness. Only the single-node overlay bypasses the control
+   plane's load-balancer exclusion label and disables memberlist gossip.
+   The speaker requires host networking and `NET_RAW`. Restrict access to
+   the privileged `metallb-system` namespace to platform administrators.
+2. `metallb-config` waits for `metallb` so the CRDs and admission webhook
+   are available before it creates the [ingress pool and Layer 2 advertisement](kustomization/metallb/config/ingress.yaml).
+
+The pool contains the single address reserved for `ingress.flux.alwaldend.com`
+in [DC1 DNS](dns/dnsconfig.json). Only a LoadBalancer Service in `traefik`
+that explicitly requests the address or the `ingress` pool can claim it.
+No Service claims it yet. Restore peer discovery and revisit the exclusion
+label before adding more nodes.
+
+Verify the Git paths, dependencies, mirrored images and DNS reservation offline.
+
+```sh
+bazel test //infra/flux/sync:metallb_test //third_party/io_metallb_metallb:update_tests
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/metallb"
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/metallb/config"
+```
+
+After merge, confirm both Flux Kustomizations report `Ready=True` at the
+expected revision. Check the controller Deployment, speaker DaemonSet and
+`ingress` IPAddressPool and L2Advertisement in `metallb-system`.
 
 ## Historical diagrams
 

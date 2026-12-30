@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: speaker
+  namespace: metallb-system
+spec:
+  template:
+    spec:
+      containers:
+        - name: speaker
+          env:
+            - name: METALLB_ML_BIND_ADDR
+              $patch: delete
+            - name: METALLB_ML_LABELS
+              $patch: delete
+            - name: METALLB_ML_SECRET_KEY_PATH
+              $patch: delete
+          # Both memberlist protocols use 7946. Keep only the metrics port.
+          ports:
+            - $patch: replace
+            - name: metricshttps
+              containerPort: 9120
+          volumeMounts:
+            - mountPath: /etc/ml_secret_key
+              $patch: delete
+            - mountPath: /etc/metallb/memberlist
+              $patch: delete
+      volumes:
+        - name: memberlist
+          $patch: delete
+        - name: memberlist-config
+          $patch: delete

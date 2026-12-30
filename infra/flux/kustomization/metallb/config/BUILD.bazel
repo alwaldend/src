@@ -1,0 +1,10 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "ingress.yaml",
+        "kustomization.yaml",
+    ],
+    visibility = ["//infra/flux:metallb_tests"],
+)

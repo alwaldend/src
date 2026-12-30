@@ -49,7 +49,8 @@ bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/sync"
 
 Bazel stages the bootstrap overlay and all its local bases together. The
 Terraform test renders the manifests and overrides Kubernetes operations.
-The initial sync directory builds successfully with no output.
+The [platform sync](../README.md#metallb) renders the Flux registrations
+separately from these Terraform resources.
 
 ## Deploy
 

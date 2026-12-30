@@ -90,3 +90,13 @@ The [Flux Operator overlay](../../../flux-operator/kustomization.yaml) SHALL ren
 - **THEN** it includes the upstream CRDs and operator Deployment in the expected scope
 - **AND** the Deployment uses the digest from the operator image inventory
 - **AND** it creates no FluxInstance or Secret
+
+### Requirement: Reusable native MetalLB
+
+The MetalLB Kustomization SHALL consume the vendored native base and pin the controller and speaker to Forgejo by digest.
+
+#### Scenario: Render shared MetalLB resources
+
+- **WHEN** the reusable base is built offline
+- **THEN** it retains the upstream CRDs, privileged MetalLB namespace and webhook resources without embedding credentials
+- **AND** it leaves address allocation and control-plane exceptions to the consuming cluster
