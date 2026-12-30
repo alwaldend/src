@@ -26,7 +26,8 @@ Each Terraform root has separate state.
 
 The DNS aliases for `operator.flux.alwaldend.com` and the
 [public gateway route](../ingress/README.md) remain reserved. The operator
-Service is cluster-internal. Bootstrap creates no ingress. The private
+Service is cluster-internal. The [Traefik controller](#traefik) has no
+application route. Restore operator authentication before exposing the UI. The private
 Kubernetes API remains at `https://flux.alwaldend.com:6443`.
 
 ## Git sync
@@ -64,7 +65,7 @@ Kustomizations in `flux-system` using the existing GitRepository.
 The pool contains the single address reserved for `ingress.flux.alwaldend.com`
 in [DC1 DNS](dns/dnsconfig.json). Only a LoadBalancer Service in `traefik`
 that explicitly requests the address or the `ingress` pool can claim it.
-No Service claims it yet. Restore peer discovery and revisit the exclusion
+The Traefik Service requests the pool. Restore peer discovery and revisit the exclusion
 label before adding more nodes.
 
 Verify the Git paths, dependencies, mirrored images and DNS reservation offline.
@@ -108,6 +109,30 @@ bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/cert-manag
 After merge, check both Flux Kustomizations at the merged revision, the
 three Deployments in `cert-manager` and the `flux-operator-ingress` Issuer's
 `Ready` condition in `flux-system`.
+
+## Traefik
+
+The [local Flux Kustomization](sync/traefik.yaml) waits for
+`metallb-config` and then installs the [ingress controller](kustomization/traefik/kustomization.yaml).
+The `traefik/traefik` LoadBalancer Service requests the `ingress` pool.
+It forwards TCP 443 on `ingress.flux.alwaldend.com` to Traefik on port 8443. The controller runs without root privileges, host ports or NodePorts.
+
+Traefik watches `traefik` for its published Service and `flux-system`
+for future operator routes. Its [discovery permissions](../../projects/kustomization/traefik/rbac.yaml)
+include reading all Secrets in both namespaces. Keep these namespaces under
+platform control. Use `spec.ingressClassName: traefik` and a namespaced TLS
+Secret for application routes. The controller installation creates no
+Ingress or Certificate.
+
+```sh
+bazel test //infra/flux/sync:traefik_test //infra/flux/sync:metallb_test
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/traefik"
+```
+
+After merge, confirm the `traefik` Flux Kustomization and Deployment are
+ready. Check that the Service has the reserved IP and no allocated NodePort.
+Until a route supplies a certificate, expect Traefik's default certificate
+and an HTTP 404 for an unmatched HTTPS request.
 
 ## Historical diagrams
 

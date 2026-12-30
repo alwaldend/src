@@ -8,6 +8,7 @@ filegroup(
         "cert-manager.yaml",
         "kustomization.yaml",
         "metallb.yaml",
+        "traefik.yaml",
     ],
     visibility = ["//infra/flux:bootstrap_consumers"],
 )
@@ -62,6 +63,27 @@ py_test(
         "//infra/flux/kustomization/metallb:manifests",
         "//infra/flux/kustomization/metallb/config:manifests",
         "//infra/images/defs/metallb:images.json",
+        "//tools/kubectl",
+    ],
+    deps = [":render"],
+)
+
+py_test(
+    name = "traefik_test",
+    size = "small",
+    srcs = ["traefik_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpath //infra/images/defs/traefik:images.json)",
+        "$(rootpaths :manifests)",
+        "$(rootpaths //infra/flux/kustomization/metallb/config:manifests)",
+        "$(rootpaths //infra/flux/kustomization/traefik:manifests)",
+    ],
+    data = [
+        ":manifests",
+        "//infra/flux/kustomization/metallb/config:manifests",
+        "//infra/flux/kustomization/traefik:manifests",
+        "//infra/images/defs/traefik:images.json",
         "//tools/kubectl",
     ],
     deps = [":render"],

@@ -114,3 +114,14 @@ Platform sync SHALL install cert-manager locally and reconcile a Vault Issuer sc
 - **THEN** it can request a token for the designated ServiceAccount in the operator namespace
 - **AND** Vault can review the token against the Flux API using the endpoint and public CA managed by cluster setup
 - **AND** the issuer uses the existing restricted signing role without a static credential
+
+### Requirement: Private Traefik ingress
+
+Flux SHALL reconcile Traefik on its own cluster after the MetalLB ingress pool is available.
+
+#### Scenario: Claim the reserved listener
+
+- **WHEN** the local Traefik Kustomization reconciles
+- **THEN** its Service explicitly requests the pool containing the ingress address reserved by DNS
+- **AND** discovery permissions cover only the Traefik and Flux namespaces for namespaced resources
+- **AND** installing the controller alone creates no application route
