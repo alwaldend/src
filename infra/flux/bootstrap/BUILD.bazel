@@ -1,3 +1,5 @@
+load("@rules_python//python:defs.bzl", "py_test")
+
 package(transitive_visibility = "//infra:transitive_consumers")
 
 filegroup(
@@ -5,9 +7,25 @@ filegroup(
     srcs = [
         "instance.yaml",
         "kustomization.yaml",
+        "namespace.yaml",
         "operator-web.yaml",
         "//projects/kustomization/alwaldend-server-ca:manifests",
         "//projects/kustomization/flux-operator:manifests",
     ],
     visibility = ["//infra/flux:bootstrap_consumers"],
+)
+
+py_test(
+    name = "namespace_test",
+    size = "small",
+    srcs = ["namespace_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpath instance.yaml)",
+    ],
+    data = [
+        "instance.yaml",
+        "//tools/kubectl",
+    ],
+    deps = ["@com_alwaldend_src_pip//pyyaml"],
 )

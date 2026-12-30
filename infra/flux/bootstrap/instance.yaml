@@ -15,6 +15,16 @@ spec:
     networkPolicy: true
   kustomize:
     patches:
+      # Bootstrap owns this namespace. Omit the Operator's generated copy.
+      - target:
+          kind: Namespace
+          name: flux-system
+        patch: |
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: flux-system
+          $patch: delete
       - target:
           kind: Deployment
           name: source-controller

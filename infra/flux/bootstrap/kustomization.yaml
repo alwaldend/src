@@ -6,4 +6,5 @@ resources:
   - ../../../projects/kustomization/alwaldend-server-ca
   - instance.yaml
 patches:
+  - path: namespace.yaml
   - path: operator-web.yaml
