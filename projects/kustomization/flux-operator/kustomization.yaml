@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../third_party/io_controlplane_flux_operator
+images:
+  - name: ghcr.io/controlplaneio-fluxcd/flux-operator
+    newName: forgejo.alwaldend.com/alwaldend/flux-operator
+    digest: sha256:58e1648cb8a2896e1059433c88985b8fca063ba4265f773ebd8067168a965999

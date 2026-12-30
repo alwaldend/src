@@ -73,3 +73,14 @@ The `repo-kustomize` skill SHALL place first-party bases and overlays in `projec
 - **THEN** the skill selects a Vault-backed ExternalSecret on the destination cluster
 - **AND** credentials required before that integration can operate are provisioned by Terraform from Vault
 - **AND** Git contains only references and each Secret has one owner
+
+### Requirement: Flux Operator overlay
+
+The [Flux Operator overlay](../../../flux-operator/kustomization.yaml) SHALL render the local upstream base with the operator image pinned to its Forgejo mirror digest.
+
+#### Scenario: Render the bootstrap operator
+
+- **WHEN** a maintainer builds the overlay offline
+- **THEN** it includes the upstream CRDs and operator Deployment in the expected scope
+- **AND** the Deployment uses the digest from the operator image inventory
+- **AND** it creates no FluxInstance or Secret

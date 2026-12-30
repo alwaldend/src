@@ -14,6 +14,15 @@ write_source_files(
 
 third_party_artifact_mirror(inventory = "artifacts.json")
 
+filegroup(
+    name = "manifests",
+    srcs = [
+        "install.yaml",
+        "kustomization.yaml",
+    ],
+    visibility = ["//projects/kustomization:__pkg__"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = glob(["*.md"]),

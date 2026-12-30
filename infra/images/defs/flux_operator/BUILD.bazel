@@ -1,3 +1,4 @@
+load("@rules_python//python:defs.bzl", "py_test")
 load("//infra/images/defs:publish.bzl", "images_oci_publish")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -6,4 +7,21 @@ images_oci_publish(
     name = "publish",
     config = "//infra/images/forgejo:al",
     inventory = "images.json",
+)
+
+py_test(
+    name = "inventory_test",
+    size = "small",
+    srcs = ["inventory_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpath images.json)",
+        "$(rootpaths //projects/kustomization:flux_operator)",
+    ],
+    data = [
+        "images.json",
+        "//projects/kustomization:flux_operator",
+        "//tools/kubectl",
+    ],
+    deps = ["@com_alwaldend_src_pip//pyyaml"],
 )
