@@ -27,6 +27,7 @@ and after publication. Upstream mirror inventories pin their source digests.
 | cert-manager             | `//infra/images/defs/cert_manager`  |
 | Flux CLI and controllers | `//infra/images/defs/flux`          |
 | Flux Operator            | `//infra/images/defs/flux_operator` |
+| Harbor                   | `//infra/images/defs/harbor`        |
 | MetalLB                  | `//infra/images/defs/metallb`       |
 | Traefik                  | `//infra/images/defs/traefik`       |
 

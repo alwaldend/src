@@ -31,3 +31,13 @@ Shared worker packaging SHALL default to Zstandard compression for newly assembl
 
 - **WHEN** a worker packages its own files with default compression
 - **THEN** the worker manifest SHALL describe those layers as Zstandard and their uncompressed digests SHALL match the tar payloads
+
+### Requirement: Harbor registry image mirrors
+
+Images SHALL provide a digest-pinned publication inventory for the enabled components of the Harbor registry chart.
+
+#### Scenario: Stage the registry images
+
+- **WHEN** a maintainer builds the Harbor publication target
+- **THEN** the inventory covers all images used by the registry chart
+- **AND** the build does not publish images
