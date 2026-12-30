@@ -21,9 +21,10 @@ current owner unless a migration is requested.
   directory for each independently deployed overlay, for example
   `projects/kustomization/harbor/registry/`. Share a base when multiple
   overlays need the same resources.
-- Keep upstream YAML, its Bazel pin and the source updater together in
-  `third_party/<package>/`. Follow [Bazel vendoring](references/vendoring.md)
-  when adding or refreshing a base.
+- Keep upstream YAML, its Bazel pin and a local base together in
+  `third_party/<package>/`. For release files use `http_file` and
+  `write_source_files`. Follow the [Flux Operator example](references/vendoring.md)
+  to refresh the files and run the freshness suite.
 - For remote deployments, follow `repo-infra` to register a Flux
   `Kustomization` in `infra/flux/sync/`. Set its `spec.path` to the project
   overlay. Keep the target and deployment identity under platform control.

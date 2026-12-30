@@ -1,8 +1,8 @@
 # Kustomize evaluation coverage
 
-The cases exercise Bazel vendoring, transitive remote references, first-party
-overlays, Flux source filters and the choice between External Secrets and
-Terraform bootstrap.
+The cases exercise Bazel updates and freshness checks across multiple
+files, transitive remote references, first-party overlays, Flux source
+filters and the choice between External Secrets and Terraform bootstrap.
 The offline target checks the packaged skill and Promptfoo configuration.
 
 The shared read-only Promptfoo runner cannot inspect the source artifact,

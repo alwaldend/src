@@ -58,8 +58,9 @@ The `repo-kustomize` skill SHALL place first-party bases and overlays in `projec
 #### Scenario: Update a vendored release
 
 - **WHEN** a project adopts a pinned upstream manifest
-- **THEN** the guidance uses Bazel to verify and refresh a checked-in copy and tests it for drift
-- **AND** the application renders offline with first-party changes kept outside that copy
+- **THEN** the guidance uses `http_file` for individual release manifests and `write_source_files` to refresh verified copies in Git
+- **AND** the `:update_tests` suite checks every tracked output for drift even when a package starts with a single file
+- **AND** the application renders offline with first-party changes kept outside the vendored files
 
 #### Scenario: Inspect a nested Kustomization
 
