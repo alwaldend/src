@@ -1,7 +1,32 @@
 load("@rules_go//go:def.bzl", "go_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary")
 
 package(transitive_visibility = "//third_party:transitive_consumers")
+
+terraform_binary(
+    name = "with_kustomization",
+    testonly = True,
+    providers = ["@terraform_provider_kbst_kustomization//:provider"],
+)
+
+sh_test(
+    name = "kustomization_test",
+    size = "small",
+    srcs = ["kustomization_test.sh"],
+    args = [
+        "$(rootpath :with_kustomization)",
+        "$(rootpath kustomization.tf)",
+        "$(rootpath kustomization.tftest.hcl)",
+        "$(rootpath kustomization.yaml)",
+    ],
+    data = [
+        "kustomization.tf",
+        "kustomization.tftest.hcl",
+        "kustomization.yaml",
+        ":with_kustomization",
+    ],
+)
 
 terraform_binary(
     name = "with_provider",
