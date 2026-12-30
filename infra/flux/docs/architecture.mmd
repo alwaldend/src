@@ -1,56 +1,33 @@
-flowchart LR
-    subgraph flux["Flux"]
-        direction TB
-        setup["Terraform · dev1<br/>talos_cluster_xcpng"]
-        helm["Terraform + Helm · dev1<br/>Flux workloads"]
-        registry["Forgejo Helm registry"]
-        lan("DC1 browser")
-        browser("Public browser")
-        publicGateway["Public Traefik<br/>HTTPS 443"]
-        service["LoadBalancer Service<br/>ingress.flux.alwaldend.com:443"]
-        metallb["MetalLB<br/>Layer 2 speaker"]
-        ingress["Cluster Traefik<br/>HTTPS 8443"]
-        operator["Flux Operator<br/>Reconciler and Web UI"]
-        instance["FluxInstance/flux<br/>Kubernetes resource"]
-        controllers["Flux controllers<br/>Source, Kustomize, Helm,<br/>notifications and images"]
-        vault["Vault OIDC"]
-        certmanager["cert-manager"]
-        pki["Vault PKI"]
-        cert["TLS Secret<br/>flux-operator-tls"]
-
-        lan --->|Direct HTTPS| service
-        browser -->|mTLS| publicGateway
-        publicGateway -->|Verified HTTPS| service
-        metallb -.->|Announces IP via ARP| service
-        service -->|Forwards TCP| ingress
-        ingress -->|Proxies requests| operator
-        browser -->|Signs in| vault
-        lan -->|Signs in| vault
-        operator -->|Exchanges code| vault
-        ingress -->|Reads TLS Secret| cert
-        certmanager -->|Writes certificate and key| cert
-        certmanager -->|Requests signing| pki
-        registry -->|Supplies charts| helm
-        helm -->|Installs| operator
-        helm -->|Creates| instance
-        operator -->|Watches| instance
-        operator -->|Deploys and updates| controllers
+flowchart TB
+    subgraph bootstrap["Terraform bootstrap · dev1"]
+        direction LR
+        setup["tf_setup<br/>Talos on XCP-ng"] -->|Provisions| cluster["Single-node cluster"] -->|Serves| api["Kubernetes API<br/>flux.alwaldend.com:6443"]
+        tf["tf · Kustomize<br/>flux-system"] -->|Applies| instance["Flux Operator<br/>FluxInstance · flux"]
+        instance -->|Manages| controllers["Source controller<br/>Kustomize controller"]
     end
 
-    subgraph kubernetes["Flux · Single-node Talos cluster"]
-        api["Kubernetes API<br/>flux.alwaldend.com:6443"]
-        node["Control plane and workloads<br/>controlplane1.flux.alwaldend.com"]
-        node -->|Hosts| api
+    subgraph sync["Git reconciliation · flux-system"]
+        direction LR
+        repo[("Forgejo · master<br/>alwaldend/src")] -->|HTTPS| source["GitRepository<br/>flux-system"]
+        source -->|Artifact| root["Kustomization<br/>infra/flux/sync"]
     end
-    setup -->|Creates XCP-ng VM| node
-    helm -->|Authenticates with Vault OIDC| api
-    ingress -->|Runs on| node
-    operator -->|Runs on| node
+    bootstrap -->|Starts Git sync| sync
 
-    subgraph harbor["Harbor · Single-node Talos cluster"]
-        harborAPI["Kubernetes API<br/>api.harbor.alwaldend.com:6443"]
-        access["ClusterRoleBinding<br/>flux-deployer → cluster-admin"]
-        harborAPI -.->|Checks permissions| access
+    subgraph services["Platform services and Vault integration"]
+        direction LR
+        vault["Vault<br/>vault.alwaldend.com:8200"] -->|OIDC client| eso["External Secrets"]
+        vault -->|Signs certificate| cm["cert-manager"]
+        eso --> config["Web config Secret<br/>flux-operator-web"]
+        cm --> tls["TLS Secret<br/>flux-operator-tls"]
+        lb["MetalLB · L2"] -->|Announces IP| ip["Traefik LoadBalancer<br/>ingress.flux.alwaldend.com"]
     end
-    api -.->|Serves OIDC metadata and keys| harborAPI
-    controllers -.->|"Planned deployment<br/>as harbor-deployer"| harborAPI
+    sync -->|Reconciles services| services
+
+    subgraph access["Operator access · operator.flux.alwaldend.com"]
+        direction LR
+        publicClient([Public browser]) -->|mTLS| gateway["Public Traefik<br/>ingress.alwaldend.com"]
+        gateway -->|HTTPS over<br/>WireGuard| ingress["Cluster Traefik<br/>HTTPS 443"]
+        lan([DC1 browser]) -->|HTTPS| ingress
+        ingress -->|HTTP 9080| ui["Flux Operator UI<br/>Vault OIDC<br/>Read-only access"]
+    end
+    services -->|TLS and login| access

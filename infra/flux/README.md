@@ -11,6 +11,8 @@ This project provisions a single schedulable Talos control plane on XCP-ng
 and bootstraps Flux from [one local Kustomization](bootstrap/kustomization.yaml). Cluster setup
 and Flux bootstrap have independent lifecycles.
 
+[![Flux bootstrap, Git reconciliation, Vault integration and HTTPS access to the Operator](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+
 ## Provisioning
 
 Each Terraform root has separate state.
@@ -194,10 +196,8 @@ ready. Check that the Service has the reserved IP and no allocated NodePort.
 Until a route supplies a certificate, expect Traefik's default certificate
 and an HTTP 404 for an unmatched HTTPS request.
 
-## Historical diagrams
-
-These diagrams show the former installation and deployment proposal.
+## Diagrams
 
 - [Cluster architecture](docs/architecture.mmd)
 - [Operator network access](docs/network-access.mmd)
-- [Proposed project deployments](docs/project-deployments.mmd)
+- [Historical deployment proposal](docs/project-deployments.mmd)

@@ -43,6 +43,19 @@ run "bootstrap_operator" {
   }
 
   assert {
+    condition = one([
+      for ns in [for obj in kustomization_resource.prerequisites : jsondecode(obj.manifest)] : (
+        try(ns.metadata.annotations["fluxcd.controlplane.io/prune"], "") == "disabled" &&
+        try(ns.metadata.annotations["kustomize.toolkit.fluxcd.io/prune"], "") == "Disabled" &&
+        try(ns.metadata.annotations["kustomize.toolkit.fluxcd.io/ssa"], "") == "Ignore" &&
+        try(ns.metadata.labels["pod-security.kubernetes.io/warn"], "") == "restricted" &&
+        try(ns.metadata.labels["pod-security.kubernetes.io/warn-version"], "") == "latest"
+      ) if ns.kind == "Namespace" && ns.metadata.name == "flux-system"
+    ])
+    error_message = "Bootstrap must protect flux-system from pruning and retain its Pod Security warnings."
+  }
+
+  assert {
     condition = (
       length(kustomization_resource.prerequisites) == 5 &&
       length(kustomization_resource.operator) == 9 &&

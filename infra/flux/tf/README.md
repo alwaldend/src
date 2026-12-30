@@ -17,6 +17,12 @@ The operator manages the source and Kustomize controllers, the GitRepository
 and the root Flux Kustomization. Ingress and remote deployment identities
 remain separate.
 
+Terraform owns the [bootstrap namespace](../bootstrap/namespace.yaml).
+The [FluxInstance patch](../bootstrap/instance.yaml) removes the generated
+Namespace from the Operator's build. Otherwise the Operator strips the
+last-applied annotation that the Terraform provider uses to read its manifest.
+Bootstrap retains the Pod Security warnings and disables Flux pruning.
+
 The instance selects the embedded distribution. Keep its version aligned with the
 [mirrored Flux release](../../images/defs/flux/images.json).
 The Kustomize controller rejects remote bases. The source controller mounts
@@ -45,7 +51,7 @@ comes from [Flux DNS](../dns/dnsconfig.json).
 ## Verify offline
 
 ```sh
-bazel test //infra/flux/tf:all //infra/images/defs/flux_operator:inventory_test
+bazel test //infra/flux/bootstrap:namespace_test //infra/flux/tf:all //infra/images/defs/flux_operator:inventory_test
 bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/bootstrap"
 bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/sync"
 ```
@@ -75,3 +81,24 @@ and the expected commit on `master`.
 
 Before removing this root, inspect dependent resources. Deleting the
 namespace or CRDs also deletes their contents.
+
+### Transfer an existing namespace
+
+Before the first upgrade, record the UID of `flux-system` and confirm
+`fluxcd.controlplane.io/prune: disabled` on the live Namespace. This
+protects it when the Operator drops it from the FluxInstance inventory.
+Stop if protection is missing or the plan proposes replacement or deletion.
+
+If the Operator already stripped the last-applied annotation, a refresh
+loses the provider's original manifest. For this migration only, compare
+the normal plan with the live resources and verify that the stored state
+still identifies the same namespace and instance. With approval for both
+in-place updates, use the bootstrap apply target with `-- -refresh=false`
+once. Confirm the interactive plan changes only the Namespace metadata
+and FluxInstance patches. This lets Terraform restore the annotation from
+its previous state. Cancel if the original manifest is missing there too.
+
+Wait for the new FluxInstance generation to reconcile. Check that the
+namespace UID is unchanged, its last-applied annotation exists and
+`_flux-system__Namespace` is absent from `status.inventory.entries`.
+Run the normal plan with refresh enabled and expect no changes.
