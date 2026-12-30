@@ -7,6 +7,7 @@ package_group(
         "//projects/alwaldend.com/skills/...",
         "//projects/comfyui_tools/skills/...",
         "//projects/helm_charts/skills/...",
+        "//projects/kustomization/skills/...",
         "//projects/x_article_uploader/skills/...",
         "//tools/...",
     ],

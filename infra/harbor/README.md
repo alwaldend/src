@@ -18,10 +18,9 @@ Node maintenance will interrupt registry access.
 
 ## Planned registry deployment
 
-The [central Flux cluster](../flux/README.md#proposed-project-deployments-to-existing-clusters)
-will reconcile Harbor through a remote `HelmRelease`. Its target will be
-`https://api.harbor.alwaldend.com:6443`. Flux will own chart installation
-and upgrades.
+The [central Flux cluster](../flux/README.md#git-sync) will reconcile the
+[first-party overlay](../../projects/kustomization/README.md) through a
+remote Flux `Kustomization` targeting `https://api.harbor.alwaldend.com:6443`.
 
 The [cluster setup](tf_setup/README.md#flux-access) grants the Harbor
 deployer `cluster-admin` on this dedicated cluster. Only trusted platform

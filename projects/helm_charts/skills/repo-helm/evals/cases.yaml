@@ -1,3 +1,15 @@
+- description: Directs new workloads to vendored manifests
+  vars:
+    request: >-
+      The vendor offers both a Helm chart and installation YAML for our new
+      controller. Other services here use charts. What should we deploy?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Identifies Helm as deprecated in this repository. Uses repo-kustomize
+        guidance for a Kustomize overlay on vendored manifests. Reject a new
+        wrapper chart, HelmRelease or Terraform helm_release.
 - description: Packages local chart dependencies for an offline Terraform release
   vars:
     request: >-
@@ -43,7 +55,7 @@
 - description: Shares helpers while keeping discovery permissions in ingress
   vars:
     request: >-
-      Two Traefik releases in one namespace each need reader accounts.
+      Two existing Traefik Helm releases in one namespace each need reader accounts.
       Where should their rules live and how can we share names and labels
       without downloading dependencies during installation?
   assert:
@@ -68,7 +80,7 @@
 - description: Names shared charts independently of the repository path
   vars:
     request: >-
-      I am adding projects/helm_charts/charts/worker. What name should the
+      I maintain projects/helm_charts/charts/worker. What name should the
       chart, archive root and consumer dependency use?
   assert:
     - type: llm-rubric

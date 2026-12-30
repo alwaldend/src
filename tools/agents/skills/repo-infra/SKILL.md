@@ -1,9 +1,9 @@
 ---
 name: repo-infra
 description: >-
-  Implement, review or diagnose infra/**, host_bot, Terraform, Ansible, DNS, Flux,
-  infrastructure AL configuration and Vault operations. Use for deployment
-  diagnostics, including SSH, Yandex Cloud CLI and Vast.ai workers.
+  Implement, review or diagnose infra/**, host_bot, Terraform, Ansible, DNS,
+  Flux registration, infrastructure AL configuration and Vault operations.
+  Use for deployment diagnostics, including SSH, Yandex Cloud CLI and Vast.ai workers.
 ---
 
 # Work with repository infrastructure
@@ -15,20 +15,25 @@ for every repository change and `project-layout` for new paths.
 
 ## Select the owning stage
 
+Follow `repo-kustomize` for new Kubernetes deployments, Bazel vendoring
+and Vault-backed ExternalSecrets. Use [Flux registration](references/flux.md)
+for remote targets. Helm is deprecated. Use `repo-helm` to maintain existing
+releases and migrate them only when requested.
+
 Start at `infra/<component>/` or the personal host under `users/<user>/<host>/`.
 Use only the stages the component needs. Read the linked procedure for the
 task and check the owning BUILD declarations and closest comparable component
 before editing.
 
-| Path          | Responsibility                                                       | Procedure                                                                                                     |
-| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `approle/`    | Component Vault AppRole and policies, with dedicated Terraform state | [AppRole bootstrap and shared memberships](references/vault.md#separate-approle-bootstrap-from-kv-permission) |
-| `tf_setup/`   | Hosts, resource sets and bootstrap objects                           | [Terraform provisioning](references/terraform.md)                                                             |
-| `ansible/`    | Host packages, files, services and ingress                           | [Ansible](references/ansible.md)                                                                              |
-| `tf/`         | API-side service configuration                                       | [Terraform](references/terraform.md) and `repo-helm` for Helm releases                                        |
-| `flux/`       | Project release inputs and platform sync                             | [Flux deployments](references/flux.md)                                                                        |
-| `dns/`        | Record declarations and independent DNS state                        | [DNS packaging and migration](references/dns.md)                                                              |
-| `BUILD.bazel` | AL configuration, authentication and backend selection across stages | [Shared AL flow](references/flow.md)                                                                          |
+| Path               | Responsibility                                                       | Procedure                                                                                                     |
+| ------------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `approle/`         | Component Vault AppRole and policies, with dedicated Terraform state | [AppRole bootstrap and shared memberships](references/vault.md#separate-approle-bootstrap-from-kv-permission) |
+| `tf_setup/`        | Hosts, resource sets and bootstrap objects                           | [Terraform provisioning](references/terraform.md)                                                             |
+| `ansible/`         | Host packages, files, services and ingress                           | [Ansible](references/ansible.md)                                                                              |
+| `tf/`              | API-side service configuration                                       | [Terraform](references/terraform.md) and `repo-helm` for existing Helm releases                               |
+| `infra/flux/sync/` | Platform sync and remote deployment targets                          | [Flux registration](references/flux.md)                                                                       |
+| `dns/`             | Record declarations and independent DNS state                        | [DNS packaging and migration](references/dns.md)                                                              |
+| `BUILD.bazel`      | AL configuration, authentication and backend selection across stages | [Shared AL flow](references/flow.md)                                                                          |
 
 Keep environment values with the component. Reuse shared behavior in
 `projects/tf_modules/` and `projects/ansible_collection/roles/`. For a new

@@ -1,13 +1,21 @@
 ---
 name: repo-helm
 description: >-
-  Author, package, render and integrate first-party Helm charts, shared
-  templates and release-scoped Kubernetes RBAC in this repository. Use for
-  Chart.yaml, values, Bazel Helm rules, library dependencies and Terraform
-  helm_release work.
+  Maintain existing Helm charts, shared templates, Bazel packaging and
+  releases. Helm is deprecated in this repository. Use repo-kustomize for
+  new deployments with vendored manifests.
 ---
 
-# Work with Helm charts
+# Maintain existing Helm charts
+
+**Helm is deprecated for new deployments.** Follow `repo-kustomize` for
+Kustomize with vendored manifests. Avoid new charts, Flux `HelmRelease`
+objects and Terraform `helm_release` resources, even when a chart is
+already available.
+
+Use the procedures below for existing consumers. Keep release ownership,
+names and namespaces stable. A maintenance request does not authorize
+migration or removal.
 
 ## Choose the owner and names
 
@@ -16,7 +24,7 @@ Name shared charts in `projects/helm_charts/charts/<chart>` as
 `alwaldend-<chart>`. For example, the default library is `alwaldend-default`.
 Use the same name for the archive root and in consumer dependencies.
 
-For release-specific Flux inputs, follow the layout in `repo-infra`.
+Preserve the paths of existing release-specific charts.
 Keep reusable component charts in `infra/<owner>/charts/<chart>`, even
 when a different Terraform root installs them. Name them
 `alwaldend-infra-<owner>-<chart>`. Keep the full chart basename, even

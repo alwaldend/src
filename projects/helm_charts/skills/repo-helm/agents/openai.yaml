@@ -1,5 +1,5 @@
 interface:
-  display_name: "Repository Helm"
-  short_description: "Package, render and integrate repository Helm charts"
+  display_name: "Repository Helm (deprecated)"
+  short_description: "Maintain existing Helm charts and releases"
   default_prompt: >-
-    Use $repo-helm to implement and test this chart with the repository Helm toolchain.
+    Use $repo-helm to maintain and test an existing Helm release.
