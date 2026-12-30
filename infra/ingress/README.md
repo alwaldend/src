@@ -34,8 +34,8 @@ The public gateway targets the reserved Flux ingress address over
 WireGuard on TCP 443. Ansible reads the address
 of `ingress.flux.alwaldend.com` from [Flux DNS](../flux/dns/dnsconfig.json).
 The gateway verifies the backend certificate against `operator.flux.alwaldend.com`.
-Before restoring service, verify that the gateway can reach the backend
-over HTTPS with the Operator TLS name.
+When checking backend connectivity, use the Operator hostname for TLS
+and the HTTP Host header.
 
 Flux setup reads the gateway's WireGuard address from the ingress
 inventory for its private API firewall.
@@ -51,8 +51,8 @@ backends in that namespace before switching traffic.
 Both views of `ingress.alwaldend.com` point to the public gateway.
 The [Flux Operator](../flux/README.md#operator-network-access) alias points
 to this gateway globally and to `ingress.flux.alwaldend.com` in DC1.
-The public gateway requires a client certificate. Both DNS records remain
-in place while the Operator backend is absent.
+The public gateway requires a client certificate. The Operator requires
+Vault login on both paths.
 
 [Nextcloud](../nas/truenas/README.md#nextcloud-https) uses direct HTTPS
 from DC1. Public clients reach the same app through Traefik, which requires

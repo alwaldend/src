@@ -1,0 +1,14 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "certificate.yaml",
+        "ingress.yaml",
+        "kustomization.yaml",
+        "network-policy.yaml",
+        "rbac.yaml",
+        "service.yaml",
+    ],
+    visibility = ["//infra/flux:sync_tests"],
+)

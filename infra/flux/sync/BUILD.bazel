@@ -9,6 +9,7 @@ filegroup(
         "external-secrets.yaml",
         "kustomization.yaml",
         "metallb.yaml",
+        "operator-ingress.yaml",
         "traefik.yaml",
     ],
     visibility = ["//infra/flux:bootstrap_consumers"],
@@ -64,6 +65,29 @@ py_test(
         "//infra/flux/kustomization/metallb:manifests",
         "//infra/flux/kustomization/metallb/config:manifests",
         "//infra/images/defs/metallb:images.json",
+        "//tools/kubectl",
+    ],
+    deps = [":render"],
+)
+
+py_test(
+    name = "operator_ingress_test",
+    size = "small",
+    srcs = ["operator_ingress_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpath //infra/flux:operator_issuer)",
+        "$(rootpath //infra/flux/dns:dnsconfig)",
+        "$(rootpaths :manifests)",
+        "$(rootpaths //infra/flux/kustomization/external-secrets/operator:manifests)",
+        "$(rootpaths //infra/flux/kustomization/operator-ingress:manifests)",
+    ],
+    data = [
+        ":manifests",
+        "//infra/flux:operator_issuer",
+        "//infra/flux/dns:dnsconfig",
+        "//infra/flux/kustomization/external-secrets/operator:manifests",
+        "//infra/flux/kustomization/operator-ingress:manifests",
         "//tools/kubectl",
     ],
     deps = [":render"],

@@ -69,6 +69,25 @@ run "bootstrap_operator" {
   }
 
   assert {
+    condition = one([
+      for template in [
+        for obj in kustomization_resource.operator : jsondecode(obj.manifest).spec.template
+        if jsondecode(obj.manifest).kind == "Deployment"
+        ] : (
+        template.metadata.labels["alwaldend.com/web-config"] == "flux-operator-web" &&
+        contains(template.spec.containers[0].args, "--web-config-secret-name=flux-operator-web") &&
+        alltrue([for volume in template.spec.volumes : !can(volume.secret)]) &&
+        one([for volume in template.spec.volumes : volume.configMap.name if volume.name == "server-ca"]) == "alwaldend-server-ca" &&
+        one([for env in template.spec.containers[0].env : env.value if env.name == "SSL_CERT_DIR"]) == "/etc/ssl/certs:/etc/flux/server-ca" &&
+        one([for mount in template.spec.containers[0].volumeMounts :
+          mount.readOnly && mount.mountPath == "/etc/flux/server-ca" if mount.name == "server-ca"
+        ])
+      )
+    ])
+    error_message = "Route only to pods that watch the web Secret and trust Vault without requiring credentials at bootstrap."
+  }
+
+  assert {
     condition     = toset(keys(kustomization_resource.instance)) == toset(["fluxcd.controlplane.io/FluxInstance/flux-system/flux"])
     error_message = "Only the FluxInstance belongs in the final bootstrap stage."
   }
