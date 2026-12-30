@@ -1,3 +1,4 @@
+load("//tools/helm/rules:al_helm_chart.bzl", "al_helm_chart")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//third_party:transitive_consumers")
@@ -12,8 +13,8 @@ docs_filegroup(
     ),
 )
 
-alias(
+al_helm_chart(
     name = "io_goharbor_helm_harbor",
-    actual = "@io_goharbor_helm_harbor//file",
+    package = "@io_goharbor_helm_harbor//file",
     visibility = ["//:__subpackages__"],
 )
