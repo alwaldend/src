@@ -2,43 +2,43 @@
     "images": [
         {
             "repository": "ghcr.io/fluxcd/flux-cli",
-            "tag": "v2.8.5",
-            "digest": "sha256:f1947272d998247ce959adf8ffe13626f153e8b373ccd0322a18b4f7aad132f1"
+            "tag": "v2.10.2",
+            "digest": "sha256:93ea80c999baa0638323fda24a74780ec74ae28c2866f8a1c8dfb39d0466122f"
         },
         {
             "repository": "ghcr.io/fluxcd/helm-controller",
-            "tag": "v1.5.3",
-            "digest": "sha256:b150af0cd7a501dafe2374b1d22c39abf0572465df4fa1fb99b37927b0d95d75"
+            "tag": "v1.7.3",
+            "digest": "sha256:c242ddc0cc273b3c9c40081e67245c5f3e943f24276792938a3185418f9d4ebd"
         },
         {
             "repository": "ghcr.io/fluxcd/image-automation-controller",
-            "tag": "v1.1.1",
-            "digest": "sha256:43617c9fbb4cf32aed7458647f62589575237ccb810f45bd7cb31f24126d4f22"
+            "tag": "v1.3.1",
+            "digest": "sha256:63408d2ee35a1203d744561d8944dffed3d2c29c9dc18d99f82e1f2551675853"
         },
         {
             "repository": "ghcr.io/fluxcd/image-reflector-controller",
-            "tag": "v1.1.1",
-            "digest": "sha256:4c12c4046dee6e32e11b7c6afeaf7910406b67ff0182d46eeedb128d367908cd"
+            "tag": "v1.3.1",
+            "digest": "sha256:2b9bc474a0f806353e2367fad5cb1e05962c8c8f697979201446aa612b4cc532"
         },
         {
             "repository": "ghcr.io/fluxcd/kustomize-controller",
-            "tag": "v1.8.3",
-            "digest": "sha256:c59e81059330a55203bf60806229a052617134d8b557c1bd83cdc69a8ece7ea2"
+            "tag": "v1.10.3",
+            "digest": "sha256:1602681c9415de22d3dd9164b9e12713716e82856e1010c383b5f6dd3d5ccf4d"
         },
         {
             "repository": "ghcr.io/fluxcd/notification-controller",
-            "tag": "v1.8.3",
-            "digest": "sha256:a9e22d4aeec507abb3abc0e6ad3aeb3b672fd03d5776c785399aedec263a603f"
+            "tag": "v1.10.2",
+            "digest": "sha256:74d21c931e072ab5ec8880f4b83a1cc3d243e530b20633183deea125a1069098"
         },
         {
             "repository": "ghcr.io/fluxcd/source-controller",
-            "tag": "v1.8.2",
-            "digest": "sha256:f2f6fd483b9a8b8c69f8ebe9f2277be23093a2b552b3578a6db15710d736bb0e"
+            "tag": "v1.10.3",
+            "digest": "sha256:bd319b86a104e1e9ead3b72031f6c34effb667d05392e5ac6dda2b3ada53637d"
         },
         {
             "repository": "ghcr.io/fluxcd/source-watcher",
-            "tag": "v2.1.1",
-            "digest": "sha256:b3ffcbde086ca630ac27430d4eca860e5434aa9b827c6c1d6419c4e8f59749d1"
+            "tag": "v2.3.2",
+            "digest": "sha256:3246d3c0fb6472bddbd9d4c6d85c1c547496ba0528af3b1b155cbde6ad47f48c"
         }
     ]
 }

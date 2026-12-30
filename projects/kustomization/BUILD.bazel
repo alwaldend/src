@@ -2,6 +2,15 @@ load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
 
+filegroup(
+    name = "flux_operator",
+    srcs = [
+        "flux-operator/kustomization.yaml",
+        "//third_party/io_controlplane_flux_operator:manifests",
+    ],
+    visibility = ["//infra/images/defs/flux_operator:__pkg__"],
+)
+
 docs_filegroup(
     name = "docs",
     srcs = glob(["*.md"]),
