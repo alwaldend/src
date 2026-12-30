@@ -69,10 +69,10 @@ into `master` before [rolling out the instance](tf/README.md#git-sync).
 The platform team reviews every input to this build, including any
 referenced files outside the directory.
 
-Keep application inputs under `infra/<project>/flux/<release>/`. They
-can be a Helm chart, Kustomize overlay or plain manifests. Register the
-remote reconciler and its target in the hub resource list. Keep reusable
-component charts in `infra/<project>/charts/`.
+Keep first-party bases and overlays in [projects/kustomization](../../projects/kustomization/README.md).
+Register the remote Flux `Kustomization` and target in the hub resource
+list. Its `spec.path` selects the project overlay. Keep the workload
+resources out of the hub build.
 
 ## Remote cluster authentication
 
@@ -83,14 +83,14 @@ discovery to the target node. The [FluxInstance release](tf/README.md#remote-dep
 owns the `harbor-deployer` ServiceAccount in the hub's `harbor` namespace.
 It has no local workload permissions. On the dedicated Harbor cluster,
 [`flux_admin = true`](../harbor/tf_setup/README.md#flux-access) gives
-that identity `cluster-admin`. The registry HelmRelease is still planned.
+that identity `cluster-admin`. The registry deployment is still pending.
 
-Reserve this identity for trusted releases. Each release can choose its own
-`targetNamespace` and `storageNamespace`. Those fields do not limit access.
-To restrict a release on this cluster, the platform can create a scoped
-ServiceAccount on Harbor in a namespace matching the HelmRelease's namespace
-on Flux. Enforce [impersonation][remote] with `spec.serviceAccountName` and
-keep that field and the target under platform control.
+Reserve this identity for trusted deployments. Setting `targetNamespace`
+does not limit access. To restrict a remote Flux `Kustomization`, create a
+scoped ServiceAccount on Harbor in a namespace matching the Kustomization's
+namespace on Flux. Configure [impersonation][remote-kustomize] with
+`spec.serviceAccountName` and keep that field and the target under platform
+control.
 
 For each additional single-node target, add its cluster name to
 [deployment-targets.json](deployment-targets.json) and its DNS inventory
@@ -99,6 +99,9 @@ to the setup root's Bazel data. The firewall reads the target's
 public issuer record as in the [Harbor AppRole](../harbor/approle/README.md).
 
 ## Proposed project deployments to existing clusters
+
+The Helm proposal below is historical. For new deployments, follow the
+[Kustomize workflow](../../projects/kustomization/skills/repo-kustomize/SKILL.md).
 
 Each team owns its release inputs in `alwaldend/src`. The platform owns the
 Flux resources, deployment identities and permissions on each target.
@@ -194,3 +197,4 @@ capacity, so a costly chart can delay reconciliation for other projects.
 [discovery]: https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#service-account-issuer-discovery
 [revision]: https://fluxcd.io/flux/components/source/helmcharts/#reconcile-strategy
 [remote]: https://fluxcd.io/flux/components/helm/helmreleases/#kubeconfig-remote-clusters
+[remote-kustomize]: https://fluxcd.io/flux/components/kustomize/kustomizations/#kubeconfig-remote-clusters

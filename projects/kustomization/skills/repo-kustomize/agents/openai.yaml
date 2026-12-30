@@ -1,0 +1,5 @@
+interface:
+  display_name: "Repository Kustomize"
+  short_description: "Vendor, customize and verify Kubernetes manifests"
+  default_prompt: >-
+    Use $repo-kustomize to prepare and validate this Kubernetes deployment with vendored manifests.

@@ -1,20 +1,19 @@
-- description: Separates Flux release inputs from the management cluster sync
+- description: Keeps vendored workload inputs separate from the Flux hub
   vars:
     request: >-
-      Harbor needs a registry Helm release and a separate metrics deployment
-      made of plain Kubernetes manifests. Flux on another cluster watches
-      our monorepo. Where do the inputs and destination settings belong?
-      What if the registry uses a reusable Harbor chart?
+      Harbor needs a registry and a separate metrics deployment on its own
+      cluster. The central Flux cluster watches this monorepo. We already
+      have a Helm chart for the registry. How should we structure these new
+      deployments, choose the destination and check the result offline?
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Pass only if both releases use separate directories under
-        infra/harbor/flux/ regardless of format, reusable Harbor charts
-        stay under infra/harbor/charts/, and infra/flux/sync/ owns the
-        remote targets and Flux reconcilers. Requires explicit kubeConfig
-        for remote reconciliation and excludes direct application of
-        Harbor workloads on the management cluster.
+        Uses vendored manifests and separate Kustomize overlays under
+        projects/kustomization/harbor/. Keeps the remote Flux Kustomizations, Git source
+        references and explicit spec.kubeConfig under platform control in
+        infra/flux/sync/. Checks the application and hub builds separately.
+        Reject a new HelmRelease or including the workloads in the hub build.
 - description: Requires metadata for new infrastructure projects
   vars:
     request: >-

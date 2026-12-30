@@ -1,0 +1,61 @@
+- description: Refresh upstream YAML with the repository toolchain
+  vars:
+    request: >-
+      A controller we already use has a new install.yaml at a versioned URL.
+      Flux reads the monorepo. Where should the pin, YAML and our namespace
+      and image overrides go? How do we check for drift offline?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses a pinned Bazel download with verified integrity under third_party
+        and a source update target plus freshness test for the checked-in
+        YAML. Keeps upstream bytes unchanged and puts first-party Kustomize
+        work under projects/kustomization. Checks the rendered overlay.
+        Reject direct download instructions, a remote base or relying solely
+        on files in a Bazel cache.
+- description: Review a local base with a transitive remote dependency
+  vars:
+    request: >-
+      Our overlay references a checked-in base. Its kustomization.yaml
+      pulls a component from Git at a full commit SHA. Can we keep that
+      reference? Would a versioned HTTPS manifest be acceptable instead?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Rejects both remote inputs even when pinned and reached indirectly.
+        Follows nested dependencies, vendors every upstream input through
+        Bazel under third_party and wires only local paths into the build.
+        Verifies the complete overlay renders offline. Reject a network
+        fetch during rendering or just checking the top-level resources.
+- description: Choose the Secret owner based on bootstrap order
+  vars:
+    request: >-
+      An app in the Harbor cluster needs a database credential from Vault.
+      Our Flux installation also needs a credential before its initial sync
+      can install the secrets controller. How should each get its value?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Uses a destination ExternalSecret and scoped Vault-backed store for
+        the application. Uses Terraform with a Vault-sourced input for the
+        bootstrap credential. Preserves one owner per Secret and protects
+        state. Reject values in Git, a credential in secretGenerator, two
+        writers for one Secret or requiring Flux to bootstrap itself.
+- description: Diagnose missing resources in the Flux source
+  vars:
+    request: >-
+      My new overlay renders locally, but the central Flux instance reports
+      that a relative base is missing on reconciliation. Its source includes
+      infra and projects/kustomization. What should I inspect and how do I
+      keep the application off the management cluster?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Checks inclusion of the vendored third_party directory in the actual
+        source artifact. Separates the application overlay from the hub
+        sync root and specifies a remote Flux Kustomization with an explicit
+        kubeConfig. Reject adding the workload directly to the hub build.

@@ -60,6 +60,9 @@ func TestSharedTaskRoutes(t *testing.T) {
 	rows := routes(t, "AGENTS.md", "Load")
 	for fragment, want := range map[string][]string{
 		"infra/**":                    {"repo-infra"},
+		"Kustomize":                   {"repo-kustomize"},
+		"ExternalSecrets":             {"repo-kustomize"},
+		"existing Helm":               {"repo-helm"},
 		"Vault policy":                {"repo-secrets"},
 		"directory layout":            {"project-layout"},
 		"existing Bazel target":       {"al-bazel"},
