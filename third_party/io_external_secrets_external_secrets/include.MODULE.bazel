@@ -1,0 +1,17 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+_EXTERNAL_SECRETS_VERSION = "v3.0.0"
+
+http_file(
+    name = "io_external_secrets_external_secrets_install",
+    downloaded_file_path = "external-secrets.yaml",
+    integrity = "sha256-ICHfDQDl0IYOwGfAFAaoF8ntYB3RuHbUSO9VktmL3No=",
+    urls = ["https://github.com/external-secrets/external-secrets/releases/download/{}/external-secrets.yaml".format(_EXTERNAL_SECRETS_VERSION)],
+)
+
+http_file(
+    name = "io_external_secrets_external_secrets_license",
+    downloaded_file_path = "LICENSE",
+    integrity = "sha256-WNHhf/5RCaeuKWyq/K39vmp9F28LxKsB4SpomwSZ2L0=",
+    urls = ["https://raw.githubusercontent.com/external-secrets/external-secrets/{}/LICENSE".format(_EXTERNAL_SECRETS_VERSION)],
+)

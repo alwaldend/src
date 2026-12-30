@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../projects/kustomization/external-secrets
+  - binding.yaml
+patches:
+  # Bind the controller role only in the namespace it watches.
+  - patch: |
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: external-secrets-controller
+  - target:
+      kind: ClusterRole
+      name: external-secrets-controller
+    patch: |
+      - op: test
+        path: /rules/8/resources
+        value: [serviceaccounts/token]
+      - op: add
+        path: /rules/8/resourceNames
+        value: [flux-operator-oidc]
+  - target:
+      kind: Deployment
+      name: external-secrets
+    patch: |
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --namespace=flux-system
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --enable-cluster-store-reconciler=false
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --enable-cluster-external-secret-reconciler=false
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --enable-cluster-push-secret-reconciler=false
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --enable-push-secret-reconciler=false

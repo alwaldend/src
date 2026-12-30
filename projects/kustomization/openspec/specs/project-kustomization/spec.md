@@ -122,3 +122,13 @@ The Traefik base SHALL use the native Kubernetes Ingress provider and a digest-p
 - **THEN** only HTTPS on TCP 443 reaches the non-root controller through the LoadBalancer Service
 - **AND** the installation requests neither host ports nor NodePorts
 - **AND** discovery of namespaced resources requires explicit RoleBindings and the ingress class is non-default
+
+### Requirement: Reusable External Secrets installation
+
+The External Secrets base SHALL render the release offline with digest-pinned images and consistent webhook references.
+
+#### Scenario: Render the base
+
+- **WHEN** the base is rendered
+- **THEN** all three deployments use the same mirrored index
+- **AND** the webhook, certificate controller and validation clients agree on the Service namespace

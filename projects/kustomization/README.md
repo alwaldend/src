@@ -57,6 +57,20 @@ value when updating the release.
 Keep trust settings and issuers with the cluster. See the
 [Flux installation](../../infra/flux/README.md#cert-manager).
 
+## External Secrets
+
+The [External Secrets base](external-secrets/kustomization.yaml) installs
+the [upstream release](../../third_party/io_external_secrets_external_secrets/README.md)
+in `external-secrets`. It updates the webhook DNS name and the certificate
+controller's namespace arguments. The certificate controller can manage
+only its named webhook Secret. All three deployments use the same
+[Forgejo image](../../infra/images/defs/external_secrets/images.json).
+
+The upstream main controller has cluster-wide access by default. Scope
+its watch and role binding together when installing for a single namespace.
+The [Flux overlay](../../infra/flux/kustomization/external-secrets/kustomization.yaml)
+also restricts TokenRequest to one service account.
+
 ## Traefik
 
 The [Traefik base](traefik/kustomization.yaml) defines the Kubernetes

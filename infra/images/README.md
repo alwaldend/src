@@ -22,14 +22,15 @@ The [artifact mirror](../../tools/artifact_mirror/README.md) stages complete
 OCI indexes under `out/artifact-mirror` and verifies their digests before
 and after publication. Upstream mirror inventories pin their source digests.
 
-| Upstream                 | Image package                       |
-| ------------------------ | ----------------------------------- |
-| cert-manager             | `//infra/images/defs/cert_manager`  |
-| Flux CLI and controllers | `//infra/images/defs/flux`          |
-| Flux Operator            | `//infra/images/defs/flux_operator` |
-| Harbor                   | `//infra/images/defs/harbor`        |
-| MetalLB                  | `//infra/images/defs/metallb`       |
-| Traefik                  | `//infra/images/defs/traefik`       |
+| Upstream                 | Image package                          |
+| ------------------------ | -------------------------------------- |
+| cert-manager             | `//infra/images/defs/cert_manager`     |
+| External Secrets         | `//infra/images/defs/external_secrets` |
+| Flux CLI and controllers | `//infra/images/defs/flux`             |
+| Flux Operator            | `//infra/images/defs/flux_operator`    |
+| Harbor                   | `//infra/images/defs/harbor`           |
+| MetalLB                  | `//infra/images/defs/metallb`          |
+| Traefik                  | `//infra/images/defs/traefik`          |
 
 Each upstream mirror package has one `:publish` command. It uses `//infra/images/forgejo:al`
 to authenticate with the Images AppRole. For example, stage the Flux images

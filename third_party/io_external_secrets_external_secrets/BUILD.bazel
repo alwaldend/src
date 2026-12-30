@@ -1,0 +1,27 @@
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//third_party:transitive_consumers")
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//third_party:__pkg__"],
+)
+
+write_source_files(
+    name = "update",
+    files = {
+        "LICENSE": "@io_external_secrets_external_secrets_license//file",
+        "external-secrets.yaml": "@io_external_secrets_external_secrets_install//file",
+    },
+)
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "external-secrets.yaml",
+        "kustomization.yaml",
+    ],
+    visibility = ["//projects/kustomization/external-secrets:__pkg__"],
+)
