@@ -1,0 +1,11 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "kustomization.yaml",
+        "speaker.yaml",
+        "//projects/kustomization/metallb:manifests",
+    ],
+    visibility = ["//infra/flux:metallb_tests"],
+)

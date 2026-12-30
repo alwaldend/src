@@ -16,6 +16,11 @@ package_group(
     packages = ["//infra/flux/tf"],
 )
 
+package_group(
+    name = "metallb_tests",
+    packages = ["//infra/flux/sync"],
+)
+
 _KUBERNETES_OIDC_PROVIDER = "src_infra_flux_cluster_provider"
 
 _KUBERNETES_OIDC_CLIENT_ID = "51Bw8vtyWuoZIm45O7ug83SghbLCxwPE"

@@ -1,3 +1,4 @@
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("//third_party:artifact_mirror.bzl", "third_party_artifact_mirror")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -20,4 +21,21 @@ docs_filegroup(
         "values.yaml",
     ],
     visibility = ["//third_party:__pkg__"],
+)
+
+write_source_files(
+    name = "update",
+    files = {
+        "LICENSE": "@io_metallb_metallb_license//file",
+        "metallb-native.yaml": "@io_metallb_metallb_native//file",
+    },
+)
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "kustomization.yaml",
+        "metallb-native.yaml",
+    ],
+    visibility = ["//projects/kustomization/metallb:__pkg__"],
 )
