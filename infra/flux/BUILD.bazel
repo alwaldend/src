@@ -17,7 +17,7 @@ package_group(
 )
 
 package_group(
-    name = "metallb_tests",
+    name = "sync_tests",
     packages = ["//infra/flux/sync"],
 )
 

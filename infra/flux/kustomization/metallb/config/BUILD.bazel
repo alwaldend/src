@@ -6,5 +6,5 @@ filegroup(
         "ingress.yaml",
         "kustomization.yaml",
     ],
-    visibility = ["//infra/flux:metallb_tests"],
+    visibility = ["//infra/flux:sync_tests"],
 )

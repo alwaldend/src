@@ -39,6 +39,20 @@ The node holds the only etcd member. Back it up before replacing the VM.
    VictoriaMetrics, the public gateway's private WireGuard address and the
    first control plane of each [deployment target](../deployment-targets.json).
 
+## Vault token review
+
+The [AppRole root](../approle/operator_issuer.tf) owns the Kubernetes auth
+mount in Vault, the role and the signing policy. [Cluster setup](patches.tf)
+configures that mount with the API endpoint and public CA from Talos.
+Vault presents the [issuer's token](../kustomization/cert-manager/issuer/issuer.yaml)
+to Kubernetes for review. It needs no stored reviewer credential.
+
+On a new cluster, apply setup before Git sync. Reconcile setup after any
+change to the API address or CA. The original workload root relinquished
+the configuration when it was removed. The Vault provider leaves the
+settings in place, so the first setup apply can show a configuration
+addition for an already configured mount.
+
 ## Service account discovery
 
 Setup publishes the API endpoint, node address and public Kubernetes CA in

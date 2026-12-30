@@ -13,5 +13,8 @@ filegroup(
         "ca.crt",
         "kustomization.yaml",
     ],
-    visibility = ["//infra/flux:bootstrap_overlay"],
+    visibility = [
+        "//infra/flux:bootstrap_overlay",
+        "//infra/flux/kustomization/cert-manager:__pkg__",
+    ],
 )

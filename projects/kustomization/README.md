@@ -45,6 +45,18 @@ certificate Secret at runtime. No key material is checked in.
 Keep the speaker's node policy and the address pool with the consuming
 cluster. See the [single-node Flux installation](../../infra/flux/README.md#metallb).
 
+## cert-manager
+
+The [cert-manager base](cert-manager/kustomization.yaml) installs the
+[vendored release](../../third_party/io_cert_manager_cert_manager/README.md).
+It pins the controller, webhook, CA injector and HTTP-01 solver to the
+[Forgejo image inventory](../../infra/images/defs/cert_manager/images.json).
+The solver image is a controller argument. Check its position and upstream
+value when updating the release.
+
+Keep trust settings and issuers with the cluster. See the
+[Flux installation](../../infra/flux/README.md#cert-manager).
+
 ## Server CA
 
 The [server CA base](alwaldend-server-ca/kustomization.yaml) generates an
@@ -66,7 +78,7 @@ depends on `//projects/kustomization/alwaldend-server-ca:manifests`.
 
 ## Legacy examples
 
-The `flux-repo`, Traefik and cert-manager examples are incomplete.
+The `flux-repo`, Traefik and old `cert-manager/flux` and `cert-manager/remote` examples are incomplete.
 Their Helm releases and source filters predate this workflow.
 
 ## Links

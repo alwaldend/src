@@ -7,5 +7,5 @@ filegroup(
         "speaker.yaml",
         "//projects/kustomization/metallb:manifests",
     ],
-    visibility = ["//infra/flux:metallb_tests"],
+    visibility = ["//infra/flux:sync_tests"],
 )
