@@ -2,8 +2,8 @@
     "images": [
         {
             "repository": "docker.io/library/traefik",
-            "tag": "v3.7.5",
-            "digest": "sha256:e4d98158c01ad752fc1071d4e9573788747230d902cdde00a772516e692d07c9"
+            "tag": "v3.8.3",
+            "digest": "sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09"
         }
     ]
 }

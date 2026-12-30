@@ -13,8 +13,10 @@ def local_stages(
     test: unittest.TestCase,
     kubectl: str,
     manifests: list[str],
-    installation: str,
-    configuration: str,
+    prerequisite: str,
+    dependent: str,
+    *,
+    wait_for: str | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Render two ordered Kustomizations from the platform Git source."""
     tree: pathlib.Path = pathlib.Path(
@@ -40,15 +42,13 @@ def local_stages(
         and obj["kind"] == "Kustomization"
         and obj["metadata"]["namespace"] == "flux-system"
     }
-    for name in (installation, configuration):
+    for name in (prerequisite, dependent):
         test.assertIn(name, sync)
         test.assertEqual(
             sync[name]["sourceRef"],
             {"kind": "GitRepository", "name": "flux-system"},
         )
         test.assertNotIn("kubeConfig", sync[name])
-    test.assertTrue(sync[installation]["wait"])
-    test.assertIn({"name": installation}, sync[configuration]["dependsOn"])
-    return build(sync[installation]["path"]), build(
-        sync[configuration]["path"]
-    )
+    test.assertTrue(sync[wait_for or prerequisite]["wait"])
+    test.assertIn({"name": prerequisite}, sync[dependent]["dependsOn"])
+    return build(sync[prerequisite]["path"]), build(sync[dependent]["path"])

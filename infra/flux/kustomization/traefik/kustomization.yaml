@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../projects/kustomization/traefik
+  - flux-system.yaml
+patches:
+  - patch: |
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: traefik
+        namespace: traefik
+        annotations:
+          metallb.io/address-pool: ingress
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: traefik
+        namespace: traefik
+      spec:
+        template:
+          spec:
+            containers:
+              - name: traefik
+                env:
+                  - name: WATCH_NAMESPACES
+                    value: traefik,flux-system

@@ -57,6 +57,21 @@ value when updating the release.
 Keep trust settings and issuers with the cluster. See the
 [Flux installation](../../infra/flux/README.md#cert-manager).
 
+## Traefik
+
+The [Traefik base](traefik/kustomization.yaml) defines the Kubernetes
+Ingress controller locally and pins the [Forgejo image](../../infra/images/defs/traefik/images.json)
+by digest. The [Service](traefik/resources.yaml) forwards HTTPS on port 443
+to the [non-root controller](traefik/controller.yaml) on 8443. Pod health
+checks use port 9000. Routes select the `traefik` IngressClass explicitly.
+No Traefik CRDs are needed.
+
+The base watches only its own namespace. To add another namespace, extend
+`WATCH_NAMESPACES` and bind the `traefik-ingress-controller` role there.
+That role can read Secrets. The cluster-wide grant only reads Nodes and
+IngressClasses. The [Flux overlay](../../infra/flux/kustomization/traefik/kustomization.yaml)
+shows the additional binding and MetalLB pool selection.
+
 ## Server CA
 
 The [server CA base](alwaldend-server-ca/kustomization.yaml) generates an
@@ -78,7 +93,8 @@ depends on `//projects/kustomization/alwaldend-server-ca:manifests`.
 
 ## Legacy examples
 
-The `flux-repo`, Traefik and old `cert-manager/flux` and `cert-manager/remote` examples are incomplete.
+The `flux-repo` example and the old `flux/` and `remote/` examples under
+`traefik/` and `cert-manager/` are incomplete.
 Their Helm releases and source filters predate this workflow.
 
 ## Links

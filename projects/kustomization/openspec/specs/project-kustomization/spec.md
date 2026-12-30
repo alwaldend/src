@@ -111,3 +111,14 @@ The reusable cert-manager Kustomization SHALL render the upstream installation o
 - **THEN** the certificate APIs, admission webhooks and three controller workloads are present
 - **AND** the HTTP-01 solver uses the mirrored image even though the controller selects it through an argument
 - **AND** the base leaves issuers and certificates to the cluster
+
+### Requirement: Reusable Traefik Ingress controller
+
+The Traefik base SHALL use the native Kubernetes Ingress provider and a digest-pinned Forgejo image.
+
+#### Scenario: Render the controller offline
+
+- **WHEN** a cluster consumes the base
+- **THEN** only HTTPS on TCP 443 reaches the non-root controller through the LoadBalancer Service
+- **AND** the installation requests neither host ports nor NodePorts
+- **AND** discovery of namespaced resources requires explicit RoleBindings and the ingress class is non-default

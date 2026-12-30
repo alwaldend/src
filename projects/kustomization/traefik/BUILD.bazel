@@ -1,0 +1,12 @@
+package(transitive_visibility = "//projects:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "controller.yaml",
+        "kustomization.yaml",
+        "rbac.yaml",
+        "resources.yaml",
+    ],
+    visibility = ["//infra/flux/kustomization/traefik:__pkg__"],
+)
