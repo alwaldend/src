@@ -12,6 +12,10 @@ override_resource {
   target = kustomization_resource.operator
 }
 
+override_resource {
+  target = kustomization_resource.instance
+}
+
 run "bootstrap_operator" {
   command = plan
 
@@ -40,12 +44,18 @@ run "bootstrap_operator" {
 
   assert {
     condition = (
-      setunion(toset(keys(kustomization_resource.prerequisites)), toset(keys(kustomization_resource.operator))) == data.kustomization_build.operator.ids &&
+      length(kustomization_resource.prerequisites) == 5 &&
+      length(kustomization_resource.operator) == 9 &&
+      setunion(
+        toset(keys(kustomization_resource.prerequisites)),
+        toset(keys(kustomization_resource.operator)),
+        toset(keys(kustomization_resource.instance)),
+      ) == data.kustomization_build.bootstrap.ids &&
       toset([for obj in kustomization_resource.operator : jsondecode(obj.manifest).kind]) == toset([
-        "ServiceAccount", "ClusterRole", "ClusterRoleBinding", "Service", "Deployment",
+        "ServiceAccount", "ClusterRole", "ClusterRoleBinding", "Service", "Deployment", "ConfigMap",
       ])
     )
-    error_message = "Manage the complete operator overlay without adding cluster sync or other workloads."
+    error_message = "Apply the whole bootstrap in three stages with the CA alongside the operator."
   }
 
   assert {
@@ -56,5 +66,75 @@ run "bootstrap_operator" {
       ) if jsondecode(obj.manifest).kind == "Deployment"
     ])
     error_message = "Wait for the operator Deployment using the pinned Forgejo image."
+  }
+
+  assert {
+    condition     = toset(keys(kustomization_resource.instance)) == toset(["fluxcd.controlplane.io/FluxInstance/flux-system/flux"])
+    error_message = "Only the FluxInstance belongs in the final bootstrap stage."
+  }
+
+  assert {
+    condition = one([
+      for cm in [for obj in kustomization_resource.operator : jsondecode(obj.manifest)] :
+      cm.metadata.namespace == "flux-system" && cm.metadata.name == "alwaldend-server-ca" && cm.data == {
+        "ca.crt" = file("../../../data/ssl/alwaldend.com/pki_ca_servers.crt")
+      } if cm.kind == "ConfigMap"
+    ])
+    error_message = "The generated ConfigMap must match the public server CA."
+  }
+
+  assert {
+    condition = one([
+      for instance in [for obj in kustomization_resource.instance : jsondecode(obj.manifest)] : (
+        instance.apiVersion == "fluxcd.controlplane.io/v1" && instance.metadata.name == "flux" &&
+        instance.spec.distribution.registry == "forgejo.alwaldend.com/alwaldend" &&
+        instance.spec.distribution.variant == "upstream-alpine" &&
+        !can(instance.spec.distribution.artifact) &&
+        toset(instance.spec.components) == toset(["source-controller", "kustomize-controller"]) &&
+        one([for image in jsondecode(file("../../images/defs/flux/images.json")).images :
+          image.tag if basename(image.repository) == "flux-cli"
+        ]) == "v${instance.spec.distribution.version}" &&
+        length(setsubtract(instance.spec.components, [
+          for image in jsondecode(file("../../images/defs/flux/images.json")).images : basename(image.repository)
+        ])) == 0
+      ) if instance.kind == "FluxInstance"
+    ])
+    error_message = "Select the embedded release and the Git and Kustomize controllers from the mirrored inventory."
+  }
+
+  assert {
+    condition = one([
+      for sync in [for obj in kustomization_resource.instance : jsondecode(obj.manifest).spec.sync if jsondecode(obj.manifest).kind == "FluxInstance"] :
+      sync.kind == "GitRepository" && sync.url == "https://forgejo.alwaldend.com/alwaldend/src.git" &&
+      sync.ref == "refs/heads/master" && sync.path == "./infra/flux/sync" && !can(sync.pullSecret) &&
+      yamldecode(file("../../../${sync.path}/kustomization.yaml")).kind == "Kustomization"
+    ])
+    error_message = "Sync the platform Kustomization anonymously from the master branch on Forgejo."
+  }
+
+  assert {
+    condition = one([
+      for patch in jsondecode(kustomization_resource.instance["fluxcd.controlplane.io/FluxInstance/flux-system/flux"].manifest).spec.kustomize.patches :
+      anytrue([for op in yamldecode(patch.patch) :
+        op.op == "add" && op.path == "/spec/template/spec/containers/0/args/-" && op.value == "--no-remote-bases=true"
+      ]) if patch.target.kind == "Deployment" && patch.target.name == "kustomize-controller"
+    ])
+    error_message = "Reject remote Kustomize resources during reconciliation."
+  }
+
+  assert {
+    condition = one([
+      for pod in [
+        for patch in jsondecode(kustomization_resource.instance["fluxcd.controlplane.io/FluxInstance/flux-system/flux"].manifest).spec.kustomize.patches :
+        yamldecode(patch.patch).spec.template.spec if patch.target.name == "source-controller"
+        ] : (
+        pod.volumes[0].configMap.name == "alwaldend-server-ca" &&
+        pod.containers[0].volumeMounts[0].name == pod.volumes[0].name &&
+        pod.containers[0].volumeMounts[0].readOnly &&
+        pod.containers[0].env[0].name == "SSL_CERT_DIR" &&
+        pod.containers[0].env[0].value == "/etc/ssl/certs:${pod.containers[0].volumeMounts[0].mountPath}"
+      )
+    ])
+    error_message = "Mount the CA read-only in source-controller and retain system trust."
   }
 }

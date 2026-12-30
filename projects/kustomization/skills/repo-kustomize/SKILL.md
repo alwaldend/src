@@ -16,11 +16,12 @@ current owner unless a migration is requested.
 
 ## Choose the owner
 
-- Keep first-party bases, overlays, patches and local resources in
-  `projects/kustomization/`. Group them by component. Use a separate
-  directory for each independently deployed overlay, for example
-  `projects/kustomization/harbor/registry/`. Share a base when multiple
-  overlays need the same resources.
+- Reserve `projects/kustomization/<component>/` for reusable components,
+  such as the operator and the public server CA.
+- Compose a cluster's bootstrap in `infra/<project>/bootstrap/`. For example,
+  `infra/flux/bootstrap/` combines the operator, server CA and FluxInstance
+  in one Kustomization. Terraform applies it before Flux reads `infra/flux/sync/`.
+- Keep workload overlays in `infra/<project>/kustomization/<name>/`.
 - Keep upstream YAML, its Bazel pin and a local base together in
   `third_party/<package>/`. For release files use `http_file` and
   `write_source_files`. Follow the [Flux Operator example](references/vendoring.md)
@@ -29,6 +30,19 @@ current owner unless a migration is requested.
   `Kustomization` in `infra/flux/sync/`. Set its `spec.path` to the project
   overlay. Keep the target and deployment identity under platform control.
   Never include the workload overlay in the hub's own resource list.
+
+## Package each Kustomization
+
+Put a `BUILD.bazel` beside each `kustomization.yaml`. Expose the local
+inputs in a `:manifests` file group. For every referenced base, include
+its `:manifests` label in `srcs` and grant visibility to the consuming
+package. Keep project-level documentation in the parent package.
+
+For example, the Flux bootstrap references the server CA directory by relative
+path and depends on `//projects/kustomization/alwaldend-server-ca:manifests`.
+Terraform consumes `//infra/flux/bootstrap:manifests`.
+Keep generated inputs and their `:update` and `:update_tests` targets
+in the package that owns them.
 
 ## Build the overlay
 
@@ -40,8 +54,8 @@ release. Vendor every upstream dependency through Bazel in `third_party/`
 before using it.
 
 Declare `kustomization.yaml` explicitly. List the local base **directory**
-in `resources`, using a relative path from the overlay. For the registry
-example the path would be `../../../../third_party/<package>`. Keep the
+in `resources`, using a relative path from the overlay. For example, the
+Flux Operator uses `../../../third_party/io_controlplane_flux_operator`. Keep the
 upstream snapshot unchanged. Use `images` for digest-pinned mirror
 references and targeted `patches` for local changes. Check namespaces,
 selectors, service accounts and any cluster-scoped resources after rendering.
@@ -102,7 +116,8 @@ switching a bootstrap Secret to External Secrets.
 Run the pinned renderer from the repository root with the actual overlay path.
 
 ```sh
-bazel run //tools/kubectl -- kustomize "$PWD/projects/kustomization/harbor/registry"
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/bootstrap"
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/sync"
 ```
 
 Inspect the rendered resources and the upgrade diff, including deletions,

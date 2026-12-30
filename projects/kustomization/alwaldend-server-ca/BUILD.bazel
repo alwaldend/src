@@ -1,0 +1,17 @@
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+write_source_files(
+    name = "update",
+    files = {"ca.crt": "//data/ssl/alwaldend.com:ica_servers"},
+)
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "ca.crt",
+        "kustomization.yaml",
+    ],
+    visibility = ["//infra/flux:bootstrap_overlay"],
+)

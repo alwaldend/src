@@ -10,18 +10,20 @@ tags:
   - flux
 ---
 
-This project owns first-party Kustomize bases and overlays. Follow
+This project owns reusable Kustomize components. Each component has a
+Bazel package with a `:manifests` target. The infrastructure project owns
+its bootstrap in `infra/<project>/bootstrap/` and workload overlays in
+`infra/<project>/kustomization/`. Follow
 [`repo-kustomize`](skills/repo-kustomize/SKILL.md) for Bazel vendoring,
 Vault-backed secrets and offline checks. The [Flux cluster](../../infra/flux/README.md#git-sync)
-reserves a separate path for platform sync.
+uses a separate path for platform sync.
 
 ## Flux Operator
 
 The [operator overlay](flux-operator/kustomization.yaml) uses the
 [vendored base](../../third_party/io_controlplane_flux_operator/README.md)
 and pins the Forgejo image by digest. It retains the upstream CRDs and
-`cluster-admin` binding. The bootstrap process must supply the FluxInstance
-and Git sync configuration separately.
+`cluster-admin` binding.
 
 Render the overlay offline and check the upstream tag and mirror digest
 against the [image inventory](../../infra/images/defs/flux_operator/images.json).
@@ -30,6 +32,25 @@ against the [image inventory](../../infra/images/defs/flux_operator/images.json)
 bazel run //tools/kubectl -- kustomize "$PWD/projects/kustomization/flux-operator"
 bazel test //infra/images/defs/flux_operator:inventory_test
 ```
+
+## Server CA
+
+The [server CA base](alwaldend-server-ca/kustomization.yaml) generates an
+`alwaldend-server-ca` ConfigMap containing the public server CA bundle.
+Include the base in an overlay and set the namespace there.
+
+Kustomize reads files within the base directory. After refreshing the
+[public certificate](../../data/ssl/alwaldend.com/README.md#server-certificate-ca),
+refresh the local copy and check it for drift.
+
+```sh
+bazel run //projects/kustomization/alwaldend-server-ca:update
+bazel test //projects/kustomization/alwaldend-server-ca:update_tests
+```
+
+The [Flux bootstrap](../../infra/flux/bootstrap/kustomization.yaml)
+shows how to include this base. Its [Bazel package](../../infra/flux/bootstrap/BUILD.bazel)
+depends on `//projects/kustomization/alwaldend-server-ca:manifests`.
 
 ## Legacy examples
 

@@ -47,19 +47,34 @@ provider "kustomization" {
   })
 }
 
-data "kustomization_build" "operator" {
-  path = "${path.module}/manifests/projects/kustomization/flux-operator"
+data "kustomization_build" "bootstrap" {
+  path = "${path.module}/manifests/infra/flux/bootstrap"
+}
+
+locals {
+  # The provider groups FluxInstance with its operator and CA.
+  instances = {
+    for id, manifest in data.kustomization_build.bootstrap.manifests :
+    id => manifest if jsondecode(manifest).kind == "FluxInstance"
+  }
 }
 
 resource "kustomization_resource" "prerequisites" {
-  for_each = data.kustomization_build.operator.ids_prio[0]
-  manifest = data.kustomization_build.operator.manifests[each.key]
+  for_each = data.kustomization_build.bootstrap.ids_prio[0]
+  manifest = data.kustomization_build.bootstrap.manifests[each.key]
 }
 
 resource "kustomization_resource" "operator" {
-  for_each = data.kustomization_build.operator.ids_prio[1]
-  manifest = data.kustomization_build.operator.manifests[each.key]
+  for_each = setsubtract(data.kustomization_build.bootstrap.ids_prio[1], keys(local.instances))
+  manifest = data.kustomization_build.bootstrap.manifests[each.key]
   wait     = true
 
   depends_on = [kustomization_resource.prerequisites]
+}
+
+resource "kustomization_resource" "instance" {
+  for_each = local.instances
+  manifest = each.value
+
+  depends_on = [kustomization_resource.operator]
 }

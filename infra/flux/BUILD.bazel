@@ -6,6 +6,16 @@ load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
+package_group(
+    name = "bootstrap_overlay",
+    packages = ["//infra/flux/bootstrap"],
+)
+
+package_group(
+    name = "bootstrap_consumers",
+    packages = ["//infra/flux/tf"],
+)
+
 _KUBERNETES_OIDC_PROVIDER = "src_infra_flux_cluster_provider"
 
 _KUBERNETES_OIDC_CLIENT_ID = "51Bw8vtyWuoZIm45O7ug83SghbLCxwPE"
@@ -112,5 +122,9 @@ docs_filegroup(
     deps = subpackages(
         include = ["*"],
         allow_empty = True,
+        exclude = [
+            "bootstrap",
+            "sync",
+        ],
     ),
 )

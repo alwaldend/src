@@ -1,0 +1,53 @@
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+spec:
+  distribution:
+    version: "2.10.2"
+    registry: forgejo.alwaldend.com/alwaldend
+    variant: upstream-alpine
+  components:
+    - source-controller
+    - kustomize-controller
+  cluster:
+    type: kubernetes
+    networkPolicy: true
+  kustomize:
+    patches:
+      - target:
+          kind: Deployment
+          name: source-controller
+        patch: |
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: source-controller
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: manager
+                    env:
+                      - name: SSL_CERT_DIR
+                        value: /etc/ssl/certs:/etc/flux/server-ca
+                    volumeMounts:
+                      - name: server-ca
+                        mountPath: /etc/flux/server-ca
+                        readOnly: true
+                volumes:
+                  - name: server-ca
+                    configMap:
+                      name: alwaldend-server-ca
+      - target:
+          kind: Deployment
+          name: kustomize-controller
+        patch: |
+          - op: add
+            path: /spec/template/spec/containers/0/args/-
+            value: --no-remote-bases=true
+  sync:
+    kind: GitRepository
+    url: https://forgejo.alwaldend.com/alwaldend/src.git
+    ref: refs/heads/master
+    path: ./infra/flux/sync

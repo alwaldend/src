@@ -1,6 +1,6 @@
 ---
 title: Flux cluster
-description: Single-node Talos cluster, Flux Operator bootstrap, DNS and Vault identities
+description: Single-node Talos cluster, Flux bootstrap and Git sync
 tags:
   - flux
   - dns
@@ -8,8 +8,8 @@ tags:
 ---
 
 This project provisions a single schedulable Talos control plane on XCP-ng
-and installs Flux Operator from a local Kustomize overlay. Cluster setup
-and operator bootstrap have independent lifecycles.
+and bootstraps Flux from [one local Kustomization](bootstrap/kustomization.yaml). Cluster setup
+and Flux bootstrap have independent lifecycles.
 
 ## Provisioning
 
@@ -19,8 +19,8 @@ Each Terraform root has separate state.
 2. [DNS](dns/README.md) manages the API and node names and reserves ingress addresses.
 3. [Cluster setup](tf_setup/README.md) provisions the VM and Kubernetes API,
    configures administrator access and publishes issuer metadata in Vault.
-4. [Operator bootstrap](tf/README.md) installs the namespace, CRDs, RBAC,
-   Service and Deployment.
+4. [Flux bootstrap](tf/README.md) installs the operator and the public server
+   CA, then applies the FluxInstance to start Git sync.
 
 ## Operator network access
 
@@ -31,9 +31,16 @@ Kubernetes API remains at `https://flux.alwaldend.com:6443`.
 
 ## Git sync
 
-Bootstrap creates no `FluxInstance` or Git source. The path
-`infra/flux/sync/` is reserved for a future platform sync root.
-Keep first-party overlays in [projects/kustomization](../../projects/kustomization/README.md).
+The [FluxInstance](bootstrap/instance.yaml)
+asks the operator to create the `flux-system` GitRepository and Kustomization
+in `flux-system`. They follow `master` on Forgejo and reconcile
+[infra/flux/sync](sync/kustomization.yaml). The initial resource list is empty.
+
+Changes to that directory can deploy to the Flux cluster. Keep it under
+platform control. Register remote workloads there using a Flux Kustomization
+with an explicit target cluster and a path to the workload overlay under
+`infra/<project>/kustomization/`. Never include a remote workload's manifests
+directly in the hub's resource list.
 
 The [target list](deployment-targets.json) still controls API access from
 registered nodes. The [Harbor cluster](../harbor/tf_setup/README.md#flux-access)

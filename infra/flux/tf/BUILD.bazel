@@ -6,10 +6,10 @@ load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
-# Kustomize must resolve the overlay and base within one regular file tree.
+# Kustomize must resolve the bootstrap overlay and its bases in one file tree.
 copy_to_directory(
     name = "manifests",
-    srcs = ["//projects/kustomization:flux_operator"],
+    srcs = ["//infra/flux/bootstrap:manifests"],
     root_paths = [],
 )
 
@@ -36,7 +36,12 @@ al_terraform_package(
 filegroup(
     name = "test_files",
     testonly = True,
-    srcs = _CONFIG + ["tests/operator.tftest.hcl"],
+    srcs = _CONFIG + [
+        "tests/operator.tftest.hcl",
+        "//data/ssl/alwaldend.com:ica_servers",
+        "//infra/flux/sync:manifests",
+        "//infra/images/defs/flux:images.json",
+    ],
 )
 
 terraform_binary(

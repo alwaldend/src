@@ -16,11 +16,11 @@ py_test(
     args = [
         "$(rootpath //tools/kubectl)",
         "$(rootpath images.json)",
-        "$(rootpaths //projects/kustomization:flux_operator)",
+        "$(rootpaths //projects/kustomization/flux-operator:manifests)",
     ],
     data = [
         "images.json",
-        "//projects/kustomization:flux_operator",
+        "//projects/kustomization/flux-operator:manifests",
         "//tools/kubectl",
     ],
     deps = ["@com_alwaldend_src_pip//pyyaml"],
