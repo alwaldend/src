@@ -1,6 +1,6 @@
 # Register a remote Flux deployment
 
-Follow `repo-kustomize` for first-party overlays in `projects/kustomization/`,
+Follow `repo-kustomize` for reusable components, cluster-specific overlays,
 vendored inputs and workload credentials. Keep the platform sync separate.
 
 The project's `kustomization.yaml` is a Kustomize build file. Reserve
@@ -13,7 +13,7 @@ platform control.
 
 - Set `spec.sourceRef` to the hub's configured GitRepository and
   `spec.path` to the project overlay, for example
-  `./projects/kustomization/harbor/registry`. Verify that the Git
+  `./infra/harbor/kustomization/registry`. Verify that the Git
   artifact includes every referenced directory, including vendored bases.
 - Set `spec.kubeConfig.configMapRef.name` to the platform's target ConfigMap
   in the Flux Kustomization's namespace. Omitting `spec.kubeConfig` selects
@@ -28,7 +28,7 @@ Once both directories exist, build them separately from the repository
 root. Substitute the actual project path for this example.
 
 ```sh
-bazel run //tools/kubectl -- kustomize "$PWD/projects/kustomization/harbor/registry"
+bazel run //tools/kubectl -- kustomize "$PWD/infra/harbor/kustomization/registry"
 bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/sync"
 ```
 

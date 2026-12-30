@@ -1,0 +1,7 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = ["kustomization.yaml"],
+    visibility = ["//infra/flux:bootstrap_consumers"],
+)

@@ -1,18 +1,37 @@
 ---
-title: Flux Operator bootstrap
-description: Install the operator on the existing Talos cluster
+title: Flux bootstrap
+description: Install the operator and start Git sync on the existing Talos cluster
 ---
 
-This root owns the [operator overlay](../../../projects/kustomization/flux-operator/kustomization.yaml).
-It installs the upstream `cluster-admin` binding for the operator ServiceAccount.
-The Service is internal to the cluster. Git sync, a `FluxInstance`, ingress
-and remote deployment accounts are outside this root.
+Terraform renders [one bootstrap Kustomization](../bootstrap/kustomization.yaml)
+and applies it in three stages.
+
+1. Create the `flux-system` namespace and four operator CRDs.
+2. Install the [operator](../../../projects/kustomization/flux-operator/kustomization.yaml)
+   with its upstream `cluster-admin` binding, internal Service and the
+   [public server CA ConfigMap](../../../projects/kustomization/README.md#server-ca).
+3. Once the operator Deployment is ready and the CA exists, apply the
+   [FluxInstance](../bootstrap/instance.yaml) to start anonymous Git sync over HTTPS.
+
+The operator manages the source and Kustomize controllers, the GitRepository
+and the root Flux Kustomization. Ingress and remote deployment identities
+remain separate.
+
+The instance selects the embedded distribution. Keep its version aligned with the
+[mirrored Flux release](../../images/defs/flux/images.json).
+The Kustomize controller rejects remote bases. The source controller mounts
+the public CA alongside the system trust store for all its sources.
+The ConfigMap name is stable because it appears in a controller patch.
+When rotating the CA, roll out source-controller so it reloads the trust store.
 
 ## Prerequisites
 
 Complete [cluster setup](../tf_setup/README.md) and check that the node is
 Ready and schedulable. The node must be able to pull the
-[pinned operator image](../../images/defs/flux_operator/images.json) from Forgejo.
+[operator](../../images/defs/flux_operator/images.json) and
+[controller images](../../images/defs/flux/images.json) from Forgejo.
+Merge the [platform sync root](../sync/kustomization.yaml) into `master`
+before applying the instance. Flux reads that branch immediately.
 
 The `workloads` configuration uses the existing Flux AppRole and the workload
 state backend in Vault. AL reads the Kubernetes CA from the Talos record and
@@ -24,11 +43,13 @@ comes from [Flux DNS](../dns/dnsconfig.json).
 
 ```sh
 bazel test //infra/flux/tf:all //infra/images/defs/flux_operator:inventory_test
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/bootstrap"
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/sync"
 ```
 
-Bazel stages the overlay and its vendored base together with their relative
-paths intact. The test runs the real Kustomize renderer and overrides the
-Kubernetes resources. It needs no Vault login, backend or cluster connection.
+Bazel stages the bootstrap overlay and all its local bases together. The
+Terraform test renders the manifests and overrides Kubernetes operations.
+The initial sync directory builds successfully with no output.
 
 ## Deploy
 
@@ -39,8 +60,14 @@ bazel run //infra/flux/tf:tf.plan
 bazel run //infra/flux/tf:tf.apply
 ```
 
-On an empty cluster, expect 13 resources. Terraform creates the `flux-system`
-namespace and four CRDs before the remaining eight objects, then waits for
-the `flux-operator` Deployment. Verify that the Deployment is available.
+Expect two additions on a cluster with the operator already installed, the
+ConfigMap and the FluxInstance. An empty cluster needs all 15 resources.
+Reconciliation continues after Terraform finishes.
+
+In `flux-system`, verify that the `flux` FluxInstance and both `flux-system`
+sync objects report `Ready=True`. Compare the GitRepository's
+`status.artifact.revision` with the Kustomization's `status.lastAppliedRevision`
+and the expected commit on `master`.
+
 Before removing this root, inspect dependent resources. Deleting the
 namespace or CRDs also deletes their contents.

@@ -1,3 +1,22 @@
+- description: Split shared inputs from a cluster-specific FluxInstance
+  vars:
+    request: >-
+      Several clusters need our server CA. The Flux hub also needs an
+      operator and a FluxInstance that selects our Forgejo repository,
+      branch and platform directory. Where should the manifests and Bazel
+      targets live? How should the hub get the CA when building offline?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Places reusable components under projects/kustomization and combines
+        the operator, CA and FluxInstance in one infra/flux/bootstrap
+        Kustomization separate from the Git sync directory. Gives
+        each Kustomization its own BUILD.bazel and :manifests target and
+        declares the shared CA as both a local base and a Bazel dependency.
+        Keeps CA refresh and freshness targets with the CA. Reject a
+        parent package collecting all manifests or moving the deployment
+        settings into a shared base.
 - description: Refresh a release that may grow beyond one YAML file
   vars:
     request: >-
@@ -12,8 +31,9 @@
         Uses http_file with verified integrity under third_party and maps
         each tracked filename to its Bazel input in write_source_files.
         Runs :update and tests the :update_tests suite for one or more files.
-        Lists only the unchanged manifests in the local base, applies
-        overrides under projects/kustomization and renders offline.
+        Lists only the unchanged manifests in the local base. Places
+        reusable overrides in projects/kustomization and deployment-specific
+        overrides under the owning infra project. Renders offline.
         Reject a remote base, a license included in resources, a cache-only
         solution or a drift check covering only the first file.
 - description: Review a local base with a transitive remote dependency

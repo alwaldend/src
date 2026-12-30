@@ -53,7 +53,7 @@ enabled.
 
 ### Requirement: Repository Kustomize workflow
 
-The `repo-kustomize` skill SHALL place first-party bases and overlays in `projects/kustomization/` and keep upstream manifest pins and source updates in `third_party/`.
+The `repo-kustomize` skill SHALL place reusable components in `projects/kustomization/`, cluster bootstrap in `infra/<project>/bootstrap/`, workload overlays in `infra/<project>/kustomization/` and keep upstream manifest pins and source updates in `third_party/`.
 
 #### Scenario: Update a vendored release
 
@@ -73,6 +73,12 @@ The `repo-kustomize` skill SHALL place first-party bases and overlays in `projec
 - **THEN** the skill selects a Vault-backed ExternalSecret on the destination cluster
 - **AND** credentials required before that integration can operate are provisioned by Terraform from Vault
 - **AND** Git contains only references and each Secret has one owner
+
+#### Scenario: Package a deployment and its shared base
+
+- **WHEN** a cluster-specific deployment consumes a shared base
+- **THEN** each Kustomization owns a Bazel package and exposes its manifest inputs to its direct consumers
+- **AND** generated inputs have update and freshness targets in their owning package
 
 ### Requirement: Flux Operator overlay
 

@@ -1,0 +1,12 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "instance.yaml",
+        "kustomization.yaml",
+        "//projects/kustomization/alwaldend-server-ca:manifests",
+        "//projects/kustomization/flux-operator:manifests",
+    ],
+    visibility = ["//infra/flux:bootstrap_consumers"],
+)

@@ -72,8 +72,8 @@ bazel run //tools/kubectl -- kustomize "$PWD/third_party/io_controlplane_flux_op
 ```
 
 Commit the unchanged upstream files, pin, updater and local base together.
-Keep mirror image digests, namespace overrides and patches in the first-party
-overlay under `projects/kustomization/`. Render that overlay offline too.
+Keep reusable customizations in `projects/kustomization/`. Render the consuming
+infrastructure project's bootstrap and workload overlays offline.
 
 ## Refresh a release
 

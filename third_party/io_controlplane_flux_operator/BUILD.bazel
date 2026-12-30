@@ -20,7 +20,7 @@ filegroup(
         "install.yaml",
         "kustomization.yaml",
     ],
-    visibility = ["//projects/kustomization:__pkg__"],
+    visibility = ["//projects/kustomization/flux-operator:__pkg__"],
 )
 
 docs_filegroup(
