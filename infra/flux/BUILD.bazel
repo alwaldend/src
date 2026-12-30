@@ -52,12 +52,45 @@ vault_tf_backend(
     path = "alwaldend.com/vault1/approles/src_infra_flux/tf_backend/xcp_ng_setup",
 )
 
+vault_tf_backend(
+    name = "workload_backend",
+    labels = {"tf": "workloads"},
+    path = "alwaldend.com/vault1/approles/src_infra_flux/tf_backend/workloads",
+)
+
+al_inject(
+    name = "kubernetes_login",
+    labels = {"tf": "workloads"},
+    res_env = {
+        "TF_VAR_kubernetes_ca": {
+            "value": "{{ .Last.Data.kubernetes_ca }}",
+            "deps": ["talos"],
+        },
+        "TF_VAR_kubernetes_token": {
+            "value": "{{ .Last.Data.id_token }}",
+            "deps": ["kubernetes_oidc"],
+        },
+    },
+    res_kv = {"talos": {
+        "mount": "secrets",
+        "path": _TALOS_CONFIG_PATH,
+    }},
+    res_oidc = {"kubernetes_oidc": {
+        "client_id": _KUBERNETES_OIDC_CLIENT_ID,
+        "name": _KUBERNETES_OIDC_PROVIDER,
+        "redirect_uri": "https://unused",
+        "scope": "openid groups",
+    }},
+)
+
 al_config(
     name = "al",
     configs = [
         ":auth",
+        ":kubernetes_login",
         ":setup_backend",
         ":talos_setup",
+        ":workload_backend",
         ":xo_login",
         "//infra:al",
     ],
