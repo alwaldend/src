@@ -1,9 +1,6 @@
-load("@rules_python//python:defs.bzl", "py_test")
-load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//infra:al_config.bzl", "infra_xo_login")
 load("//infra/dns/terraform:defs.bzl", "infra_terraform_dns_config")
 load("//projects/al:defs.bzl", "al_config", "al_inject", "al_vault_auth")
-load("//tools/helm/rules:al_helm_chart.bzl", "al_helm_chart_package", "al_helm_chart_source")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
@@ -14,61 +11,6 @@ _KUBERNETES_OIDC_PROVIDER = "src_infra_flux_cluster_provider"
 _KUBERNETES_OIDC_CLIENT_ID = "51Bw8vtyWuoZIm45O7ug83SghbLCxwPE"
 
 _TALOS_CONFIG_PATH = "alwaldend.com/vault1/approles/src_infra_flux/talos"
-
-al_helm_chart_source(
-    name = "flux_instance",
-    chart_dir = "charts/flux-instance",
-)
-
-al_helm_chart_package(
-    name = "operator_ingress_archive",
-    chart_dir = "charts/operator-ingress",
-    chart_name = "alwaldend-infra-flux-operator-ingress",
-    deps = ["//projects/helm_charts:default"],
-)
-
-py_test(
-    name = "flux_instance_test",
-    size = "small",
-    srcs = ["test/flux_instance_test.py"],
-    args = [
-        "$(rootpath //tools/helm)",
-        "$(rootpath charts/flux-instance/Chart.yaml)",
-        "$(rootpath //tools/kubectl)",
-    ],
-    data = [
-        "charts/flux-instance/Chart.yaml",
-        ":flux_instance",
-        "//tools/helm",
-        "//tools/kubectl",
-    ] + glob(["sync/**"]),
-    deps = ["@com_alwaldend_src_pip//pyyaml"],
-)
-
-sh_test(
-    name = "operator_ingress_test",
-    srcs = ["test/operator_ingress.sh"],
-    args = [
-        "$(rootpath //tools/helm)",
-        "$(rootpath :operator_ingress_archive)",
-        "$(rootpath :operator_issuer)",
-    ],
-    data = [
-        ":operator_ingress_archive",
-        ":operator_issuer",
-        "//tools/helm",
-    ],
-)
-
-filegroup(
-    name = "charts",
-    srcs = [
-        "charts/operator-ingress/Chart.yaml",
-        ":flux_instance",
-        ":operator_ingress_archive",
-    ],
-    visibility = ["//infra/flux/tf:__pkg__"],
-)
 
 filegroup(
     name = "deployment_targets",
@@ -110,57 +52,12 @@ vault_tf_backend(
     path = "alwaldend.com/vault1/approles/src_infra_flux/tf_backend/xcp_ng_setup",
 )
 
-al_inject(
-    name = "kubernetes_login",
-    labels = {"tf": "workloads"},
-    res_env = {
-        "KUBE_TOKEN": {
-            "value": "{{ .Last.Data.id_token }}",
-            "deps": ["kubernetes_oidc"],
-        },
-        "TF_VAR_kubernetes_ca": {
-            "value": "{{ .Last.Data.kubernetes_ca }}",
-            "deps": ["talos"],
-        },
-        "TF_VAR_operator_oidc_client_id": {
-            "value": "{{ .Last.Data.client_id }}",
-            "deps": ["operator_oidc_client"],
-        },
-        "TF_VAR_operator_oidc_client_secret": {
-            "value": "{{ .Last.Data.client_secret }}",
-            "deps": ["operator_oidc_client"],
-        },
-    },
-    res_kv = {"talos": {
-        "mount": "secrets",
-        "path": _TALOS_CONFIG_PATH,
-    }},
-    res_oidc = {"kubernetes_oidc": {
-        "client_id": _KUBERNETES_OIDC_CLIENT_ID,
-        "name": _KUBERNETES_OIDC_PROVIDER,
-        "redirect_uri": "https://unused",
-        "scope": "openid groups",
-    }},
-    res_op = {"operator_oidc_client": {
-        "method": "read",
-        "path": "identity/oidc/client/src_infra_flux_provider",
-    }},
-)
-
-vault_tf_backend(
-    name = "workload_backend",
-    labels = {"tf": "workloads"},
-    path = "alwaldend.com/vault1/approles/src_infra_flux/tf_backend/workloads",
-)
-
 al_config(
     name = "al",
     configs = [
         ":auth",
-        ":kubernetes_login",
         ":setup_backend",
         ":talos_setup",
-        ":workload_backend",
         ":xo_login",
         "//infra:al",
     ],

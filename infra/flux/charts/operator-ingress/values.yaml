@@ -1,4 +1,0 @@
-nameOverride: operator-ingress
-serviceAccount:
-  create: true
-  name: ""

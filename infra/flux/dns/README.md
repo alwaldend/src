@@ -8,13 +8,8 @@ This root manages the records in [dnsconfig.json](dnsconfig.json) using
 [shared transfer procedure](../../dns/README.md#transfer-from-service-state)
 before operating this root.
 
-The DC1-only `ingress.flux.alwaldend.com` record supplies the MetalLB
-address to the [workload root](../tf/README.md#metallb-and-traefik) and
-the public gateway. Verify that this address is unused on the LAN before
-deployment.
-
-The `operator.flux.alwaldend.com` CNAME targets `ingress.flux.alwaldend.com`
-in DC1 and `ingress.alwaldend.com` globally. A fresh cluster needs the API
-record before setup, so its Operator alias exists before the UI is ready.
-For an upgrade with working API DNS, defer this root until the
-[Operator cutover](../tf/README.md#cut-over-the-operator-url).
+The DC1-only `ingress.flux.alwaldend.com` record reserves an address for
+cluster ingress. The `operator.flux.alwaldend.com` CNAME targets it in DC1
+and `ingress.alwaldend.com` globally. These records remain in place while
+the [Operator backend](../README.md#operator-network-access) is absent.
+The Kubernetes API uses its own address.

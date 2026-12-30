@@ -7,7 +7,7 @@ description: Install MetalLB and a namespace-restricted layer 2 address pool
 [mirrored MetalLB chart](../../../third_party/io_metallb_metallb/README.md)
 and the [layer 2 pool](../../helm_charts/README.md#metallb-layer-2), in
 that order. Use it once per cluster. Configure the Helm provider in the
-calling root. See the [Flux installation](../../../infra/flux/tf/README.md#metallb-and-traefik).
+calling root.
 
 Supply `helm_repository` and the controller and speaker `images` from the
 MetalLB image inventory. The module pins both image tags and digests.

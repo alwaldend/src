@@ -1,4 +1,0 @@
-apiVersion: v2
-name: alwaldend-infra-flux-flux-instance
-version: 0.5.1
-description: Flux installation for the management cluster
