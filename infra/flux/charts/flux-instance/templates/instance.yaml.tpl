@@ -39,6 +39,13 @@ spec:
     patches:
       - target:
           kind: Deployment
+          name: kustomize-controller
+        patch: |
+          - op: add
+            path: /spec/template/spec/containers/0/args/-
+            value: --no-remote-bases=true
+      - target:
+          kind: Deployment
           name: helm-controller
         patch: |
           - op: add

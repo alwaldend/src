@@ -69,6 +69,12 @@ into `master` before [rolling out the instance](tf/README.md#git-sync).
 The platform team reviews every input to this build, including any
 referenced files outside the directory.
 
+The FluxInstance sets [`--no-remote-bases=true`](https://fluxcd.io/flux/components/kustomize/options/)
+on kustomize-controller. Every build must resolve all resources, including
+nested bases and components, from its source artifact. Vendor upstream
+manifests in `third_party/` and reference local paths. This applies to
+both hub and remote deployments.
+
 Keep first-party bases and overlays in [projects/kustomization](../../projects/kustomization/README.md).
 Register the remote Flux `Kustomization` and target in the hub resource
 list. Its `spec.path` selects the project overlay. Keep the workload
