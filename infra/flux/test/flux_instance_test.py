@@ -146,22 +146,37 @@ class _FluxInstanceTest(unittest.TestCase):
             ],
         )
 
-        spec: dict = by_kind["FluxInstance"]["spec"]
-        patch: dict
-        (patch,) = spec["kustomize"]["patches"]
-        self.assertEqual(
-            patch["target"], {"kind": "Deployment", "name": "helm-controller"}
-        )
-        self.assertEqual(
-            yaml.safe_load(patch["patch"]),
-            [
-                {
-                    "op": "add",
-                    "path": "/spec/template/spec/containers/0/args/-",
-                    "value": "--feature-gates=ObjectLevelWorkloadIdentity=true",
-                }
-            ],
-        )
+    def test_controller_arguments(self) -> None:
+        """Require local Kustomize inputs and preserve Helm workload identity."""
+        expected = {
+            "kustomize-controller": "--no-remote-bases=true",
+            "helm-controller": "--feature-gates=ObjectLevelWorkloadIdentity=true",
+        }
+        for targets in ([], ["harbor"]):
+            with self.subTest(targets=targets):
+                instance = next(
+                    doc
+                    for doc in yaml.safe_load_all(_render(targets))
+                    if doc["kind"] == "FluxInstance"
+                )
+                patches = instance["spec"]["kustomize"]["patches"]
+                self.assertCountEqual(
+                    [patch["target"] for patch in patches],
+                    [
+                        {"kind": "Deployment", "name": name}
+                        for name in expected
+                    ],
+                )
+                for patch in patches:
+                    (operation,) = yaml.safe_load(patch["patch"])
+                    self.assertEqual(operation["op"], "add")
+                    self.assertEqual(
+                        operation["path"],
+                        "/spec/template/spec/containers/0/args/-",
+                    )
+                    self.assertEqual(
+                        operation["value"], expected[patch["target"]["name"]]
+                    )
 
     def test_no_targets(self) -> None:
         """Remove discovery permissions with the final target."""
