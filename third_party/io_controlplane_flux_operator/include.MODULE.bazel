@@ -11,3 +11,21 @@ binary_toolchain_extension.toolchains(
 use_repo(binary_toolchain_extension, "io_controlplane_flux_operator")
 
 register_toolchains("@io_controlplane_flux_operator//:all")
+
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+_MANIFEST_VERSION = "0.66.0"
+
+http_file(
+    name = "io_controlplane_flux_operator_manifests",
+    downloaded_file_path = "install.yaml",
+    integrity = "sha256-6eSwbH+w+pJ0CNaEgnjVSG51yOekrOScLILjhTXyWAA=",
+    urls = ["https://github.com/controlplaneio-fluxcd/flux-operator/releases/download/v{}/install.yaml".format(_MANIFEST_VERSION)],
+)
+
+http_file(
+    name = "io_controlplane_flux_operator_license",
+    downloaded_file_path = "LICENSE",
+    integrity = "sha256-hIahDEOTzuHCU5J2nd07LWwkLW7Hko4UFO//ffsvB+8=",
+    urls = ["https://raw.githubusercontent.com/controlplaneio-fluxcd/flux-operator/v{}/LICENSE".format(_MANIFEST_VERSION)],
+)

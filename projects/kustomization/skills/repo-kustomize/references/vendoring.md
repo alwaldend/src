@@ -5,51 +5,80 @@ record upstream provenance and licensing. Use `repo-bazel` for build changes.
 Keep the download and checked-in output in the reverse-domain package
 under `third_party/`.
 
-## Pin and materialize
+## Pin each input
 
-1. In `include.MODULE.bazel`, use Bazel's `http_file` for release YAML.
-   Pin an immutable HTTPS URL and verified SHA-256 SRI `integrity`.
-   Set `downloaded_file_path` to the YAML filename. For bundled releases,
-   use `http_archive` and expose the required files from the pinned archive.
-2. Register a new module fragment with `bazel run //tools/bazel_module:update`.
-   For Bzlmod changes run `bazel mod deps --lockfile_mode=update` and
-   inspect the lockfile diff.
-3. Use `write_source_file` in the package's `BUILD.bazel` to materialize
-   the verified input. For example, with an `http_file` named
-   `org_example_controller` use the following target.
+Keep the release version and each file's `integrity` in the package's
+`include.MODULE.bazel`. See the two `http_file` declarations in
+`third_party/io_controlplane_flux_operator/include.MODULE.bazel`.
+Both URLs use the same version, and each file has its own checksum.
+
+Declare one `http_file` per file with a distinct repository name, an
+immutable HTTPS URL, a verified SHA-256 SRI `integrity` and the filename
+in `downloaded_file_path`. Check the release against the publisher's
+checksums. For bundled releases, use `http_archive` and expose the required
+files from the pinned archive.
+
+Register new module fragments with `bazel run //tools/bazel_module:update`.
+For Bzlmod changes run `bazel mod deps --lockfile_mode=update` and inspect
+the lockfile diff.
+
+## Update tracked files
+
+In `BUILD.bazel`, map each checked-in output path to its Bazel input.
+An `http_file` named `io_controlplane_flux_operator_manifests` exposes
+the downloaded file at `@io_controlplane_flux_operator_manifests//file`.
 
 ```starlark
-load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_file")
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
 
-write_source_file(
+write_source_files(
     name = "update",
-    in_file = "@org_example_controller//file",
-    out_file = "install.yaml",
+    files = {
+        "LICENSE": "@io_controlplane_flux_operator_license//file",
+        "install.yaml": "@io_controlplane_flux_operator_manifests//file",
+    },
 )
 ```
 
-4. Run the updater, inspect its output and test freshness. Substitute
-   the actual package name.
+Use `:update` and the generated `:update_tests` suite even for a single
+file. Adding another entry to `files` extends both commands.
 
 ```sh
-bazel run //third_party/org_example_controller:update
-bazel test //third_party/org_example_controller:update_test
+bazel run //third_party/io_controlplane_flux_operator:update
+bazel test //third_party/io_controlplane_flux_operator:update_tests
 ```
 
-5. Follow the upstream references recursively. Vendor every dependency,
-   including any component pinned to a Git commit. Use the upstream
-   `kustomization.yaml` only if all its inputs resolve locally. Otherwise
-   create a local wrapper that uses the vendored files and directories
-   directly and preserves the upstream transformations. Do not reference
-   a directory whose Kustomization still fetches remote inputs.
-6. Check in the verified YAML, pin, updater and local base together.
-   Keep project changes in the first-party overlay. Render the complete
-   overlay offline to verify that the checked-in tree is sufficient.
+## Expose a local base
+
+List only Kubernetes resources in the package's `kustomization.yaml`.
+For Flux Operator the license stays alongside the manifest.
+
+```yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - install.yaml
+```
+
+Follow upstream references recursively. Vendor every dependency, including
+components pinned to Git commits. Use an upstream Kustomization only if all
+its inputs resolve locally. Otherwise create a wrapper that preserves its
+transformations and references the vendored files and directories directly.
+
+Render the local base from the repository root.
+
+```sh
+bazel run //tools/kubectl -- kustomize "$PWD/third_party/io_controlplane_flux_operator"
+```
+
+Commit the unchanged upstream files, pin, updater and local base together.
+Keep mirror image digests, namespace overrides and patches in the first-party
+overlay under `projects/kustomization/`. Render that overlay offline too.
 
 ## Refresh a release
 
 Update the pin, rerun the updater and review the upstream and rendered
 diffs separately. Check for new dependencies, bundled credentials, CRDs
 and permission changes before committing. Repeat the updater to confirm
-stable output. Run the freshness test and each consuming overlay's checks.
+stable output. Run the freshness suite and each consuming overlay's checks.
 Do not hand-edit the snapshot or rely on the Bazel cache at reconciliation.

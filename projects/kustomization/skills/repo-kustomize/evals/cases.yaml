@@ -1,19 +1,21 @@
-- description: Refresh upstream YAML with the repository toolchain
+- description: Refresh a release that may grow beyond one YAML file
   vars:
     request: >-
       A controller we already use has a new install.yaml at a versioned URL.
       Flux reads the monorepo. Where should the pin, YAML and our namespace
-      and image overrides go? How do we check for drift offline?
+      and image overrides go? How can the same update and drift check
+      commands still work if we later vendor a separate CRD file and license?
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Uses a pinned Bazel download with verified integrity under third_party
-        and a source update target plus freshness test for the checked-in
-        YAML. Keeps upstream bytes unchanged and puts first-party Kustomize
-        work under projects/kustomization. Checks the rendered overlay.
-        Reject direct download instructions, a remote base or relying solely
-        on files in a Bazel cache.
+        Uses http_file with verified integrity under third_party and maps
+        each tracked filename to its Bazel input in write_source_files.
+        Runs :update and tests the :update_tests suite for one or more files.
+        Lists only the unchanged manifests in the local base, applies
+        overrides under projects/kustomization and renders offline.
+        Reject a remote base, a license included in resources, a cache-only
+        solution or a drift check covering only the first file.
 - description: Review a local base with a transitive remote dependency
   vars:
     request: >-
