@@ -1,0 +1,11 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "binding.yaml",
+        "kustomization.yaml",
+        "//projects/kustomization/external-secrets:manifests",
+    ],
+    visibility = ["//infra/flux:sync_tests"],
+)

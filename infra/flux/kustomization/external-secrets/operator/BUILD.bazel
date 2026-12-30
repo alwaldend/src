@@ -1,0 +1,17 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "credentials.yaml",
+        "kustomization.yaml",
+        "rbac.yaml",
+        "vault.yaml",
+    ],
+    visibility = ["//infra/flux:sync_tests"],
+)
+
+exports_files(
+    ["vault.yaml"],
+    visibility = ["//infra/flux/approle:__pkg__"],
+)

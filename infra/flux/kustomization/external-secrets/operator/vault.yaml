@@ -1,0 +1,23 @@
+# The OIDC client lives in Vault's Identity API, outside the KV store.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: VaultDynamicSecret
+metadata:
+  name: flux-operator-oidc
+spec:
+  method: GET
+  path: identity/oidc/client/src_infra_flux_provider
+  provider:
+    server: https://vault.alwaldend.com:8200
+    caProvider:
+      type: ConfigMap
+      name: alwaldend-server-ca
+      key: ca.crt
+    auth:
+      kubernetes:
+        mountPath: flux-kubernetes
+        role: flux-operator-oidc
+        serviceAccountRef:
+          name: flux-operator-oidc
+          audiences:
+            - vault://flux-system/flux-operator-oidc
+            - https://flux.alwaldend.com:6443

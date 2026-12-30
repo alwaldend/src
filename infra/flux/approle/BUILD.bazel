@@ -24,6 +24,7 @@ _CONFIG = [
     "cluster.tf",
     "main.tf",
     "operator_issuer.tf",
+    "operator_oidc.tf",
     "variables.tf",
     "//infra/flux:operator_issuer",
     "//infra/flux/dns:dnsconfig",
@@ -45,7 +46,22 @@ al_terraform_package(
     },
     providers = ["@terraform_provider_hashicorp_vault//:provider"],
     test_kwargs = {
-        "data": _CONFIG,
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+        },
+        "data": _CONFIG + [
+            "tests/operator_oidc.tftest.hcl",
+            "//infra/flux/kustomization/external-secrets/operator:vault.yaml",
+        ],
         "validate": True,
     },
 )

@@ -125,3 +125,13 @@ Flux SHALL reconcile Traefik on its own cluster after the MetalLB ingress pool i
 - **THEN** its Service explicitly requests the pool containing the ingress address reserved by DNS
 - **AND** discovery permissions cover only the Traefik and Flux namespaces for namespaced resources
 - **AND** installing the controller alone creates no application route
+
+### Requirement: Vault delivery of Operator credentials
+
+The Flux cluster SHALL obtain the Operator web configuration using Kubernetes authentication and the dedicated Vault OIDC client read policy.
+
+#### Scenario: Reconcile Operator credentials
+
+- **WHEN** the External Secrets controller is ready
+- **THEN** a namespaced generator reads only the existing Operator client and supplies its credentials to the web configuration Secret
+- **AND** Git and the Flux bootstrap root receive no client secret

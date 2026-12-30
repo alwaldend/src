@@ -30,6 +30,38 @@ Service is cluster-internal. The [Traefik controller](#traefik) has no
 application route. Restore operator authentication before exposing the UI. The private
 Kubernetes API remains at `https://flux.alwaldend.com:6443`.
 
+## External Secrets
+
+The [platform sync](sync/external-secrets.yaml) installs External Secrets
+and waits for the controllers before reconciling `operator-oidc`. The
+[Flux overlay](kustomization/external-secrets/kustomization.yaml) limits
+the controller to `flux-system`. It can manage Secrets there and request
+tokens for `flux-operator-oidc`. Only platform administrators should be
+able to change resources in either `external-secrets` or `flux-system`.
+
+The [Vault generator](kustomization/external-secrets/operator/vault.yaml)
+uses a short-lived service account token to log in to `flux-kubernetes`.
+Vault uses the same token for Kubernetes TokenReview. The existing public
+CA ConfigMap authenticates Vault. The generator reads the OIDC client
+from the Vault Identity API, which avoids copying credentials into KV.
+
+The [ExternalSecret](kustomization/external-secrets/operator/credentials.yaml)
+refreshes the `config.yaml` key of `flux-operator-web` hourly. It includes
+the client ID and secret and prefixes UI identities with `flux-ui:`.
+The bootstrap does not mount this Secret yet. Keep the UI internal until
+the Operator loads this configuration and its user permissions are ready.
+
+Apply the [client read role](approle/README.md#operator-credentials) before
+merging the registration. Without the role, the credential sync will retry
+Vault login. Neither the Flux bootstrap nor the Git repository needs the
+client secret. Check both Flux Kustomizations and the `flux-operator-web`
+ExternalSecret for `Ready=True` without printing Secret contents.
+
+```sh
+bazel test //infra/flux/sync:external_secrets_test //infra/flux/approle:all
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/external-secrets"
+```
+
 ## Git sync
 
 The [FluxInstance](bootstrap/instance.yaml)

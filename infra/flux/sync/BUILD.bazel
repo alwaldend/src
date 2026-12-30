@@ -6,6 +6,7 @@ filegroup(
     name = "manifests",
     srcs = [
         "cert-manager.yaml",
+        "external-secrets.yaml",
         "kustomization.yaml",
         "metallb.yaml",
         "traefik.yaml",
@@ -87,4 +88,32 @@ py_test(
         "//tools/kubectl",
     ],
     deps = [":render"],
+)
+
+py_test(
+    name = "external_secrets_test",
+    size = "small",
+    srcs = ["external_secrets_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpath //infra/images/defs/external_secrets:images.json)",
+        "$(rootpath //infra/flux:operator_issuer)",
+        "$(rootpath //infra/flux/dns:dnsconfig)",
+        "$(rootpaths :manifests)",
+        "$(rootpaths //infra/flux/kustomization/external-secrets:manifests)",
+        "$(rootpaths //infra/flux/kustomization/external-secrets/operator:manifests)",
+    ],
+    data = [
+        ":manifests",
+        "//infra/flux:operator_issuer",
+        "//infra/flux/dns:dnsconfig",
+        "//infra/flux/kustomization/external-secrets:manifests",
+        "//infra/flux/kustomization/external-secrets/operator:manifests",
+        "//infra/images/defs/external_secrets:images.json",
+        "//tools/kubectl",
+    ],
+    deps = [
+        ":render",
+        "@com_alwaldend_src_pip//pyyaml",
+    ],
 )

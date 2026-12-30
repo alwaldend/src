@@ -1,0 +1,2 @@
+# Preserve the release asset byte for byte, including indented blank lines.
+external-secrets.yaml whitespace=-blank-at-eol

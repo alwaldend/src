@@ -3,5 +3,6 @@ kind: Kustomization
 # Only list platform resources intended for the Flux cluster here.
 resources:
   - cert-manager.yaml
+  - external-secrets.yaml
   - metallb.yaml
   - traefik.yaml

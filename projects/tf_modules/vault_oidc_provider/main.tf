@@ -107,3 +107,8 @@ resource "vault_identity_oidc_provider" "provider" {
   ]
   scopes_supported = var.scopes_supported
 }
+
+output "client_read_policy_name" {
+  description = "Vault policy granting read access to this provider's OIDC client."
+  value       = vault_policy.allowed_read_client.name
+}
