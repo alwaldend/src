@@ -5,6 +5,7 @@ filegroup(
     srcs = [
         "instance.yaml",
         "kustomization.yaml",
+        "operator-web.yaml",
         "//projects/kustomization/alwaldend-server-ca:manifests",
         "//projects/kustomization/flux-operator:manifests",
     ],

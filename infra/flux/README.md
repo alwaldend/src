@@ -24,11 +24,40 @@ Each Terraform root has separate state.
 
 ## Operator network access
 
-The DNS aliases for `operator.flux.alwaldend.com` and the
-[public gateway route](../ingress/README.md) remain reserved. The operator
-Service is cluster-internal. The [Traefik controller](#traefik) has no
-application route. Restore operator authentication before exposing the UI. The private
-Kubernetes API remains at `https://flux.alwaldend.com:6443`.
+[Flux Operator](https://operator.flux.alwaldend.com) uses Vault login on
+both paths. DC1 clients reach [Traefik](#traefik) directly. The
+[public gateway](../ingress/README.md#split-dns) also requires a client
+certificate and forwards HTTPS over WireGuard to the same ingress.
+The private Kubernetes API remains at `https://flux.alwaldend.com:6443`.
+
+The [bootstrap patch](bootstrap/operator-web.yaml) configures the Operator
+to trust Vault and watch the web Secret. The controller starts Git sync
+even on a fresh cluster. The web listener waits for its first valid
+configuration. The [viewer binding](kustomization/operator-ingress/rbac.yaml)
+grants `flux-ui:src_infra_flux_users` the cluster-wide `view` role.
+
+[Platform sync](sync/operator-ingress.yaml) waits for Traefik, the Vault
+issuer and the OIDC credentials. The [Ingress](kustomization/operator-ingress/ingress.yaml)
+terminates TLS at Traefik. A [dedicated Service](kustomization/operator-ingress/service.yaml)
+selects only pods configured to watch the Secret. Traefik connects to the
+Operator over HTTP on port 9080. The [NetworkPolicy](kustomization/operator-ingress/network-policy.yaml)
+allows that traffic from Traefik pods. Flannel alone does not enforce it.
+
+On an existing cluster, apply the [bootstrap root](tf/README.md#deploy)
+to update the Deployment. If Git sync runs first, the new Service has no
+endpoints until the rollout. Verify the following after both steps.
+
+1. The `operator-ingress` Kustomization and `flux-operator` Certificate
+   report `Ready=True` and the `flux-operator-web` Service has an endpoint.
+2. From DC1, verify the certificate and Vault login in a fresh session.
+   A member of the Flux users group should see resources without write access.
+3. From outside DC1, verify the gateway rejects clients without a certificate
+   and offers the same Vault login to authorized clients.
+
+```sh
+bazel test //infra/flux/tf:operator_test //infra/flux/sync:operator_ingress_test
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/operator-ingress"
+```
 
 ## External Secrets
 
@@ -48,8 +77,7 @@ from the Vault Identity API, which avoids copying credentials into KV.
 The [ExternalSecret](kustomization/external-secrets/operator/credentials.yaml)
 refreshes the `config.yaml` key of `flux-operator-web` hourly. It includes
 the client ID and secret and prefixes UI identities with `flux-ui:`.
-The bootstrap does not mount this Secret yet. Keep the UI internal until
-the Operator loads this configuration and its user permissions are ready.
+The Operator reloads changes to the Secret without a pod restart.
 
 Apply the [client read role](approle/README.md#operator-credentials) before
 merging the registration. Without the role, the credential sync will retry
@@ -129,8 +157,8 @@ on the Flux cluster in two stages.
 The [AppRole root](approle/operator_issuer.tf) restricts signing to
 `operator.flux.alwaldend.com` for up to seven days. [Cluster setup](tf_setup/README.md#vault-token-review)
 supplies Vault with the Kubernetes API endpoint and CA. No static Vault token
-is needed. Installing the issuer leaves the operator internal and requests
-no certificate.
+is needed. The [Operator Certificate](kustomization/operator-ingress/certificate.yaml)
+requests that hostname for seven days.
 
 ```sh
 bazel test //infra/flux/sync:cert_manager_test //infra/flux/tf_setup:all
@@ -150,7 +178,7 @@ The `traefik/traefik` LoadBalancer Service requests the `ingress` pool.
 It forwards TCP 443 on `ingress.flux.alwaldend.com` to Traefik on port 8443. The controller runs without root privileges, host ports or NodePorts.
 
 Traefik watches `traefik` for its published Service and `flux-system`
-for future operator routes. Its [discovery permissions](../../projects/kustomization/traefik/rbac.yaml)
+for the Operator route. Its [discovery permissions](../../projects/kustomization/traefik/rbac.yaml)
 include reading all Secrets in both namespaces. Keep these namespaces under
 platform control. Use `spec.ingressClassName: traefik` and a namespaced TLS
 Secret for application routes. The controller installation creates no

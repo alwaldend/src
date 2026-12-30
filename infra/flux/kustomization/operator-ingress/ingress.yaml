@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: flux-operator
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - operator.flux.alwaldend.com
+      secretName: flux-operator-tls
+  rules:
+    - host: operator.flux.alwaldend.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: flux-operator-web
+                port:
+                  name: http-web

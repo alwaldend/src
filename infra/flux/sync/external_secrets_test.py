@@ -102,6 +102,16 @@ class _ExternalSecretsTest(unittest.TestCase):
             web["baseURL"], "https://" + records["operator"]["CNAME"]["name"]
         )
         oidc: dict = web["authentication"]["oauth2"]
+        self.assertEqual(web["authentication"]["type"], "OAuth2")
+        self.assertEqual(oidc["provider"], "OIDC")
+        self.assertIn("groups", oidc["scopes"])
+        self.assertEqual(
+            oidc["impersonation"],
+            {
+                "username": "'flux-ui:' + claims.sub",
+                "groups": "claims.groups.map(group, 'flux-ui:' + group)",
+            },
+        )
         self.assertEqual(oidc["clientID"], "client_id")
         self.assertEqual(oidc["clientSecret"], "client_secret")
         self.assertEqual(

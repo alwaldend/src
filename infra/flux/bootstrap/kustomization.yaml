@@ -5,3 +5,5 @@ resources:
   - ../../../projects/kustomization/flux-operator
   - ../../../projects/kustomization/alwaldend-server-ca
   - instance.yaml
+patches:
+  - path: operator-web.yaml

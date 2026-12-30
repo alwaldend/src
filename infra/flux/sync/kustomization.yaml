@@ -5,4 +5,5 @@ resources:
   - cert-manager.yaml
   - external-secrets.yaml
   - metallb.yaml
+  - operator-ingress.yaml
   - traefik.yaml

@@ -17,6 +17,7 @@ def local_stages(
     dependent: str,
     *,
     wait_for: str | None = None,
+    also_requires: tuple[str, ...] = (),
 ) -> tuple[list[dict], list[dict]]:
     """Render two ordered Kustomizations from the platform Git source."""
     tree: pathlib.Path = pathlib.Path(
@@ -50,5 +51,7 @@ def local_stages(
         )
         test.assertNotIn("kubeConfig", sync[name])
     test.assertTrue(sync[wait_for or prerequisite]["wait"])
-    test.assertIn({"name": prerequisite}, sync[dependent]["dependsOn"])
+    for requirement in (prerequisite, *also_requires):
+        test.assertIn(requirement, sync)
+        test.assertIn({"name": requirement}, sync[dependent]["dependsOn"])
     return build(sync[prerequisite]["path"]), build(sync[dependent]["path"])

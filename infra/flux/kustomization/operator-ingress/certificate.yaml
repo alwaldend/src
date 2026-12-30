@@ -1,0 +1,16 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: flux-operator
+spec:
+  secretName: flux-operator-tls
+  issuerRef:
+    kind: Issuer
+    name: flux-operator-ingress
+  duration: 168h
+  commonName: operator.flux.alwaldend.com
+  dnsNames:
+    - operator.flux.alwaldend.com
+  privateKey:
+    algorithm: RSA
+    size: 2048

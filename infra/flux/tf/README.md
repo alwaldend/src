@@ -21,8 +21,11 @@ The instance selects the embedded distribution. Keep its version aligned with th
 [mirrored Flux release](../../images/defs/flux/images.json).
 The Kustomize controller rejects remote bases. The source controller mounts
 the public CA alongside the system trust store for all its sources.
+The [Operator](../bootstrap/operator-web.yaml) uses the same CA to discover
+Vault's OIDC provider. It watches `flux-operator-web` through the Kubernetes
+API so the controller can start before Git sync installs External Secrets.
 The ConfigMap name is stable because it appears in a controller patch.
-When rotating the CA, roll out source-controller so it reloads the trust store.
+When rotating the CA, roll out the Operator and source-controller to reload it.
 
 ## Prerequisites
 
@@ -61,9 +64,9 @@ bazel run //infra/flux/tf:tf.plan
 bazel run //infra/flux/tf:tf.apply
 ```
 
-Expect two additions on a cluster with the operator already installed, the
-ConfigMap and the FluxInstance. An empty cluster needs all 15 resources.
-Reconciliation continues after Terraform finishes.
+An empty cluster needs all 15 resources. Enabling Vault login on an existing
+bootstrap updates the Operator Deployment. Check the [dashboard](../README.md#operator-network-access)
+separately because reconciliation continues after Terraform finishes.
 
 In `flux-system`, verify that the `flux` FluxInstance and both `flux-system`
 sync objects report `Ready=True`. Compare the GitRepository's
