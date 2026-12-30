@@ -9,3 +9,9 @@ apiVersion: v1alpha1
 kind: HostnameConfig
 auto: "off"
 hostname: desktop-qemu
+---
+# The writable guest disk outlives individual browser pods.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: firefox
+volumeType: directory

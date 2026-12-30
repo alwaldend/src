@@ -1,0 +1,54 @@
+load("@aspect_rules_js//js:defs.bzl", "js_test")
+load("//tools/hyperframes:defs.bzl", "hyperframes_render")
+load("//tools/rclone:assets.bzl", "bucket_files")
+load("//tools/rules_template/rules:template_run_binary.bzl", "template_run_binary")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+bucket_files(
+    name = "footage",
+    files = {
+        "assets/cluster.webm": "@asset_kubernetes_desktop_cluster//file",
+        "assets/launcher.webm": "@asset_kubernetes_desktop_launcher//file",
+        "assets/qemu.webm": "@asset_kubernetes_desktop_qemu//file",
+        "assets/soundtrack.wav": "@asset_kubernetes_desktop_soundtrack//file",
+    },
+)
+
+template_run_binary(
+    name = "theme",
+    srcs = ["theme.css.tmpl"],
+    outs = ["theme.css"],
+    data = ["//internal/assets:theme.json"],
+)
+
+hyperframes_render(
+    name = "render",
+    src = "index.html",
+    out = "kubernetes-desktop.webm",
+    assets = [
+        ":footage",
+        ":theme",
+    ],
+    fps = "25",
+    tags = ["manual"],
+)
+
+js_test(
+    name = "render_test",
+    size = "large",
+    args = [
+        "$(rootpath :render)",
+        "$(rootpath assets/qemu.webm)",
+        "$(rootpath assets/launcher.webm)",
+        "$(rootpath assets/cluster.webm)",
+    ],
+    data = [
+        "assets/cluster.webm",
+        "assets/launcher.webm",
+        "assets/qemu.webm",
+        ":render",
+    ],
+    entry_point = "render_test.mjs",
+    tags = ["manual"],
+)

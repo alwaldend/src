@@ -15,7 +15,7 @@ import (
 	"github.com/bazelbuild/rules_go/go/runfiles"
 )
 
-// TestConnected exercises both launchers without sharing a developer's session.
+// TestConnected exercises the launch, deploy and kubectl targets without sharing a developer's session.
 func TestConnected(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("BUILD_WORKSPACE_DIRECTORY", root)
@@ -34,7 +34,7 @@ func TestConnected(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := append([]string{flag.Arg(2), "--headless"}, flag.Args()[4:]...)
+	args := append([]string{flag.Arg(2), "--headless", "--no-apps"}, flag.Args()[4:]...)
 	cmd := exec.CommandContext(ctx, launcher, args...)
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
 	cmd.WaitDelay = 15 * time.Second
@@ -70,12 +70,10 @@ func TestConnected(t *testing.T) {
 			desktop = true
 		}
 		if strings.HasPrefix(line, "Desktop cluster ready.") {
-			before := desktopIdentity(t, ctx, client, root)
-			result, err := exec.CommandContext(ctx, deployer, "deploy").Output()
-			reapplied = err == nil && strings.Contains(string(result), "deployment.apps/")
-			if reapplied && desktopIdentity(t, ctx, client, root) != before {
-				t.Error("unchanged redeployment replaced the desktop session")
-			}
+			// A failed check must still let the parent shut down QEMU.
+			reapplied = t.Run("reapply-and-launch", func(t *testing.T) {
+				checkDesktop(t, ctx, client, deployer)
+			})
 			if _, err := io.WriteString(input, "\x01x"); err != nil {
 				t.Error("could not stop guest")
 				cancel()
@@ -100,33 +98,125 @@ func TestConnected(t *testing.T) {
 		t.Fatal("desktop session survived guest shutdown")
 	}
 	evidence := filepath.Join(os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"), "deployment.log")
-	if err := os.WriteFile(evidence, []byte("GNOME applied by digest\nunchanged pod after reapply\nsession removed\n"), 0o600); err != nil {
+	const milestones = "GNOME applied by digest\nempty catalog populated without replacing GNOME\nSettings installed\n" +
+		"Firefox launched on demand by digest\nWayland socket available to UID 1000 without a service account token\n" +
+		"Rapid activations created one browser pod\nImmediate Firefox relaunch reopened the same profile database\nsession removed\n"
+	if err := os.WriteFile(evidence, []byte(milestones), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
 
-// desktopIdentity checks that the single running desktop uses a pinned image.
-func desktopIdentity(t *testing.T, ctx context.Context, client, root string) string {
-	t.Helper()
-	sessions, err := filepath.Glob(filepath.Join(root, "out", "kubernetes-desktop", "guest-*"))
-	if err != nil || len(sessions) != 1 {
-		t.Error("expected one active guest")
-		return ""
+// checkDesktop adds Firefox to an empty catalog and activates a real GNOME launcher.
+func checkDesktop(t *testing.T, ctx context.Context, client, deployer string) {
+	kubectl := func(args ...string) string {
+		t.Helper()
+		data, err := exec.CommandContext(ctx, client, append([]string{"kubectl"}, args...)...).Output()
+		if err != nil {
+			if args[0] == "wait" {
+				t.Fatalf("guest kubectl wait %s: %v", args[1], err)
+			}
+			t.Fatalf("guest kubectl %s: %v", args[0], err)
+		}
+		return strings.TrimSpace(string(data))
 	}
-	dir := sessions[0]
-	port, err := os.ReadFile(filepath.Join(dir, "kube-port"))
-	if err != nil {
-		t.Error(err)
-		return ""
+	desktop := func() string {
+		return kubectl("get", "pods", "-l", "app.kubernetes.io/name=gnome",
+			`-o=jsonpath={.items[*].metadata.namespace} {.items[*].metadata.name} {.items[*].metadata.uid} {.items[*].spec.containers[0].image}`)
 	}
-	data, err := exec.CommandContext(ctx, client,
-		"--kubeconfig="+filepath.Join(dir, "kubeconfig"), "--server=https://127.0.0.1:"+string(port),
-		"get", "pods", "--all-namespaces", "-l", "app.kubernetes.io/name=gnome",
-		`-o=jsonpath={.items[*].metadata.uid} {.items[*].spec.containers[0].image}`).Output()
-	fields := strings.Fields(string(data))
-	if err != nil || len(fields) != 2 || !strings.Contains(fields[1], "@sha256:") {
-		t.Errorf("expected a single GNOME pod pinned by digest, query error %v", err)
-		return ""
+	before := desktop()
+	gnome := strings.Fields(before)
+	if len(gnome) != 4 || !strings.Contains(gnome[3], "@sha256:") {
+		t.Fatal("expected a single GNOME pod pinned by digest")
 	}
-	return fields[0]
+	if kubectl("get", "podtemplates", "-o=name") != "" {
+		t.Fatal("expected an empty catalog before the first deploy")
+	}
+	result, err := exec.CommandContext(ctx, deployer, "deploy").Output()
+	if err != nil || !strings.Contains(string(result), "deployment.apps/") {
+		t.Fatalf("reapply desktop: %v", err)
+	}
+	if desktop() != before {
+		t.Fatal("unchanged redeployment replaced the desktop session")
+	}
+
+	if kubectl("get", "podtemplates", "firefox", "-o=name") != "podtemplate/firefox" {
+		t.Fatal("expected the Firefox template in the desktop namespace")
+	}
+	const browser = "app.kubernetes.io/name=firefox"
+	if kubectl("get", "pods", "-l", browser, "-o=name") != "" {
+		t.Fatal("Firefox started before activation")
+	}
+	// Package maintainer scripts do not run during OCI layer extraction.
+	// Check the resulting login, service and render setup in the guest.
+	kubectl("exec", gnome[1], "-c", "gnome", "--", "sh", "-ec", `
+		test "$(id -u desktop)" = 1000
+		test "$(getent passwd desktop | cut -d: -f6)" = /home/desktop
+		for group in $(id -nG desktop); do
+		    case "$group" in desktop|video|render|audio) ;; *) exit 1 ;; esac
+		done
+		test -x /usr/lib/systemd/systemd-logind
+		test /etc/systemd/system/display-manager.service -ef /usr/lib/systemd/system/gdm.service
+		test -s /usr/share/wayland-sessions/gnome.desktop
+		test -s /usr/lib/x86_64-linux-gnu/dri/swrast_dri.so`)
+	launch := func(previous string) []string {
+		t.Helper()
+		kubectl("exec", gnome[1], "-c", "gnome", "--", "runuser", "-u", "desktop", "--",
+			"env", "XDG_RUNTIME_DIR=/run/user/1000", "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus",
+			"WAYLAND_DISPLAY=/run/desktop-wayland/wayland-0", "timeout", "60", "sh", "-ec", `
+			test -x /usr/bin/gnome-control-center
+			entry=/usr/local/share/applications/firefox.desktop
+			until test -s "$entry"; do sleep 1; done
+			gio launch "$entry" &
+			gio launch "$entry"
+			wait`)
+		if previous != "" {
+			kubectl("wait", "--for=delete", "pod/"+previous, "--timeout=60s")
+		}
+		kubectl("wait", "--for=create", "pods", "-l", browser, "--timeout=60s")
+		state := kubectl("wait", "--for=condition=Ready", "pods", "-l", browser, "--timeout=2m",
+			`-o=jsonpath={.metadata.name} {.metadata.ownerReferences[0].name} {.spec.containers[*].image} {.spec.automountServiceAccountToken} {.spec.containers[*].securityContext.privileged}`)
+		firefox := strings.Fields(state)
+		unprivileged := len(firefox) == 4 || len(firefox) == 5 && firefox[4] == "false"
+		if !unprivileged || !strings.Contains(firefox[2], "@sha256:") || firefox[3] != "false" {
+			t.Fatal("expected one unprivileged Firefox pod pinned by digest with token mounting disabled")
+		}
+		return firefox
+	}
+	// The main Firefox process must open the existing history database.
+	// A mounted profile alone does not prove that the browser uses it.
+	openDatabase := func(pod string) string {
+		t.Helper()
+		return kubectl("exec", pod, "-c", "firefox", "--", "timeout", "60", "sh", "-ec", `
+			while true; do
+				for fd in /proc/1/fd/*; do
+					if [ "$fd" -ef /profile/places.sqlite ]; then
+						exec stat -c %d:%i /profile/places.sqlite
+					fi
+				done
+				sleep 1
+			done`)
+	}
+	firefox := launch("")
+	database := openDatabase(firefox[0])
+	kubectl("exec", firefox[0], "-c", "firefox", "--", "sh", "-ec", `
+		test "$(id -u)" = 1000
+		test "$(id -G)" = 1000
+		test "$(stat -c %u:%a "$XDG_RUNTIME_DIR")" = 1000:700
+		test "$(stat -c %u /run)" = 0
+		test -s "$SSL_CERT_FILE"
+		test "$(stat -c %u:%a /profile)" = 1000:700
+		test -S "$WAYLAND_DISPLAY"
+		test ! -e /var/run/secrets/kubernetes.io/serviceaccount/token
+		touch /profile/.profile-test`)
+	// Signal the browser itself and click again before waiting for Job cleanup.
+	kubectl("exec", firefox[0], "-c", "firefox", "--", "sh", "-ec", "kill -TERM 1")
+	next := launch(firefox[0])
+	if next[0] == firefox[0] {
+		t.Fatal("expected a replacement browser pod")
+	}
+	if database == "" || openDatabase(next[0]) != database {
+		t.Fatal("replacement Firefox did not reopen the same database")
+	}
+	kubectl("exec", next[0], "-c", "firefox", "--", "sh", "-ec",
+		`test -f /profile/.profile-test && test -s /profile/places.sqlite`)
 }

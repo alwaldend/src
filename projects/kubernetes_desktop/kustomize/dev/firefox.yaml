@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: firefox
+  namespace: kubernetes-desktop
+  labels:
+    desktop.alwaldend.com/application: "true"
+  annotations:
+    desktop.alwaldend.com/name: Firefox
+    desktop.alwaldend.com/icon: web-browser
+template:
+  metadata:
+    labels:
+      app.kubernetes.io/name: firefox
+  spec:
+    automountServiceAccountToken: false
+    restartPolicy: Never
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      # Ignore the Ubuntu base account's supplementary groups.
+      supplementalGroupsPolicy: Strict
+      seccompProfile:
+        type: RuntimeDefault
+    # Kubelet does not apply fsGroup to hostPath. Change only the volume root.
+    initContainers:
+      - name: profile-owner
+        image: &browserImage desktop.invalid/firefox:dev
+        command:
+          - /bin/sh
+          - -ec
+          - |
+            if [ "$(stat -c %u /profile)" = 0 ]; then
+                chmod 0700 /profile
+                chown 1000:1000 /profile
+            fi
+        securityContext:
+          runAsNonRoot: false
+          runAsUser: 0
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+            add: ["CHOWN"]
+        volumeMounts:
+          - &profile
+            name: profile
+            mountPath: /profile
+    containers:
+      - name: firefox
+        image: *browserImage
+        args: ["--profile", "/profile"]
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        env:
+          - name: WAYLAND_DISPLAY
+            value: /run/desktop-wayland/wayland-0
+        volumeMounts:
+          - *profile
+          - name: wayland
+            mountPath: /run/desktop-wayland
+            readOnly: true
+          - name: shm
+            mountPath: /dev/shm
+    volumes:
+      - name: profile
+        hostPath:
+          path: /var/mnt/firefox
+          type: Directory
+      - name: wayland
+        hostPath:
+          path: /var/run/kubernetes-desktop/wayland
+          type: Directory
+      - name: shm
+        emptyDir:
+          medium: Memory

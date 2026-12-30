@@ -1,0 +1,60 @@
+load("@rules_distroless//distroless:defs.bzl", "flatten")
+load("@rules_oci//oci:defs.bzl", "oci_image")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_attributes", "pkg_mkdirs")
+load("//projects/kubernetes_desktop/images:defs.bzl", "desktop_image_reference")
+load("//tools/oci:defs.bzl", "oci_layer")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+desktop_image_reference(container = "firefox")
+
+flatten(
+    name = "browser",
+    compress = "gzip",
+    deduplicate = True,
+    tags = ["manual"],
+    tars = [
+        "//third_party/org_mozilla_firefox:package",
+        "@desktop_packages//libgdk-pixbuf-xlib-2.0-0",
+        "@desktop_packages//libgdk-pixbuf2.0-0",
+    ],
+)
+
+pkg_mkdirs(
+    name = "runtime_directory",
+    attributes = pkg_attributes(
+        gid = 1000,
+        mode = "0700",
+        uid = 1000,
+    ),
+    dirs = ["run/firefox"],
+)
+
+oci_layer(
+    name = "session",
+    srcs = [":runtime_directory"],
+    compression = "gzip",
+    create_parents = False,
+    files = {"start.sh": "usr/local/bin/start-firefox"},
+    mode = "0755",
+    tags = ["manual"],
+)
+
+oci_image(
+    name = "image",
+    base = "//projects/kubernetes_desktop/images:runtime",
+    entrypoint = ["/usr/local/bin/start-firefox"],
+    env = {
+        "GDK_BACKEND": "wayland",
+        "HOME": "/home/ubuntu",
+        "LIBGL_ALWAYS_SOFTWARE": "1",
+        "XDG_RUNTIME_DIR": "/run/firefox",
+    },
+    tags = ["manual"],
+    tars = [
+        ":browser",
+        ":session",
+    ],
+    user = "1000:1000",
+    visibility = ["//projects/kubernetes_desktop/images:__pkg__"],
+)

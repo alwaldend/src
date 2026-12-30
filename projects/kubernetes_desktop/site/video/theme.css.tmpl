@@ -1,0 +1,44 @@
+{{- $theme := (index .DataFiles 0).Data -}}
+{{- $dark := $theme.modes.dark -}}
+body {
+    margin: 0;
+}
+
+main {
+    display: grid;
+    grid-template-columns: 1800px 1fr;
+    grid-template-rows: 478px 4px 1fr;
+    column-gap: 4px;
+    width: 2880px;
+    height: 1080px;
+    background: {{index $theme.colors $dark.canvas}};
+}
+
+main::after {
+    content: "";
+    grid-area: 2 / 2;
+    background: {{index $theme.colors $dark.border}};
+}
+
+/* HyperFrames positions the decoded frames relative to each window. */
+main > div {
+    position: relative;
+}
+
+.guest {
+    grid-row: span 3;
+}
+
+.terminal {
+    align-self: center;
+    margin: 0 18px;
+}
+
+video {
+    display: block;
+    width: 100%;
+}
+
+.terminal video {
+    mix-blend-mode: screen;
+}

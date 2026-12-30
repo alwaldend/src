@@ -1,0 +1,9 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_archive(
+    name = "org_mozilla_firefox",
+    build_file_content = 'exports_files(["data.tar.xz"])',
+    integrity = "sha256-UpzaVgvAJ8nzTOSkLzTCd8/wehnV/F1e1gTYJ/AhIGE=",
+    type = "deb",
+    urls = ["https://packages.mozilla.org/apt/pool/mozilla/firefox_162.0.2~build1_amd64_7c0201992cdc8a16f29144263094d6a4.deb"],
+)

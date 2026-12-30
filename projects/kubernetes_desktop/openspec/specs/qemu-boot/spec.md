@@ -77,3 +77,13 @@ and stay outside the seed, cached disk and user's default contexts.
 - **WHEN** the guest exits or setup fails
 - **THEN** the launcher stops outstanding setup work and removes its private files
 - **AND** an isolated launch can still exercise the OS without any external deployment
+
+### Requirement: Hardware acceleration by default
+
+The checked-in profile SHALL use KVM while retaining explicit TCG support.
+
+#### Scenario: Select a CPU
+
+- **WHEN** the default profile starts the guest
+- **THEN** QEMU uses KVM and the host CPU
+- **AND** selecting TCG uses an emulated CPU

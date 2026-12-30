@@ -100,7 +100,7 @@ func seedToken(t *testing.T, want settings) string {
 	}
 	endpoint := fmt.Sprintf("https://%s:%d", address, want.APIPort)
 	checkCluster(t, data, want, endpoint)
-	for _, setting := range []string{"type: controlplane", "kind: HostnameConfig", want.InstallDisk} {
+	for _, setting := range []string{"type: controlplane", "kind: HostnameConfig", "kind: UserVolumeConfig", "volumeType: directory", want.InstallDisk} {
 		if !strings.Contains(config, setting) {
 			t.Errorf("generated configuration lacks %q", setting)
 		}

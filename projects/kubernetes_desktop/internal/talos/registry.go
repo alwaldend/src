@@ -16,7 +16,7 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-// ServeImages serves the GNOME cache on the loopback port of the guest's mirror.
+// ServeImages serves the desktop image cache on the loopback port of the guest's mirror.
 // The launcher cancels the command when the guest exits.
 func ServeImages(ctx context.Context, session, cache string) error {
 	files, err := runfiles.New()
@@ -54,7 +54,7 @@ func ServeImages(ctx context.Context, session, cache string) error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("serve GNOME image on loopback port %s: %w", port, err)
+		return fmt.Errorf("serve desktop images on loopback port %s: %w", port, err)
 	}
 	return errors.New("desktop image server exited while QEMU was running")
 }

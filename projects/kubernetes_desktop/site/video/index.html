@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kubernetes Desktop · Firefox in a pod</title>
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body>
+    <main
+      data-composition-id="desktop"
+      data-width="2880"
+      data-height="1080"
+      data-fps="25"
+      data-start="0"
+      data-duration="50"
+      data-no-timeline
+    >
+      <div class="guest">
+        <video
+          id="qemu"
+          class="clip"
+          src="assets/qemu.webm"
+          data-track-index="0"
+          data-start="0"
+          data-duration="50"
+          muted
+          playsinline
+        ></video>
+      </div>
+      <div class="terminal">
+        <video
+          id="launcher"
+          class="clip"
+          src="assets/launcher.webm"
+          data-track-index="1"
+          data-start="0"
+          data-duration="50"
+          muted
+          playsinline
+        ></video>
+      </div>
+      <div class="terminal">
+        <video
+          id="cluster"
+          class="clip"
+          src="assets/cluster.webm"
+          data-track-index="2"
+          data-start="0"
+          data-duration="50"
+          muted
+          playsinline
+        ></video>
+      </div>
+      <audio
+        id="soundtrack"
+        class="clip"
+        src="assets/soundtrack.wav"
+        data-track-index="3"
+        data-start="0"
+        data-duration="50"
+      ></audio>
+    </main>
+  </body>
+</html>
