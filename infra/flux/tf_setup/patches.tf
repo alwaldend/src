@@ -23,6 +23,15 @@ locals {
   }
 }
 
+# Vault uses the issuer's short-lived token for TokenReview.
+resource "vault_kubernetes_auth_backend_config" "operator_issuer" {
+  backend              = jsondecode(file("${path.module}/../operator-issuer.json")).vaultAuth
+  issuer               = local.endpoint
+  kubernetes_host      = local.endpoint
+  kubernetes_ca_cert   = module.cluster.kubernetes_ca
+  disable_local_ca_jwt = true
+}
+
 # Only the public discovery metadata is readable by managed clusters.
 resource "vault_kv_secret_v2" "flux_issuer" {
   mount = local.flux_path.mount

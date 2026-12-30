@@ -103,3 +103,14 @@ The platform sync SHALL install MetalLB from local manifests and reconcile the L
 - **WHEN** a Service requests the ingress address
 - **THEN** the pool allows explicit requests only from the Traefik namespace and contains only the address reserved by Flux DNS
 - **AND** the Layer 2 advertisement selects only this pool
+
+### Requirement: Operator certificate issuer
+
+Platform sync SHALL install cert-manager locally and reconcile a Vault Issuer scoped to the Flux Operator after the installation is ready.
+
+#### Scenario: Authenticate without a stored token
+
+- **WHEN** cert-manager authenticates to sign an operator certificate
+- **THEN** it can request a token for the designated ServiceAccount in the operator namespace
+- **AND** Vault can review the token against the Flux API using the endpoint and public CA managed by cluster setup
+- **AND** the issuer uses the existing restricted signing role without a static credential

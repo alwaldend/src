@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cert-manager
+  namespace: cert-manager
+spec:
+  template:
+    spec:
+      containers:
+        - name: cert-manager-controller
+          env:
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/cert-manager/server-ca
+          volumeMounts:
+            - name: server-ca
+              mountPath: /etc/cert-manager/server-ca
+              readOnly: true
+      volumes:
+        - name: server-ca
+          configMap:
+            name: alwaldend-server-ca

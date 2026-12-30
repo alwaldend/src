@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../third_party/io_cert_manager_cert_manager
+images:
+  - name: quay.io/jetstack/cert-manager-cainjector
+    newName: forgejo.alwaldend.com/alwaldend/cert-manager-cainjector
+    digest: sha256:06ad347fe0dc2eb84cc355c26f6752e05e87dceb6447f5cd29b963dd66dfd8bd
+  - name: quay.io/jetstack/cert-manager-controller
+    newName: forgejo.alwaldend.com/alwaldend/cert-manager-controller
+    digest: sha256:6c13d61e0348a5bc3477f8ea9a928624300b30d19b1c72a7d2b90372fc713db4
+  - name: quay.io/jetstack/cert-manager-webhook
+    newName: forgejo.alwaldend.com/alwaldend/cert-manager-webhook
+    digest: sha256:a61e817632cebed3bb59a189327e786fa3fdd7597167d994a1848d98fd55848f
+patches:
+  # The controller creates HTTP-01 solver Pods from an argument.
+  - target:
+      kind: Deployment
+      name: cert-manager
+    patch: |
+      - op: test
+        path: /spec/template/spec/containers/0/args/3
+        value: --acme-http01-solver-image=quay.io/jetstack/cert-manager-acmesolver:v1.20.3
+      - op: replace
+        path: /spec/template/spec/containers/0/args/3
+        value: --acme-http01-solver-image=forgejo.alwaldend.com/alwaldend/cert-manager-acmesolver@sha256:d8d948a9fa0fb9eeb9fd2432dee4945cc202c840ee25a733f0b238fd89fe5cbb

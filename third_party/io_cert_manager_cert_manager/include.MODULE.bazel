@@ -1,0 +1,17 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+_CERT_MANAGER_VERSION = "v1.20.3"
+
+http_file(
+    name = "io_cert_manager_cert_manager_install",
+    downloaded_file_path = "cert-manager.yaml",
+    integrity = "sha256-fudLoGhFIT6W2M6v89IN1R5oJ2XBQY7d2k6HgLoIImE=",
+    urls = ["https://github.com/cert-manager/cert-manager/releases/download/{}/cert-manager.yaml".format(_CERT_MANAGER_VERSION)],
+)
+
+http_file(
+    name = "io_cert_manager_cert_manager_license",
+    downloaded_file_path = "LICENSE",
+    integrity = "sha256-xx0jnfkXJvxRnG63LTGOxlggYnIysveWIZ6H3PNdCrQ=",
+    urls = ["https://raw.githubusercontent.com/cert-manager/cert-manager/{}/LICENSE".format(_CERT_MANAGER_VERSION)],
+)

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../projects/kustomization/cert-manager
+  - ../../../../projects/kustomization/alwaldend-server-ca
+patches:
+  # Leave cert-manager's leader election RBAC in kube-system.
+  - target:
+      kind: ConfigMap
+      name: alwaldend-server-ca
+    patch: |
+      - op: add
+        path: /metadata/namespace
+        value: cert-manager
+  - path: controller.yaml

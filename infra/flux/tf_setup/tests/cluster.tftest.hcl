@@ -57,6 +57,17 @@ run "bootstrap" {
   }
   assert {
     condition = (
+      vault_kubernetes_auth_backend_config.operator_issuer.backend == jsondecode(file("../operator-issuer.json")).vaultAuth &&
+      vault_kubernetes_auth_backend_config.operator_issuer.kubernetes_host == local.endpoint &&
+      vault_kubernetes_auth_backend_config.operator_issuer.kubernetes_ca_cert == module.cluster.kubernetes_ca &&
+      vault_kubernetes_auth_backend_config.operator_issuer.issuer == local.endpoint &&
+      vault_kubernetes_auth_backend_config.operator_issuer.disable_local_ca_jwt &&
+      vault_kubernetes_auth_backend_config.operator_issuer.token_reviewer_jwt == null
+    )
+    error_message = "Use the Flux cluster API and CA for Vault TokenReview without a static reviewer JWT."
+  }
+  assert {
+    condition = (
       vault_kv_secret_v2.flux_issuer.name != var.talos_config_path &&
       jsondecode(vault_kv_secret_v2.flux_issuer.data_json) == {
         issuer        = local.endpoint

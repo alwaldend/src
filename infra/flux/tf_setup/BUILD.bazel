@@ -9,6 +9,7 @@ _CONFIG = [
     "patches.tf",
     "//infra/dev/dns:dnsconfig",
     "//infra/flux:deployment_targets",
+    "//infra/flux:operator_issuer",
     "//infra/flux/dns:dnsconfig",
     "//infra/harbor/dns:dnsconfig",
     "//infra/ingress/ansible:inventory",

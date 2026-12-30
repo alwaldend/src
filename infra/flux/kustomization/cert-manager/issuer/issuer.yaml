@@ -1,0 +1,18 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: flux-operator-ingress
+  namespace: flux-system
+spec:
+  vault:
+    server: https://vault.alwaldend.com:8200
+    path: pki/ica_servers/issuer/default/sign/src_infra_flux_operator
+    auth:
+      kubernetes:
+        mountPath: /v1/auth/flux-kubernetes
+        role: src_infra_flux_operator
+        serviceAccountRef:
+          name: flux-operator-ingress
+          # Vault presents this JWT to the Kubernetes TokenReview API.
+          audiences:
+            - https://flux.alwaldend.com:6443

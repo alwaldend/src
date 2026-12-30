@@ -1,14 +1,47 @@
-load("@rules_python//python:defs.bzl", "py_test")
+load("@rules_python//python:defs.bzl", "py_library", "py_test")
 
 package(transitive_visibility = "//infra:transitive_consumers")
 
 filegroup(
     name = "manifests",
     srcs = [
+        "cert-manager.yaml",
         "kustomization.yaml",
         "metallb.yaml",
     ],
     visibility = ["//infra/flux:bootstrap_consumers"],
+)
+
+py_library(
+    name = "render",
+    testonly = True,
+    srcs = ["render.py"],
+    deps = ["@com_alwaldend_src_pip//pyyaml"],
+)
+
+py_test(
+    name = "cert_manager_test",
+    size = "small",
+    srcs = ["cert_manager_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpath //infra/images/defs/cert_manager:images.json)",
+        "$(rootpath //infra/flux:operator_issuer)",
+        "$(rootpath //infra/flux/dns:dnsconfig)",
+        "$(rootpaths :manifests)",
+        "$(rootpaths //infra/flux/kustomization/cert-manager:manifests)",
+        "$(rootpaths //infra/flux/kustomization/cert-manager/issuer:manifests)",
+    ],
+    data = [
+        ":manifests",
+        "//infra/flux:operator_issuer",
+        "//infra/flux/dns:dnsconfig",
+        "//infra/flux/kustomization/cert-manager:manifests",
+        "//infra/flux/kustomization/cert-manager/issuer:manifests",
+        "//infra/images/defs/cert_manager:images.json",
+        "//tools/kubectl",
+    ],
+    deps = [":render"],
 )
 
 py_test(
@@ -31,5 +64,5 @@ py_test(
         "//infra/images/defs/metallb:images.json",
         "//tools/kubectl",
     ],
-    deps = ["@com_alwaldend_src_pip//pyyaml"],
+    deps = [":render"],
 )

@@ -4,7 +4,7 @@ package(transitive_visibility = "//infra:transitive_consumers")
 
 exports_files(
     ["images.json"],
-    visibility = ["//infra/flux:metallb_tests"],
+    visibility = ["//infra/flux:sync_tests"],
 )
 
 images_oci_publish(

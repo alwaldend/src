@@ -79,6 +79,36 @@ After merge, confirm both Flux Kustomizations report `Ready=True` at the
 expected revision. Check the controller Deployment, speaker DaemonSet and
 `ingress` IPAddressPool and L2Advertisement in `metallb-system`.
 
+## cert-manager
+
+The [platform sync](sync/cert-manager.yaml) installs certificate management
+on the Flux cluster in two stages.
+
+1. `cert-manager` installs the [controllers and webhook](kustomization/cert-manager/kustomization.yaml)
+   and waits for readiness. The controller trusts the public server CA
+   alongside the system roots. Restart the controller after rotating that CA.
+2. `cert-manager-issuer` creates the [operator Issuer](kustomization/cert-manager/issuer/issuer.yaml)
+   and [permissions](kustomization/cert-manager/issuer/rbac.yaml) in the Flux cluster.
+   The issuer is scoped to `flux-system`. The controller requests a short-lived
+   token for `flux-operator-ingress`. Vault uses that token for Kubernetes
+   TokenReview and grants access to the operator signing path.
+
+The [AppRole root](approle/operator_issuer.tf) restricts signing to
+`operator.flux.alwaldend.com` for up to seven days. [Cluster setup](tf_setup/README.md#vault-token-review)
+supplies Vault with the Kubernetes API endpoint and CA. No static Vault token
+is needed. Installing the issuer leaves the operator internal and requests
+no certificate.
+
+```sh
+bazel test //infra/flux/sync:cert_manager_test //infra/flux/tf_setup:all
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/cert-manager"
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/kustomization/cert-manager/issuer"
+```
+
+After merge, check both Flux Kustomizations at the merged revision, the
+three Deployments in `cert-manager` and the `flux-operator-ingress` Issuer's
+`Ready` condition in `flux-system`.
+
 ## Historical diagrams
 
 These diagrams show the former installation and deployment proposal.

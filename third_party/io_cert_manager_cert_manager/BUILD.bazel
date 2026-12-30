@@ -1,3 +1,4 @@
+load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("//third_party:artifact_mirror.bzl", "third_party_artifact_mirror")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
@@ -9,4 +10,21 @@ docs_filegroup(
     name = "docs",
     srcs = ["README.md"],
     visibility = ["//third_party:__pkg__"],
+)
+
+write_source_files(
+    name = "update",
+    files = {
+        "LICENSE": "@io_cert_manager_cert_manager_license//file",
+        "cert-manager.yaml": "@io_cert_manager_cert_manager_install//file",
+    },
+)
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "cert-manager.yaml",
+        "kustomization.yaml",
+    ],
+    visibility = ["//projects/kustomization/cert-manager:__pkg__"],
 )
