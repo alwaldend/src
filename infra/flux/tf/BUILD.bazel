@@ -1,0 +1,66 @@
+load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/rules_terraform/terraform:defs.bzl", "terraform_binary")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+# Kustomize must resolve the overlay and base within one regular file tree.
+copy_to_directory(
+    name = "manifests",
+    srcs = ["//projects/kustomization:flux_operator"],
+    root_paths = [],
+)
+
+_CONFIG = [
+    "main.tf",
+    ":manifests",
+    "//infra/flux/dns:dnsconfig",
+]
+
+_PROVIDERS = ["@terraform_provider_kbst_kustomization//:provider"]
+
+al_terraform_package(
+    name = "tf",
+    configs = ["//infra/flux:al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {"tf": "workloads"},
+    providers = _PROVIDERS,
+    test_kwargs = {
+        "data": [":test_files"],
+        "validate": True,
+    },
+)
+
+filegroup(
+    name = "test_files",
+    testonly = True,
+    srcs = _CONFIG + ["tests/operator.tftest.hcl"],
+)
+
+terraform_binary(
+    name = "offline",
+    testonly = True,
+    providers = _PROVIDERS,
+)
+
+sh_test(
+    name = "operator_test",
+    size = "small",
+    srcs = ["tests/operator_test.sh"],
+    args = [
+        "$(rootpath :offline)",
+        "$(rootpaths :test_files)",
+    ],
+    data = [
+        ":offline",
+        ":test_files",
+    ],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/flux:__pkg__"],
+)

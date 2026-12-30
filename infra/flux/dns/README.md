@@ -10,6 +10,6 @@ before operating this root.
 
 The DC1-only `ingress.flux.alwaldend.com` record reserves an address for
 cluster ingress. The `operator.flux.alwaldend.com` CNAME targets it in DC1
-and `ingress.alwaldend.com` globally. These records remain in place while
-the [Operator backend](../README.md#operator-network-access) is absent.
+and `ingress.alwaldend.com` globally. The [operator bootstrap](../tf/README.md)
+creates an internal Service. Neither DNS route has a cluster ingress yet.
 The Kubernetes API uses its own address.

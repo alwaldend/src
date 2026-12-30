@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the Flux cluster, DNS, Vault identities and issuer metadata.
+Define the Flux cluster, DNS, Vault identities, issuer metadata and operator bootstrap.
 
 ## Requirements
 
@@ -52,3 +52,20 @@ Cluster setup SHALL publish the public issuer metadata independently of the Flux
 - **THEN** the issuer record contains only the endpoint, source address and public Kubernetes CA
 - **AND** the Flux cluster skips trust in itself
 - **AND** no workload release provisions the Harbor deployer or grants discovery access
+
+### Requirement: Flux Operator bootstrap
+
+The [workload root](../../../tf/README.md) SHALL install the local Flux Operator overlay using the Kustomization provider and state independent of cluster setup.
+
+#### Scenario: Install the bootstrap resources
+
+- **WHEN** an administrator applies the workload root
+- **THEN** it authenticates to the private API with a Vault-issued token and the cluster CA
+- **AND** the namespace and CRDs precede the remaining resources
+- **AND** the provider waits for the operator Deployment
+
+#### Scenario: Check the bootstrap boundary
+
+- **WHEN** the local overlay is rendered for the root
+- **THEN** the root accounts for all its resources and uses the mirrored operator image
+- **AND** it creates no FluxInstance, Git sync, ingress or remote deployment identity
