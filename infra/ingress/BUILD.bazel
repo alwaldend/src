@@ -17,15 +17,6 @@ al_helm_chart_package(
     deps = ["//projects/helm_charts:default"],
 )
 
-filegroup(
-    name = "traefik_discovery_chart",
-    srcs = [
-        "charts/traefik-discovery/Chart.yaml",
-        ":discovery_archive",
-    ],
-    visibility = ["//infra/flux/tf:__pkg__"],
-)
-
 sh_test(
     name = "discovery_test",
     srcs = ["test/discovery.sh"],

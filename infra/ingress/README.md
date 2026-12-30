@@ -18,24 +18,24 @@ The [Mermaid source](docs/architecture.mmd) is authoritative; Bazel renders its 
 ## External Traefik discovery
 
 Ingress owns the discovery chart in `charts/traefik-discovery`.
-The [Flux workload root](../flux/tf/README.md) installs it in the Flux cluster.
+The Flux cluster has no discovery release.
 
 Bazel packages the [shared Helm helpers](../../projects/helm_charts/README.md)
-inside `traefik-discovery.tgz`. The `discovery` release creates the
-`discovery-public` ServiceAccount. Override `serviceAccounts` to replace
-the suffix list. The chart prefixes each suffix with the release's full name.
+inside `traefik-discovery.tgz`. For a release named `discovery`, the chart
+renders the `discovery-public` ServiceAccount. Override `serviceAccounts` to
+replace the suffix list. The chart prefixes each suffix with the release's full name.
 
-The `discovery` Role allows reads and watches of Services, EndpointSlices,
-Ingresses and Secrets in `infra-ingress-traefik-discovery`. Keep unrelated
+In the `infra-ingress-traefik-discovery` namespace, the `discovery` Role allows
+reads and watches of Services, EndpointSlices, Ingresses and Secrets. Keep unrelated
 Secrets out of this namespace. The binding grants no access to `flux-system`,
 cluster resources or status updates.
 
-The public gateway connects over WireGuard to the MetalLB address of
-the Flux cluster's Traefik Service on TCP 443. Ansible reads the address
+The public gateway targets the reserved Flux ingress address over
+WireGuard on TCP 443. Ansible reads the address
 of `ingress.flux.alwaldend.com` from [Flux DNS](../flux/dns/dnsconfig.json).
 The gateway verifies the backend certificate against `operator.flux.alwaldend.com`.
-Before switching the route, verify that MetalLB advertises the address and
-the gateway can reach it over HTTPS with the Operator TLS name.
+Before restoring service, verify that the gateway can reach the backend
+over HTTPS with the Operator TLS name.
 
 Flux setup reads the gateway's WireGuard address from the ingress
 inventory for its private API firewall.
@@ -49,11 +49,10 @@ backends in that namespace before switching traffic.
 ## Split DNS
 
 Both views of `ingress.alwaldend.com` point to the public gateway.
-The [Flux Operator](../flux/README.md#operator-network-access) uses this
-gateway globally. In DC1 its alias points to `ingress.flux.alwaldend.com`.
-Browsers validate the Vault-issued server certificate directly on cluster
-Traefik. Only the public gateway requires a client certificate. Both paths
-use Vault login.
+The [Flux Operator](../flux/README.md#operator-network-access) alias points
+to this gateway globally and to `ingress.flux.alwaldend.com` in DC1.
+The public gateway requires a client certificate. Both DNS records remain
+in place while the Operator backend is absent.
 
 [Nextcloud](../nas/truenas/README.md#nextcloud-https) uses direct HTTPS
 from DC1. Public clients reach the same app through Traefik, which requires

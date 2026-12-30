@@ -12,7 +12,7 @@ tags:
 
 All first-party Helm chart names start with `alwaldend-`. Component charts
 include their owner and chart basename. For example,
-`infra/flux/charts/flux-instance` becomes `alwaldend-infra-flux-flux-instance`.
+`infra/ingress/charts/traefik-discovery` becomes `alwaldend-infra-ingress-traefik-discovery`.
 Omit internal directories unless needed to distinguish charts.
 
 Shared charts in `projects/helm_charts/charts/<chart>` use the Helm name
@@ -55,20 +55,20 @@ dependencies:
 ```
 
 Pass the library target to the [Helm packaging macro](../../tools/helm/README.md).
-For example, the Flux Operator ingress chart uses the following declaration.
+For example, the Traefik discovery chart uses the following declaration.
 
 ```starlark
 load("//tools/helm/rules:al_helm_chart.bzl", "al_helm_chart_package")
 
 al_helm_chart_package(
-    name = "operator_ingress_archive",
-    chart_dir = "charts/operator-ingress",
-    chart_name = "alwaldend-infra-flux-operator-ingress",
+    name = "discovery_archive",
+    chart_dir = "charts/traefik-discovery",
+    chart_name = "alwaldend-infra-ingress-traefik-discovery",
     deps = ["//projects/helm_charts:default"],
 )
 ```
 
-The resulting `operator-ingress.tgz` bundles the library as
+The resulting `traefik-discovery.tgz` bundles the library as
 `charts/default.tgz` under the chart root. Helm loads the templates
 offline without a separate installation. The library creates no resources.
 
@@ -132,5 +132,5 @@ bazel run //tools/helm -- template lan \
 
 The pool disables automatic assignment. A `LoadBalancer` Service in an
 eligible namespace must explicitly request a pool or address. For example,
-the [Flux workload root](../../infra/flux/tf/README.md) uses the
+the [Traefik module](../tf_modules/helm_traefik/README.md) uses the
 `metallb.io/loadBalancerIPs` annotation to request the ingress address.

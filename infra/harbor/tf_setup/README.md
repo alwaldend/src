@@ -12,8 +12,8 @@ disks and back up the single etcd member before replacing the node.
 
 ## Provisioning order
 
-1. Complete [Flux discovery](../../flux/tf_setup/README.md#service-account-discovery)
-   and the [FluxInstance release](../../flux/tf/README.md#remote-deployment-identities).
+1. Check [Flux issuer discovery](../../flux/tf_setup/README.md#service-account-discovery)
+   from the Harbor network before relying on Flux authentication.
    Reconcile the [AppRole](../approle/README.md) for read access to the
    public issuer record and verify [DC1 DNS](../dns/README.md).
    Check that the API alias resolves to the node address from dev1 and Flux.
@@ -47,11 +47,13 @@ without importing groups.
 Harbor opts in to [`flux_admin`](../../../projects/tf_modules/talos_cluster_xcpng/README.md#flux-authentication).
 Talos creates the `flux-deployer` ClusterRoleBinding for that user alone.
 It grants `cluster-admin` on Harbor. Vault administrators keep their own
-binding. The deployer has no workload permissions on the Flux cluster.
+binding.
 
-After rollout, verify the binding's subject and role, then check that the
-deployer authenticates as that user and can administer the cluster. Tokens
-for another audience or service account must fail authentication. The
-[central Flux deployment](../README.md#planned-registry-deployment) still
-needs the Harbor namespace and a remote HelmRelease.
-This root installs no charts.
+The Flux cluster no longer provisions the deployer ServiceAccount or the
+anonymous issuer discovery binding. Harbor retains its trust in that
+subject. Restrict creation of the account to platform administrators.
+
+Before resuming [remote deployment](../README.md#planned-registry-deployment),
+restore issuer discovery and the deployer on the Flux cluster. Verify that
+the deployer authenticates as the expected user and can administer Harbor.
+Tokens for another audience or service account must fail authentication.

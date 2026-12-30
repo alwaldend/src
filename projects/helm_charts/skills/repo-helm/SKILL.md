@@ -28,8 +28,8 @@ Preserve the paths of existing release-specific charts.
 Keep reusable component charts in `infra/<owner>/charts/<chart>`, even
 when a different Terraform root installs them. Name them
 `alwaldend-infra-<owner>-<chart>`. Keep the full chart basename, even
-when it repeats the owner. For example, `infra/flux/charts/flux-instance`
-becomes `alwaldend-infra-flux-flux-instance`.
+when it repeats the owner. For example, `infra/ingress/charts/traefik-discovery`
+becomes `alwaldend-infra-ingress-traefik-discovery`.
 
 Omit internal path segments such as `charts`, `tf` and `internal` unless they
 serve a purpose, such as distinguishing otherwise identical names. Document
@@ -69,13 +69,14 @@ owner's BUILD file. Follow `al-bazel` and `repo-bazel`.
 - Use `al_helm_chart_package` for libraries and packaged applications.
   Set `chart_dir` to the package-relative directory and `chart_name` to
   the name in Chart.yaml. The directory basename determines the archive
-  filename. For example, `charts/operator-ingress` produces `operator-ingress.tgz`.
+  filename. For example, `charts/traefik-discovery` produces `traefik-discovery.tgz`
+  in `infra/ingress/BUILD.bazel`.
 - Declare each dependency's name and version in Chart.yaml and pass its
   packaged target in `deps`. For the default library use
   `deps = ["//projects/helm_charts:default"]`. The macro uses `al_helm_chart`
   to place `charts/default.tgz` inside the archive for offline use.
 - Use `al_helm_chart_source` when Terraform reads a dependency-free chart
-  directory directly. See both forms in `infra/flux/BUILD.bazel`.
+  directory directly.
 
 Include the chart target and its Chart.yaml in both runtime and test data
 for the installing Terraform root. The source target already includes

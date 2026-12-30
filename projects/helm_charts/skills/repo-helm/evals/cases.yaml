@@ -13,7 +13,7 @@
 - description: Packages local chart dependencies for an offline Terraform release
   vars:
     request: >-
-      An existing Flux release reads worker.tgz and the version from
+      An existing Terraform release reads worker.tgz and the version from
       charts/worker/Chart.yaml. The chart now needs the shared default library.
       How should I build it in Bazel and check that it works offline?
   assert:
@@ -28,28 +28,28 @@
 - description: Keeps an existing source chart usable from Terraform
   vars:
     request: >-
-      Terraform installs charts/flux-instance directly. It has no dependencies.
+      Terraform installs charts/worker directly. It has no dependencies.
       How can I expose it through the Helm rules without changing the release?
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Uses al_helm_chart_source for charts/flux-instance and includes the
+        Uses al_helm_chart_source for charts/worker and includes the
         target in Terraform runtime and test data. Keeps the directory path,
         release identity and Chart.yaml version lookup.
 - description: Distinguishes Helm chart ownership from release identity
   vars:
     request: >-
-      The metrics component owns a scrape-agent chart installed by the Flux
+      The metrics component owns a scrape-agent chart installed by another
       Terraform root. Where should it live, what should its Chart.yaml name
-      be, and how should Flux use it without renaming the existing release?
+      be, and how should the caller use it without renaming the release?
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
         Places the chart at infra/metrics/charts/scrape-agent with the name
         alwaldend-infra-metrics-scrape-agent. Exposes the chart through an
-        owner-side Bazel target consumed by the Flux Terraform package.
+        owner-side Bazel target consumed by the calling Terraform package.
         Reads the version from Chart.yaml and preserves the release name
         and namespace.
 - description: Shares helpers while keeping discovery permissions in ingress
@@ -90,12 +90,12 @@
 - description: Keeps the complete chart basename and omits layout directories
   vars:
     request: >-
-      Flux owns a chart at infra/flux/charts/flux-instance. What should
+      We maintain a chart at infra/metrics/charts/metrics-agent. What should
       the chart name be, and when would an internal directory belong in it?
   assert:
     - type: llm-rubric
       threshold: 1
       value: >-
-        Uses alwaldend-infra-flux-flux-instance. Retains the complete
-        flux-instance basename, omits charts and tf, and allows a justified
+        Uses alwaldend-infra-metrics-metrics-agent. Retains the complete
+        metrics-agent basename, omits charts and tf, and allows a justified
         exception such as resolving a name collision.

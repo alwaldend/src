@@ -31,7 +31,7 @@ before editing.
 | `tf_setup/`        | Hosts, resource sets and bootstrap objects                           | [Terraform provisioning](references/terraform.md)                                                             |
 | `ansible/`         | Host packages, files, services and ingress                           | [Ansible](references/ansible.md)                                                                              |
 | `tf/`              | API-side service configuration                                       | [Terraform](references/terraform.md) and `repo-helm` for existing Helm releases                               |
-| `infra/flux/sync/` | Platform sync and remote deployment targets                          | [Flux registration](references/flux.md)                                                                       |
+| `infra/flux/sync/` | Reserved for platform sync and remote deployment targets             | [Flux registration](references/flux.md)                                                                       |
 | `dns/`             | Record declarations and independent DNS state                        | [DNS packaging and migration](references/dns.md)                                                              |
 | `BUILD.bazel`      | AL configuration, authentication and backend selection across stages | [Shared AL flow](references/flow.md)                                                                          |
 

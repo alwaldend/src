@@ -3,29 +3,29 @@
 Follow `repo-kustomize` for first-party overlays in `projects/kustomization/`,
 vendored inputs and workload credentials. Keep the platform sync separate.
 
-The project's `kustomization.yaml` is a Kustomize build file. The
-[platform sync root](../../../../../infra/flux/README.md#git-sync) at
-`infra/flux/sync/` runs on the Flux cluster. Register a separate
+The project's `kustomization.yaml` is a Kustomize build file. Reserve
+`infra/flux/sync/` for the [platform sync root](../../../../../infra/flux/README.md#git-sync).
+Before registering a deployment, verify that the hub has a Flux installation,
+a Git source and a root Kustomization watching that path. Register a separate
 [Flux Kustomization](https://fluxcd.io/flux/components/kustomize/kustomizations/#kubeconfig-remote-clusters)
 there for each remote deployment. Keep its destination and identity under
 platform control.
 
-- Set `spec.sourceRef` to the shared `flux-system` GitRepository in the
-  `flux-system` namespace and `spec.path` to the project overlay, for
-  example `./projects/kustomization/harbor/registry`. Verify that the Git
+- Set `spec.sourceRef` to the hub's configured GitRepository and
+  `spec.path` to the project overlay, for example
+  `./projects/kustomization/harbor/registry`. Verify that the Git
   artifact includes every referenced directory, including vendored bases.
 - Set `spec.kubeConfig.configMapRef.name` to the platform's target ConfigMap
   in the Flux Kustomization's namespace. Omitting `spec.kubeConfig` selects
   the hub. Never list the remote workloads in the hub's own `resources`.
 - Before activation, verify that `kustomize-controller` can reference the
-  source across namespaces and use the target workload identity. Check the
-  [FluxInstance controller patches](../../../../../infra/flux/charts/flux-instance/templates/instance.yaml.tpl).
-  A feature gate on `helm-controller` applies only to that controller.
+  source across namespaces and use the target workload identity. Check
+  that it enforces local resources with `--no-remote-bases=true`.
 
 ## Verify offline
 
-Build the two roots separately from the repository root. Substitute the
-actual project path for this example.
+Once both directories exist, build them separately from the repository
+root. Substitute the actual project path for this example.
 
 ```sh
 bazel run //tools/kubectl -- kustomize "$PWD/projects/kustomization/harbor/registry"
