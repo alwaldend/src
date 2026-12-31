@@ -1,4 +1,4 @@
-// Package main builds GrapheneBook's EFI partition, desktop disk and QEMU
-// companion disk. Bazel supplies the pinned tools, bootloader, desktop
-// images and Android development keys. Source images stay read-only.
+// Package main builds GrapheneBook's ARM64 kernel, EFI partition, desktop
+// disk and QEMU companion disk. Bazel supplies the kernel sources, Android
+// tools, bootloader, desktop images and development keys. Inputs stay read-only.
 package main

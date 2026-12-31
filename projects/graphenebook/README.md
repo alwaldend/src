@@ -8,7 +8,7 @@ tags:
 ---
 
 GrapheneBook targets the x86-64 Cuttlefish desktop and provides separate
-generic Android system and kernel builds from pinned GrapheneOS sources.
+builds of the generic Android system and the ARM64 GrapheneOS kernel.
 Physical desktop hardware and installation media are still pending.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
@@ -33,6 +33,16 @@ bazel test //projects/graphenebook:repo_lock_test
 Review and commit `repo.xml` and `repo.lock.xml` together. The updater
 fetches the manifest repository without downloading the OS projects. The
 lock records their exact commits, paths and file mappings.
+
+GrapheneOS publishes the [kernel manifest](https://github.com/GrapheneOS/kernel_manifest-6.18)
+separately. Set the revision in `kernel.repo.xml` to the kernel manifest
+commit for the same release. The name group selects only the `common`
+project. Regenerate and commit `kernel.repo.lock.xml` alongside its manifest.
+
+```sh
+bazel run //projects/graphenebook:kernel_repo_lock.update
+bazel test //projects/graphenebook:kernel_repo_lock_test
+```
 
 ## Fetch the sources
 
@@ -78,6 +88,35 @@ verified ASUS download. The Wi-Fi board file differs from the
 [community reference](https://github.com/chrispouliot/linux-zenbook-a14-arm/blob/8e68cd958a52836bcfda68710a52fa4451c6bf96/firmware-manifest.json).
 Hardware compatibility remains untested. This target leaves the x86-64
 desktop images unchanged.
+
+## Compile the ARM64 kernel
+
+On Linux x86-64, build the development kernel and check its boot header,
+release string and embedded configuration.
+
+```sh
+bazel build //projects/graphenebook:kernel_arm64
+bazel test //projects/graphenebook:kernel_arm64_test
+```
+
+The output is `bazel-bin/projects/graphenebook/kernel_arm64/Image`, an
+uncompressed ARM64 kernel with 4 KiB pages and an EFI stub. The kernel lock
+selects the [GrapheneOS 2026121000 kernel source](https://github.com/GrapheneOS/kernel_common-6.18/tree/2026121000)
+([GPL-2.0 with the Linux syscall exception](https://github.com/GrapheneOS/kernel_common-6.18/blob/2026121000/COPYING)).
+The build reuses
+Clang, Make, Bison, Flex, M4 and `bc` from the full Android checkout, so the
+first fetch can be large. Kbuild uses Bazel's OpenSSL for its certificate
+tools and host Linux development headers, libraries, shell utilities and
+Perl. It runs eight jobs in a Bazel sandbox without compiling Android.
+Bazel caches the finished image.
+
+Kbuild merges `arm64.config` into the upstream ARM64 `gki_defconfig`.
+This development build uses C Binder and source-based module versioning.
+It omits Rust and DWARF/BTF debug data. It retains KVM, SELinux,
+control-flow integrity, structure randomization and module signature
+enforcement. The target supplies no module signing key, module package,
+Zenbook device tree or ramdisk. The x86-64 desktop and `:boot` continue
+to use their pinned prebuilt kernels.
 
 ## Build the Soong host commands
 

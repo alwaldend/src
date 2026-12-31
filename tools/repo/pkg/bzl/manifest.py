@@ -59,7 +59,12 @@ def _parent(directory: pathlib.Path) -> dict[str, str]:
         raise ValueError("expected a single directory for the submanifest")
     if not child.get("project") or not child.get("remote"):
         raise ValueError("submanifest requires a remote and project")
-    return {"url": directory.as_uri(), "path": path, "revision": revision}
+    return {
+        "url": directory.as_uri(),
+        "path": path,
+        "revision": revision,
+        "groups": child.get("default-groups") or "all",
+    }
 
 
 def _generate(

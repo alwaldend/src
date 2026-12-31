@@ -15,6 +15,7 @@ def _impl(ctx):
                 manifest_lock = tag.lock,
                 generated_lock = "@{}//:repo.lock.xml".format(generated),
                 build_file = tag.build_file,
+                build_file_project = tag.build_file_project,
                 jobs = tag.jobs,
                 patches = tag.patches,
                 shallow = tag.shallow,
@@ -28,6 +29,7 @@ repo = module_extension(
     tag_classes = {
         "from_file": tag_class(attrs = {
             "build_file": attr.label(),
+            "build_file_project": attr.string(),
             "jobs": attr.int(default = 8),
             "lock": attr.label(mandatory = True),
             "manifest": attr.label(mandatory = True),

@@ -19,3 +19,14 @@ The update target SHALL generate the same lock from the same manifest commit.
 
 - **WHEN** the native Repo configuration selects a different release
 - **THEN** the freshness test fails until the shared update command regenerates the lock
+
+### Requirement: Kernel release lock
+
+GrapheneBook SHALL derive its kernel source revision from a checked-in Repo
+lock generated from the matching GrapheneOS kernel release manifest.
+
+#### Scenario: Refresh the kernel source
+
+- **WHEN** a developer updates the kernel lock
+- **THEN** it contains only the common kernel project with its full commit ID
+- **AND** the Android platform lock remains unchanged

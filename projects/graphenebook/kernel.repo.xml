@@ -1,0 +1,12 @@
+<manifest>
+    <remote name="grapheneos" fetch="https://github.com/GrapheneOS/" />
+    <submanifest
+        name="kernel"
+        remote="grapheneos"
+        project="kernel_manifest-6.18"
+        revision="c390b9c883e7ed8a8c6a090e2dfb0a432a3f815f"
+        manifest-name="default.xml"
+        path="kernel"
+        default-groups="name:kernel_common-6.18"
+    />
+</manifest>

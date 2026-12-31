@@ -13,6 +13,23 @@
         their external repository names match, and first-party wrappers retain
         their component ownership rather than moving into third_party.
 
+- description: Reuses the source lock after an archive rate limit
+  vars:
+    request: >-
+      Our Android release has a separate Repo manifest that pins the kernel
+      we already use. The GitHub archive returned HTTP 429. Should we add
+      git_repository for that commit? Would unrelated builds clone it?
+      What should we use for a standalone source release?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the answer uses the release manifest and a generated,
+        checked-in Repo lock for the kernel, avoids a duplicate Git pin,
+        recommends a checksum-verified http_archive for a standalone archive,
+        and distinguishes on-demand fetching from Git bypassing Bazel's
+        download cache. Fail if it claims all builds fetch the repository.
+
 - description: Keeps standalone Bazel module dependencies self-contained
   vars:
     request: >-

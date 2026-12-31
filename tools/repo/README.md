@@ -36,6 +36,9 @@ The generated `@grapheneos_lock//:repo.lock.xml` contains the child projects
 relative to the child root. Each project must have an explicit lowercase
 commit ID. Generation removes fallback revisions, the optional superproject
 and the child path prefix. It preserves project paths, links and copies.
+By default all projects are included. Set `default-groups` on the
+`submanifest` to select projects at lock generation time. For example,
+`default-groups="name:kernel_common-6.18"` selects just that project.
 
 Declare a lock target in the consuming BUILD file.
 
@@ -57,6 +60,11 @@ in the extension.
 The checkout refuses a stale lock before syncing. It verifies all synced
 project revisions, removes Git and Repo metadata, and exposes the input lock
 as `manifest.xml`. Set `build_file` to define targets under `checkout/`.
+By default the BUILD file goes at the repository root. Set
+`build_file_project` to a locked project path such as `common` to replace
+that project's BUILD file at `checkout/common/BUILD.bazel`. The overlay
+path and contents then contribute to `checkout.lock`.
+
 The defaults are eight parallel sync jobs and a two-hour timeout per sync
 command. Override them with `jobs` and `timeout`. Set `shallow = True` to
 request shallow history for pinned revisions. This still checks out every
