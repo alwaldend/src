@@ -26,6 +26,10 @@ AL and the repository Android prerequisites. Its
 [provisioning root](tf_setup/README.md) owns the XO VM through the
 shared development identity and its own resource set.
 
+For manual ARM64 Android builds, the [temporary Yandex Cloud builder](yc/README.md)
+has a separate Terraform root and state. It defaults to zero VMs. The builder
+is preemptible, stays outside the runner inventory and requires manual teardown.
+
 The [NAS AppRole project](../nas/approles/src_infra_dev/README.md) owns its
 namespace and cache in independent state using the NAS operator identity;
 VM provisioning only attaches the

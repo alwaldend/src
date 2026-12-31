@@ -25,7 +25,17 @@ module "approle" {
     module.ssh.policy,
     module.dns.policy_name,
     vault_policy.runner.name,
+    vault_policy.yc.name,
   ]
+}
+
+resource "vault_policy" "yc" {
+  name   = "src_infra_dev_yc"
+  policy = <<-EOT
+    path "secrets/data/yandex.cloud/org1/folders/src-infra-dev/account_iam_key" {
+      capabilities = ["read"]
+    }
+  EOT
 }
 
 resource "vault_policy" "runner" {
