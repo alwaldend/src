@@ -31,8 +31,20 @@ func buildUSB(ctx context.Context, image, mtools, kernel, dtb, initrd string) er
 	}
 	defer os.RemoveAll(dir)
 	esp := filepath.Join(dir, "esp.img")
+	// With 512-byte clusters the two FATs need eight bytes per cluster.
+	// Allow 1/32 for metadata and round up to a multiple of 64 MiB.
+	var payload int64
+	for _, path := range []string{kernel, dtb, initrd} {
+		info, err := os.Stat(path)
+		if err != nil {
+			return fmt.Errorf("size USB payload %q: %w", path, err)
+		}
+		payload += info.Size()
+	}
+	const unit = 64 << 20
+	size := fmt.Sprintf("%dM", 64*((payload+payload/32+unit-1)/unit))
 	if err := populateESP(ctx, esp, mtools, [][]string{
-		{"mformat", "-C", "-T", "64M", "-F", "-c", "1", "-H", strconv.Itoa(firstPartitionOffset / 512), "-N", "1", "::"},
+		{"mformat", "-C", "-T", size, "-F", "-c", "1", "-H", strconv.Itoa(firstPartitionOffset / 512), "-N", "1", "::"},
 		{"mmd", "::/EFI", "::/EFI/BOOT"},
 		{"mcopy", kernel, "::/EFI/BOOT/BOOTAA64.EFI"},
 		{"mcopy", dtb, "::/zenbook.dtb"},

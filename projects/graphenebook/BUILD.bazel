@@ -146,16 +146,20 @@ graphenebook_kernel(
 
 _ZENBOOK_IMAGE = "zenbook_kernel/Image"
 
-_ZENBOOK_DTB = "zenbook_kernel/glymur-asus-zenbook-a14-ux3407na.dtb"
+_ZENBOOK_BOARD = "glymur-asus-zenbook-a14-ux3407na.dtb"
+
+_ZENBOOK_DTB = "zenbook_kernel/" + _ZENBOOK_BOARD
+
+_ZENBOOK_CONFIGS = [
+    "arm64.config",
+    "zenbook.config",
+]
 
 graphenebook_kernel(
     name = "zenbook_kernel",
     out = _ZENBOOK_IMAGE,
     build_datetime = _BUILD_DATETIME,
-    configs = [
-        "arm64.config",
-        "zenbook.config",
-    ],
+    configs = _ZENBOOK_CONFIGS,
     dtb = _ZENBOOK_DTB,
     source = _KERNEL_SOURCE,
 )
@@ -186,6 +190,48 @@ _DESKTOP = _ANDROID | {
     "product": "aosp_cf_x86_64_desktop",
     "variant": "userdebug",
 }
+
+graphenebook_build(
+    name = "minidroid_arm64",
+    artifacts = [
+        "target/product/vsoc_arm64_minidroid/ramdisk.img",
+        "target/product/vsoc_arm64_minidroid/system.img",
+        "target/product/vsoc_arm64_minidroid/vendor.img",
+    ],
+    config = _ANDROID | {
+        "product": "aosp_cf_arm64_minidroid",
+        "variant": "userdebug",
+    },
+    goals = [
+        "ramdisk",
+        "systemimage",
+        "vendorimage",
+    ],
+)
+
+_MINIDROID_IMAGE = "zenbook_minidroid_kernel/Image"
+
+_MINIDROID_DTB = "zenbook_minidroid_kernel/" + _ZENBOOK_BOARD
+
+graphenebook_kernel(
+    name = "zenbook_minidroid_kernel",
+    out = _MINIDROID_IMAGE,
+    build_datetime = _BUILD_DATETIME,
+    configs = _ZENBOOK_CONFIGS + ["minidroid.config"],
+    dtb = _MINIDROID_DTB,
+    source = _KERNEL_SOURCE,
+)
+
+graphenebook_usb(
+    name = "zenbook_android_usb",
+    android = ":minidroid_arm64",
+    bootconfig = "zenbook.bootconfig",
+    build_datetime = _BUILD_DATETIME,
+    dtb = _MINIDROID_DTB,
+    fstab = "fstab.zenbook",
+    init = "//projects/graphenebook/cmd/ramboot",
+    kernel = _MINIDROID_IMAGE,
+)
 
 graphenebook_graph(
     name = "graph",

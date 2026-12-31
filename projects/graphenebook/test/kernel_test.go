@@ -50,6 +50,9 @@ func TestKernel(t *testing.T) {
 		"CONFIG_KVM=y", "CONFIG_MODULE_SIG_FORCE=y", `CONFIG_MODULE_SIG_KEY=""`,
 		"CONFIG_RUSTC_VERSION=0", "CONFIG_PAHOLE_VERSION=0",
 	}
+	if flag.NArg() == 1 && bytes.Contains(config, []byte("CONFIG_RTC_DRV_TEST=y")) {
+		t.Error("generic kernel includes a software test clock")
+	}
 	if flag.NArg() == 2 {
 		checkZenbookDTB(t, flag.Arg(1))
 		_, commandLine, _ := bytes.Cut(config, []byte(`CONFIG_CMDLINE="`))

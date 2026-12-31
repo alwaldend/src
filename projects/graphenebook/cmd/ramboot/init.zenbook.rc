@@ -1,0 +1,9 @@
+import /system/etc/init/hw/init.minidroid.rc
+
+# MiniDroid starts logcat for Cuttlefish's /dev/hvc2 during post-fs.
+# Stop it before it enters a restart loop on the laptop.
+on post-fs-data
+    stop seriallogging
+
+on property:sys.boot_completed=1 && property:init.svc.servicemanager=running && property:logd.ready=true && property:init.svc.seriallogging=stopped
+    write /dev/kmsg "GRAPHENEBOOK_ANDROID_READY"

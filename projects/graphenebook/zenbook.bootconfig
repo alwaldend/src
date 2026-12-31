@@ -1,0 +1,5 @@
+kernel.rdinit = /ramboot
+kernel.printk.devkmsg = on
+androidboot.hardware = minidroid
+androidboot.fstab_suffix = zenbook
+androidboot.init_rc = /oem/init.zenbook.rc
