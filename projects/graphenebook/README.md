@@ -59,6 +59,26 @@ source lists exceed the command-line threshold. The Java and Kotlin
 strict dependency checks compare declared and observed jars relative
 to the same source root.
 
+## Extract ASUS Zenbook A14 firmware
+
+On Linux x86-64, build the Snapdragon X2 Elite UX3407NA firmware
+independently of the Android checkout. Bazel downloads the pinned
+[ASUS board support package](https://www.asus.com/supportonly/ux3407na/helpdesk_download/)
+and uses the pinned 7-Zip tool to read it without running the installer.
+
+```sh
+bazel build //projects/graphenebook:zenbook_firmware
+bazel test //projects/graphenebook:zenbook_firmware_test
+```
+
+`bazel-bin/projects/graphenebook/zenbook_firmware/` contains the Linux
+firmware paths for the audio and compute DSPs, Wi-Fi, Bluetooth and video
+decoder. The test checks all 14 paths and SHA-256 hashes against the
+verified ASUS download. The Wi-Fi board file differs from the
+[community reference](https://github.com/chrispouliot/linux-zenbook-a14-arm/blob/8e68cd958a52836bcfda68710a52fa4451c6bf96/firmware-manifest.json).
+Hardware compatibility remains untested. This target leaves the x86-64
+desktop images unchanged.
+
 ## Build the Soong host commands
 
 On Linux x86-64, run the following targets explicitly. Both use the full

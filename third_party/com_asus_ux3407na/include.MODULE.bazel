@@ -1,0 +1,8 @@
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "com_asus_ux3407na",
+    downloaded_file_path = "QualcommBSP.exe",
+    integrity = "sha256-/AJyOUy7Euy2U+8SMq3kKqzAuSzeaXiRzXv4cWR5CFI=",
+    urls = ["https://dlcdnets.asus.com/pub/ASUS/nb/Image/Driver/DriverPackage/53331/SOCPackage_forWebSite_Qualcomm_Z_V1.316.4500.0_53331.exe"],
+)

@@ -9,6 +9,7 @@ load(
     "graphenebook_dev",
     "graphenebook_disk",
     "graphenebook_esp",
+    "graphenebook_firmware",
     "graphenebook_graph",
     "graphenebook_persistent_disk",
     "graphenebook_qemu",
@@ -63,6 +64,34 @@ exports_files([
     "repo.xml",
     "repo.lock.xml",
 ])
+
+# The ASUS INF selects the top-level DSP files. The ADSP/ copies differ.
+_ZENBOOK_DSP = "qcom/glymur/ASUSTeK/UX3407NA/"
+
+graphenebook_firmware(
+    name = "zenbook_firmware",
+    archive = "//third_party/com_asus_ux3407na:bsp",
+    files = {
+        "QualcommBSP/GFX/qcdx8480/qcvss8480.mbn": _ZENBOOK_DSP + "qcvss8480.mbn",
+        "QualcommBSP/NPU/qcnspmcdm8480/cdsp_dtbs.elf": _ZENBOOK_DSP + "cdsp_dtbs.elf",
+        "QualcommBSP/NPU/qcnspmcdm8480/qccdsp8480.mbn": _ZENBOOK_DSP + "qccdsp8480.mbn",
+        "QualcommBSP/Subsystem/qcsubsys_ext_adsp8480/adsp_dtbs.elf": _ZENBOOK_DSP + "adsp_dtbs.elf",
+        "QualcommBSP/Subsystem/qcsubsys_ext_adsp8480/qcadsp8480.mbn": _ZENBOOK_DSP + "qcadsp8480.mbn",
+        "QualcommBSP/WIFI_BT/qcwlancol8480/bdwlan_qcc2072_1p0_ncm820A.elf": "ath12k/QCC2072/hw1.0/board.bin",
+    } | {
+        "QualcommBSP/WIFI_BT/qcbluetooth8480/" + filename: "qca/" + filename
+        for filename in [
+            "hmtbtfw20.tlv",
+            "hmtnv20.b105",
+            "hmtnv20.b107",
+            "hmtnv20.b108",
+            "hmtnv20.b10f",
+            "hmtnv20.b112",
+            "hmtnv20.b3b",
+            "hmtnv20.bin",
+        ]
+    },
+)
 
 _CHECKOUT = "@grapheneos//:checkout.lock"
 
