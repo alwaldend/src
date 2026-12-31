@@ -5,6 +5,7 @@
     - dev_vm
   block:
     - name: Configure Bazel
+      tags: [bazelrc]
       ansible.builtin.copy:
         src: "{{ dev_vm_bazelrc_src }}"
         dest: "{{ dev_vm_bazel_home }}/.bazelrc"

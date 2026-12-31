@@ -35,18 +35,15 @@ tags:
   ```sh
   bazel run //:write_git_hooks
   ```
-- Install android tools:
+- For Android apps, install the [Android tools](/docs/tools/android/) on the build host.
   ```sh
-  ANDROID_HOME="${HOME}/Android/Sdk" \
-    bazel run \
-      --repo_env=ANDROID_HOME= \
-      //tools/android:install
+  export ANDROID_HOME="$HOME/Android/Sdk"
+  bazel run --repo_env=ANDROID_HOME= //tools/android:install
   ```
-  The empty repository environment is required for the first installation so
-  Bazel does not try to load the SDK before `sdkmanager` installs it.
-  Afterwards, export `ANDROID_HOME` and `ANDROID_NDK_HOME`, or set both with
-  `--repo_env` in the ignored `user.bazelrc`. The repository dotfiles export
-  the expected paths.
+  The empty repository setting lets Bazel build the installer before the
+  SDK exists. For native Android targets, set `ANDROID_NDK_HOME` to the
+  installed NDK directory and pass `--config=al_android`
+  to Bazel. The Android tools guide covers persistent host configuration.
 - Setup dotfiles (optional):
   ```sh
   bazel run //projects/dotfiles:install

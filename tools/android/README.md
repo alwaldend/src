@@ -9,6 +9,26 @@ command-line tools for Ansible deployment without bootstrapping Bazel on the
 remote host. It requires a host Java runtime; downloading SDK packages happens
 only when the installed command runs, never in a Bazel build action.
 
+## Native Android builds
+
+Set `ANDROID_HOME` to the SDK root and `ANDROID_NDK_HOME` to the NDK
+directory listed in `packages.txt`. To enable native Android compilation
+for one build, use the root workspace's named configuration.
+
+```sh
+bazel build --config=al_android //third_party/com_github_ggml_org_llama_cpp:arm64_plugin
+```
+
+For repeated builds, add `build --config=al_android` to this checkout's
+ignored `user.bazelrc`. The managed workstation and Forgejo runner already
+enable the configuration in their account settings. Each host supplies
+the SDK and NDK paths. Only this root workspace adds the NDK toolchain
+label, so other workspaces can use the same account settings.
+
+The installer and GrapheneBook packaging utilities can build without a
+local Android installation. Android apps use the SDK toolchain registered
+by `rules_android`.
+
 ## Release manifest versions
 
 Stamped APKs use `STABLE_VERSION` for Android's version name. Build

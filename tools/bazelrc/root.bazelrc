@@ -6,6 +6,8 @@ import %workspace%/tools/bazelrc/project.bazelrc
 build --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 # This build setting belongs only to the root workspace.
 common:ci --//tools/bazel_configs:ci_flag
+# Only this workspace declares the Android NDK repository.
+build:al_android --extra_toolchains=@androidndk//:all
 # Validate skill_library targets whenever they are built.
 build --aspects //tools/rules_skills/skill:defs.bzl%skill_validation_aspect
 build --output_groups=+skill_validation

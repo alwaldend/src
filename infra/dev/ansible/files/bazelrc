@@ -1,7 +1,8 @@
 startup --output_user_root=/var/cache/bazel/output_user_root
 common --repo_env=LOCAL_TOOL_DIR=/var/home/simeonwarrenbot/.cache/alwaldend/tools
-common --repo_env=ANDROID_HOME=/var/home/simeonwarrenbot/Android/Sdk
-common --repo_env=ANDROID_NDK_HOME=/var/home/simeonwarrenbot/Android/Sdk/ndk/29.0.14206865
+common:al_android --repo_env=ANDROID_HOME=/var/home/simeonwarrenbot/Android/Sdk
+common:al_android --repo_env=ANDROID_NDK_HOME=/var/home/simeonwarrenbot/Android/Sdk/ndk/29.0.14206865
+common --config=al_android
 common --disk_cache=/var/cache/bazel/disk_cache
 common --experimental_disk_cache_gc_max_size=700G
 # Share materialized external repositories across output bases so a new
