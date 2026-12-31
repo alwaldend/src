@@ -54,7 +54,10 @@ without the enclosing repository. See `bazel-nested-module` for integration.
 
 ## Choose the mechanism
 
-Inspect the closest existing dependency of the same kind.
+Inspect the closest existing dependency of the same kind. If an upstream
+manifest already pins the source, use its owning lock workflow. For Android
+Repo, generate and check in the lock from the pinned release manifest.
+Avoid duplicating the project's commit in a Bazel repository rule.
 
 - BCR modules use `bazel_dep` in the owning module or include.
 - Standalone release binaries use `rules_binary_toolchain` and a checked-in
@@ -62,8 +65,17 @@ Inspect the closest existing dependency of the same kind.
 - Use `http_archive` or `http_file` for upstream archives or files with an
   immutable HTTPS URL and verified checksum. Prefer these over Git LFS.
   Follow `project-layout` for repository-owned artifact storage.
+- Avoid `git_repository` and `new_git_repository`. They invoke host Git and
+  bypass Bazel's download cache. A temporary archive rate limit is a reason
+  to retry later or locate a verified release artifact. If Git is essential,
+  document why and pin the full commit ID.
 - OCI artifacts use the repository's `rules_oci` pattern and an immutable digest.
 - Language packages use the owning manifest and lockfile workflow.
+
+Distinguish fetching from caching. Bazel fetches external repositories on
+demand and can reuse an existing checkout. To investigate unexpected fetches,
+build an unrelated target with a fresh output base, inspect which repositories
+appeared, then build the consumer and repeat with `--nofetch`.
 
 ## Add a standalone release binary
 

@@ -11,6 +11,17 @@ import (
 func main() {
 	cmd := &cobra.Command{Use: "build", SilenceUsage: true}
 	cmd.AddCommand(&cobra.Command{
+		Use:   "kernel OUTPUT CONFIG SOURCE CLANG TOOLS OPENSSL",
+		Short: "Compile the GrapheneOS ARM64 kernel",
+		Args:  cobra.ExactArgs(6),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := buildKernel(cmd.Context(), args[0], args[1], args[2], args[3], args[4], args[5]); err != nil {
+				return fmt.Errorf("build kernel %q: %w", args[0], err)
+			}
+			return nil
+		},
+	})
+	cmd.AddCommand(&cobra.Command{
 		Use:   "esp OUTPUT MTOOLS BOOTLOADER METADATA",
 		Short: "Build the x86-64 EFI System Partition",
 		Args:  cobra.ExactArgs(4),

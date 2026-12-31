@@ -13,7 +13,8 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 
 git init -q -b main "$work/project"
 echo "synced" >"$work/project/message"
-git -C "$work/project" add message
+echo 'fail("Upstream build rules require another toolchain")' >"$work/project/BUILD.bazel"
+git -C "$work/project" add message BUILD.bazel
 git -C "$work/project" commit -qm fixture
 revision="$(git -C "$work/project" rev-parse HEAD)"
 
@@ -58,14 +59,14 @@ repo_repository(
 MODULE
 done
 
-cp lock.xml "$work/upstream/release.xml"
+sed "/<\/manifest>/i\  <project name=\"unavailable\" revision=\"$revision\" />" lock.xml >"$work/upstream/release.xml"
 git -C "$work/upstream" add release.xml
 git -C "$work/upstream" commit -qm release
 cat >default.xml <<XML
 <manifest>
   <remote name="source" fetch="file://$work/" />
   <submanifest name="android" remote="source" project="upstream"
-    manifest-name="release.xml" path="android"
+    manifest-name="release.xml" path="android" default-groups="name:project"
     revision="$(git -C "$work/upstream" rev-parse HEAD)" />
 </manifest>
 XML
@@ -92,7 +93,37 @@ fetch_checkout() {
 external=$(bazel --max_idle_secs=60 info output_base)/external
 fixture_bazel @first_lock//:repo.lock.xml
 cp "$external"/*+first_lock/repo.lock.xml repo.lock.xml
+if grep -q unavailable repo.lock.xml; then
+    echo "Unselected project in generated lock" >&2
+    exit 1
+fi
 fetch_checkout first
+echo 'exports_files(["message"])' >project.BUILD.bazel
+for project in src unknown; do
+    cat >>MODULE.bazel <<MODULE
+repo.from_file(
+    name = "$project",
+    manifest = "//:default.xml",
+    lock = "//:repo.lock.xml",
+    build_file = "//:project.BUILD.bazel",
+    build_file_project = "$project",
+)
+use_repo(repo, "$project")
+MODULE
+done
+fixture_bazel @src//checkout/src:message
+selected=$(realpath "$external"/*+src)
+cmp project.BUILD.bazel "$selected/checkout/src/BUILD.bazel"
+cmp repo.lock.xml "$selected/manifest.xml"
+if cmp -s "$external"/*+first/checkout.lock "$selected/checkout.lock"; then
+    echo "Project BUILD overlay missing from checkout identity" >&2
+    exit 1
+fi
+if fixture_bazel @unknown//:manifest.xml >"$work/unknown.log" 2>&1; then
+    echo "Accepted an overlay outside the locked projects" >&2
+    exit 1
+fi
+grep -Fq 'not a locked project' "$work/unknown.log"
 cat >local.patch <<'PATCH'
 --- a/checkout/src/message
 +++ b/checkout/src/message

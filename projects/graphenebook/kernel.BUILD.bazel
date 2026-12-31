@@ -1,0 +1,5 @@
+filegroup(
+    name = "source",
+    srcs = glob(["**"]),
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)

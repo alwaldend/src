@@ -15,6 +15,7 @@ go_library(
         "doc.go",
         "esp.go",
         "gpt.go",
+        "kernel.go",
         "main.go",
         "persistent.go",
         "serial.go",

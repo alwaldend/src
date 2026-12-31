@@ -120,6 +120,64 @@ _IMAGE_ATTRS = {
     "_builder": attr.label(default = "//projects/graphenebook/tools/build", executable = True, cfg = "exec"),
 }
 
+def _kernel_impl(ctx):
+    source = ctx.attr.source
+    clang = ctx.attr.clang.label
+    tools = ctx.attr.tools.label
+    args = ctx.actions.args()
+    args.add("kernel").add(ctx.outputs.out).add(ctx.file.config)
+    args.add(source.label.workspace_root + "/" + source.label.package)
+    args.add(clang.workspace_root + "/" + clang.package)
+    args.add(tools.workspace_root + "/" + tools.package)
+    args.add(ctx.file.openssl.path)
+    ctx.actions.run(
+        executable = ctx.executable._builder,
+        arguments = [args],
+        inputs = depset([ctx.file.config], transitive = [source.files]),
+        tools = depset([ctx.file.openssl], transitive = [ctx.attr.clang.files, ctx.attr.headers.files, ctx.attr.tools.files]),
+        outputs = [ctx.outputs.out],
+        env = {
+            "KBUILD_BUILD_HOST": "bazel",
+            "KBUILD_BUILD_TIMESTAMP": "@" + ctx.attr.build_datetime,
+            "KBUILD_BUILD_USER": "graphenebook",
+            "KBUILD_BUILD_VERSION": "1",
+            "LC_ALL": "C",
+            "TZ": "UTC",
+        },
+        mnemonic = "GrapheneBookKernel",
+        progress_message = "Compiling GrapheneOS ARM64 kernel",
+    )
+
+_kernel = rule(
+    implementation = _kernel_impl,
+    attrs = _IMAGE_ATTRS | {
+        "build_datetime": attr.string(mandatory = True),
+        "config": attr.label(mandatory = True, allow_single_file = True),
+        "source": attr.label(mandatory = True),
+        "clang": attr.label(mandatory = True, cfg = "exec"),
+        "headers": attr.label(mandatory = True, cfg = "exec"),
+        "openssl": attr.label(mandatory = True, allow_single_file = True, cfg = "exec"),
+        "tools": attr.label(mandatory = True, cfg = "exec"),
+    },
+)
+
+def graphenebook_kernel(name, out, build_datetime, config, source):
+    """Cross-compile the ARM64 development kernel with the release's Android Clang."""
+    clang = "@grapheneos//checkout/prebuilts/clang/host/linux-x86/clang-r596125"
+    _kernel(
+        name = name,
+        out = out,
+        build_datetime = build_datetime,
+        config = config,
+        source = source,
+        clang = clang + ":glibc_binaries",
+        headers = clang + ":glibc_includes",
+        openssl = "@org_openssl_openssl//:gen_dir",
+        tools = "@grapheneos//checkout/prebuilts/build-tools:linux-x86",
+        **_LINUX
+    )
+    _image_test(name, "test/kernel_test.go", "small", [])
+
 def _esp_impl(ctx):
     return _build_image(ctx, "esp", ctx.executable.mtools, [ctx.file.bootloader, ctx.file.metadata], {
         "SOURCE_DATE_EPOCH": ctx.attr.build_datetime,

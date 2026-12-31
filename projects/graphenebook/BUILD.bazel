@@ -11,6 +11,7 @@ load(
     "graphenebook_esp",
     "graphenebook_firmware",
     "graphenebook_graph",
+    "graphenebook_kernel",
     "graphenebook_persistent_disk",
     "graphenebook_qemu",
     "graphenebook_qemu_pc",
@@ -57,10 +58,19 @@ repo_lock(
     src = "@grapheneos_lock//:repo.lock.xml",
 )
 
+repo_lock(
+    name = "kernel_repo_lock",
+    src = "@grapheneos_kernel_lock//:repo.lock.xml",
+    out = "kernel.repo.lock.xml",
+)
+
 exports_files([
     "absolute-out.patch",
     "grapheneos.BUILD.bazel",
     "gsi.patch",
+    "kernel.BUILD.bazel",
+    "kernel.repo.xml",
+    "kernel.repo.lock.xml",
     "repo.xml",
     "repo.lock.xml",
 ])
@@ -113,6 +123,14 @@ graphenebook_bootstrap(
 )
 
 _BUILD_DATETIME = "1796860800"
+
+graphenebook_kernel(
+    name = "kernel_arm64",
+    out = "kernel_arm64/Image",
+    build_datetime = _BUILD_DATETIME,
+    config = "arm64.config",
+    source = "@grapheneos_kernel//checkout/common:source",
+)
 
 _ANDROID = {
     "build_datetime": _BUILD_DATETIME,

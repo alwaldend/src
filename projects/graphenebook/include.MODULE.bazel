@@ -11,4 +11,12 @@ repo.from_file(
     ],
     shallow = True,
 )
-use_repo(repo, "grapheneos", "grapheneos_lock")
+repo.from_file(
+    name = "grapheneos_kernel",
+    build_file = "//projects/graphenebook:kernel.BUILD.bazel",
+    build_file_project = "common",
+    lock = "//projects/graphenebook:kernel.repo.lock.xml",
+    manifest = "//projects/graphenebook:kernel.repo.xml",
+    shallow = True,
+)
+use_repo(repo, "grapheneos", "grapheneos_kernel", "grapheneos_kernel_lock", "grapheneos_lock")

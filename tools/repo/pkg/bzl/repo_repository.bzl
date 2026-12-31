@@ -62,6 +62,17 @@ def _repo_repository_impl(ctx):
     for patch in ctx.attr.patches:
         identity.append(ctx.read(patch))
         ctx.patch(patch, strip = 1)
+    project = ctx.attr.build_file_project
+    if project:
+        if not ctx.attr.build_file:
+            fail("build_file_project requires build_file")
+        if project not in paths:
+            fail("{} is not a locked project".format(project))
+        build_path = "checkout/" + project + "/BUILD.bazel"
+        identity.append([build_path, overlay])
+        ctx.delete(build_path)
+        ctx.file(build_path, overlay, executable = False)
+        overlay = ""
     ctx.file("checkout.lock", json.encode(identity), executable = False)
     ctx.file("BUILD.bazel", overlay + '\nexports_files(["manifest.xml", "checkout.lock"])\n', executable = False)
     return ctx.repo_metadata(reproducible = True)
@@ -71,6 +82,7 @@ repo_repository = repository_rule(
     doc = "Fetch the pinned projects of a standalone Repo lock into checkout/.",
     attrs = {
         "build_file": attr.label(allow_single_file = True, doc = "Optional BUILD file defining targets over checkout/."),
+        "build_file_project": attr.string(doc = "Install build_file in this locked project path instead of the repository root."),
         "generated_lock": attr.label(allow_single_file = True, doc = "Expected lock generated from a parent manifest."),
         "jobs": attr.int(default = 8, doc = "Parallel sync jobs."),
         "manifest_lock": attr.label(mandatory = True, allow_single_file = True, doc = "Standalone Repo XML with full project commit IDs."),
@@ -111,7 +123,7 @@ def _repo_lock_impl(ctx):
         "--manifest-branch=main",
         "--manifest-depth=1",
         "--no-clone-bundle",
-        "--groups=all",
+        "--groups=" + child["groups"],
         "--platform=none",
         "--no-use-superproject",
     ])
