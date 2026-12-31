@@ -1,0 +1,36 @@
+{
+    "toolchains": [
+        {
+            "name": "sevenzip",
+            "version": "26.07"
+        }
+    ],
+    "archives": [
+        {
+            "toolchain_name": "sevenzip",
+            "toolchain_version": "26.07",
+            "archive_name": "linux_x86_64",
+            "binaries": [
+                {
+                    "name": "sevenzip",
+                    "path": "out/7zzs"
+                }
+            ],
+            "actions": [
+                {
+                    "download_and_extract": {
+                        "url": "https://github.com/ip7z/7zip/releases/download/26.07/7z2607-linux-x64.tar.xz",
+                        "output": "out",
+                        "integrity": "sha256-cnq+Nc4VbabrRcNpRn4tEMoik5tkf+XAEXRdlValVhU="
+                    }
+                }
+            ],
+            "toolchain": {
+                "exec_compatible_with": [
+                    "@platforms//os:linux",
+                    "@platforms//cpu:x86_64"
+                ]
+            }
+        }
+    ]
+}

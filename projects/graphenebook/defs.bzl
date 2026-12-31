@@ -1,5 +1,6 @@
 """Project-local GrapheneBook image rules and development targets."""
 
+load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory")
 load("@aspect_bazel_lib//lib:run_binary.bzl", "run_binary")
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
@@ -20,6 +21,33 @@ def _rootpaths(data):
 def graphenebook_test(name, src, data):
     """Run a smoke test with its declared artifacts as positional arguments."""
     sh_test(name = name, srcs = [src], data = data, args = _rootpaths(data), **_LINUX)
+
+def graphenebook_firmware(name, archive, files):
+    """Extract exact vendor archive members and install them at Linux firmware paths."""
+    extracted = name + "_extracted"
+    run_binary(
+        name = extracted,
+        tool = "//third_party/com_github_ip7z_7zip:sevenzip",
+        srcs = [archive],
+        outs = [extracted + "/" + path for path in files],
+        args = [
+            "x",
+            "-bso0",
+            "-bd",
+            "-y",
+            "-spd",
+            "-o$(RULEDIR)/" + extracted,
+            "$(execpath {})".format(archive),
+        ] + files.keys(),
+        **_LINUX
+    )
+    copy_to_directory(
+        name = name,
+        srcs = [":" + extracted],
+        replace_prefixes = {extracted + "/" + path: dest for path, dest in files.items()},
+        **_LINUX
+    )
+    _image_test(name, "test/firmware_test.go", "small", [])
 
 def graphenebook_boot(name, kernel):
     """Package the kernel and check that unpacking the boot image recovers it."""

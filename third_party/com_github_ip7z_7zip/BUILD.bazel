@@ -1,0 +1,16 @@
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+
+package(transitive_visibility = "//third_party:transitive_consumers")
+
+alias(
+    name = "sevenzip",
+    actual = "@com_github_ip7z_7zip//:sevenzip_binary",
+    tags = ["manual"],
+    visibility = ["//projects/graphenebook:__pkg__"],
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//third_party:__pkg__"],
+)
