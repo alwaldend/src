@@ -69,6 +69,7 @@ filegroup(
 filegroup(
     name = "edk2_arm64",
     srcs = [_QEMU_DATA + "edk2-aarch64-code.fd"],
+    data = [_QEMU_DATA + "vgabios-ramfb.bin"],
     visibility = ["@//projects/graphenebook:__pkg__"],
 )
 

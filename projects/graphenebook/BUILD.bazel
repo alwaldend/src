@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/repo:defs.bzl", "repo_lock")
@@ -58,12 +59,14 @@ docs_filegroup(
 repo_lock(
     name = "repo_lock",
     src = "@grapheneos_lock//:repo.lock.xml",
+    tags = ["manual"],
 )
 
 repo_lock(
     name = "kernel_repo_lock",
     src = "@grapheneos_kernel_lock//:repo.lock.xml",
     out = "kernel.repo.lock.xml",
+    tags = ["manual"],
 )
 
 exports_files([
@@ -302,6 +305,13 @@ graphenebook_usb(
     dtb = _DESKTOP_ARM64_DTB,
     init = "//projects/graphenebook/cmd/ramboot",
     kernel = _DESKTOP_ARM64_IMAGE,
+)
+
+copy_file(
+    name = "zenbook_desktop_usb_prebuilt",
+    src = "@asset_graphenebook_zenbook_desktop_usb//file",
+    out = "prebuilt/zenbook_desktop_usb.img",
+    tags = ["manual"],
 )
 
 graphenebook_graph(

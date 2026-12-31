@@ -48,6 +48,7 @@ load("//tools/repo:defs.bzl", "repo_lock")
 repo_lock(
     name = "repo_lock",
     src = "@grapheneos_lock//:repo.lock.xml",
+    tags = ["manual"],
 )
 ```
 
@@ -56,6 +57,9 @@ Build `:repo_lock` to resolve the XML without editing the workspace. Run
 to compare it with the resolved XML. If the file has a different name,
 set `out` to its package-relative path and use the same file for `lock`
 in the extension.
+
+The optional `tags` apply to the lock, updater and freshness checks.
+Use `manual` to skip manifest resolution in wildcard builds and tests.
 
 The checkout refuses a stale lock before syncing. It verifies all synced
 project revisions, removes Git and Repo metadata, and exposes the input lock

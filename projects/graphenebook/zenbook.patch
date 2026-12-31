@@ -53,6 +53,49 @@
  
  MODULE_DESCRIPTION("QTI TCSRCC Glymur Driver");
  MODULE_LICENSE("GPL");
+--- a/checkout/common/drivers/gpu/drm/sysfb/simpledrm.c
++++ b/checkout/common/drivers/gpu/drm/sysfb/simpledrm.c
+@@ -251 +251 @@
+-	u32 formats[DRM_SYSFB_PLANE_NFORMATS(1)];
++	u32 formats[DRM_SYSFB_PLANE_NFORMATS(1) + 2];
+@@ -828,2 +828,12 @@
+ 	nformats = drm_sysfb_build_fourcc_list(dev, &format->format, 1,
+ 					       sdev->formats, ARRAY_SIZE(sdev->formats));
++	/* Android supplies RGBA or RGBX client targets to the primary plane. */
++	switch (sdev->formats[0]) {
++	case DRM_FORMAT_XRGB8888:
++		sdev->formats[nformats++] = DRM_FORMAT_XBGR8888;
++		fallthrough;
++	case DRM_FORMAT_XBGR8888:
++		sdev->formats[nformats++] = DRM_FORMAT_ABGR8888;
++		break;
++	}
++
+--- a/checkout/common/drivers/gpu/drm/sysfb/drm_sysfb_modeset.c
++++ b/checkout/common/drivers/gpu/drm/sysfb/drm_sysfb_modeset.c
+@@ -263,3 +263,15 @@
+ 		iosys_map_incr(&dst, drm_fb_clip_offset(dst_pitch, dst_format, &dst_clip));
++		if (to_nonalpha_fourcc(fb->format->format) == DRM_FORMAT_XBGR8888) {
++			/* The red/blue swap is symmetric. Scanout ignores alpha. */
++			if (to_nonalpha_fourcc(dst_format->format) == DRM_FORMAT_XRGB8888) {
++				drm_fb_xrgb8888_to_abgr8888(&dst, &dst_pitch, shadow_plane_state->data,
++							    fb, &damage, &shadow_plane_state->fmtcnv_state);
++				continue;
++			}
++			if (to_nonalpha_fourcc(dst_format->format) == DRM_FORMAT_XBGR8888) {
++				drm_fb_memcpy(&dst, &dst_pitch, shadow_plane_state->data, fb, &damage);
++				continue;
++			}
++		}
+ 		drm_fb_blit(&dst, &dst_pitch, dst_format->format, shadow_plane_state->data, fb,
+ 			    &damage, &shadow_plane_state->fmtcnv_state);
+--- a/checkout/common/drivers/gpu/drm/vkms/vkms_drv.c
++++ b/checkout/common/drivers/gpu/drm/vkms/vkms_drv.c
+@@ -82,2 +82,3 @@
+ static const struct drm_driver vkms_driver = {
+-	.driver_features	= DRIVER_MODESET | DRIVER_ATOMIC | DRIVER_GEM,
++	/* MiniGBM clients import buffers without access to the primary card. */
++	.driver_features	= DRIVER_MODESET | DRIVER_ATOMIC | DRIVER_GEM | DRIVER_RENDER,
 --- a/checkout/common/drivers/phy/qualcomm/Kconfig
 +++ b/checkout/common/drivers/phy/qualcomm/Kconfig
 @@ -77,6 +77,17 @@

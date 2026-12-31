@@ -16,12 +16,17 @@ laptop, the display showed `Binder: ok`, `NVMe: nvme0n1` and
 [Android USB image](#build-the-zenbook-android-usb-image) runs ARM64
 MiniDroid in RAM to test Android startup on a Zenbook kernel variant.
 The experimental [ARM64 desktop USB image](#build-the-arm64-desktop-usb-image)
-adds the Android framework and apps for testing with a virtual display.
+adds the Android framework and apps and uses the firmware display.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
 `defs.bzl` build the EFI partitions, desktop disks, USB images and QEMU companion disk
 as separate actions with `tools/build`. The launchers use `tools/dev`, so
 changing a launcher doesn't invalidate the images.
+
+The image, kernel and lock targets are manual. `bazel build //...`,
+`bazel test //...` and `bazel fetch //...` skip both GrapheneOS checkouts
+and their remote manifests. Run the lock tests below explicitly when
+changing a manifest.
 
 ## Update the source lock
 
@@ -280,11 +285,26 @@ The Zenbook's physical display and peripherals need a separate hardware test.
 
 The experimental `:zenbook_desktop_usb` target combines the Zenbook
 kernel and device tree with the GrapheneOS desktop for a RAM-only boot.
-Android reports boot completion in QEMU. The Zenbook panel can show
-boot messages only. The desktop uses a virtual display, and Settings,
-SystemUI and Launcher have crashed during rendering in QEMU.
+Android draws on the display configured by EFI. The UX3407NA reached
+Location services with a clear display and working keyboard and touchpad.
+The rest of setup still needs a hardware test.
 This unsigned development image uses software keys and skips Android
 Verified Boot. It has no installer or persistent user storage.
+
+To get the pinned 2.31 GiB image without checking out GrapheneOS, run
+
+```sh
+bazel build //projects/graphenebook:zenbook_desktop_usb_prebuilt
+```
+
+The portable disk appears at
+`bazel-bin/projects/graphenebook/prebuilt/zenbook_desktop_usb.img`.
+Bazel verifies its SHA-256 digest. A cache miss requires
+[repository bucket access](../../tools/rclone/README.md#read-from-the-repository-bucket).
+`bazel fetch //...` skips this manual target. Bare `bazel fetch` and
+`bazel fetch --all` can download the image and both GrapheneOS source trees.
+
+### Build from source
 
 On Linux x86-64, create a scratch directory on a volume with room for
 the Android build. Keep its absolute path across builds.
@@ -317,18 +337,41 @@ For just the disk, use `bazel build` with the same options and
 - `:zenbook_desktop_kernel` enables extended attributes and POSIX ACLs
   on tmpfs. Android uses them for user identifiers and media directory
   permissions on the volatile `/data` filesystem. The kernel also adds
-  a virtual KMS display and a system DMA buffer heap.
-  [The boot configuration](desktop.bootconfig) selects
-  ANGLE and SwiftShader for software rendering. VKMS takes `fb0` for
-  the virtual display. The console uses `fb1` for EFI boot messages.
-  VKMS exposes a DRM card without a render node. The ARM64 desktop
-  policy lets the graphics allocator open graphics devices to allocate
-  buffers through that card. SELinux stays in enforcing mode.
+  a virtual KMS device and a system DMA buffer heap.
+  VKMS registers first as `card0`. The firmware display uses simpledrm
+  on `card1`. Linux retires the early EFI console when `tty0` takes
+  over. The desktop maps the console to the virtual `fb0` so it
+  cannot write boot messages over Android on `fb1`. The
+  [board init script](cmd/ramboot/init.desktop.rc) selects `card1` for
+  Android's DRM hardware composer before it starts. This boot path
+  expects both devices in that order.
+  The simpledrm primary plane accepts Android's RGBA and RGBX buffers
+  for 32-bit RGB or BGR firmware displays. The kernel copies the updated
+  regions, swapping red and blue when needed. The firmware mode stays
+  fixed. Native Snapdragon modesetting and GPU acceleration remain
+  separate work.
+  The desktop kernel enables the VKMS render node, `/dev/dri/renderD128`.
+  MiniGBM runs inside each app to import graphics buffers. Apps can
+  use this node while SELinux restricts access to the primary display
+  card. The graphics allocator retains its separate device permissions.
   On the UX3407NA the firmware keeps the panel running until Linux
   turns off its unclaimed supply, `VREG_EDP_3P3`. The desktop boot
-  configuration sets `regulator_ignore_unused` to preserve the console
+  configuration sets `regulator_ignore_unused` to preserve the display
   until a panel driver can take over. Leaving other unused supplies
   powered can increase power consumption.
+  The keyboard on I²C19 and touchpad on I²C0 use HID over I²C.
+  The kernel includes the Qualcomm GENI I²C controller, GPI DMA and
+  device-tree HID drivers. Both buses rely on firmware initialization.
+- [The USB boot configuration](desktop.bootconfig) sets
+  `androidboot.graphenebook.software_ui=1` and skips graphics driver
+  preload. On this userdebug boot, ordinary app windows and the SystemUI
+  wallpapers use Android's software canvas. Launcher uses software
+  bitmaps for icon shadows and cached icons. This avoids SwiftShader's
+  JIT in those drawing paths while preserving GrapheneOS executable-memory
+  restrictions. On a software canvas, SystemUI draws the screen without
+  the unlock ripple because its shader requires hardware acceleration.
+  ANGLE and SwiftShader remain available to the compositor.
+  Apps that directly request GPU rendering can still fail.
 - `:zenbook_desktop_usb` packages the kernel and eight read-only EROFS
   partitions. The launcher and Android init use the same vendor fstab.
   The RAM image has no A/B slots or writable `misc` partition. Its boot
@@ -343,14 +386,43 @@ patch reruns Soong. With the same worker directory and configuration,
 Ninja can reuse intermediates across Bazel restarts.
 
 The QEMU test boots a copy through ARM64 EFI with a virtual device tree.
+Only that tree requests the PL011 serial console. The test checks that
+Android detects a USB keyboard and mouse. QEMU does not emulate the
+Zenbook's I²C controllers.
 The [startup script](cmd/ramboot/init.desktop.rc) prints
 `GRAPHENEBOOK_DESKTOP_ZYGOTE_STARTED` when the framework runtime starts.
 `GRAPHENEBOOK_DESKTOP_READY` requires Android boot completion with Zygote
 and SurfaceFlinger running and Cuttlefish's serial logger stopped.
-The test checks that Linux skipped unused regulator cleanup. Only a
-hardware test can confirm that the panel stays on.
-Check the serial log at
-`bazel-testlogs/projects/graphenebook/zenbook_desktop_usb_test/test.outputs/serial.log`.
+The test checks that Linux skipped unused regulator cleanup. It opens
+the render node from the userdebug console with SELinux enforcing and
+rejects UI thread denials on the primary card. After
+`GRAPHENEBOOK_RENDER_READY`, it checks the crash log and requires a
+visible, drawn Setup Wizard window twice, five seconds apart. The
+`GRAPHENEBOOK_SETUP_DRAWN` marker confirms that first window. The test
+also captures QEMU's EFI framebuffer through the monitor and checks for
+the welcome screen's light background, dark text and blue button.
+It presses Next on the welcome and Location services screens.
+`GRAPHENEBOOK_LOCK_PICKER` confirms the screen-lock picker opened and
+Back returned to Location services. The test reopens the picker, confirms
+the choice to skip the lock, skips data restore and presses Start.
+It waits 20 seconds after the launcher takes focus, then checks both
+setup flags, launcher focus and the crash log before printing
+`GRAPHENEBOOK_HOME_READY`.
+See `serial.log` and `firmware.png` under
+`bazel-testlogs/projects/graphenebook/zenbook_desktop_usb_test/test.outputs/`.
+
+On the Zenbook, boot the USB from the firmware boot menu. The last
+message may be `bootconsole [efifb0] disabled`. The screen can stay
+there or go black while Android starts. At the GrapheneOS welcome screen,
+check that no console text returns. Press Tab to move focus, move the
+pointer with the touchpad and click Next. After Location services,
+the desktop offers a PIN or password directly when Android reports no
+face or fingerprint sensor. To continue without a lock, select Not now
+and confirm Skip anyway. On Restore apps & data, select Skip. Press
+Start on the final screen. The first interactive administrator finishes
+both device and user setup because Android runs the system user in the
+background. The USB image uses RAM for user data, so any setup progress
+disappears on reboot.
 
 ## Build the Soong host commands
 

@@ -15,3 +15,7 @@ on property:init.svc.zygote=running
 
 on property:sys.boot_completed=1 && property:init.svc.zygote=running && property:init.svc.surfaceflinger=running && property:init.svc.seriallogging=stopped
     write /dev/kmsg "GRAPHENEBOOK_DESKTOP_READY"
+
+# Route scanout to the EFI framebuffer.
+on init
+    setprop vendor.hwc.drm.device /dev/dri/card1
