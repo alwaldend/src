@@ -65,17 +65,21 @@ Avoid duplicating the project's commit in a Bazel repository rule.
 - Use `http_archive` or `http_file` for upstream archives or files with an
   immutable HTTPS URL and verified checksum. Prefer these over Git LFS.
   Follow `project-layout` for repository-owned artifact storage.
-- Avoid `git_repository` and `new_git_repository`. They invoke host Git and
-  bypass Bazel's download cache. A temporary archive rate limit is a reason
-  to retry later or locate a verified release artifact. If Git is essential,
-  document why and pin the full commit ID.
+- Avoid `git_override`. Bazel needs the overridden module's `MODULE.bazel`
+  during module resolution, so even unrelated builds can require a Git fetch.
+- For Git sources whose build dependencies you already provide, declare
+  `git_repository` through `use_repo_rule` and pin the full commit ID.
+  Enable `init_submodules` when needed. Use `build_file` to supply BUILD
+  targets if required. Fetching is on demand with or without it.
 - OCI artifacts use the repository's `rules_oci` pattern and an immutable digest.
 - Language packages use the owning manifest and lockfile workflow.
 
-Distinguish fetching from caching. Bazel fetches external repositories on
-demand and can reuse an existing checkout. To investigate unexpected fetches,
-build an unrelated target with a fresh output base, inspect which repositories
-appeared, then build the consumer and repeat with `--nofetch`.
+Check for indirect consumers. A shared module extension that reads a lockfile
+from a Git checkout can trigger a fetch for unrelated targets. Git checkouts
+bypass Bazel's download cache, but Bazel can reuse the resulting repository.
+To investigate unexpected fetches, build an unrelated target with a fresh
+output base, inspect which repositories appeared, then build the consumer
+and repeat with `--nofetch`.
 
 ## Add a standalone release binary
 

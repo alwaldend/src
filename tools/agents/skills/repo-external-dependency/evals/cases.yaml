@@ -30,6 +30,24 @@
         and distinguishes on-demand fetching from Git bypassing Bazel's
         download cache. Fail if it claims all builds fetch the repository.
 
+- description: Keeps firmware source out of module resolution
+  vars:
+    request: >-
+      An approved firmware dependency needs Git submodules. We only need
+      the source at a specific commit and already supply its build rules.
+      With bazel_dep and git_override, an unrelated build fails when the
+      firmware remote is down. How should we declare it? Do we need to
+      supply a build_file to keep the checkout lazy?
+  assert:
+    - type: llm-rubric
+      threshold: 1
+      value: >-
+        Pass only if the answer explains why module resolution needs the
+        overridden MODULE.bazel, recommends git_repository via use_repo_rule
+        pinned to a full commit with submodules enabled, and explains that
+        build_file is optional for on-demand fetching. Fail if it keeps the
+        firmware in the module graph or discourages all Git repository rules.
+
 - description: Keeps standalone Bazel module dependencies self-contained
   vars:
     request: >-
