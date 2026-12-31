@@ -63,6 +63,35 @@ func TestDevDispatch(t *testing.T) {
 	if err != nil || cmd == root || cmd.Name() != "qemu-pc" {
 		t.Fatalf("PC command missing: %v", err)
 	}
+	cmd, _, err = root.Find([]string{"qemu-pc-android", "code.fd", "vars.fd", "pc.img", "rutabaga.so"})
+	if err != nil || cmd == root || cmd.Name() != "qemu-pc-android" {
+		t.Fatalf("Android PC command missing: %v", err)
+	}
+}
+
+// TestPCAndroid checks the single NVMe disk and the devices Android needs at startup.
+func TestPCAndroid(t *testing.T) {
+	t.Setenv("DISPLAY", ":1")
+	args := pcAndroidArgs([]string{"code.fd", "vars.fd", "pc,1.img", "lib/rutabaga.so"}, true)
+	for _, want := range []string{
+		"q35,accel=kvm", "if=pflash,unit=0,format=raw,readonly=on,file=code.fd",
+		"if=pflash,unit=1,format=raw,snapshot=on,file=vars.fd",
+		"if=none,id=os,format=raw,snapshot=on,file=pc,,1.img",
+		"nvme,drive=os,serial=graphenebook,bootindex=2",
+		"usb-kbd,bus=xhci.0", "usb-tablet,bus=xhci.0", "user,model=e1000e,restrict=on",
+		"virtio-serial-pci-non-transitional,id=serial,max_ports=31",
+		"socket,fd=3,id=hvc10", "socket,fd=4,id=hvc18", "virtio-rng-pci-non-transitional",
+	} {
+		if !slices.Contains(args, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	devices := strings.Join(args, " ")
+	if strings.Count(devices, "if=none,") != 1 || strings.Contains(devices, "VGA") ||
+		!strings.Contains(devices, "virtio-gpu-rutabaga-pci,") || !strings.Contains(devices, "-display none") ||
+		strings.Count(devices, "virtconsole,bus=serial.0,") != 31 {
+		t.Errorf("unexpected Android PC devices: %s", devices)
+	}
 }
 
 // TestPCBoot checks that the default PC can start the firmware shell without boot media.

@@ -43,6 +43,30 @@ func pcCommand() *cobra.Command {
 	return cmd
 }
 
+// pcAndroidCommand boots the packaged NVMe image with the Cuttlefish guest devices.
+func pcAndroidCommand() *cobra.Command {
+	var headless bool
+	cmd := &cobra.Command{
+		Use:   "qemu-pc-android CODE VARS DISK RUTABAGA",
+		Short: "Boot the single GrapheneBook disk on a Q35 PC",
+		Args:  cobra.ExactArgs(4),
+		RunE: func(cmd *cobra.Command, inputs []string) error {
+			if err := runQEMU(cmd.Context(), pcAndroidArgs(inputs, headless), filepath.Dir(inputs[3])); err != nil {
+				return fmt.Errorf("boot GrapheneBook PC: %w", err)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&headless, "headless", false, "Use only the serial console")
+	return cmd
+}
+
+func pcAndroidArgs(inputs []string, headless bool) []string {
+	args := pcFirmwareArgs(inputs, "file="+qemuPath(inputs[2]), headless, false)
+	// NVMe discovery uses the boot partition UUID. Let Q35 assign PCI slots.
+	return androidDevices(args, "", "")
+}
+
 // pcArgs prioritizes USB over NVMe and leaves media-free boots to the UEFI shell.
 func pcArgs(inputs []string, disk, usb string, headless, fastboot bool) ([]string, error) {
 	if fastboot && disk == "" && usb == "" {
@@ -68,6 +92,19 @@ func pcArgs(inputs []string, disk, usb string, headless, fastboot bool) ([]strin
 	if disk != "" {
 		source = "file=" + qemuPath(disk)
 	}
+	args := pcFirmwareArgs(inputs, source, headless, fastboot)
+	args = append(args, "-device", "VGA")
+	if usb != "" {
+		args = append(args,
+			"-drive", "if=none,id=usb,format=raw,readonly=on,file="+qemuPath(usb),
+			"-device", "usb-storage,bus=xhci.0,drive=usb,bootindex=1",
+		)
+	}
+	return args, nil
+}
+
+// pcFirmwareArgs keeps the OVMF variable store and NVMe writes disposable.
+func pcFirmwareArgs(inputs []string, source string, headless, fastboot bool) []string {
 	args := qemuBaseArgs("q35,accel=kvm", headless)
 	if fastboot {
 		// OVMF connects the NIC driver for boot devices. Keep USB and NVMe first.
@@ -81,7 +118,6 @@ func pcArgs(inputs []string, disk, usb string, headless, fastboot bool) ([]strin
 		"-drive", "if=pflash,unit=1,format=raw,snapshot=on,file="+qemuPath(inputs[1]),
 		"-drive", "if=none,id=os,format=raw,snapshot=on,"+source,
 		"-device", "nvme,drive=os,serial=graphenebook,bootindex=2",
-		"-device", "VGA",
 		"-device", "qemu-xhci,id=xhci",
 		"-device", "usb-kbd,bus=xhci.0",
 		"-device", "usb-tablet,bus=xhci.0",
@@ -89,11 +125,5 @@ func pcArgs(inputs []string, disk, usb string, headless, fastboot bool) ([]strin
 	if !fastboot {
 		args = append(args, "-nic", "user,model=e1000e,restrict=on")
 	}
-	if usb != "" {
-		args = append(args,
-			"-drive", "if=none,id=usb,format=raw,readonly=on,file="+qemuPath(usb),
-			"-device", "usb-storage,bus=xhci.0,drive=usb,bootindex=1",
-		)
-	}
-	return args, nil
+	return args
 }

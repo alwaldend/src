@@ -8,10 +8,10 @@ import (
 	"testing"
 )
 
-// TestESP reads the finished FAT image and checks both files against the locked sources.
+// TestESP checks the firmware entry point and original Android files on the FAT volume.
 func TestESP(t *testing.T) {
-	if flag.NArg() != 4 {
-		t.Fatal("expected image, mtools, bootloader and metadata paths")
+	if flag.NArg() != 4 && flag.NArg() != 5 {
+		t.Fatal("expected image, mtools, bootloader, metadata and optional EFI entry paths")
 	}
 	image, mtools := flag.Arg(0), flag.Arg(1)
 	info, err := os.Stat(image)
@@ -35,7 +35,12 @@ func TestESP(t *testing.T) {
 	if !bytes.Contains(read("minfo", "::"), []byte(`disk type="FAT16`)) {
 		t.Fatal("expected a FAT16 filesystem")
 	}
-	for name, source := range map[string]string{"BOOTX64.EFI": flag.Arg(2), "prebuilt-info.txt": flag.Arg(3)} {
+	files := map[string]string{"BOOTX64.EFI": flag.Arg(2), "prebuilt-info.txt": flag.Arg(3)}
+	if flag.NArg() == 5 {
+		files["GBL.EFI"] = flag.Arg(2)
+		files["BOOTX64.EFI"] = flag.Arg(4)
+	}
+	for name, source := range files {
 		want, err := os.ReadFile(source)
 		if err != nil {
 			t.Fatal(err)

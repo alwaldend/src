@@ -384,9 +384,14 @@ graphenebook_build(
 graphenebook_esp(
     name = "esp",
     out = "android_esp.img",
-    bootloader = "@grapheneos//:gbl_x86_64",
     build_datetime = _BUILD_DATETIME,
-    metadata = "@grapheneos//:gbl_info",
+)
+
+graphenebook_esp(
+    name = "pc_esp",
+    out = "pc/android_esp.img",
+    build_datetime = _BUILD_DATETIME,
+    entry_src = "efi/boot.c",
 )
 
 graphenebook_disk(
@@ -414,7 +419,7 @@ graphenebook_disk(
     out = "graphenebook-pc.img",
     bootconfig = "qemu.bootconfig",
     desktop = ":desktop",
-    esp = ":esp",
+    esp = ":pc_esp",
 )
 
 graphenebook_persistent_disk(
@@ -432,6 +437,13 @@ graphenebook_qemu(
 
 graphenebook_qemu_pc(
     name = "qemu_pc",
+    firmware = "@grapheneos//:ovmf_code",
+    variables = "@grapheneos//:ovmf_vars",
+)
+
+graphenebook_qemu_pc(
+    name = "qemu_pc_android",
+    disk = ":pc_disk",
     firmware = "@grapheneos//:ovmf_code",
     variables = "@grapheneos//:ovmf_vars",
 )

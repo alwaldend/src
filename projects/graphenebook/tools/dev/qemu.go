@@ -72,11 +72,21 @@ func qemuArgs(inputs []string, headless bool) ([]string, error) {
 		"-drive", "if=none,id=state,file="+qemuPath(inputs[2])+",format=raw,snapshot=on",
 		"-device", "virtio-blk-pci-non-transitional,drive=os,addr="+inputs[4]+",bootindex=1",
 		"-device", "virtio-blk-pci-non-transitional,drive=state,addr="+inputs[5],
-		"-device", "virtio-gpu-rutabaga-pci,gfxstream-vulkan=on,x-gfxstream-composer=on,hostmem=256M,addr=02,xres=1280,yres=720",
-		"-device", "virtio-serial-pci-non-transitional,id=serial,max_ports=31,addr=03",
-		"-device", "virtio-rng-pci-non-transitional",
+	)
+	args = androidDevices(args, ",addr=02", ",addr=03")
+	args = append(args,
 		"-device", "virtio-keyboard-pci,disable-legacy=on",
 		"-device", "virtio-tablet-pci,disable-legacy=on",
+	)
+	return args, nil
+}
+
+// androidDevices provides the same graphics and control channels on both machines.
+func androidDevices(args []string, gpuAddr, serialAddr string) []string {
+	args = append(args,
+		"-device", "virtio-gpu-rutabaga-pci,gfxstream-vulkan=on,x-gfxstream-composer=on,hostmem=256M"+gpuAddr+",xres=1280,yres=720",
+		"-device", "virtio-serial-pci-non-transitional,id=serial,max_ports=31"+serialAddr,
+		"-device", "virtio-rng-pci-non-transitional",
 	)
 	// U-Boot probes all 31 ports. Keep the Linux hvc numbers stable.
 	for i := range 31 {
@@ -89,7 +99,7 @@ func qemuArgs(inputs []string, headless bool) ([]string, error) {
 		}
 		args = append(args, "-chardev", backend+",id="+id, "-device", "virtconsole,bus=serial.0,chardev="+id)
 	}
-	return args, nil
+	return args
 }
 
 // consolePorts is the order of the inherited sockets for OEM lock and sensor discovery.
