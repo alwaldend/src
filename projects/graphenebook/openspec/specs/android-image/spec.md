@@ -212,3 +212,86 @@ the pinned Android Generic Bootloader on a Q35 development VM.
 
 - **WHEN** a developer boots the PC image in Fastboot or starts the original two-disk guest
 - **THEN** the PC still offers the pinned GBL Fastboot service and the two-disk guest retains its original EFI loader and device layout
+
+### Requirement: ARM64 desktop render device
+
+GrapheneBook SHALL provide a render node for software graphics clients
+on the ARM64 desktop without granting apps access to the primary DRM card.
+
+#### Scenario: Boot with a virtual display
+
+- **WHEN** the ARM64 desktop boots under QEMU with VKMS
+- **THEN** the guest exposes a DRM render device to Android clients
+- **AND** UI rendering threads can initialize the buffer mapper without denied access to the primary card
+- **AND** Android keeps SELinux enforcing
+
+### Requirement: First-run drawing on the ARM64 desktop
+
+The experimental Zenbook USB guest SHALL draw its first-run Android
+window on the EFI display while keeping app memory restrictions intact.
+
+#### Scenario: First boot in QEMU
+
+- **WHEN** the developer boots the ARM64 desktop with a fresh data partition and an EFI framebuffer
+- **THEN** a visible Setup Wizard window finishes drawing after framework startup
+- **AND** SELinux stays enforcing and the system UI avoids the SwiftShader crash loop
+- **AND** the test captures the firmware display independently of Android and checks for the welcome screen
+
+### Requirement: Zenbook desktop display and input
+
+The experimental desktop USB image SHALL keep console writes off the
+Android display after handoff and include the drivers for both built-in
+HID-over-I²C devices.
+
+#### Scenario: Android owns the firmware display
+
+- **WHEN** Android presents Setup Wizard on the Zenbook panel
+- **THEN** the Linux console uses the virtual framebuffer and the EFI boot console has retired
+
+#### Scenario: Built-in input devices
+
+- **WHEN** Linux probes the keyboard and touchpad from the board device tree
+- **THEN** the kernel includes the Qualcomm GENI I²C controller, GPI DMA, HID-over-I²C and input event drivers without loading modules
+
+### Requirement: Desktop setup without biometric sensors
+
+The sensorless desktop SHALL offer Android's screen-lock picker after
+Location services and allow the interactive administrator to finish setup.
+
+#### Scenario: Advance past Location
+
+- **WHEN** the user chooses Next on Location services
+- **THEN** Android shows the credential picker without requesting biometric enrollment
+
+#### Scenario: Choose whether to set a lock
+
+- **WHEN** the user confirms the option to skip setting a lock
+- **THEN** setup advances to the next page
+- **AND** backing out of the picker without confirming returns to Location services
+
+#### Scenario: Finish setup
+
+- **WHEN** the first desktop administrator completes setup with a headless system user
+- **THEN** both device provisioning and setup for the interactive user are complete
+
+#### Scenario: Launcher on the software display
+
+- **WHEN** the administrator finishes setup on a software canvas
+- **THEN** SystemUI draws the underlying content without using the hardware ripple shader
+- **AND** the launcher remains visible
+
+### Requirement: Prebuilt Zenbook desktop image
+
+GrapheneBook SHALL provide the pinned portable Zenbook desktop USB image
+without requiring either GrapheneOS source checkout.
+
+#### Scenario: Retrieve the prebuilt disk
+
+- **WHEN** a developer builds the prebuilt target by name
+- **THEN** the resulting disk matches the pinned SHA-256 digest
+- **AND** the source-built image retains its own output path
+
+#### Scenario: Select routine targets
+
+- **WHEN** a developer builds, tests or fetches targets using `//...`
+- **THEN** GrapheneBook does not request the prebuilt image

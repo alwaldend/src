@@ -66,3 +66,11 @@ repo.overlay(
     project = "common",
 )
 use_repo(repo, "grapheneos", "grapheneos_kernel", "grapheneos_kernel_lock", "grapheneos_lock")
+
+rclone = use_extension("//tools/rclone:extensions.bzl", "rclone")
+rclone.file(
+    name = "asset_graphenebook_zenbook_desktop_usb",
+    integrity = "sha256-AstPteRDEPJ6xtCKBc9r6JcxDVaZRkJDNs3/NrZc+/s=",
+    path = "projects/graphenebook/zenbook_desktop_usb.img",
+)
+use_repo(rclone, "asset_graphenebook_zenbook_desktop_usb")

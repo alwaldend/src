@@ -1,6 +1,7 @@
 kernel.rdinit = /ramboot
 kernel.printk.devkmsg = on
-kernel.fbcon = "map:1"
+# Keep console writes on VKMS. Android owns the firmware framebuffer (fb1).
+kernel.fbcon = "map:0"
 # The firmware drives eDP without a Linux panel driver to claim its supply.
 kernel.regulator_ignore_unused
 androidboot.hardware = cutf_cvm
@@ -14,6 +15,8 @@ androidboot.hardware.hwcomposer = drm
 androidboot.hardware.egl = angle
 androidboot.hardware.vulkan = pastel
 androidboot.hardware.guest_hwui_renderer = skiagl
+androidboot.hardware.guest_disable_renderer_preload = 1
+androidboot.graphenebook.software_ui = 1
 androidboot.opengles.version = 196609
 androidboot.cpuvulkan.version = 4202496
 androidboot.vendor.apex.com.android.hardware.keymint = com.android.hardware.keymint.rust_nonsecure

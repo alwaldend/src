@@ -103,3 +103,144 @@
    #define global __attribute__((noinline))
 +  #endif
    #define procedure static __attribute__((noinline))
+--- a/checkout/frameworks/base/graphics/java/android/graphics/HardwareRenderer.java
++++ b/checkout/frameworks/base/graphics/java/android/graphics/HardwareRenderer.java
+@@ -94 +94,6 @@
++    // SwiftShader requires executable mappings that hardened app processes cannot create.
++    @Hide
++    public static final boolean USE_SOFTWARE_UI = android.os.Build.IS_DEBUGGABLE
++            && android.os.SystemProperties.getBoolean("ro.boot.graphenebook.software_ui", false);
++
+     // Keep in sync with DrawFrameTask.h SYNC_* flags
+--- a/checkout/frameworks/base/core/java/android/view/ThreadedRenderer.java
++++ b/checkout/frameworks/base/core/java/android/view/ThreadedRenderer.java
+@@ -192,2 +192,2 @@
+     @Hide
+-    public static boolean sRendererEnabled = true;
++    public static boolean sRendererEnabled = !USE_SOFTWARE_UI;
+--- a/checkout/frameworks/base/packages/SystemUI/src/com/android/systemui/wallpapers/GradientColorWallpaper.kt
++++ b/checkout/frameworks/base/packages/SystemUI/src/com/android/systemui/wallpapers/GradientColorWallpaper.kt
+@@ -53,3 +53,7 @@
+             try {
+-                canvas = surface.lockHardwareCanvas()
++                canvas = if (android.graphics.HardwareRenderer.USE_SOFTWARE_UI) {
++                    surface.lockCanvas(null)
++                } else {
++                    surface.lockHardwareCanvas()
++                }
+                 val destRectF = surfaceHolder.surfaceFrame.toRectF()
+--- a/checkout/frameworks/base/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
++++ b/checkout/frameworks/base/packages/SystemUI/src/com/android/systemui/wallpapers/ImageWallpaper.java
+@@ -291,5 +291,9 @@
+             try {
+-                canvas = mWideColorGamut
+-                        ? surface.lockHardwareWideColorGamutCanvas()
+-                        : surface.lockHardwareCanvas();
++                if (android.graphics.HardwareRenderer.USE_SOFTWARE_UI) {
++                    canvas = surface.lockCanvas(null);
++                } else {
++                    canvas = mWideColorGamut
++                            ? surface.lockHardwareWideColorGamutCanvas()
++                            : surface.lockHardwareCanvas();
++                }
+             } catch (IllegalStateException e) {
+--- a/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/GraphicsUtils.kt
++++ b/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/GraphicsUtils.kt
+@@ -53 +53,2 @@
+     @JvmField var sOnNewBitmapRunnable: Runnable = Runnable {}
++    @JvmField var useHardwareBitmaps = BitmapRenderer.USE_HARDWARE_BITMAP
+--- a/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/BitmapRenderer.java
++++ b/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/BitmapRenderer.java
+@@ -43,3 +43,3 @@
+     static Bitmap createHardwareBitmap(int width, int height, BitmapRenderer renderer) {
+-        if (!USE_HARDWARE_BITMAP) {
++        if (!GraphicsUtils.useHardwareBitmaps) {
+             return createSoftwareBitmap(width, height, renderer);
+--- a/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/cache/BaseIconCache.kt
++++ b/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/cache/BaseIconCache.kt
+@@ -559,3 +559,5 @@
+                             data.size,
+-                            Options().apply { inPreferredConfig = HARDWARE },
++                            Options().apply {
++                                if (GraphicsUtils.useHardwareBitmaps) inPreferredConfig = HARDWARE
++                            },
+                         )!!,
+--- a/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/mono/MonoIconThemeController.kt
++++ b/checkout/frameworks/libs/systemui/iconloaderlib/src/com/android/launcher3/icons/mono/MonoIconThemeController.kt
+@@ -141 +141,2 @@
+         monoBitmap.copyPixelsFromBuffer(this)
++        if (!com.android.launcher3.icons.GraphicsUtils.useHardwareBitmaps) return monoBitmap
+--- a/checkout/packages/apps/Launcher3/quickstep/src/com/android/quickstep/QuickstepProcessInitializer.java
++++ b/checkout/packages/apps/Launcher3/quickstep/src/com/android/quickstep/QuickstepProcessInitializer.java
+@@ -71 +71,4 @@
++        if (ThreadedRenderer.USE_SOFTWARE_UI) {
++            com.android.launcher3.icons.GraphicsUtils.useHardwareBitmaps = false;
++        }
+         super.init(context);
+--- a/checkout/packages/apps/SetupWizard2/java/app/grapheneos/setupwizard/action/SecurityActions.kt
++++ b/checkout/packages/apps/SetupWizard2/java/app/grapheneos/setupwizard/action/SecurityActions.kt
+@@ -5,2 +5,3 @@
+ import android.content.Intent
++import android.content.pm.PackageManager
+ import app.grapheneos.setupwizard.appContext
+@@ -19,3 +20,7 @@
+     fun launchSetup(context: SetupWizardActivity) {
+-        val intent = Intent(ACTION_SETUP_BIOMETRIC)
++        val pm = context.packageManager
++        val useLockPicker = SetupWizard.isZenbookDesktop &&
++            !pm.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT) &&
++            !pm.hasSystemFeature(PackageManager.FEATURE_FACE)
++        val intent = Intent(if (useLockPicker) ACTION_SETUP_LOCK_SCREEN else ACTION_SETUP_BIOMETRIC)
+         SetupWizard.startActivityForResult(context, intent)
+--- a/checkout/packages/apps/SetupWizard2/java/app/grapheneos/setupwizard/action/FinishActions.kt
++++ b/checkout/packages/apps/SetupWizard2/java/app/grapheneos/setupwizard/action/FinishActions.kt
+@@ -6,2 +6,3 @@
+ import android.os.Build
++import android.os.UserManager
+ import android.provider.Settings
+@@ -12,2 +13,3 @@
+ import app.grapheneos.setupwizard.utils.DebugFlags
++import com.google.android.setupcompat.util.WizardManagerHelper
+ 
+@@ -25,4 +27,6 @@
+         // mark completion
+-        if (SetupWizard.isPrimaryUser) {
+-            // not needed in case of secondary user
++        val firstDesktopAdmin = SetupWizard.isZenbookDesktop &&
++            context.getSystemService(UserManager::class.java)!!.isAdminUser &&
++            !WizardManagerHelper.isDeviceProvisioned(context)
++        if (SetupWizard.isPrimaryUser || firstDesktopAdmin) {
+             Settings.Global.putInt(
+--- a/checkout/packages/apps/SetupWizard2/java/app/grapheneos/setupwizard/action/SetupWizard.kt
++++ b/checkout/packages/apps/SetupWizard2/java/app/grapheneos/setupwizard/action/SetupWizard.kt
+@@ -6,2 +6,3 @@
+ import android.content.Intent
++import android.os.SystemProperties
+ import android.os.UserManager
+@@ -113,2 +114,5 @@
+     }
++    val isZenbookDesktop = UserManager.isHeadlessSystemUserMode() &&
++        SystemProperties.get("ro.boot.fstab_suffix") == "zenbook"
++
+     val isSecondaryUser: Boolean by lazy {
+--- a/checkout/packages/apps/Settings/src/com/android/settings/password/SetupChooseLockGeneric.java
++++ b/checkout/packages/apps/Settings/src/com/android/settings/password/SetupChooseLockGeneric.java
+@@ -241,2 +241,5 @@
+                         uploadMetrics(RESULT_SKIP, true /* addScreenInfo */);
++                        if ("zenbook".equals(android.os.SystemProperties.get("ro.boot.fstab_suffix"))) {
++                            requireActivity().setResult(RESULT_SKIP);
++                        }
+                         requireActivity().finish();
+--- a/checkout/frameworks/libs/systemui/surfaceeffects/compose/src/com/android/systemui/surfaceeffects/compose/RippleEffectImpl.kt
++++ b/checkout/frameworks/libs/systemui/surfaceeffects/compose/src/com/android/systemui/surfaceeffects/compose/RippleEffectImpl.kt
+@@ -30,2 +30,3 @@
+ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
++import androidx.compose.ui.graphics.nativeCanvas
+ import androidx.compose.ui.node.DrawModifierNode
+@@ -129,3 +130,5 @@
+         drawContent()
+-        drawRect(shaderBrush, topLeft = Offset.Zero, size = size)
++        if (drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
++            drawRect(shaderBrush, topLeft = Offset.Zero, size = size)
++        }
+     }
