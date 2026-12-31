@@ -15,9 +15,48 @@ import (
 // serialConsole connects the early and normal Linux consoles to QEMU's COM1.
 const serialConsole = "console=ttyS0,115200 earlycon=uart8250,io,0x3f8"
 
-// setSerialConsole edits only the empty command line of Android's boot_img_hdr_v4.
+// pcCommandLine translates the shared Android settings to single-disk boot arguments.
+func pcCommandLine(partition, settings string) (string, error) {
+	if partition != "boot_a" && partition != "boot_b" {
+		return "", fmt.Errorf("invalid boot partition %q", partition)
+	}
+	// GPT stores the first three UUID fields little-endian. Linux exposes text.
+	id := diskGUID(partition)
+	le := binary.LittleEndian
+	uuid := fmt.Sprintf("%08x-%04x-%04x-%x-%x", le.Uint32(id), le.Uint16(id[4:]), le.Uint16(id[6:]), id[8:10], id[10:])
+	args := []string{serialConsole, "androidboot.boot_part_uuid=" + uuid}
+	seen := map[string]bool{
+		"androidboot.boot_part_uuid": true,
+		"androidboot.boot_device":    true,
+		"androidboot.boot_devices":   true,
+	}
+	for line := range strings.Lines(settings) {
+		line = strings.TrimSuffix(line, "\n")
+		if line == "" {
+			continue
+		}
+		key, value, _ := strings.Cut(line, "=")
+		if !strings.HasPrefix(key, "androidboot.") || value == "" || seen[key] {
+			return "", fmt.Errorf("invalid or conflicting PC boot setting %q", key)
+		}
+		// Only plain single-token settings survive both bootconfig and cmdline parsing.
+		for _, c := range line {
+			if c <= ' ' || c > '~' || c == '"' || c == '\'' || c == '\\' {
+				return "", fmt.Errorf("expected a single unquoted boot setting for %q", key)
+			}
+		}
+		seen[key] = true
+		args = append(args, line)
+	}
+	if !seen["androidboot.fstab_suffix"] {
+		return "", errors.New("missing androidboot.fstab_suffix for the PC")
+	}
+	return strings.Join(args, " "), nil
+}
+
+// setBootCommandLine edits only the empty command line of Android's boot_img_hdr_v4.
 // A GKI signature over the payload would also need to be regenerated.
-func setSerialConsole(image []byte) error {
+func setBootCommandLine(image []byte, args string) error {
 	const cmdline, signature = 44, 44 + 1536
 	le := binary.LittleEndian
 	if len(image) < 4096 || string(image[:8]) != "ANDROID!" ||
@@ -27,13 +66,16 @@ func setSerialConsole(image []byte) error {
 	if le.Uint32(image[signature:]) != 0 || len(bytes.Trim(image[cmdline:signature], "\x00")) != 0 {
 		return errors.New("expected no GKI signature and an empty boot command line")
 	}
-	copy(image[cmdline:signature], serialConsole)
+	if len(args) >= signature-cmdline {
+		return fmt.Errorf("boot command line is %d bytes, maximum is %d", len(args), signature-cmdline-1)
+	}
+	copy(image[cmdline:signature], args)
 	return nil
 }
 
-// serialBoot signs a copy of the desktop boot image with the same development key.
+// configuredBoot signs a copy of the desktop boot image with the same development key.
 // The pinned avbtool replaces the existing footer when adding a new one.
-func serialBoot(ctx context.Context, output, tool, key, source string) (err error) {
+func configuredBoot(ctx context.Context, output, tool, key, source, cmdline string) (err error) {
 	args, err := bootSigningArgs(ctx, tool, key, source)
 	if err != nil {
 		return fmt.Errorf("inspect desktop boot image %q: %w", source, err)
@@ -42,12 +84,12 @@ func serialBoot(ctx context.Context, output, tool, key, source string) (err erro
 	if err != nil {
 		return fmt.Errorf("read desktop boot image %q: %w", source, err)
 	}
-	if err := setSerialConsole(image); err != nil {
-		return fmt.Errorf("enable serial output in %q: %w", source, err)
+	if err := setBootCommandLine(image, cmdline); err != nil {
+		return fmt.Errorf("set boot arguments in %q: %w", source, err)
 	}
 	dst, err := os.OpenFile(output, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
-		return fmt.Errorf("create serial boot image %q: %w", output, err)
+		return fmt.Errorf("create boot image %q: %w", output, err)
 	}
 	defer func() {
 		if err != nil {
@@ -56,7 +98,7 @@ func serialBoot(ctx context.Context, output, tool, key, source string) (err erro
 	}()
 	_, writeErr := dst.Write(image)
 	if err := errors.Join(writeErr, dst.Close()); err != nil {
-		return fmt.Errorf("write serial boot image %q: %w", output, err)
+		return fmt.Errorf("write boot image %q: %w", output, err)
 	}
 	sign := exec.CommandContext(ctx, tool, append(args, "--image", output, "--partition_size", strconv.Itoa(len(image)))...)
 	sign.Stderr = os.Stderr

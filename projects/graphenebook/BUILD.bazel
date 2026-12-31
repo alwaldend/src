@@ -209,6 +209,14 @@ graphenebook_disk(
     esp = ":esp",
 )
 
+graphenebook_disk(
+    name = "pc_disk",
+    out = "graphenebook-pc.img",
+    bootconfig = "qemu.bootconfig",
+    desktop = ":desktop",
+    esp = ":esp",
+)
+
 graphenebook_persistent_disk(
     name = "persistent_disk",
     out = "persistent.img",

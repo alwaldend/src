@@ -109,13 +109,17 @@ _esp = rule(
 )
 
 def _disk_impl(ctx):
-    return _build_image(ctx, "disk", ctx.executable._simg2img, [ctx.file.esp] + ctx.files.desktop)
+    images = ctx.files.desktop
+    if ctx.files.boot_slots:
+        images = [img for img in images if img.basename != "boot.img"] + ctx.files.boot_slots
+    return _build_image(ctx, "disk", ctx.executable._simg2img, [ctx.file.esp] + images)
 
 _disk = rule(
     implementation = _disk_impl,
     attrs = _IMAGE_ATTRS | {
         "esp": attr.label(mandatory = True, allow_single_file = True),
         "desktop": attr.label(mandatory = True),
+        "boot_slots": attr.label_list(),
         "_simg2img": attr.label(default = "//third_party/com_github_google_android_cuttlefish:simg2img", executable = True, cfg = "exec"),
     },
 )
@@ -145,11 +149,6 @@ def graphenebook_esp(name, out, bootloader, metadata, build_datetime):
         **_LINUX
     )
     _image_test(name, "test/esp_test.go", "small", [mtools, bootloader, metadata])
-
-def graphenebook_disk(name, out, esp, desktop):
-    """Assemble the raw disk and check its partitions against the input images."""
-    _disk(name = name, out = out, esp = esp, desktop = desktop, **_LINUX)
-    _image_test(name, "test/disk_test.go", "large", [esp, desktop])
 
 def _dev_binary(name, args, data, out = None):
     native_binary(
@@ -202,13 +201,49 @@ def _signed_image(ctx, command, inputs, extra_args = []):
         extra_args = extra_args,
     )
 
-def _serial_desktop_impl(ctx):
-    images = ctx.files.desktop
+def _desktop_boot(images):
     boot = [img for img in images if img.basename == "boot.img"]
     if len(boot) != 1:
         fail("expected one desktop boot.img")
-    _signed_image(ctx, "serial", boot)
-    return [DefaultInfo(files = depset([ctx.outputs.out if img == boot[0] else img for img in images]))]
+    return boot[0]
+
+def _pc_boot_impl(ctx):
+    boot = _desktop_boot(ctx.files.desktop)
+    return _signed_image(ctx, "pcboot", [boot, ctx.file.bootconfig], [ctx.attr.partition])
+
+_pc_boot = rule(
+    implementation = _pc_boot_impl,
+    attrs = _SIGNED_ATTRS | {
+        "desktop": attr.label(mandatory = True),
+        "bootconfig": attr.label(mandatory = True, allow_single_file = True),
+        "partition": attr.string(mandatory = True, values = ["boot_a", "boot_b"]),
+    },
+)
+
+def graphenebook_disk(name, out, esp, desktop, bootconfig = None):
+    """Assemble the desktop disk, optionally signing a PC boot image per GPT slot."""
+    slots = []
+    if bootconfig:
+        for partition in ["boot_a", "boot_b"]:
+            target = name + "_" + partition
+            _pc_boot(
+                name = target,
+                out = name + "/" + partition + ".img",
+                desktop = desktop,
+                bootconfig = bootconfig,
+                partition = partition,
+                **_LINUX
+            )
+            _image_test(target, "test/serial_boot_test.go", "small", [_AVBTOOL, _OPENSSL, _TEST_KEY, desktop])
+            slots.append(":" + target)
+    _disk(name = name, out = out, esp = esp, desktop = desktop, boot_slots = slots, **_LINUX)
+    _image_test(name, "test/disk_test.go", "large", [esp, desktop] + slots + ([bootconfig] if bootconfig else []))
+
+def _serial_desktop_impl(ctx):
+    images = ctx.files.desktop
+    boot = _desktop_boot(images)
+    _signed_image(ctx, "serial", [boot])
+    return [DefaultInfo(files = depset([ctx.outputs.out if img == boot else img for img in images]))]
 
 _serial_desktop = rule(
     implementation = _serial_desktop_impl,

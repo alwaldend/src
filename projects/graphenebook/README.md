@@ -259,6 +259,37 @@ Linux. The standard disk has no serial console after this handoff on Q35.
 Use the [two-disk QEMU profile](#boot-the-desktop-in-qemu) to reach Android
 setup.
 
+### Mount Android from one NVMe disk
+
+Build `:pc_disk` with the same worker settings as the desktop. This
+variant boots without a companion disk. It enables the serial console
+and puts the settings from `qemu.bootconfig` on the kernel command line.
+Each boot slot identifies its own GPT partition with
+`androidboot.boot_part_uuid`, so Android can find `super` even if the
+NVMe controller moves to a different PCI slot.
+
+```sh
+bazel build \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:pc_disk
+bazel run //projects/graphenebook:qemu_pc -- --headless \
+  --disk "$PWD/bazel-bin/projects/graphenebook/graphenebook-pc.img"
+```
+
+Look for `found via partition UUID`, a successful mount of `/system`
+and `init second stage started!`. On Q35, Linux still cannot find the
+ACPI root pointer. GrapheneOS then fails to create its wake alarm
+(`auto_reboot: timer_create failed`) and reboots.
+
+The builder signs both copies of `boot.img` with the desktop development
+key. The shared settings must be plain, unquoted `androidboot.*` assignments,
+one per line. The complete command line must fit in 1,535 bytes. Use
+`:pc_disk_test` to check the settings against the GPT and
+`:pc_disk_boot_a_test` and `:pc_disk_boot_b_test` to verify the signatures
+and original kernel payload.
+
 ### Enter Fastboot over TCP
 
 Use the [raw desktop disk](#build-the-raw-desktop-disk) to start the
@@ -319,9 +350,9 @@ table (`fstab`). It exits and the kernel panics. QEMU exits on guest reset
 and can return status zero even after this failure.
 
 The working two-disk profile supplies `androidboot.fstab_suffix` and boot
-device paths through its companion disk. In a separate Q35 probe, setting
-only `androidboot.fstab_suffix=cf.f2fs.hctr2` let `init` read the table.
-It then failed to find `/dev/block/by-name/super`.
+device paths through its companion disk. The [single-disk PC image](#mount-android-from-one-nvme-disk)
+provides the same mount table selection and uses the boot partition UUID
+for device discovery.
 
 ## Build the Cuttlefish host package
 
