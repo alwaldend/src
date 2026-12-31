@@ -9,15 +9,23 @@ import (
 	"strconv"
 )
 
-// buildESP formats the Cuttlefish FAT16 volume and installs the two Android EFI files.
-func buildESP(ctx context.Context, image, mtools, loader, metadata string) error {
+// buildESP installs Android's bootloader directly or behind a PC-specific EFI entry.
+func buildESP(ctx context.Context, image, mtools, loader, metadata, entry string) error {
+	first := loader
+	if entry != "" {
+		first = entry
+	}
 	// One sector per cluster selects FAT16 at 16 MiB. Fix the otherwise random volume ID.
-	if err := populateESP(ctx, image, mtools, [][]string{
+	steps := [][]string{
 		{"mformat", "-C", "-T", "16M", "-c", "1", "-N", "1", "::"},
 		{"mmd", "::/EFI", "::/EFI/BOOT"},
-		{"mcopy", loader, "::/EFI/BOOT/BOOTX64.EFI"},
+		{"mcopy", first, "::/EFI/BOOT/BOOTX64.EFI"},
 		{"mcopy", metadata, "::/EFI/BOOT/prebuilt-info.txt"},
-	}); err != nil {
+	}
+	if entry != "" {
+		steps = append(steps, []string{"mcopy", loader, "::/EFI/BOOT/GBL.EFI"})
+	}
+	if err := populateESP(ctx, image, mtools, steps); err != nil {
 		return fmt.Errorf("populate Cuttlefish ESP: %w", err)
 	}
 	return nil

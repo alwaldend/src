@@ -19,9 +19,9 @@ The experimental [ARM64 desktop USB image](#build-the-arm64-desktop-usb-image)
 adds the Android framework and apps for testing with a virtual display.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
-`defs.bzl` build the EFI partition, desktop disk, USB images and QEMU companion disk
-as separate actions with `tools/build`. The `:run`, `:qemu` and `:qemu_pc`
-launchers use `tools/dev`, so changing a launcher doesn't invalidate the images.
+`defs.bzl` build the EFI partitions, desktop disks, USB images and QEMU companion disk
+as separate actions with `tools/build`. The launchers use `tools/dev`, so
+changing a launcher doesn't invalidate the images.
 
 ## Update the source lock
 
@@ -549,43 +549,58 @@ bazel run //projects/graphenebook:qemu_pc -- --disk "$PWD/bazel-bin/projects/gra
 The second command requires the [raw desktop disk](#build-the-raw-desktop-disk).
 The EFI loader reports an unlocked, orange boot state and continues to
 Linux. The standard disk has no serial console after this handoff on Q35.
-Use the [two-disk QEMU profile](#boot-the-desktop-in-qemu) to reach Android
-setup.
+For GrapheneOS setup on Q35, use the [single-disk launcher](#boot-android-from-one-nvme-disk).
 
-### Mount Android from one NVMe disk
+### Boot Android from one NVMe disk
 
-Build `:pc_disk` with the same worker settings as the desktop. This
-variant boots without a companion disk. It enables the serial console
-and puts the settings from `qemu.bootconfig` on the kernel command line.
-Each boot slot identifies its own GPT partition with
-`androidboot.boot_part_uuid`, so Android can find `super` even if the
-NVMe controller moves to a different PCI slot.
+Run `:qemu_pc_android` to build `:pc_disk` and boot into GrapheneOS
+setup with OVMF and one NVMe drive. Use the same worker settings as the
+desktop and the [QEMU graphics prerequisites](#boot-the-desktop-in-qemu).
+This profile keeps the PC's USB input and isolated Ethernet. It replaces
+VGA with the virtual GPU and adds the guest control channels used by
+`:qemu`. No companion disk or Cuttlefish host services are required.
 
 ```sh
-bazel build \
+bazel run \
   --//tools/soong:jobs=8 \
   --worker_max_instances=SoongIncremental=1 \
   --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
-  //projects/graphenebook:pc_disk
-bazel run //projects/graphenebook:qemu_pc -- --headless \
-  --disk "$PWD/bazel-bin/projects/graphenebook/graphenebook-pc.img"
+  //projects/graphenebook:qemu_pc_android
 ```
 
-Look for `found via partition UUID`, a successful mount of `/system`
-and `init second stage started!`. On Q35, Linux still cannot find the
-ACPI root pointer. GrapheneOS then fails to create its wake alarm
-(`auto_reboot: timer_create failed`) and reboots.
+Add `-- --headless` for the serial console alone. Press Enter and run
+`getprop sys.boot_completed` to check for `1`. Run `reboot -p` to shut
+down. QEMU discards disk writes and firmware settings on exit.
+
+To build just the raw GPT disk, use `bazel build` with the same flags
+and target `//projects/graphenebook:pc_disk`. The output is
+`bazel-bin/projects/graphenebook/graphenebook-pc.img`. This is a Q35
+development image. Physical PCs and Secure Boot are untested.
+
+The PC EFI partition (`:pc_esp`) starts `efi/boot.c` as `BOOTX64.EFI`.
+It copies OVMF's ACPI root pointer to a reserved page in low memory
+where Linux can discover it through the extended BIOS data area.
+It then starts the original Android bootloader as `GBL.EFI` on the same
+partition. Look for `ACPI: RSDP` and `RTC can wake` on the console.
+GrapheneOS needs the wake alarm to finish startup.
+
+Both slots enable the serial console and put the settings from
+`qemu.bootconfig` on the kernel command line. Each boot slot identifies
+its own GPT partition with `androidboot.boot_part_uuid`, so Android can
+find `super` even if the NVMe controller moves to a different PCI slot.
 
 The builder signs both copies of `boot.img` with the desktop development
 key. The shared settings must be plain, unquoted `androidboot.*` assignments,
 one per line. The complete command line must fit in 1,535 bytes. Use
-`:pc_disk_test` to check the settings against the GPT and
+`:pc_esp_test` to check both EFI applications, `:pc_disk_test` to check
+the settings against the GPT and
 `:pc_disk_boot_a_test` and `:pc_disk_boot_b_test` to verify the signatures
 and original kernel payload.
 
 ### Enter Fastboot over TCP
 
-Use the [raw desktop disk](#build-the-raw-desktop-disk) to start the
+Use the [single-disk PC image](#boot-android-from-one-nvme-disk) or the
+[raw desktop disk](#build-the-raw-desktop-disk) to start the
 Generic Bootloader (GBL) before Linux boots. The launcher sends `f` at
 the serial prompt and prints `Fastboot ready at tcp:127.0.0.1:5554`.
 
@@ -643,7 +658,7 @@ table (`fstab`). It exits and the kernel panics. QEMU exits on guest reset
 and can return status zero even after this failure.
 
 The working two-disk profile supplies `androidboot.fstab_suffix` and boot
-device paths through its companion disk. The [single-disk PC image](#mount-android-from-one-nvme-disk)
+device paths through its companion disk. The [single-disk PC image](#boot-android-from-one-nvme-disk)
 provides the same mount table selection and uses the boot partition UUID
 for device discovery.
 

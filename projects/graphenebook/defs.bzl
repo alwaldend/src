@@ -306,8 +306,63 @@ def graphenebook_usb(name, build_datetime, dtb, init, kernel, android = None, fs
         "@grapheneos//:edk2_arm64",
     ], args = args)
 
+def _efi_impl(ctx):
+    # Use the locked Android toolchain for both PE/COFF compilation and linking.
+    tools = {f.basename: f for f in ctx.files._llvm}
+    include = [h.dirname for h in ctx.files._headers if h.path.endswith("/Include/Uefi.h")][0]
+    obj = ctx.actions.declare_file(ctx.label.name + ".obj")
+    ctx.actions.run(
+        executable = tools["clang-23"],
+        tools = ctx.files._llvm,
+        inputs = [ctx.file.src] + ctx.files._headers,
+        outputs = [obj],
+        arguments = [
+            "--target=x86_64-pc-windows-msvc",
+            "-ffreestanding",
+            "-fshort-wchar",
+            "-mno-red-zone",
+            "-fno-stack-protector",
+            "-nostdinc",
+            "-Os",
+            "-Wall",
+            "-Werror",
+            "-I" + include,
+            "-I" + include + "/X64",
+            "-c",
+            ctx.file.src.path,
+            "-o",
+            obj.path,
+        ],
+        mnemonic = "GrapheneBookEFICompile",
+    )
+    ctx.actions.run(
+        executable = tools["lld-link"],
+        tools = ctx.files._llvm,
+        inputs = [obj],
+        outputs = [ctx.outputs.out],
+        arguments = [
+            "/subsystem:efi_application",
+            "/entry:efi_main",
+            "/nodefaultlib",
+            "/timestamp:0",
+            "/out:" + ctx.outputs.out.path,
+            obj.path,
+        ],
+        mnemonic = "GrapheneBookEFILink",
+    )
+
+_efi = rule(
+    implementation = _efi_impl,
+    attrs = {
+        "src": attr.label(allow_single_file = [".c"], mandatory = True),
+        "out": attr.output(mandatory = True),
+        "_headers": attr.label(default = "@grapheneos//:efi_headers"),
+        "_llvm": attr.label(default = "@grapheneos//checkout/prebuilts/clang/host/linux-x86/clang-r614150:common_binaries", cfg = "exec"),
+    },
+)
+
 def _esp_impl(ctx):
-    return _build_image(ctx, "esp", ctx.executable.mtools, [ctx.file.bootloader, ctx.file.metadata], {
+    return _build_image(ctx, "esp", ctx.executable.mtools, [ctx.file.bootloader, ctx.file.metadata] + ctx.files.entry, {
         "SOURCE_DATE_EPOCH": ctx.attr.build_datetime,
         "TZ": "UTC",
     })
@@ -316,6 +371,7 @@ _esp = rule(
     implementation = _esp_impl,
     attrs = _IMAGE_ATTRS | {
         "bootloader": attr.label(mandatory = True, allow_single_file = True),
+        "entry": attr.label(allow_single_file = True),
         "metadata": attr.label(mandatory = True, allow_single_file = True),
         "build_datetime": attr.string(mandatory = True),
         "mtools": attr.label(mandatory = True, executable = True, cfg = "exec"),
@@ -350,18 +406,25 @@ def _image_test(name, src, size, inputs, image = None, args = []):
         **_LINUX
     )
 
-def graphenebook_esp(name, out, bootloader, metadata, build_datetime):
+def graphenebook_esp(name, out, build_datetime, entry_src = None):
     """Format the EFI partition and check its contents against the pinned bootloader."""
+    bootloader = "@grapheneos//:gbl_x86_64"
+    metadata = "@grapheneos//:gbl_info"
+    entry = None
+    if entry_src:
+        _efi(name = name + "_loader", src = entry_src, out = name + ".efi", **_LINUX)
+        entry = ":" + name + "_loader"
     _esp(
         name = name,
         out = out,
         bootloader = bootloader,
+        entry = entry,
         metadata = metadata,
         build_datetime = build_datetime,
         mtools = _MTOOLS,
         **_LINUX
     )
-    _image_test(name, "test/esp_test.go", "small", [_MTOOLS, bootloader, metadata])
+    _image_test(name, "test/esp_test.go", "small", [_MTOOLS, bootloader, metadata] + ([entry] if entry else []))
 
 def _dev_binary(name, args, data, out = None):
     native_binary(
@@ -493,7 +556,15 @@ def graphenebook_qemu(name, firmware, disk, persistent_disk):
         data = data + ["@grapheneos//:qemu_gfxstream"],
     )
 
-def graphenebook_qemu_pc(name, firmware, variables):
-    """Boot a Q35 PC with pinned UEFI firmware and no Android disk dependency."""
+def graphenebook_qemu_pc(name, firmware, variables, disk = None):
+    """Boot the Q35 PC as a firmware probe or with a complete Android NVMe disk."""
     data = [firmware, variables]
+    if disk:
+        data.extend([disk, "@grapheneos//:qemu_rutabaga"])
+        _dev_binary(
+            name = name,
+            args = ["qemu-pc-android"] + _rootpaths(data),
+            data = data + ["@grapheneos//:qemu_gfxstream"],
+        )
+        return
     _dev_binary(name = name, args = ["qemu-pc"] + _rootpaths(data), data = data)

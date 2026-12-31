@@ -83,7 +83,7 @@ func devCommand() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.AddCommand(qemuCommand(), pcCommand())
+	cmd.AddCommand(qemuCommand(), pcCommand(), pcAndroidCommand())
 	return cmd
 }
 

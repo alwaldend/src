@@ -47,11 +47,15 @@ func main() {
 		},
 	})
 	cmd.AddCommand(&cobra.Command{
-		Use:   "esp OUTPUT MTOOLS BOOTLOADER METADATA",
+		Use:   "esp OUTPUT MTOOLS BOOTLOADER METADATA [ENTRY]",
 		Short: "Build the x86-64 EFI System Partition",
-		Args:  cobra.ExactArgs(4),
+		Args:  cobra.RangeArgs(4, 5),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := buildESP(cmd.Context(), args[0], args[1], args[2], args[3]); err != nil {
+			var entry string
+			if len(args) == 5 {
+				entry = args[4]
+			}
+			if err := buildESP(cmd.Context(), args[0], args[1], args[2], args[3], entry); err != nil {
 				return fmt.Errorf("build ESP %q: %w", args[0], err)
 			}
 			return nil

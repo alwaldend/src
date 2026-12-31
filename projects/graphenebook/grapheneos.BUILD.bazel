@@ -1,6 +1,14 @@
 load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@rules_python//python:defs.bzl", "py_binary")
 
+_EFI_INCLUDE = "checkout/external/coreboot/src/vendorcode/intel/edk2/edk2-stable202305/MdePkg/Include"
+
+filegroup(
+    name = "efi_headers",
+    srcs = glob([_EFI_INCLUDE + "/**/*.h"]),
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
 # Match device/generic/goldfish/board/kernel/x86_64.mk in the locked checkout.
 filegroup(
     name = "kernel_x86_64",
