@@ -47,9 +47,24 @@ filegroup(
     visibility = ["@//projects/graphenebook:__pkg__"],
 )
 
-# The Q35 pairing in firmware/60-edk2-x86_64.json uses the i386 variable template.
-_QEMU_DATA = "checkout/device/google/cuttlefish_vmm/qemu/x86_64-linux-gnu/usr/share/qemu/"
+_QEMU = "checkout/device/google/cuttlefish_vmm/qemu/x86_64-linux-gnu/"
 
+_QEMU_DATA = _QEMU + "usr/share/qemu/"
+
+filegroup(
+    name = "qemu_arm64",
+    srcs = [_QEMU + "bin/qemu-system-aarch64"],
+    data = glob([_QEMU + "bin/*.so.*"]),
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+filegroup(
+    name = "edk2_arm64",
+    srcs = [_QEMU_DATA + "edk2-aarch64-code.fd"],
+    visibility = ["@//projects/graphenebook:__pkg__"],
+)
+
+# The Q35 pairing in firmware/60-edk2-x86_64.json uses the i386 variable template.
 filegroup(
     name = "ovmf_code",
     srcs = [_QEMU_DATA + "edk2-x86_64-code.fd"],

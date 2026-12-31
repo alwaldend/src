@@ -25,6 +25,17 @@ func main() {
 	kernel.Flags().StringVar(&dtb, "dtb", "", "Build the Qualcomm device tree named by the output file")
 	cmd.AddCommand(kernel)
 	cmd.AddCommand(&cobra.Command{
+		Use:   "usb OUTPUT MTOOLS KERNEL DTB INITRD",
+		Short: "Build the Zenbook diagnostic USB disk",
+		Args:  cobra.ExactArgs(5),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := buildUSB(cmd.Context(), args[0], args[1], args[2], args[3], args[4]); err != nil {
+				return fmt.Errorf("build USB image %q: %w", args[0], err)
+			}
+			return nil
+		},
+	})
+	cmd.AddCommand(&cobra.Command{
 		Use:   "esp OUTPUT MTOOLS BOOTLOADER METADATA",
 		Short: "Build the x86-64 EFI System Partition",
 		Args:  cobra.ExactArgs(4),

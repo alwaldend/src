@@ -9,11 +9,13 @@ tags:
 
 GrapheneBook targets the x86-64 Cuttlefish desktop and provides separate
 builds of the generic Android system and the ARM64 GrapheneOS kernel.
-The ASUS Zenbook A14 UX3407NA has a development kernel and device tree.
-Booting on physical hardware and installation media are still pending.
+For the ASUS Zenbook A14 UX3407NA, a [diagnostic USB image](#build-the-zenbook-diagnostic-usb-image)
+boots a minimal environment to check the kernel and storage. On the
+laptop, the display showed `Binder: ok`, `NVMe: nvme0n1` and
+`GRAPHENEBOOK_READY` after booting from USB.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
-`defs.bzl` build the EFI partition, desktop disk and QEMU companion disk
+`defs.bzl` build the EFI partition, desktop disk, USB image and QEMU companion disk
 as separate actions with `tools/build`. The `:run`, `:qemu` and `:qemu_pc`
 launchers use `tools/dev`, so changing a launcher doesn't invalidate the images.
 
@@ -131,11 +133,10 @@ bazel test //projects/graphenebook:zenbook_kernel_test
 
 `bazel-bin/projects/graphenebook/zenbook_kernel/` contains the EFI-capable
 `Image` and `glymur-asus-zenbook-a14-ux3407na.dtb`. The latter describes
-the board for the kernel. The EFI stub accepts a `dtb=` command-line
-argument only when UEFI Secure Boot is disabled. A secure boot path
-would need a trusted source for the device tree.
-The test checks the board and SoC identifiers,
-the PCIe and power bindings, and the built-in drivers in the kernel.
+the board for the kernel. When booted via EFI, this kernel expects
+`zenbook.dtb` and `initrd.cpio` at the root of its EFI volume. The test
+checks the board and SoC identifiers, PCIe and power bindings, boot
+arguments and built-in drivers.
 
 Both ARM64 targets share one GrapheneOS 6.18 checkout. The
 [Repo extension](../../tools/repo/README.md) fetches only the upstream
@@ -154,8 +155,60 @@ Only `:zenbook_kernel` layers `zenbook.config` over `arm64.config` and
 compiles the DTB. It builds in the clocks, power controls and PCIe
 drivers needed to reach the NVMe drive. The firmware remains a separate
 `:zenbook_firmware` output. This target supplies no ramdisk, Android
-userspace or boot media. Firmware handoff, storage detection and other
-peripherals still require testing on the laptop.
+userspace or boot media. The USB diagnostics verify storage discovery
+without mounting the internal drive.
+
+## Build the Zenbook diagnostic USB image
+
+On Linux x86-64, build and test the removable disk without connecting
+a USB drive or compiling the Android desktop.
+
+```sh
+bazel build //projects/graphenebook:zenbook_diagnostic_usb
+bazel test //projects/graphenebook:zenbook_kernel_test //projects/graphenebook:zenbook_diagnostic_usb_test
+```
+
+The output is `bazel-bin/projects/graphenebook/zenbook_diagnostic_usb.img`.
+It is a raw GPT disk with one 64 MiB FAT32 EFI System Partition. Its three files
+are the Zenbook kernel at `EFI/BOOT/BOOTAA64.EFI`, the board description
+at `/zenbook.dtb` and the diagnostic initramfs at `/initrd.cpio`. The
+kernel's EFI stub loads both files from that volume. The build uses
+`gen_init_cpio` from the locked kernel to package a static ARM64
+[`/init`](cmd/init/main.go) and the console device.
+
+The image is unsigned and intended only for the UX3407NA. The EFI stub
+accepts the external device tree only when UEFI Secure Boot is disabled.
+To try it on hardware, write the raw image to an expendable USB drive
+with a disk image writer. Verify the destination carefully because
+writing the image replaces the drive's partition table. Select the USB
+drive from the laptop's one-time UEFI boot menu.
+
+Look for `GrapheneBook USB diagnostics` on the display. Init reports
+the kernel, Binder control device, board model and the first NVMe
+namespace detected within five seconds. `GRAPHENEBOOK_READY` means the
+checks finished. Read the individual results, including any errors.
+**The machine restarts 20 seconds after the checks finish.** Remove
+the USB drive at restart to avoid booting it again. Init reads sysfs
+and mounts BinderFS in memory. It never opens or mounts the internal
+drive. The image contains no Android desktop, installer or ASUS firmware
+package.
+
+The Zenbook kernel uses `clk_ignore_unused pd_ignore_unused` to skip
+late shutdown of unclaimed clocks and power domains while testing the
+firmware display. This can increase power use. It also sets `panic=0`
+to keep a panic from triggering an automatic restart. If the screen goes
+black, a restart at the expected time is evidence that init ran. If
+the restart request fails, init reports the error and stays alive.
+
+The USB test compares all three files with the Bazel inputs. It then
+replaces just the DTB in a temporary copy with a marked QEMU `virt`
+device tree. ARM64 EDK2 boots that copy as read-only USB storage.
+The test checks both power management messages, the model marker,
+Binder and an emulated NVMe drive on the serial console. It waits for
+the guest to restart. The transcript is available at
+`bazel-testlogs/projects/graphenebook/zenbook_diagnostic_usb_test/test.outputs/serial.log`.
+This exercises EFI file loading and the initramfs. QEMU uses its own
+virtual display, PCIe controller and SSD.
 
 ## Build the Soong host commands
 
