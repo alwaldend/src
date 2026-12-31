@@ -25,8 +25,19 @@ func main() {
 	kernel.Flags().StringVar(&dtb, "dtb", "", "Build the Qualcomm device tree named by the output file")
 	cmd.AddCommand(kernel)
 	cmd.AddCommand(&cobra.Command{
+		Use:   "ramdisk OUTPUT BOARD_CPIO ANDROID_RAMDISK BOOTCONFIG",
+		Short: "Combine the board files, Android ramdisk and Linux boot configuration",
+		Args:  cobra.ExactArgs(4),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := androidRamdisk(args[0], args[1], args[2], args[3]); err != nil {
+				return fmt.Errorf("build Android ramdisk %q: %w", args[0], err)
+			}
+			return nil
+		},
+	})
+	cmd.AddCommand(&cobra.Command{
 		Use:   "usb OUTPUT MTOOLS KERNEL DTB INITRD",
-		Short: "Build the Zenbook diagnostic USB disk",
+		Short: "Build the Zenbook EFI USB disk",
 		Args:  cobra.ExactArgs(5),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := buildUSB(cmd.Context(), args[0], args[1], args[2], args[3], args[4]); err != nil {

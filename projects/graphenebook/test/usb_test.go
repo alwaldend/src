@@ -1,6 +1,7 @@
 package graphenebook_test
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/binary"
@@ -13,6 +14,12 @@ import (
 	"testing"
 	"time"
 )
+
+// androidBoot selects MiniDroid's boot markers instead of the diagnostic reset.
+var androidBoot = flag.Bool("android", false, "boot Android from the EFI ramdisk")
+
+// androidReady is emitted by Android init when the native services are ready.
+const androidReady = "GRAPHENEBOOK_ANDROID_READY"
 
 // TestUSB inspects the GPT and reads each payload through the finished FAT32 filesystem.
 func TestUSB(t *testing.T) {
@@ -71,7 +78,7 @@ func TestUSB(t *testing.T) {
 // find the fallback executable and the EFI stub must load both boot files.
 func bootUSB(t *testing.T, offset uint64) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 180*time.Second)
 	defer cancel()
 	dir := t.TempDir()
 	stick, dtb := filepath.Join(dir, "usb.img"), filepath.Join(dir, "virt.dtb")
@@ -117,23 +124,67 @@ func bootUSB(t *testing.T, offset uint64) {
 		t.Fatalf("install virtual device tree: %v\n%s", err, out)
 	}
 	vm := exec.CommandContext(ctx, flag.Arg(5), append(args, "-machine", machine)...)
-	// With -no-reboot, QEMU exits when the guest requests a reset.
 	vm.Stderr = os.Stderr
-	serial, waitErr := vm.Output()
+	pipe, err := vm.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := vm.Start(); err != nil {
+		t.Fatal(err)
+	}
+	// With -no-reboot the diagnostics exit on reset. Android stays running.
+	var log strings.Builder
+	scanner := bufio.NewScanner(pipe)
+	for scanner.Scan() {
+		line := scanner.Text()
+		fmt.Fprintln(&log, line)
+		if strings.Contains(line, "Kernel panic") || strings.Contains(line, "GrapheneBook Android boot failed:") ||
+			(*androidBoot && strings.HasSuffix(line, androidReady)) {
+			cancel()
+			break
+		}
+	}
+	if scanner.Err() != nil {
+		cancel()
+	}
+	waitErr := vm.Wait()
+	serial := log.String()
 	if out := os.Getenv("TEST_UNDECLARED_OUTPUTS_DIR"); out != "" {
-		if err := os.WriteFile(filepath.Join(out, "serial.log"), serial, 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(out, "serial.log"), []byte(serial), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if waitErr != nil || bytes.Contains(serial, []byte("Kernel panic")) {
-		t.Fatalf("expected a clean guest restart (QEMU exit %v)\n%s", waitErr, serial)
+	if err := scanner.Err(); err != nil {
+		t.Fatal(err)
 	}
-	remaining := string(serial)
-	for _, marker := range []string{
+	if strings.Contains(serial, "Kernel panic") || (!*androidBoot && waitErr != nil) ||
+		(*androidBoot && !strings.HasSuffix(serial, androidReady+"\n")) {
+		t.Fatalf("unexpected guest termination (QEMU exit %v)\n%s", waitErr, serial)
+	}
+	// QEMU's PL031 masks the lack of an OS-owned alarm on the UX3407NA.
+	// The first alarm-capable software clock is rtc-test.1.
+	if strings.Contains(serial, "rtc-test.1: registered as rtc") != *androidBoot ||
+		(*androidBoot && strings.Contains(serial, "rtc-pl031")) {
+		t.Fatalf("unexpected RTC for Android boot=%t\n%s", *androidBoot, serial)
+	}
+	remaining := serial
+	markers := []string{
+		"Machine model: " + usbModel,
 		"clk: Not disabling unused clocks", "genpd: Not disabling unused power domains",
-		"Binder: ok", "Board: " + usbModel, "NVMe: nvme0n1", "GRAPHENEBOOK_READY",
-		"Restarting in 20s", "reboot: Restarting system",
-	} {
+	}
+	if *androidBoot {
+		markers = append(markers, "GrapheneBook starting Android from RAM",
+			"init first stage started!",
+			"__mount(source=/dev/block/loop0,target=/system,type=ext4)=0",
+			"__mount(source=/dev/block/loop1,target=/vendor,type=ext4)=0",
+			"Loading SELinux policy", "init second stage started!",
+			"Marking APEXd as ready", "started service 'servicemanager'",
+			"VIRTUAL_DEVICE_BOOT_COMPLETED", "GUEST_BUILD_FINGERPRINT:", "/aosp_cf_arm64_minidroid/")
+	} else {
+		markers = append(markers, "Binder: ok", "Board: "+usbModel, "NVMe: nvme0n1",
+			"GRAPHENEBOOK_READY", "Restarting in 20s", "reboot: Restarting system")
+	}
+	for _, marker := range markers {
 		var found bool
 		_, remaining, found = strings.Cut(remaining, marker)
 		if !found {

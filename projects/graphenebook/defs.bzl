@@ -187,26 +187,54 @@ def graphenebook_kernel(name, out, build_datetime, configs, source, dtb = None):
 
 def _initramfs_impl(ctx):
     manifest = ctx.actions.declare_file(ctx.label.name + ".list")
-    ctx.actions.write(manifest, """dir /dev 0755 0 0
+    files = """dir /dev 0755 0 0
 nod /dev/console 0600 0 0 c 5 1
-dir /sys 0755 0 0
+"""
+    inputs = [manifest, ctx.file.init]
+    archive = ctx.outputs.out
+    images = {f.basename: f for f in ctx.files.android}
+    if ctx.attr.android:
+        archive = ctx.actions.declare_file(ctx.label.name + ".board.cpio")
+        inputs.extend([images["system.img"], images["vendor.img"], ctx.file.fstab])
+        files += """nod /dev/loop0 0600 0 0 b 7 0
+nod /dev/loop1 0600 0 0 b 7 1
+dir /oem 0755 0 0
+file /ramboot {} 0755 0 0
+file /fstab.zenbook {} 0444 0 0
+file /system.img {} 0400 0 0
+file /vendor.img {} 0400 0 0
+""".format(ctx.file.init.path, ctx.file.fstab.path, images["system.img"].path, images["vendor.img"].path)
+    else:
+        files += """dir /sys 0755 0 0
 dir /binder 0755 0 0
 file /init {} 0755 0 0
-""".format(ctx.file.init.path))
+""".format(ctx.file.init.path)
+    ctx.actions.write(manifest, files)
     ctx.actions.run(
         executable = ctx.executable._cpio,
-        arguments = ["-t", ctx.attr.build_datetime, "-o", ctx.outputs.out.path, manifest.path],
-        inputs = [manifest, ctx.file.init],
-        outputs = [ctx.outputs.out],
+        arguments = ["-t", ctx.attr.build_datetime, "-o", archive.path, manifest.path],
+        inputs = inputs,
+        outputs = [archive],
         mnemonic = "GrapheneBookInitramfs",
     )
+    if ctx.attr.android:
+        parts = [archive, images["ramdisk.img"], ctx.file.bootconfig]
+        ctx.actions.run(
+            executable = ctx.executable._builder,
+            arguments = ["ramdisk", ctx.outputs.out.path] + [f.path for f in parts],
+            inputs = parts,
+            outputs = [ctx.outputs.out],
+            mnemonic = "GrapheneBookAndroidRamdisk",
+        )
 
 _initramfs = rule(
     implementation = _initramfs_impl,
-    attrs = {
+    attrs = _IMAGE_ATTRS | {
+        "android": attr.label(),
+        "bootconfig": attr.label(allow_single_file = True),
         "build_datetime": attr.string(mandatory = True),
+        "fstab": attr.label(allow_single_file = True),
         "init": attr.label(mandatory = True, allow_single_file = True),
-        "out": attr.output(mandatory = True),
         "_cpio": attr.label(default = ":gen_init_cpio", executable = True, cfg = "exec"),
     },
 )
@@ -230,13 +258,18 @@ _usb = rule(
     },
 )
 
-def graphenebook_usb(name, build_datetime, dtb, init, kernel):
-    """Package the EFI kernel and a diagnostic initramfs on removable media."""
+def graphenebook_usb(name, build_datetime, dtb, init, kernel, android = None, fstab = None, bootconfig = None):
+    """Package the EFI kernel and either diagnostic or Android userspace on removable media."""
+    if bool(android) != bool(fstab) or bool(android) != bool(bootconfig):
+        fail("Android USB boot requires android, fstab and bootconfig together")
     initramfs = name + "_initramfs"
     _initramfs(
         name = initramfs,
         out = initramfs + ".cpio",
+        android = android,
+        bootconfig = bootconfig,
         build_datetime = build_datetime,
+        fstab = fstab,
         init = init,
         **_LINUX
     )
@@ -250,14 +283,14 @@ def graphenebook_usb(name, build_datetime, dtb, init, kernel):
         mtools = _MTOOLS,
         **_LINUX
     )
-    _image_test(name, "test/usb_test.go", "medium", [
+    _image_test(name, "test/usb_test.go", "large" if android else "medium", [
         _MTOOLS,
         kernel,
         dtb,
         ":" + initramfs,
         "@grapheneos//:qemu_arm64",
         "@grapheneos//:edk2_arm64",
-    ])
+    ], args = ["-android"] if android else [])
 
 def _esp_impl(ctx):
     return _build_image(ctx, "esp", ctx.executable.mtools, [ctx.file.bootloader, ctx.file.metadata], {
@@ -291,13 +324,13 @@ _disk = rule(
     },
 )
 
-def _image_test(name, src, size, inputs, image = None):
+def _image_test(name, src, size, inputs, image = None, args = []):
     data = [image or (":" + name)] + inputs
     go_test(
         name = name + "_test",
         size = size,
         srcs = [src],
-        args = _rootpaths(data),
+        args = args + _rootpaths(data),
         data = data,
         rundir = ".",
         **_LINUX

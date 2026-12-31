@@ -12,10 +12,12 @@ builds of the generic Android system and the ARM64 GrapheneOS kernel.
 For the ASUS Zenbook A14 UX3407NA, a [diagnostic USB image](#build-the-zenbook-diagnostic-usb-image)
 boots a minimal environment to check the kernel and storage. On the
 laptop, the display showed `Binder: ok`, `NVMe: nvme0n1` and
-`GRAPHENEBOOK_READY` after booting from USB.
+`GRAPHENEBOOK_READY` after booting from USB. A separate
+[Android USB image](#build-the-zenbook-android-usb-image) runs ARM64
+MiniDroid in RAM to test Android startup on a Zenbook kernel variant.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
-`defs.bzl` build the EFI partition, desktop disk, USB image and QEMU companion disk
+`defs.bzl` build the EFI partition, desktop disk, USB images and QEMU companion disk
 as separate actions with `tools/build`. The `:run`, `:qemu` and `:qemu_pc`
 launchers use `tools/dev`, so changing a launcher doesn't invalidate the images.
 
@@ -138,7 +140,7 @@ the board for the kernel. When booted via EFI, this kernel expects
 checks the board and SoC identifiers, PCIe and power bindings, boot
 arguments and built-in drivers.
 
-Both ARM64 targets share one GrapheneOS 6.18 checkout. The
+All ARM64 kernel targets share one GrapheneOS 6.18 checkout. The
 [Repo extension](../../tools/repo/README.md) fetches only the upstream
 files pinned in `include.MODULE.bazel`. Linux
 [v7.4](https://github.com/torvalds/linux/tree/v7.4/arch/arm64/boot/dts/qcom)
@@ -151,10 +153,10 @@ driver registration and memory allocation to 6.18 and includes the
 [v7.4 PHY register helpers](https://github.com/torvalds/linux/blob/v7.4/drivers/phy/qualcomm/phy-qcom-qmp-common.h)
 in the new driver.
 
-Only `:zenbook_kernel` layers `zenbook.config` over `arm64.config` and
-compiles the DTB. It builds in the clocks, power controls and PCIe
+Both Zenbook kernels layer `zenbook.config` over `arm64.config` and
+compile the DTB. They build in the clocks, power controls and PCIe
 drivers needed to reach the NVMe drive. The firmware remains a separate
-`:zenbook_firmware` output. This target supplies no ramdisk, Android
+`:zenbook_firmware` output. These targets supply no ramdisk, Android
 userspace or boot media. The USB diagnostics verify storage discovery
 without mounting the internal drive.
 
@@ -209,6 +211,68 @@ the guest to restart. The transcript is available at
 `bazel-testlogs/projects/graphenebook/zenbook_diagnostic_usb_test/test.outputs/serial.log`.
 This exercises EFI file loading and the initramfs. QEMU uses its own
 virtual display, PCIe controller and SSD.
+
+## Build the Zenbook Android USB image
+
+This development image starts Android's native services on ARM64. It
+has no graphical desktop, app framework or installer. The x86-64
+Cuttlefish desktop remains a separate build.
+
+On Linux x86-64, use an existing scratch directory and keep the same
+absolute path across builds. The test builds the disk and boots a copy
+in QEMU without needing a physical USB drive.
+
+```sh
+bazel test \
+  --//tools/soong:jobs=8 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:zenbook_android_usb_test
+```
+
+To build just the disk, use `bazel build` with the same options and
+`//projects/graphenebook:zenbook_android_usb`. The output is
+`bazel-bin/projects/graphenebook/zenbook_android_usb.img`.
+
+`:minidroid_arm64` builds `ramdisk.img`, `system.img` and `vendor.img`
+from the locked checkout using `aosp_cf_arm64_minidroid-trunk_staging-userdebug`.
+EFI loads all three into RAM inside `/initrd.cpio`. The
+[`/ramboot` launcher](cmd/ramboot/main.go) attaches the system and vendor
+images to read-only loop devices and executes Android's `/init`. Android
+mounts them using [fstab.zenbook](fstab.zenbook). This development
+path skips Android Verified Boot. MiniDroid keeps
+`/data` in RAM. Boot requires no Linux USB storage driver and mounts
+no internal disk. Changes disappear at power-off.
+
+The UX3407NA reserves the PMIC alarm outside Linux (`qcom,no-alarm`).
+Without an alarm-capable clock, Android init aborts when it creates
+the GrapheneOS auto-reboot timer. Only `:zenbook_minidroid_kernel`
+adds [minidroid.config](minidroid.config) to supply Linux's software
+RTC. **The software clock cannot wake the laptop from suspend.**
+The variant omits the PL031 driver so QEMU's emulated RTC cannot mask
+the missing alarm. The USB test checks which clock registered.
+
+For the UX3407NA, follow the [diagnostic USB instructions](#build-the-zenbook-diagnostic-usb-image)
+for the unsigned image, substituting `zenbook_android_usb.img`. Look
+for **`GRAPHENEBOOK_ANDROID_READY`** on the display. MiniDroid stays
+running after startup. The diagnostic image is the one that prints
+`GRAPHENEBOOK_READY` and restarts automatically.
+
+The [board script](cmd/ramboot/init.zenbook.rc) imports MiniDroid's
+startup script and stops the virtual serial logger that expects
+Cuttlefish's `/dev/hvc2`. MiniDroid prints `VIRTUAL_DEVICE_BOOT_COMPLETED`
+before the Android log daemon is necessarily ready. The board script
+waits for Android boot completion, a running service manager, a ready
+log daemon and a stopped serial logger before printing the final marker.
+In QEMU, `logd` can fail its first start before the runtime APEX is
+available. Android retries it. The log also shows SELinux denials for
+relabeling the loop devices and a missing virtual network interface.
+
+The QEMU test substitutes a virtual device tree as in the diagnostic
+test. It checks both stages of Android init, the mounts, SELinux policy
+loading, APEX activation and the boot messages. It saves the log under
+`bazel-testlogs/projects/graphenebook/zenbook_android_usb_test/test.outputs/serial.log`.
+The Zenbook's physical display and peripherals need a separate hardware test.
 
 ## Build the Soong host commands
 
