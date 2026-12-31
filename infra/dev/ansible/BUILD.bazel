@@ -127,6 +127,7 @@ pkg_files(
         "//tools/android:installer_tar": "files/android-installer.tar.gz",
         "//tools/android:packages.txt": "files/android-packages.txt",
     },
+    visibility = ["//infra/dev/yc:__pkg__"],
 )
 
 pkg_files(

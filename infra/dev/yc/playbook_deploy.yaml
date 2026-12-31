@@ -1,0 +1,63 @@
+- name: Prepare the Fedora Android builder
+  hosts: builder
+  gather_subset: [min]
+  vars:
+    builder_packages:
+      - alsa-lib
+      - gcc-c++
+      - git-core
+      - glibc-devel
+      - hostname
+      - java-latest-openjdk-headless
+      - libdrm
+      - libwayland-server
+      - make
+      - patch
+      - perl-File-Basename
+      - perl-File-Path
+      - perl-FindBin
+      - perl-Getopt-Long
+      - perl-IPC-Open3
+      - perl-Time-HiRes
+      - perl-interpreter
+      - perl-lib
+      - pulseaudio-libs
+      - rsync
+      - unzip
+      - zip
+  tasks:
+    - name: Check for installed build prerequisites
+      ansible.builtin.command:
+        argv: [rpm, -qa, --queryformat, '%{NAME}\n']
+      register: builder_rpms
+      changed_when: false
+      check_mode: false
+
+    # The cloud image lacks the Python DNF bindings and can carry stale
+    # updates metadata. Select a current mirror only for this transaction.
+    - name: Install missing signed Fedora packages
+      become: true
+      ansible.builtin.command:
+        argv: "{{ builder_dnf + builder_packages }}"
+      vars:
+        builder_dnf:
+          - dnf5
+          - --assumeyes
+          - --repo=fedora
+          - --repofrompath=builder-updates,https://mirror.yandex.ru/fedora/linux/updates/$releasever/Everything/$basearch/
+          - --repo=builder-updates
+          - --setopt=builder-updates.gpgcheck=1
+          - --setopt=install_weak_deps=False
+          - install
+      when: builder_packages | difference(builder_rpms.stdout_lines) | length > 0
+      changed_when: true
+
+    - name: Install Android packages as the builder
+      ansible.builtin.import_role:
+        name: alwaldend.main.dev_vm
+        tasks_from: android
+      vars:
+        dev_vm_bazel_user: "{{ ansible_user }}"
+        dev_vm_bazel_home: "{{ ansible_facts.user_dir }}"
+        dev_vm_android_installer_src: android-installer.tar.gz
+        dev_vm_android_packages_src: android-packages.txt

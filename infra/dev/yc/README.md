@@ -45,6 +45,35 @@ is allowed inbound. Use the [shared cloud-init](../../cloud_init/README.md)
 `ansible` account with an authorized key. Verify the SSH host key through a
 trusted channel before connecting. Recheck the address after a stop.
 
+Use the development SSH certificate with a dedicated OpenSSH known hosts
+file. Match the Ed25519 fingerprint to the instance's cloud-init output
+from the [authenticated serial log](https://yandex.cloud/en/docs/compute/operations/vm-info/get-serial-port-output)
+before trusting the key. Keep the file outside version control and use
+its absolute path. Recheck the key and address after recreation.
+
+```sh
+export YC_BUILDER_KNOWN_HOSTS=/absolute/path/to/verified_known_hosts
+bazel run //infra/dev/yc:ssh -- "${BUILDER_IPV4:?}" 'nproc'
+```
+
+Install build prerequisites on the rental with the same verified host file.
+The playbook uses Fedora packages for host utilities, compilation headers
+and the runtime libraries used by QEMU. The [shared Android installer](../../../tools/android/README.md)
+downloads missing SDK and NDK packages on the VM. The playbook only targets
+the temporary builder.
+
+```sh
+export YC_BUILDER_IPV4="${BUILDER_IPV4:?}"
+bazel run //infra/dev/yc:ansible
+```
+
+On the VM, set the paths for Bazel in the build shell.
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/current"
+```
+
 ## End the rental
 
 [Preemption](https://yandex.cloud/en/docs/compute/concepts/preemptible-vm)
