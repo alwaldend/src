@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 )
 
-// buildKernel runs Kbuild out of tree. Only the finished Image leaves the action.
-func buildKernel(ctx context.Context, image, config, source, clang, tools, openssl string) error {
+// buildKernel merges configuration fragments in order and builds the Image and optional DTB.
+func buildKernel(ctx context.Context, image, source, clang, tools, openssl, dtb string, configs []string) error {
 	root, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("locate Bazel execution root: %w", err)
@@ -41,11 +41,18 @@ func buildKernel(ctx context.Context, image, config, source, clang, tools, opens
 		"HOSTPKG_CONFIG=false", "HOSTCFLAGS=-I" + filepath.Join(root, openssl, "include"),
 		"HOSTLDLIBS_sign-file=" + crypto, "HOSTLDLIBS_extract-cert=" + crypto,
 	}
+	mergeArgs := []string{"-m", "-Q", filepath.Join(src, "arch/arm64/configs/gki_defconfig")}
+	for _, config := range configs {
+		mergeArgs = append(mergeArgs, filepath.Join(root, config))
+	}
+	targets := []string{"Image"}
+	if dtb != "" {
+		targets = append(targets, filepath.Join("qcom", filepath.Base(dtb)))
+	}
 	for _, cmd := range []*exec.Cmd{
-		exec.CommandContext(ctx, filepath.Join(src, "scripts/kconfig/merge_config.sh"),
-			"-m", "-Q", filepath.Join(src, "arch/arm64/configs/gki_defconfig"), filepath.Join(root, config)),
+		exec.CommandContext(ctx, filepath.Join(src, "scripts/kconfig/merge_config.sh"), mergeArgs...),
 		exec.CommandContext(ctx, filepath.Join(bin, "make"), append(makeArgs, "olddefconfig")...),
-		exec.CommandContext(ctx, filepath.Join(bin, "make"), append(makeArgs, "Image")...),
+		exec.CommandContext(ctx, filepath.Join(bin, "make"), append(makeArgs, targets...)...),
 	} {
 		cmd.Dir, cmd.Env = out, env
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
@@ -55,6 +62,11 @@ func buildKernel(ctx context.Context, image, config, source, clang, tools, opens
 	}
 	if err := os.Rename(filepath.Join(out, "arch/arm64/boot/Image"), image); err != nil {
 		return fmt.Errorf("publish kernel image: %w", err)
+	}
+	if dtb != "" {
+		if err := os.Rename(filepath.Join(out, "arch/arm64/boot/dts/qcom", filepath.Base(dtb)), dtb); err != nil {
+			return fmt.Errorf("publish device tree: %w", err)
+		}
 	}
 	return nil
 }

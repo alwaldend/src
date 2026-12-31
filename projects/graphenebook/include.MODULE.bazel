@@ -17,6 +17,51 @@ repo.from_file(
     build_file_project = "common",
     lock = "//projects/graphenebook:kernel.repo.lock.xml",
     manifest = "//projects/graphenebook:kernel.repo.xml",
+    patches = ["//projects/graphenebook:zenbook.patch"],
     shallow = True,
+)
+
+# Linux v7.4
+repo.overlay(
+    name = "grapheneos_kernel",
+    base_url = "https://raw.githubusercontent.com/torvalds/linux/87b69755cfd30f028f8f8822a7f1ea88036f7d88/",
+    files = {
+        "arch/arm64/boot/dts/qcom/glymur-asus-zenbook-a14-ux3407na.dts": "sha256-2BDM7QY5f2IeI55e/dXgwSiw+53GkCs3XXXbNQAMIMw=",
+        "arch/arm64/boot/dts/qcom/glymur-ipcc.h": "sha256-IUNa5a9eXV15GpQ9XuyoP7Uu3NuR8n19wkvA7pzYe0c=",
+        "arch/arm64/boot/dts/qcom/glymur.dtsi": "sha256-93H5fSojIioSJZ609gpw2OesdFick2Gh2eWxBR4ieEM=",
+        "arch/arm64/boot/dts/qcom/pmcx0102.dtsi": "sha256-FKeBhdWy0eALZSn5q7C68ZbDRQIok9o1VwXlAuJZQIU=",
+        "arch/arm64/boot/dts/qcom/pmh0101.dtsi": "sha256-7yIpeRNHQxuHVp0N05fAMONm9XCD6QF8hHnwru0Xq1w=",
+        "arch/arm64/boot/dts/qcom/pmh0104-glymur.dtsi": "sha256-CJxeeKo77aQFUHe9zyGhYSCX1WqeotINei2d/wfxH+s=",
+        "arch/arm64/boot/dts/qcom/pmh0110-glymur.dtsi": "sha256-06Y0bAYNj7tJSOK9kuCxWfEQxQCIHVYdKxiFa9uTLe0=",
+        "arch/arm64/boot/dts/qcom/pmk8850.dtsi": "sha256-3esbW2XbT9n+fPqvDLDeoYv3Vd4TsTUFLp3ScpGgNT0=",
+        "arch/arm64/boot/dts/qcom/smb2370.dtsi": "sha256-7wv2XREUIJOIxiiKUw+0Km99nehZYreZ2E4p3V8qiyI=",
+        "drivers/clk/qcom/clk-ref.c": "sha256-Y2SGduX8pN2FDyuH8lIYfvzRz1ZKMp+SY7uHCMR8k2s=",
+        "drivers/clk/qcom/tcsrcc-glymur.c": "sha256-zwr0DRbEiJFQG4CKfYListOg9Z5a/noEZNyslOqZ/pQ=",
+        "drivers/phy/qualcomm/phy-qcom-qmp-pcie-multiphy.c": "sha256-tDr6PYzsiRk/nxYO/vAHgIci+s+Uxa0Xj7+JqwPDIYc=",
+        "drivers/phy/qualcomm/phy-qcom-qmp-pcs-pcie-v6_40.h": "sha256-ZzwxUKlxP9p/tm3cAUuFz4xvxzrkQ6Skny+ZKUR1aCM=",
+        "drivers/phy/qualcomm/phy-qcom-qmp-pcs-v6_40.h": "sha256-tsaOrTjVuEwvP0+LiDnkGI12jr4nZMzKIkzvtsQilKM=",
+        "drivers/phy/qualcomm/phy-qcom-qmp-pcs-v8_50.h": "sha256-ldAS/ymZv+kAlnnH9jAyXt+zTgSAXE6g5JQ6gc2b3CE=",
+        "drivers/phy/qualcomm/phy-qcom-qmp-qserdes-com-pcie-v6_40.h": "sha256-YED0XCF33I/Qg15WF06YSrqm5/eTst5VL2H93PoGxTM=",
+        "drivers/phy/qualcomm/phy-qcom-qmp-qserdes-txrxz-pcie-v6_40.h": "sha256-v5xpdalSJ1M+VgqCoC9sg4YxllTbXIFVOJyL207IktI=",
+        "include/dt-bindings/clock/qcom,glymur-camcc.h": "sha256-9mG4A92Rr8UVGldJEsAcq+RoKCcV7yjF2L0uwGVm+VQ=",
+        "include/dt-bindings/clock/qcom,glymur-evacc.h": "sha256-1SBWW/5DrAU8qu1NNIQVYGM18p6BaizCh2dVjqyVTVE=",
+        "include/dt-bindings/clock/qcom,glymur-gpucc.h": "sha256-9Xu8jP4pSTMWhApIkk246lkqPlT/3iFsl70gJALN59I=",
+        "include/dt-bindings/clock/qcom,glymur-videocc.h": "sha256-Gm9RWESmYAQZYqVthQ3+qZa505rannkXmOsd8dPwVFU=",
+        "include/dt-bindings/clock/qcom,kaanapali-gxclkctl.h": "sha256-t2GabOwDbg8fZxp34AHo4w+Cc5KKDs1dFpOgsz/5t+c=",
+        "include/linux/clk/qcom.h": "sha256-dqu8LDPkR/HuFbNV17YzxL6J1bGB39Gq9dZ/mTj9Too=",
+    },
+    project = "common",
+)
+
+# Linux v7.2
+repo.overlay(
+    name = "grapheneos_kernel",
+    base_url = "https://raw.githubusercontent.com/torvalds/linux/8d3ae59288f1e7d58d76558a6ee96d533bc5019f/",
+    files = {
+        "drivers/pinctrl/qcom/pinctrl-spmi-gpio.c": "sha256-pBUoOW/PPLxZUafuktb35BplsjLYHq42B1TbpGurM0U=",
+        "drivers/regulator/qcom-rpmh-regulator.c": "sha256-eW+VXELcdJFpChSNXSBxGlmvMUulWz7uUe1J849qY9A=",
+        "drivers/spmi/spmi-pmic-arb.c": "sha256-Mg5xtkkV604yvpC0n9ZfEtoiQeh3v09o8MDB60qz4o0=",
+    },
+    project = "common",
 )
 use_repo(repo, "grapheneos", "grapheneos_kernel", "grapheneos_kernel_lock", "grapheneos_lock")

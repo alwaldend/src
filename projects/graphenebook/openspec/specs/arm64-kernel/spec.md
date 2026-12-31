@@ -2,7 +2,8 @@
 
 ## Purpose
 
-GrapheneBook developers can compile and inspect the ARM64 kernel before adding board support.
+GrapheneBook developers can build and inspect the generic ARM64 kernel
+and the Zenbook kernel and device tree.
 
 ## Requirements
 
@@ -22,3 +23,20 @@ ARM64 kernel from the source revision of the locked GrapheneOS release.
 
 - **WHEN** the artifact test receives a different architecture or release
 - **THEN** it fails
+
+### Requirement: Zenbook kernel and device tree
+
+GrapheneBook SHALL build an ARM64 kernel and a compiled device tree for the
+ASUS Zenbook A14 UX3407NA using the locked GrapheneOS kernel with selected
+upstream backports.
+
+#### Scenario: Build the Zenbook artifacts
+
+- **WHEN** a developer builds the Zenbook kernel target on Linux x86-64
+- **THEN** the outputs include an EFI-capable Android kernel and a DTB for the UX3407NA
+- **AND** the kernel includes the Glymur clock, pin control, interconnect and PCIe PHY drivers
+
+#### Scenario: Reject a mismatched board
+
+- **WHEN** the artifact check receives the generic kernel or a different device tree
+- **THEN** the check fails
