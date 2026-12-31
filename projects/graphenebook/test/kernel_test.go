@@ -7,6 +7,8 @@ import (
 	"flag"
 	"io"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -50,9 +52,21 @@ func TestKernel(t *testing.T) {
 	}
 	if flag.NArg() == 2 {
 		checkZenbookDTB(t, flag.Arg(1))
+		_, commandLine, _ := bytes.Cut(config, []byte(`CONFIG_CMDLINE="`))
+		commandLine, _, _ = bytes.Cut(commandLine, []byte{'"'})
+		args := strings.Fields(string(commandLine))
+		for _, arg := range []string{
+			"dtb=/zenbook.dtb", "initrd=/initrd.cpio", "console=tty0",
+			"clk_ignore_unused", "pd_ignore_unused", "panic=0",
+		} {
+			if !slices.Contains(args, arg) {
+				t.Errorf("missing Zenbook boot argument %q", arg)
+			}
+		}
 		options = append(options,
 			"CONFIG_EFI_ARMSTUB_DTB_LOADER=y", "CONFIG_PINCTRL_GLYMUR=y",
 			"CONFIG_SYSFB_SIMPLEFB=y", "CONFIG_DRM_SIMPLEDRM=y",
+			"CONFIG_VT_CONSOLE=y", "CONFIG_FRAMEBUFFER_CONSOLE=y", "CONFIG_DRM_FBDEV_EMULATION=y",
 			"CONFIG_CLK_GLYMUR_GCC=y", "CONFIG_CLK_GLYMUR_TCSRCC=y",
 			"CONFIG_INTERCONNECT_QCOM_GLYMUR=y", "CONFIG_QCOM_RPMHPD=y",
 			"CONFIG_QCOM_PDC=y", "CONFIG_REGULATOR_QCOM_RPMH=y",

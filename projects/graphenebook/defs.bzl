@@ -185,6 +185,80 @@ def graphenebook_kernel(name, out, build_datetime, configs, source, dtb = None):
     )
     _image_test(name, "test/kernel_test.go", "small", [dtb] if dtb else [], image = out)
 
+def _initramfs_impl(ctx):
+    manifest = ctx.actions.declare_file(ctx.label.name + ".list")
+    ctx.actions.write(manifest, """dir /dev 0755 0 0
+nod /dev/console 0600 0 0 c 5 1
+dir /sys 0755 0 0
+dir /binder 0755 0 0
+file /init {} 0755 0 0
+""".format(ctx.file.init.path))
+    ctx.actions.run(
+        executable = ctx.executable._cpio,
+        arguments = ["-t", ctx.attr.build_datetime, "-o", ctx.outputs.out.path, manifest.path],
+        inputs = [manifest, ctx.file.init],
+        outputs = [ctx.outputs.out],
+        mnemonic = "GrapheneBookInitramfs",
+    )
+
+_initramfs = rule(
+    implementation = _initramfs_impl,
+    attrs = {
+        "build_datetime": attr.string(mandatory = True),
+        "init": attr.label(mandatory = True, allow_single_file = True),
+        "out": attr.output(mandatory = True),
+        "_cpio": attr.label(default = ":gen_init_cpio", executable = True, cfg = "exec"),
+    },
+)
+
+_MTOOLS = "//third_party/com_github_google_android_cuttlefish:mtools"
+
+def _usb_impl(ctx):
+    return _build_image(ctx, "usb", ctx.executable.mtools, [ctx.file.kernel, ctx.file.dtb, ctx.file.initramfs], {
+        "SOURCE_DATE_EPOCH": ctx.attr.build_datetime,
+        "TZ": "UTC",
+    })
+
+_usb = rule(
+    implementation = _usb_impl,
+    attrs = _IMAGE_ATTRS | {
+        "build_datetime": attr.string(mandatory = True),
+        "dtb": attr.label(mandatory = True, allow_single_file = True),
+        "initramfs": attr.label(mandatory = True, allow_single_file = True),
+        "kernel": attr.label(mandatory = True, allow_single_file = True),
+        "mtools": attr.label(mandatory = True, executable = True, cfg = "exec"),
+    },
+)
+
+def graphenebook_usb(name, build_datetime, dtb, init, kernel):
+    """Package the EFI kernel and a diagnostic initramfs on removable media."""
+    initramfs = name + "_initramfs"
+    _initramfs(
+        name = initramfs,
+        out = initramfs + ".cpio",
+        build_datetime = build_datetime,
+        init = init,
+        **_LINUX
+    )
+    _usb(
+        name = name,
+        out = name + ".img",
+        build_datetime = build_datetime,
+        dtb = dtb,
+        initramfs = ":" + initramfs,
+        kernel = kernel,
+        mtools = _MTOOLS,
+        **_LINUX
+    )
+    _image_test(name, "test/usb_test.go", "medium", [
+        _MTOOLS,
+        kernel,
+        dtb,
+        ":" + initramfs,
+        "@grapheneos//:qemu_arm64",
+        "@grapheneos//:edk2_arm64",
+    ])
+
 def _esp_impl(ctx):
     return _build_image(ctx, "esp", ctx.executable.mtools, [ctx.file.bootloader, ctx.file.metadata], {
         "SOURCE_DATE_EPOCH": ctx.attr.build_datetime,
@@ -231,17 +305,16 @@ def _image_test(name, src, size, inputs, image = None):
 
 def graphenebook_esp(name, out, bootloader, metadata, build_datetime):
     """Format the EFI partition and check its contents against the pinned bootloader."""
-    mtools = "//third_party/com_github_google_android_cuttlefish:mtools"
     _esp(
         name = name,
         out = out,
         bootloader = bootloader,
         metadata = metadata,
         build_datetime = build_datetime,
-        mtools = mtools,
+        mtools = _MTOOLS,
         **_LINUX
     )
-    _image_test(name, "test/esp_test.go", "small", [mtools, bootloader, metadata])
+    _image_test(name, "test/esp_test.go", "small", [_MTOOLS, bootloader, metadata])
 
 def _dev_binary(name, args, data, out = None):
     native_binary(

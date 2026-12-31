@@ -1,3 +1,4 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
 load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/repo:defs.bzl", "repo_lock")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
@@ -17,6 +18,7 @@ load(
     "graphenebook_qemu_pc",
     "graphenebook_serial_desktop",
     "graphenebook_test",
+    "graphenebook_usb",
 )
 
 package(transitive_visibility = "//projects:transitive_consumers")
@@ -127,6 +129,13 @@ _BUILD_DATETIME = "1796860800"
 
 _KERNEL_SOURCE = "@grapheneos_kernel//checkout/common:source"
 
+cc_binary(
+    name = "gen_init_cpio",
+    srcs = ["@grapheneos_kernel//checkout/common:usr/gen_init_cpio.c"],
+    tags = ["manual"],
+    target_compatible_with = ["@platforms//os:linux"],
+)
+
 graphenebook_kernel(
     name = "kernel_arm64",
     out = "kernel_arm64/Image",
@@ -135,16 +144,28 @@ graphenebook_kernel(
     source = _KERNEL_SOURCE,
 )
 
+_ZENBOOK_IMAGE = "zenbook_kernel/Image"
+
+_ZENBOOK_DTB = "zenbook_kernel/glymur-asus-zenbook-a14-ux3407na.dtb"
+
 graphenebook_kernel(
     name = "zenbook_kernel",
-    out = "zenbook_kernel/Image",
+    out = _ZENBOOK_IMAGE,
     build_datetime = _BUILD_DATETIME,
     configs = [
         "arm64.config",
         "zenbook.config",
     ],
-    dtb = "zenbook_kernel/glymur-asus-zenbook-a14-ux3407na.dtb",
+    dtb = _ZENBOOK_DTB,
     source = _KERNEL_SOURCE,
+)
+
+graphenebook_usb(
+    name = "zenbook_diagnostic_usb",
+    build_datetime = _BUILD_DATETIME,
+    dtb = _ZENBOOK_DTB,
+    init = "//projects/graphenebook/cmd/init",
+    kernel = _ZENBOOK_IMAGE,
 )
 
 _ANDROID = {

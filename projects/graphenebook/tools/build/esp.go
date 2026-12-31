@@ -5,17 +5,50 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
 )
 
 // buildESP formats the Cuttlefish FAT16 volume and installs the two Android EFI files.
 func buildESP(ctx context.Context, image, mtools, loader, metadata string) error {
 	// One sector per cluster selects FAT16 at 16 MiB. Fix the otherwise random volume ID.
-	for _, step := range [][]string{
+	if err := populateESP(ctx, image, mtools, [][]string{
 		{"mformat", "-C", "-T", "16M", "-c", "1", "-N", "1", "::"},
 		{"mmd", "::/EFI", "::/EFI/BOOT"},
 		{"mcopy", loader, "::/EFI/BOOT/BOOTX64.EFI"},
 		{"mcopy", metadata, "::/EFI/BOOT/prebuilt-info.txt"},
-	} {
+	}); err != nil {
+		return fmt.Errorf("populate Cuttlefish ESP: %w", err)
+	}
+	return nil
+}
+
+// buildUSB installs the ARM64 EFI stub and its two boot files on a single GPT volume.
+func buildUSB(ctx context.Context, image, mtools, kernel, dtb, initrd string) error {
+	dir, err := os.MkdirTemp(filepath.Dir(image), "usb-*")
+	if err != nil {
+		return fmt.Errorf("create USB staging directory: %w", err)
+	}
+	defer os.RemoveAll(dir)
+	esp := filepath.Join(dir, "esp.img")
+	if err := populateESP(ctx, esp, mtools, [][]string{
+		{"mformat", "-C", "-T", "64M", "-F", "-c", "1", "-H", strconv.Itoa(firstPartitionOffset / 512), "-N", "1", "::"},
+		{"mmd", "::/EFI", "::/EFI/BOOT"},
+		{"mcopy", kernel, "::/EFI/BOOT/BOOTAA64.EFI"},
+		{"mcopy", dtb, "::/zenbook.dtb"},
+		{"mcopy", initrd, "::/initrd.cpio"},
+	}); err != nil {
+		return fmt.Errorf("populate Zenbook ESP: %w", err)
+	}
+	if err := writeDisk(ctx, image, "zenbook_usb", "", []partition{{name: "android_esp", source: esp}}); err != nil {
+		return fmt.Errorf("assemble Zenbook USB disk: %w", err)
+	}
+	return nil
+}
+
+// populateESP runs the ordered mtools operations on an unmounted volume.
+func populateESP(ctx context.Context, image, mtools string, steps [][]string) error {
+	for _, step := range steps {
 		args := append([]string{"-c", step[0], "-i", image}, step[1:]...)
 		cmd := exec.CommandContext(ctx, mtools, args...)
 		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
