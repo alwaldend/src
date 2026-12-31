@@ -9,7 +9,8 @@ tags:
 
 GrapheneBook targets the x86-64 Cuttlefish desktop and provides separate
 builds of the generic Android system and the ARM64 GrapheneOS kernel.
-Physical desktop hardware and installation media are still pending.
+The ASUS Zenbook A14 UX3407NA has a development kernel and device tree.
+Booting on physical hardware and installation media are still pending.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
 `defs.bzl` build the EFI partition, desktop disk and QEMU companion disk
@@ -117,6 +118,44 @@ control-flow integrity, structure randomization and module signature
 enforcement. The target supplies no module signing key, module package,
 Zenbook device tree or ramdisk. The x86-64 desktop and `:boot` continue
 to use their pinned prebuilt kernels.
+
+## Build the Zenbook kernel
+
+On Linux x86-64, build both artifacts for the Snapdragon X2 Elite
+Zenbook A14 UX3407NA and check their contents.
+
+```sh
+bazel build //projects/graphenebook:zenbook_kernel
+bazel test //projects/graphenebook:zenbook_kernel_test
+```
+
+`bazel-bin/projects/graphenebook/zenbook_kernel/` contains the EFI-capable
+`Image` and `glymur-asus-zenbook-a14-ux3407na.dtb`. The latter describes
+the board for the kernel. The EFI stub accepts a `dtb=` command-line
+argument only when UEFI Secure Boot is disabled. A secure boot path
+would need a trusted source for the device tree.
+The test checks the board and SoC identifiers,
+the PCIe and power bindings, and the built-in drivers in the kernel.
+
+Both ARM64 targets share one GrapheneOS 6.18 checkout. The
+[Repo extension](../../tools/repo/README.md) fetches only the upstream
+files pinned in `include.MODULE.bazel`. Linux
+[v7.4](https://github.com/torvalds/linux/tree/v7.4/arch/arm64/boot/dts/qcom)
+provides the board description, bindings, reference clocks and PCIe PHY.
+The SPMI bus, PMIC GPIO and RPMh regulator drivers come from
+[v7.2](https://github.com/torvalds/linux/tree/v7.2/drivers), which supports
+the power controllers using interfaces available in 6.18.
+The files retain their upstream license headers. `zenbook.patch` adapts
+driver registration and memory allocation to 6.18 and includes the
+[v7.4 PHY register helpers](https://github.com/torvalds/linux/blob/v7.4/drivers/phy/qualcomm/phy-qcom-qmp-common.h)
+in the new driver.
+
+Only `:zenbook_kernel` layers `zenbook.config` over `arm64.config` and
+compiles the DTB. It builds in the clocks, power controls and PCIe
+drivers needed to reach the NVMe drive. The firmware remains a separate
+`:zenbook_firmware` output. This target supplies no ramdisk, Android
+userspace or boot media. Firmware handoff, storage detection and other
+peripherals still require testing on the laptop.
 
 ## Build the Soong host commands
 

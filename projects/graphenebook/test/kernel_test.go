@@ -3,6 +3,7 @@ package graphenebook_test
 import (
 	"bytes"
 	"compress/gzip"
+	"encoding/binary"
 	"flag"
 	"io"
 	"os"
@@ -11,8 +12,8 @@ import (
 
 // TestKernel checks the ARM64 boot header, release and configuration inside Image.
 func TestKernel(t *testing.T) {
-	if flag.NArg() != 1 {
-		t.Fatal("expected an ARM64 Image path")
+	if flag.NArg() != 1 && flag.NArg() != 2 {
+		t.Fatal("expected an ARM64 Image and optionally the Zenbook DTB")
 	}
 	image, err := os.ReadFile(flag.Arg(0))
 	if err != nil {
@@ -40,15 +41,53 @@ func TestKernel(t *testing.T) {
 	if err := reader.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for _, option := range []string{
+	options := []string{
 		"CONFIG_ARM64_4K_PAGES=y", "CONFIG_EFI_STUB=y", "CONFIG_BLK_DEV_INITRD=y",
 		"CONFIG_ANDROID_BINDER_IPC=y", "CONFIG_ANDROID_BINDERFS=y", "CONFIG_BOOT_CONFIG=y",
 		"CONFIG_SECURITY_SELINUX=y", "CONFIG_RANDSTRUCT_FULL=y", "CONFIG_CFI=y",
 		"CONFIG_KVM=y", "CONFIG_MODULE_SIG_FORCE=y", `CONFIG_MODULE_SIG_KEY=""`,
 		"CONFIG_RUSTC_VERSION=0", "CONFIG_PAHOLE_VERSION=0",
-	} {
+	}
+	if flag.NArg() == 2 {
+		checkZenbookDTB(t, flag.Arg(1))
+		options = append(options,
+			"CONFIG_EFI_ARMSTUB_DTB_LOADER=y", "CONFIG_PINCTRL_GLYMUR=y",
+			"CONFIG_SYSFB_SIMPLEFB=y", "CONFIG_DRM_SIMPLEDRM=y",
+			"CONFIG_CLK_GLYMUR_GCC=y", "CONFIG_CLK_GLYMUR_TCSRCC=y",
+			"CONFIG_INTERCONNECT_QCOM_GLYMUR=y", "CONFIG_QCOM_RPMHPD=y",
+			"CONFIG_QCOM_PDC=y", "CONFIG_REGULATOR_QCOM_RPMH=y",
+			"CONFIG_QCOM_CPUCP_MBOX=y", "CONFIG_QCOM_COMMAND_DB=y",
+			"CONFIG_QCOM_RPMH=y", "CONFIG_REGULATOR_FIXED_VOLTAGE=y",
+			"CONFIG_SPMI_MSM_PMIC_ARB=y", "CONFIG_PINCTRL_QCOM_SPMI_PMIC=y",
+			"CONFIG_ARM_SMMU_V3=y", "CONFIG_PHY_QCOM_QMP_PCIE_MULTIPHY=y",
+			"CONFIG_PCIE_QCOM=y", "CONFIG_BLK_DEV_NVME=y",
+		)
+	}
+	for _, option := range options {
 		if !bytes.Contains(config, []byte("\n"+option+"\n")) {
 			t.Errorf("missing %s", option)
+		}
+	}
+}
+
+// checkZenbookDTB checks the flattened device tree header and board bindings.
+func checkZenbookDTB(t *testing.T, path string) {
+	t.Helper()
+	dtb, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dtb) < 40 || binary.BigEndian.Uint32(dtb) != 0xd00dfeed ||
+		int(binary.BigEndian.Uint32(dtb[4:])) != len(dtb) {
+		t.Fatal("invalid flattened device tree header")
+	}
+	for _, compatible := range []string{
+		"asus,zenbook-a14-ux3407na\x00qcom,glymur",
+		"qcom,glymur-pcie\x00qcom,pcie-x1e80100", "qcom,glymur-tcsr",
+		"qcom,glymur-qmp-gen5x8-pcie-phy", "qcom,pmh0101-gpio", "qcom,glymur-spmi-pmic-arb",
+	} {
+		if !bytes.Contains(dtb, []byte(compatible+"\x00")) {
+			t.Errorf("missing device tree compatible %q", compatible)
 		}
 	}
 }

@@ -18,6 +18,35 @@ def _run(ctx, name, args):
         fail("{} failed (exit {}): {}".format(name, result.return_code, result.stderr[-2048:]))
     return result.stdout.strip()
 
+def _overlay_files(ctx, paths):
+    """Fetch pinned files relative to verified projects before patching."""
+    downloads = {}
+    for dest, (project, url, integrity) in ctx.attr.overlays.items():
+        if project not in paths or not dest.startswith(project + "/"):
+            fail("not a locked project: " + project)
+        if not integrity:
+            fail("missing integrity for " + dest)
+        path = ctx.path("checkout").realpath
+        for other in paths:
+            if other.startswith(project + "/") and (dest == other or dest.startswith(other + "/")):
+                fail("overlay crosses into another project: " + dest)
+        for part in dest.split("/"):
+            if part in ["", ".", "..", ".git", ".repo"]:
+                fail("invalid overlay path: " + dest)
+            child = path.get_child(part)
+
+            # A dangling symlink appears in its directory but fails exists.
+            if child.exists:
+                if child.realpath != child:
+                    fail("invalid overlay path: " + dest)
+            elif path.is_dir and child in path.readdir():
+                fail("invalid overlay path: " + dest)
+            path = child
+        if path.is_dir:
+            fail("overlay destination is a directory: " + dest)
+        downloads[dest] = ctx.download(url, path, integrity = integrity, block = False)
+    return {dest: download.wait().integrity for dest, download in downloads.items()}
+
 def _repo_repository_impl(ctx):
     if ctx.attr.jobs < 1 or ctx.attr.timeout < 1:
         fail("jobs and timeout must be positive")
@@ -59,6 +88,8 @@ def _repo_repository_impl(ctx):
     # Keep the upstream manifest intact. Consumers tracking the entire verified
     # checkout also need patch changes to invalidate their action keys.
     identity = [lock]
+    if ctx.attr.overlays:
+        identity.append(_overlay_files(ctx, paths))
     for patch in ctx.attr.patches:
         identity.append(ctx.read(patch))
         ctx.patch(patch, strip = 1)
@@ -86,6 +117,7 @@ repo_repository = repository_rule(
         "generated_lock": attr.label(allow_single_file = True, doc = "Expected lock generated from a parent manifest."),
         "jobs": attr.int(default = 8, doc = "Parallel sync jobs."),
         "manifest_lock": attr.label(mandatory = True, allow_single_file = True, doc = "Standalone Repo XML with full project commit IDs."),
+        "overlays": attr.string_list_dict(doc = "Checkout paths mapped to locked project path, source URL and integrity."),
         "patches": attr.label_list(allow_files = True, doc = "Ordered -p1 patches relative to the repository root."),
         "shallow": attr.bool(doc = "Request shallow project history for the pinned revisions."),
         "timeout": attr.int(default = 7200, doc = "Time limit in seconds for each Repo command."),

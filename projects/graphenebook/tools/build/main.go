@@ -10,17 +10,20 @@ import (
 // main dispatches the image actions declared by GrapheneBook's Bazel targets.
 func main() {
 	cmd := &cobra.Command{Use: "build", SilenceUsage: true}
-	cmd.AddCommand(&cobra.Command{
-		Use:   "kernel OUTPUT CONFIG SOURCE CLANG TOOLS OPENSSL",
+	var dtb string
+	kernel := &cobra.Command{
+		Use:   "kernel OUTPUT SOURCE CLANG TOOLS OPENSSL CONFIG...",
 		Short: "Compile the GrapheneOS ARM64 kernel",
-		Args:  cobra.ExactArgs(6),
+		Args:  cobra.MinimumNArgs(6),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := buildKernel(cmd.Context(), args[0], args[1], args[2], args[3], args[4], args[5]); err != nil {
+			if err := buildKernel(cmd.Context(), args[0], args[1], args[2], args[3], args[4], dtb, args[5:]); err != nil {
 				return fmt.Errorf("build kernel %q: %w", args[0], err)
 			}
 			return nil
 		},
-	})
+	}
+	kernel.Flags().StringVar(&dtb, "dtb", "", "Build the Qualcomm device tree named by the output file")
+	cmd.AddCommand(kernel)
 	cmd.AddCommand(&cobra.Command{
 		Use:   "esp OUTPUT MTOOLS BOOTLOADER METADATA",
 		Short: "Build the x86-64 EFI System Partition",

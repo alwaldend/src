@@ -13,8 +13,9 @@ export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EM
 
 git init -q -b main "$work/project"
 echo "synced" >"$work/project/message"
+ln -s missing "$work/project/dangling"
 echo 'fail("Upstream build rules require another toolchain")' >"$work/project/BUILD.bazel"
-git -C "$work/project" add message BUILD.bazel
+git -C "$work/project" add message dangling BUILD.bazel
 git -C "$work/project" commit -qm fixture
 revision="$(git -C "$work/project" rev-parse HEAD)"
 
@@ -124,14 +125,54 @@ if fixture_bazel @unknown//:manifest.xml >"$work/unknown.log" 2>&1; then
     exit 1
 fi
 grep -Fq 'not a locked project' "$work/unknown.log"
+mkdir "$work/overlay"
+echo overlaid >"$work/overlay/message"
+cp "$work/overlay/message" "$work/overlay/dangling"
+digest="sha256-VDjMpqHa/x6PTrMvWk1ypFdToLlUAPwUgZxF4Z5X6vo="
+for name in overlaid bad_digest bad_path bad_link; do
+    file=message
+    integrity="$digest"
+    if [[ "$name" == bad_digest ]]; then integrity="sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; fi
+    if [[ "$name" == bad_path ]]; then file=../message; fi
+    if [[ "$name" == bad_link ]]; then file=dangling; fi
+    cat >>MODULE.bazel <<MODULE
+repo.from_file(
+    name = "$name",
+    manifest = "//:default.xml",
+    lock = "//:repo.lock.xml",
+    build_file = "//:checkout.BUILD.bazel",
+)
+repo.overlay(
+    name = "$name",
+    project = "src",
+    base_url = "file://$work/overlay/",
+    files = {"$file": "$integrity"},
+)
+use_repo(repo, "$name")
+MODULE
+done
+fetch_checkout overlaid
+overlay=$(realpath "$external"/*+overlaid)
+grep -Fxq overlaid "$overlay/checkout/linked"
+cmp repo.lock.xml "$overlay/manifest.xml"
+grep -Fq "$digest" "$overlay/checkout.lock"
+for name in bad_digest bad_path bad_link; do
+    if fetch_checkout "$name" >"$work/$name.log" 2>&1; then
+        echo "Unexpected overlay success for $name" >&2
+        exit 1
+    fi
+done
+grep -Eiq 'checksum|integrity' "$work/bad_digest.log"
+grep -Fq 'invalid overlay path' "$work/bad_path.log"
+grep -Fq 'invalid overlay path' "$work/bad_link.log"
 cat >local.patch <<'PATCH'
 --- a/checkout/src/message
 +++ b/checkout/src/message
 @@ -1 +1 @@
--synced
+-overlaid
 +patched
 PATCH
-cat >>MODULE.bazel <<'MODULE'
+cat >>MODULE.bazel <<MODULE
 repo.from_file(
     name = "patched",
     manifest = "//:default.xml",
@@ -139,6 +180,12 @@ repo.from_file(
     build_file = "//:checkout.BUILD.bazel",
     patches = ["//:local.patch"],
     shallow = True,
+)
+repo.overlay(
+    name = "patched",
+    project = "src",
+    base_url = "file://$work/overlay/",
+    files = {"message": "$digest"},
 )
 use_repo(repo, "patched")
 MODULE

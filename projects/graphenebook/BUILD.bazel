@@ -73,6 +73,7 @@ exports_files([
     "kernel.repo.lock.xml",
     "repo.xml",
     "repo.lock.xml",
+    "zenbook.patch",
 ])
 
 # The ASUS INF selects the top-level DSP files. The ADSP/ copies differ.
@@ -124,12 +125,26 @@ graphenebook_bootstrap(
 
 _BUILD_DATETIME = "1796860800"
 
+_KERNEL_SOURCE = "@grapheneos_kernel//checkout/common:source"
+
 graphenebook_kernel(
     name = "kernel_arm64",
     out = "kernel_arm64/Image",
     build_datetime = _BUILD_DATETIME,
-    config = "arm64.config",
-    source = "@grapheneos_kernel//checkout/common:source",
+    configs = ["arm64.config"],
+    source = _KERNEL_SOURCE,
+)
+
+graphenebook_kernel(
+    name = "zenbook_kernel",
+    out = "zenbook_kernel/Image",
+    build_datetime = _BUILD_DATETIME,
+    configs = [
+        "arm64.config",
+        "zenbook.config",
+    ],
+    dtb = "zenbook_kernel/glymur-asus-zenbook-a14-ux3407na.dtb",
+    source = _KERNEL_SOURCE,
 )
 
 _ANDROID = {

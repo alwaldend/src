@@ -74,11 +74,30 @@ Supply `patches` in application order. Repo verifies the original revisions,
 then applies each patch with one leading path component stripped. A patch
 header such as `a/checkout/src/message` targets `src/message` in the tree.
 The exported `manifest.xml` preserves the upstream lock. The generated
-`checkout.lock` records that lock and the ordered patch contents so local
-actions can track the whole immutable checkout.
+`checkout.lock` records that lock, any file overlays and the ordered patch
+contents so local actions can track the whole immutable checkout.
+
+## Backport individual files
+
+Use `repo.overlay` alongside `repo.from_file` to add or replace files
+inside a locked project. See the [GrapheneBook kernel pins](../../projects/graphenebook/include.MODULE.bazel)
+for a working example. Set `name` to the checkout name, `project` to the
+project path in the lock and `base_url` to a trusted source at a fixed
+revision. Map each project-relative path in `files` to its integrity
+string, such as a base64-encoded SHA-256 digest prefixed with `sha256-`.
+
+Bazel appends each path to `base_url`, verifies the download and places
+it at the same path under the project. Each destination can appear only
+once. Paths must stay within the project and cannot traverse symlinks or
+nested projects. Use separate tags for different source revisions. Downloads run
+after Repo verifies the checkout and before local patches, so a patch
+can adapt an upstream file. The paths and digests enter `checkout.lock`.
+When updating the manifest, check whether the project still needs each
+overlay.
 
 ## Verify
 
 Run `bazel run //tools/repo/test:checkout` to test native submanifest
 updates, stale lock rejection and recovery, independent fetches across a
-branch advance, links, copies and unavailable projects using local Git repositories.
+branch advance, links, copies, verified overlays, patch order and unavailable
+projects using local Git repositories.
