@@ -1,0 +1,80 @@
+load("//infra:al_config.bzl", "infra_yc_auth")
+load("//projects/al:defs.bzl", "al_binary_run", "al_config")
+load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
+
+package(transitive_visibility = "//infra:transitive_consumers")
+
+vault_tf_backend(
+    name = "backend",
+    labels = {"tf": "yc"},
+    path = "alwaldend.com/vault1/approles/src_infra_dev/tf_backend/yc",
+)
+
+infra_yc_auth(
+    name = "yc_auth",
+    labels = {
+        "tf": "yc",
+        "yc": "main",
+    },
+    path = "yandex.cloud/org1/folders/src-infra-dev/account_iam_key",
+)
+
+al_config(
+    name = "al",
+    configs = [
+        ":backend",
+        ":yc_auth",
+        "//infra/dev:al",
+    ],
+)
+
+al_binary_run(
+    name = "yc",
+    args = [
+        "$(rootpath //tools/yc:service_account)",
+        "$(rootpath //tools/yc)",
+    ],
+    configs = [":al"],
+    data = [
+        "//tools/yc",
+        "//tools/yc:service_account",
+    ],
+    plugin_labels = {"yc": "main"},
+)
+
+_CONFIG = glob(
+    ["*.tf"],
+    exclude = ["backend.tf"],
+) + ["//infra/cloud_init:cloud_init"]
+
+al_terraform_package(
+    name = "tf",
+    configs = [":al"],
+    data = _CONFIG + ["backend.tf"],
+    plugin_labels = {"tf": "yc"},
+    providers = ["@terraform_provider_yandex_cloud_yandex//:provider"],
+    test_kwargs = {
+        "args": {
+            "fmt": [
+                "--direct",
+                "fmt",
+                "-check",
+                "-recursive",
+            ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
+            "validate": ["validate"],
+        },
+        "data": _CONFIG + glob(["tests/*.tftest.hcl"]),
+    },
+)
+
+docs_filegroup(
+    name = "docs",
+    srcs = ["README.md"],
+    visibility = ["//infra/dev:__pkg__"],
+)

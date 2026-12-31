@@ -48,9 +48,13 @@ al_terraform_package(
                 "-check",
                 "-recursive",
             ],
+            "test": [
+                "test",
+                "-no-color",
+            ],
             "validate": ["validate"],
         },
-        "data": [path for path in _DATA if path != "backend.tf"],
+        "data": [path for path in _DATA if path != "backend.tf"] + glob(["tests/*.tftest.hcl"]),
     },
 )
 
