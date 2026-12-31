@@ -1,6 +1,14 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
 
 package(transitive_visibility = "//projects:transitive_consumers")
+
+exports_files(
+    [
+        "init.zenbook.rc",
+        "init.desktop.rc",
+    ],
+    visibility = ["//projects/graphenebook:__pkg__"],
+)
 
 go_binary(
     name = "ramboot",
@@ -19,9 +27,15 @@ go_library(
         "doc.go",
         "main.go",
     ],
-    embedsrcs = ["init.zenbook.rc"],
     importpath = "git.alwaldend.com/alwaldend/src/projects/graphenebook/cmd/ramboot",
     target_compatible_with = ["@platforms//os:linux"],
     visibility = ["//visibility:private"],
     deps = ["@org_golang_x_sys//unix"],
+)
+
+go_test(
+    name = "ramboot_test",
+    srcs = ["main_test.go"],
+    embed = [":ramboot_lib"],
+    target_compatible_with = ["@platforms//os:linux"],
 )

@@ -12,6 +12,9 @@ import (
 	"testing"
 )
 
+// desktopKernel checks the built-in drivers used before any modules are available.
+var desktopKernel = flag.Bool("desktop", false, "check the ARM64 desktop kernel")
+
 // TestKernel checks the ARM64 boot header, release and configuration inside Image.
 func TestKernel(t *testing.T) {
 	if flag.NArg() != 1 && flag.NArg() != 2 {
@@ -79,6 +82,11 @@ func TestKernel(t *testing.T) {
 			"CONFIG_ARM_SMMU_V3=y", "CONFIG_PHY_QCOM_QMP_PCIE_MULTIPHY=y",
 			"CONFIG_PCIE_QCOM=y", "CONFIG_BLK_DEV_NVME=y",
 		)
+	}
+	if *desktopKernel {
+		options = append(options, "CONFIG_EROFS_FS=y", "CONFIG_BLK_DEV_LOOP=y",
+			"CONFIG_TMPFS_XATTR=y", "CONFIG_TMPFS_POSIX_ACL=y",
+			"CONFIG_RTC_DRV_TEST=y", "CONFIG_DMABUF_HEAPS_SYSTEM=y", "CONFIG_DRM_VKMS=y")
 	}
 	for _, option := range options {
 		if !bytes.Contains(config, []byte("\n"+option+"\n")) {

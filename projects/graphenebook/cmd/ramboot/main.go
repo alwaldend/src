@@ -1,19 +1,16 @@
 package main
 
 import (
-	_ "embed"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
-
-// boardInit adds the laptop's service checks to MiniDroid's own startup script.
-//
-//go:embed init.zenbook.rc
-var boardInit []byte
 
 // main runs only as the initial process in the USB initramfs.
 func main() {
@@ -35,10 +32,12 @@ func boot() error {
 	if err := prepareOEM(); err != nil {
 		return fmt.Errorf("prepare board configuration: %w", err)
 	}
-	for i, image := range []string{"/system.img", "/vendor.img"} {
-		if err := attach(image, fmt.Sprintf("/dev/loop%d", i)); err != nil {
-			return fmt.Errorf("attach %q: %w", image, err)
-		}
+	table, err := os.ReadFile("/fstab.zenbook")
+	if err != nil {
+		return fmt.Errorf("read board fstab: %w", err)
+	}
+	if err := attachPartitions(string(table), attach); err != nil {
+		return fmt.Errorf("prepare Android partitions: %w", err)
 	}
 	fmt.Println("GrapheneBook starting Android from RAM")
 	if err := unix.Exec("/init", []string{"/init"}, nil); err != nil {
@@ -47,9 +46,42 @@ func boot() error {
 	return nil
 }
 
+// attachPartitions follows the same loop assignments as Android first-stage
+// init. Each top-level mount point names one image in the EFI archive.
+func attachPartitions(table string, bind func(string, string) error) error {
+	for line := range strings.SplitSeq(table, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || strings.HasPrefix(fields[0], "#") {
+			continue
+		}
+		if len(fields) < 3 {
+			return fmt.Errorf("incomplete fstab entry %q", line)
+		}
+		if fields[0] == "tmpfs" && fields[2] == "tmpfs" {
+			continue
+		}
+		index, ok := strings.CutPrefix(fields[0], "/dev/block/loop")
+		if _, err := strconv.ParseUint(index, 10, 32); !ok || err != nil {
+			return fmt.Errorf("expected a loop device, got %q", fields[0])
+		}
+		mount := fields[1]
+		if mount == "/" || filepath.Dir(mount) != "/" || filepath.Clean(mount) != mount {
+			return fmt.Errorf("invalid partition mount point %q", mount)
+		}
+		if err := bind(mount+".img", "/dev/loop"+index); err != nil {
+			return fmt.Errorf("attach %q: %w", mount, err)
+		}
+	}
+	return nil
+}
+
 // prepareOEM keeps the board script on a separate mount. Android moves
 // mounts to the new root and deletes the original initramfs contents.
 func prepareOEM() error {
+	boardInit, err := os.ReadFile("/init.zenbook.rc")
+	if err != nil {
+		return fmt.Errorf("read init script: %w", err)
+	}
 	const flags = unix.MS_NODEV | unix.MS_NOEXEC | unix.MS_NOSUID
 	if err := unix.Mount("tmpfs", "/oem", "tmpfs", flags, "mode=0755"); err != nil {
 		return fmt.Errorf("mount /oem: %w", err)

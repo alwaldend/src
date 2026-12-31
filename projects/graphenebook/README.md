@@ -15,6 +15,8 @@ laptop, the display showed `Binder: ok`, `NVMe: nvme0n1` and
 `GRAPHENEBOOK_READY` after booting from USB. A separate
 [Android USB image](#build-the-zenbook-android-usb-image) runs ARM64
 MiniDroid in RAM to test Android startup on a Zenbook kernel variant.
+The experimental [ARM64 desktop USB image](#build-the-arm64-desktop-usb-image)
+adds the Android framework and apps for testing with a virtual display.
 
 `BUILD.bazel` selects the products, goals and artifacts. The local rules in
 `defs.bzl` build the EFI partition, desktop disk, USB images and QEMU companion disk
@@ -246,8 +248,8 @@ no internal disk. Changes disappear at power-off.
 
 The UX3407NA reserves the PMIC alarm outside Linux (`qcom,no-alarm`).
 Without an alarm-capable clock, Android init aborts when it creates
-the GrapheneOS auto-reboot timer. Only `:zenbook_minidroid_kernel`
-adds [minidroid.config](minidroid.config) to supply Linux's software
+the GrapheneOS auto-reboot timer. Both Android USB kernels
+use [minidroid.config](minidroid.config) to supply Linux's software
 RTC. **The software clock cannot wake the laptop from suspend.**
 The variant omits the PL031 driver so QEMU's emulated RTC cannot mask
 the missing alarm. The USB test checks which clock registered.
@@ -273,6 +275,82 @@ test. It checks both stages of Android init, the mounts, SELinux policy
 loading, APEX activation and the boot messages. It saves the log under
 `bazel-testlogs/projects/graphenebook/zenbook_android_usb_test/test.outputs/serial.log`.
 The Zenbook's physical display and peripherals need a separate hardware test.
+
+## Build the ARM64 desktop USB image
+
+The experimental `:zenbook_desktop_usb` target combines the Zenbook
+kernel and device tree with the GrapheneOS desktop for a RAM-only boot.
+Android reports boot completion in QEMU. The Zenbook panel can show
+boot messages only. The desktop uses a virtual display, and Settings,
+SystemUI and Launcher have crashed during rendering in QEMU.
+This unsigned development image uses software keys and skips Android
+Verified Boot. It has no installer or persistent user storage.
+
+On Linux x86-64, create a scratch directory on a volume with room for
+the Android build. Keep its absolute path across builds.
+
+```sh
+bazel test \
+  --//tools/soong:jobs=12 \
+  --worker_max_instances=SoongIncremental=1 \
+  --worker_extra_flag=SoongIncremental=--state-dir=/absolute/path/to/scratch \
+  //projects/graphenebook:zenbook_desktop_kernel_test \
+  //projects/graphenebook:desktop_arm64_test \
+  //projects/graphenebook:zenbook_desktop_usb_test
+```
+
+For just the disk, use `bazel build` with the same options and
+`//projects/graphenebook:zenbook_desktop_usb`. The output is
+`bazel-bin/projects/graphenebook/zenbook_desktop_usb.img`.
+
+- `:desktop_arm64` builds `aosp_cf_arm64_desktop-trunk_staging-userdebug`.
+  The [product patch](arm64-desktop.patch) combines the locked ARM64-only
+  Cuttlefish board with the shared desktop configuration. Its test checks
+  the ARM64 executable, framework, SystemUI, launcher, Setup Wizard,
+  Auditor and App Store.
+  The USB product uses Android's example sensor service. It omits
+  Cuttlefish's virtual lights, OEM lock, Bluetooth, Thread and UWB
+  services, which depend on its host or virtual devices.
+  The Zenbook kernel omits BPF Type Format (BTF) metadata. For this
+  product, Soong compiles the network program's TCP option helper as a
+  static function so the kernel can verify its arguments at each call.
+- `:zenbook_desktop_kernel` enables extended attributes and POSIX ACLs
+  on tmpfs. Android uses them for user identifiers and media directory
+  permissions on the volatile `/data` filesystem. The kernel also adds
+  a virtual KMS display and a system DMA buffer heap.
+  [The boot configuration](desktop.bootconfig) selects
+  ANGLE and SwiftShader for software rendering. VKMS takes `fb0` for
+  the virtual display. The console uses `fb1` for EFI boot messages.
+  VKMS exposes a DRM card without a render node. The ARM64 desktop
+  policy lets the graphics allocator open graphics devices to allocate
+  buffers through that card. SELinux stays in enforcing mode.
+  On the UX3407NA the firmware keeps the panel running until Linux
+  turns off its unclaimed supply, `VREG_EDP_3P3`. The desktop boot
+  configuration sets `regulator_ignore_unused` to preserve the console
+  until a panel driver can take over. Leaving other unused supplies
+  powered can increase power consumption.
+- `:zenbook_desktop_usb` packages the kernel and eight read-only EROFS
+  partitions. The launcher and Android init use the same vendor fstab.
+  The RAM image has no A/B slots or writable `misc` partition. Its boot
+  configuration omits the boot-control service so storage initialization
+  can finish without waiting for slot information.
+  The EFI firmware loads the entire initrd before Linux starts, so it
+  must fit in one FAT32 file and in contiguous memory.
+
+Kernel and device tree edits rebuild the kernel and USB packaging
+independently of the Android product. A changed Android source lock or
+patch reruns Soong. With the same worker directory and configuration,
+Ninja can reuse intermediates across Bazel restarts.
+
+The QEMU test boots a copy through ARM64 EFI with a virtual device tree.
+The [startup script](cmd/ramboot/init.desktop.rc) prints
+`GRAPHENEBOOK_DESKTOP_ZYGOTE_STARTED` when the framework runtime starts.
+`GRAPHENEBOOK_DESKTOP_READY` requires Android boot completion with Zygote
+and SurfaceFlinger running and Cuttlefish's serial logger stopped.
+The test checks that Linux skipped unused regulator cleanup. Only a
+hardware test can confirm that the panel stays on.
+Check the serial log at
+`bazel-testlogs/projects/graphenebook/zenbook_desktop_usb_test/test.outputs/serial.log`.
 
 ## Build the Soong host commands
 
