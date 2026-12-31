@@ -1,7 +1,9 @@
 load("//infra:al_config.bzl", "infra_yc_auth")
 load("//projects/al:defs.bzl", "al_binary_run", "al_config")
 load("//tools/al:al_terraform.bzl", "al_terraform_package")
+load("//tools/ansible/rules:al_ansible_package.bzl", "al_ansible_package")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
+load("//tools/ssh:defs.bzl", "ssh_binary")
 load("//tools/vault/tf_backend:defs.bzl", "vault_tf_backend")
 
 package(transitive_visibility = "//infra:transitive_consumers")
@@ -42,6 +44,40 @@ al_binary_run(
         "//tools/yc:service_account",
     ],
     plugin_labels = {"yc": "main"},
+)
+
+al_ansible_package(
+    name = "ansible",
+    srcs = [
+        "inventory.yaml",
+        "playbook_deploy.yaml",
+    ],
+    configs = ["//infra/dev:al"],
+    packaged_srcs = [
+        ":srcs_files",
+        "//infra/dev/ansible:android_installer",
+    ],
+    plugin_labels = {"ansible": "1"},
+)
+
+ssh_binary(
+    name = "ssh",
+    args = [
+        "-F",
+        "/dev/null",
+        "-oBatchMode=yes",
+        "-oConnectTimeout=10",
+        "-oIdentityAgent=none",
+        "-oIdentitiesOnly=yes",
+        "-oIdentityFile=$${ANSIBLE_PRIVATE_KEY_FILE}",
+        "-oUserKnownHostsFile=$${YC_BUILDER_KNOWN_HOSTS}",
+        "-oGlobalKnownHostsFile=/dev/null",
+        "-oStrictHostKeyChecking=yes",
+        "-l",
+        "ansible",
+    ],
+    configs = ["//infra/dev:al"],
+    plugin_labels = {"ansible": "1"},
 )
 
 _CONFIG = glob(

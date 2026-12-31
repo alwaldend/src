@@ -1,0 +1,9 @@
+all:
+  hosts:
+    builder:
+      ansible_host: "{{ lookup('ansible.builtin.env', 'YC_BUILDER_IPV4', default=undef()) }}"
+      ansible_user: ansible
+      ansible_ssh_common_args: >-
+        -F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none
+        -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null
+        -o UserKnownHostsFile={{ lookup('ansible.builtin.env', 'YC_BUILDER_KNOWN_HOSTS', default=undef()) | quote }}
