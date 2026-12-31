@@ -39,6 +39,9 @@ func buildUSB(ctx context.Context, image, mtools, kernel, dtb, initrd string) er
 		if err != nil {
 			return fmt.Errorf("size USB payload %q: %w", path, err)
 		}
+		if info.Size() >= 1<<32 {
+			return fmt.Errorf("USB payload %q exceeds the FAT32 file size limit (%d bytes)", path, info.Size())
+		}
 		payload += info.Size()
 	}
 	const unit = 64 << 20

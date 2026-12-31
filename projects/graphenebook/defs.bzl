@@ -167,14 +167,14 @@ _kernel = rule(
     },
 )
 
-def graphenebook_kernel(name, out, build_datetime, configs, source, dtb = None):
+def graphenebook_kernel(name, out, build_datetime, configs, source, dtb = None, desktop = False):
     """Cross-compile the ARM64 development kernel with the release's Android Clang."""
     clang = "@grapheneos//checkout/prebuilts/clang/host/linux-x86/clang-r596125"
     _kernel(
         name = name,
         out = out,
         build_datetime = build_datetime,
-        configs = configs,
+        configs = configs + (["desktop.config"] if desktop else []),
         dtb = dtb,
         source = source,
         clang = clang + ":glibc_binaries",
@@ -183,7 +183,7 @@ def graphenebook_kernel(name, out, build_datetime, configs, source, dtb = None):
         tools = "@grapheneos//checkout/prebuilts/build-tools:linux-x86",
         **_LINUX
     )
-    _image_test(name, "test/kernel_test.go", "small", [dtb] if dtb else [], image = out)
+    _image_test(name, "test/kernel_test.go", "small", [dtb] if dtb else [], image = out, args = ["-desktop"] if desktop else [])
 
 def _initramfs_impl(ctx):
     manifest = ctx.actions.declare_file(ctx.label.name + ".list")
@@ -195,15 +195,18 @@ nod /dev/console 0600 0 0 c 5 1
     images = {f.basename: f for f in ctx.files.android}
     if ctx.attr.android:
         archive = ctx.actions.declare_file(ctx.label.name + ".board.cpio")
-        inputs.extend([images["system.img"], images["vendor.img"], ctx.file.fstab])
-        files += """nod /dev/loop0 0600 0 0 b 7 0
-nod /dev/loop1 0600 0 0 b 7 1
-dir /oem 0755 0 0
+        fstab = ctx.file.fstab or images["fstab.zenbook"]
+        inputs.extend([fstab, ctx.file.init_rc])
+        files += """dir /oem 0755 0 0
 file /ramboot {} 0755 0 0
 file /fstab.zenbook {} 0444 0 0
-file /system.img {} 0400 0 0
-file /vendor.img {} 0400 0 0
-""".format(ctx.file.init.path, ctx.file.fstab.path, images["system.img"].path, images["vendor.img"].path)
+file /init.zenbook.rc {} 0444 0 0
+""".format(ctx.file.init.path, fstab.path, ctx.file.init_rc.path)
+        partitions = [f for f in images.values() if f.extension == "img" and f.basename != "ramdisk.img"]
+        inputs.extend(partitions)
+        for i, image in enumerate(partitions):
+            files += "nod /dev/loop{0} 0600 0 0 b 7 {0}\n".format(i)
+            files += "file /{} {} 0400 0 0\n".format(image.basename, image.path)
     else:
         files += """dir /sys 0755 0 0
 dir /binder 0755 0 0
@@ -235,6 +238,7 @@ _initramfs = rule(
         "build_datetime": attr.string(mandatory = True),
         "fstab": attr.label(allow_single_file = True),
         "init": attr.label(mandatory = True, allow_single_file = True),
+        "init_rc": attr.label(allow_single_file = True),
         "_cpio": attr.label(default = ":gen_init_cpio", executable = True, cfg = "exec"),
     },
 )
@@ -258,10 +262,19 @@ _usb = rule(
     },
 )
 
-def graphenebook_usb(name, build_datetime, dtb, init, kernel, android = None, fstab = None, bootconfig = None):
+def graphenebook_usb(name, build_datetime, dtb, init, kernel, android = None, fstab = None, bootconfig = None, desktop = False):
     """Package the EFI kernel and either diagnostic or Android userspace on removable media."""
-    if bool(android) != bool(fstab) or bool(android) != bool(bootconfig):
-        fail("Android USB boot requires android, fstab and bootconfig together")
+    if bool(android) != bool(bootconfig):
+        fail("Android USB boot requires android and bootconfig together")
+    if desktop and (not android or fstab):
+        fail("Desktop USB boot uses the Android product's vendor fstab")
+    if not desktop and bool(android) != bool(fstab):
+        fail("MiniDroid USB boot requires a standalone fstab")
+    size, args, init_rc = "medium", [], None
+    if desktop:
+        size, args, init_rc = "enormous", ["-desktop"], "//projects/graphenebook/cmd/ramboot:init.desktop.rc"
+    elif android:
+        size, args, init_rc = "large", ["-android"], "//projects/graphenebook/cmd/ramboot:init.zenbook.rc"
     initramfs = name + "_initramfs"
     _initramfs(
         name = initramfs,
@@ -271,6 +284,7 @@ def graphenebook_usb(name, build_datetime, dtb, init, kernel, android = None, fs
         build_datetime = build_datetime,
         fstab = fstab,
         init = init,
+        init_rc = init_rc,
         **_LINUX
     )
     _usb(
@@ -283,14 +297,14 @@ def graphenebook_usb(name, build_datetime, dtb, init, kernel, android = None, fs
         mtools = _MTOOLS,
         **_LINUX
     )
-    _image_test(name, "test/usb_test.go", "large" if android else "medium", [
+    _image_test(name, "test/usb_test.go", size, [
         _MTOOLS,
         kernel,
         dtb,
         ":" + initramfs,
         "@grapheneos//:qemu_arm64",
         "@grapheneos//:edk2_arm64",
-    ], args = ["-android"] if android else [])
+    ], args = args)
 
 def _esp_impl(ctx):
     return _build_image(ctx, "esp", ctx.executable.mtools, [ctx.file.bootloader, ctx.file.metadata], {

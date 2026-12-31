@@ -8,6 +8,7 @@ repo.from_file(
     patches = [
         "//projects/graphenebook:absolute-out.patch",
         "//projects/graphenebook:gsi.patch",
+        "//projects/graphenebook:arm64-desktop.patch",
     ],
     shallow = True,
 )

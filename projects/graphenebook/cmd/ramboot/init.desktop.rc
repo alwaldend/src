@@ -1,0 +1,17 @@
+# androidboot.init_rc replaces LoadBootScripts. Preserve its import order.
+import /system/etc/init/hw/init.rc
+import /system/etc/init
+import /system_ext/etc/init
+import /vendor/etc/init
+import /odm/etc/init
+import /product/etc/init
+
+# Cuttlefish's logcat sink expects the host's /dev/hvc2.
+on post-fs-data
+    stop seriallogging
+
+on property:init.svc.zygote=running
+    write /dev/kmsg "GRAPHENEBOOK_DESKTOP_ZYGOTE_STARTED"
+
+on property:sys.boot_completed=1 && property:init.svc.zygote=running && property:init.svc.surfaceflinger=running && property:init.svc.seriallogging=stopped
+    write /dev/kmsg "GRAPHENEBOOK_DESKTOP_READY"

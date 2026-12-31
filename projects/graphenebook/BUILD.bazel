@@ -68,6 +68,7 @@ repo_lock(
 
 exports_files([
     "absolute-out.patch",
+    "arm64-desktop.patch",
     "grapheneos.BUILD.bazel",
     "gsi.patch",
     "kernel.BUILD.bazel",
@@ -209,15 +210,60 @@ graphenebook_build(
     ],
 )
 
+_ARM64_DESKTOP_OUT = "target/product/vsoc_arm64_only/"
+
+graphenebook_build(
+    name = "desktop_arm64",
+    artifacts = [_ARM64_DESKTOP_OUT + path for path in [
+        "ramdisk.img",
+        "system.img",
+        "vendor.img",
+        "system_ext.img",
+        "product.img",
+        "odm.img",
+        "system_dlkm.img",
+        "vendor_dlkm.img",
+        "odm_dlkm.img",
+        "vendor/etc/fstab.zenbook",
+        "system/bin/app_process64",
+        "installed-files.txt",
+        "installed-files-system_ext.txt",
+        "installed-files-product.txt",
+    ]],
+    config = _ANDROID | {
+        "product": "aosp_cf_arm64_desktop",
+        "variant": "userdebug",
+    },
+    goals = [
+        "ramdisk",
+        "systemimage",
+        "vendorimage",
+        "systemextimage",
+        "productimage",
+        "odmimage",
+        "system_dlkmimage",
+        "vendor_dlkmimage",
+        "odm_dlkmimage",
+    ],
+)
+
+graphenebook_test(
+    name = "desktop_arm64_test",
+    src = "test/desktop_arm64_test.sh",
+    data = [":desktop_arm64"],
+)
+
 _MINIDROID_IMAGE = "zenbook_minidroid_kernel/Image"
 
 _MINIDROID_DTB = "zenbook_minidroid_kernel/" + _ZENBOOK_BOARD
+
+_ZENBOOK_ANDROID_CONFIGS = _ZENBOOK_CONFIGS + ["minidroid.config"]
 
 graphenebook_kernel(
     name = "zenbook_minidroid_kernel",
     out = _MINIDROID_IMAGE,
     build_datetime = _BUILD_DATETIME,
-    configs = _ZENBOOK_CONFIGS + ["minidroid.config"],
+    configs = _ZENBOOK_ANDROID_CONFIGS,
     dtb = _MINIDROID_DTB,
     source = _KERNEL_SOURCE,
 )
@@ -231,6 +277,31 @@ graphenebook_usb(
     fstab = "fstab.zenbook",
     init = "//projects/graphenebook/cmd/ramboot",
     kernel = _MINIDROID_IMAGE,
+)
+
+_DESKTOP_ARM64_IMAGE = "zenbook_desktop_kernel/Image"
+
+_DESKTOP_ARM64_DTB = "zenbook_desktop_kernel/" + _ZENBOOK_BOARD
+
+graphenebook_kernel(
+    name = "zenbook_desktop_kernel",
+    out = _DESKTOP_ARM64_IMAGE,
+    build_datetime = _BUILD_DATETIME,
+    configs = _ZENBOOK_ANDROID_CONFIGS,
+    desktop = True,
+    dtb = _DESKTOP_ARM64_DTB,
+    source = _KERNEL_SOURCE,
+)
+
+graphenebook_usb(
+    name = "zenbook_desktop_usb",
+    android = ":desktop_arm64",
+    bootconfig = "desktop.bootconfig",
+    build_datetime = _BUILD_DATETIME,
+    desktop = True,
+    dtb = _DESKTOP_ARM64_DTB,
+    init = "//projects/graphenebook/cmd/ramboot",
+    kernel = _DESKTOP_ARM64_IMAGE,
 )
 
 graphenebook_graph(

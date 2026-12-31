@@ -4,9 +4,12 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,8 +21,14 @@ import (
 // androidBoot selects MiniDroid's boot markers instead of the diagnostic reset.
 var androidBoot = flag.Bool("android", false, "boot Android from the EFI ramdisk")
 
+// desktopBoot exercises the larger Android framework and software display.
+var desktopBoot = flag.Bool("desktop", false, "boot the ARM64 desktop")
+
 // androidReady is emitted by Android init when the native services are ready.
 const androidReady = "GRAPHENEBOOK_ANDROID_READY"
+
+// desktopReady requires boot completion with Zygote and SurfaceFlinger running.
+const desktopReady = "GRAPHENEBOOK_DESKTOP_READY"
 
 // TestUSB inspects the GPT and reads each payload through the finished FAT32 filesystem.
 func TestUSB(t *testing.T) {
@@ -55,43 +64,58 @@ func TestUSB(t *testing.T) {
 	}
 	volume := fmt.Sprintf("%s@@%d", flag.Arg(0), start*512)
 	for i, path := range []string{"EFI/BOOT/BOOTAA64.EFI", "zenbook.dtb", "initrd.cpio"} {
-		want, err := os.ReadFile(flag.Arg(i + 2))
+		input, err := os.Open(flag.Arg(i + 2))
 		if err != nil {
+			t.Fatal(err)
+		}
+		want, got := sha256.New(), sha256.New()
+		n, err := io.Copy(want, input)
+		if err = errors.Join(err, input.Close()); err != nil {
 			t.Fatal(err)
 		}
 		cmd := exec.CommandContext(t.Context(), flag.Arg(1), "-c", "mcopy", "-i", volume, "::/"+path, "-")
+		cmd.Stdout = got
 		cmd.Stderr = os.Stderr
-		got, err := cmd.Output()
-		if err != nil {
+		if err := cmd.Run(); err != nil {
 			t.Fatal(err)
 		}
-		if len(want) == 0 || !bytes.Equal(got, want) {
+		if n == 0 || !bytes.Equal(got.Sum(nil), want.Sum(nil)) {
 			t.Fatalf("USB payload %s differs from %s", path, flag.Arg(i+2))
 		}
 	}
 	t.Run("EFI", func(t *testing.T) {
-		bootUSB(t, start*512)
+		bootUSB(t, disk, start*512)
 	})
 }
 
 // bootUSB replaces only the board description in a scratch copy. EDK2 must
 // find the fallback executable and the EFI stub must load both boot files.
-func bootUSB(t *testing.T, offset uint64) {
+func bootUSB(t *testing.T, disk *os.File, offset uint64) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 180*time.Second)
+	timeout, memory, cpus := 3*time.Minute, "1536M", "2"
+	var ready string
+	if *desktopBoot {
+		// The initrd and its unpacked partitions coexist during early boot.
+		timeout, memory, cpus = 20*time.Minute, "10G", "4"
+		ready = desktopReady
+	} else if *androidBoot {
+		ready = androidReady
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), timeout)
 	defer cancel()
 	dir := t.TempDir()
 	stick, dtb := filepath.Join(dir, "usb.img"), filepath.Join(dir, "virt.dtb")
-	image, err := os.ReadFile(flag.Arg(0))
+	image, err := os.Create(stick)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(stick, image, 0o600); err != nil {
+	_, err = io.Copy(image, disk)
+	if err = errors.Join(err, image.Close()); err != nil {
 		t.Fatal(err)
 	}
 	const machine = "virt,gic-version=3,acpi=off"
 	args := []string{
-		"-nodefaults", "-accel", "tcg", "-cpu", "max", "-smp", "2", "-m", "1536M",
+		"-nodefaults", "-accel", "tcg", "-cpu", "max", "-smp", cpus, "-m", memory,
 		"-display", "none", "-serial", "stdio", "-monitor", "none", "-net", "none",
 		"-bios", flag.Arg(6), "-no-reboot", "-device", "qemu-xhci",
 		"-drive", "if=none,id=stick,format=raw,readonly=on,file=" + stick,
@@ -139,7 +163,7 @@ func bootUSB(t *testing.T, offset uint64) {
 		line := scanner.Text()
 		fmt.Fprintln(&log, line)
 		if strings.Contains(line, "Kernel panic") || strings.Contains(line, "GrapheneBook Android boot failed:") ||
-			(*androidBoot && strings.HasSuffix(line, androidReady)) {
+			strings.HasSuffix(line, androidReady) || strings.HasSuffix(line, desktopReady) {
 			cancel()
 			break
 		}
@@ -157,22 +181,34 @@ func bootUSB(t *testing.T, offset uint64) {
 	if err := scanner.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(serial, "Kernel panic") || (!*androidBoot && waitErr != nil) ||
-		(*androidBoot && !strings.HasSuffix(serial, androidReady+"\n")) {
+	if strings.Contains(serial, "Kernel panic") || (ready == "" && waitErr != nil) ||
+		(ready != "" && !strings.HasSuffix(serial, ready+"\n")) {
 		t.Fatalf("unexpected guest termination (QEMU exit %v)\n%s", waitErr, serial)
 	}
 	// QEMU's PL031 masks the lack of an OS-owned alarm on the UX3407NA.
 	// The first alarm-capable software clock is rtc-test.1.
-	if strings.Contains(serial, "rtc-test.1: registered as rtc") != *androidBoot ||
-		(*androidBoot && strings.Contains(serial, "rtc-pl031")) {
-		t.Fatalf("unexpected RTC for Android boot=%t\n%s", *androidBoot, serial)
+	if strings.Contains(serial, "rtc-test.1: registered as rtc") != (ready != "") ||
+		(ready != "" && strings.Contains(serial, "rtc-pl031")) {
+		t.Fatalf("unexpected RTC for Android boot=%t\n%s", ready != "", serial)
 	}
 	remaining := serial
 	markers := []string{
 		"Machine model: " + usbModel,
 		"clk: Not disabling unused clocks", "genpd: Not disabling unused power domains",
 	}
-	if *androidBoot {
+	if *desktopBoot {
+		if !strings.Contains(serial, "regulator: Not disabling unused regulators") {
+			t.Fatal("desktop boot can turn off the firmware panel supply")
+		}
+		markers = append(markers, "GrapheneBook starting Android from RAM", "init first stage started!",
+			"__mount(source=tmpfs,target=/metadata,type=tmpfs)=0")
+		for i, mount := range []string{"system", "vendor", "system_ext", "product", "odm", "system_dlkm", "vendor_dlkm", "odm_dlkm"} {
+			markers = append(markers, fmt.Sprintf("__mount(source=/dev/block/loop%d,target=/%s,type=erofs)=0", i, mount))
+		}
+		markers = append(markers, "__mount(source=tmpfs,target=/data,type=tmpfs)=0",
+			"Loading SELinux policy", "init second stage started!",
+			"GRAPHENEBOOK_DESKTOP_ZYGOTE_STARTED", desktopReady)
+	} else if *androidBoot {
 		markers = append(markers, "GrapheneBook starting Android from RAM",
 			"init first stage started!",
 			"__mount(source=/dev/block/loop0,target=/system,type=ext4)=0",

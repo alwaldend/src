@@ -1,0 +1,105 @@
+--- a/checkout/device/google/cuttlefish/AndroidProducts.mk
++++ b/checkout/device/google/cuttlefish/AndroidProducts.mk
+@@ -19,2 +19,3 @@
+ 	aosp_cf_arm64_auto:$(LOCAL_DIR)/vsoc_arm64_only/auto/aosp_cf.mk \
++	aosp_cf_arm64_desktop:$(LOCAL_DIR)/vsoc_arm64_only/desktop/aosp_cf.mk \
+ 	aosp_cf_arm64_phone:$(LOCAL_DIR)/vsoc_arm64/phone/aosp_cf.mk \
+@@ -56,2 +57,3 @@
+ 	aosp_cf_arm64_auto-trunk_staging-userdebug \
++	aosp_cf_arm64_desktop-trunk_staging-userdebug \
+ 	aosp_cf_arm64_phone-trunk_staging-userdebug \
+--- /dev/null
++++ b/checkout/device/google/cuttlefish/vsoc_arm64_only/desktop/aosp_cf.mk
+@@ -0,0 +1,39 @@
++PDK_BUILD := true
++
++$(call inherit-product, device/google/cuttlefish/shared/desktop/common.mk)
++$(call inherit-product, device/google/cuttlefish/shared/desktop/aosp_device_vendor.mk)
++$(call inherit-product, $(SRC_TARGET_DIR)/product/aosp_product.mk)
++$(call inherit-product, device/google/cuttlefish/vsoc_arm64/bootloader.mk)
++
++PRODUCT_NAME := aosp_cf_arm64_desktop
++PRODUCT_DEVICE := vsoc_arm64_only
++PRODUCT_MANUFACTURER := Google
++PRODUCT_MODEL := Cuttlefish AOSP arm64 Desktop
++
++PRODUCT_VENDOR_PROPERTIES += \
++    ro.soc.manufacturer=$(PRODUCT_MANUFACTURER) \
++    ro.soc.model=$(PRODUCT_DEVICE)
++
++LOCAL_ENABLE_INIT_DEV_CONFIG := false
++# This USB boot has no Cuttlefish host, virtio consoles or unlockable slots.
++LOCAL_ENABLE_LIGHT := false
++LOCAL_ENABLE_OEMLOCK := false
++LOCAL_SENSOR_PRODUCT_PACKAGE := com.android.hardware.sensors
++BOARD_HAVE_BLUETOOTH := false
++CF_VENDOR_NO_THREADNETWORK := true
++CF_VENDOR_NO_UWB := true
++
++$(call soong_config_set_bool,graphenebook,static_bpf_helpers,true)
++BOARD_VENDOR_SEPOLICY_DIRS += device/google/cuttlefish/vsoc_arm64_only/desktop/sepolicy
++UNCOMPRESS_CHROME_WEBVIEW := true
++PRODUCT_FSTAB_PATH := device/google/cuttlefish/shared/desktop/fstab
++TARGET_BOARD_INFO_FILES += device/google/cuttlefish/shared/desktop/android-info-common.txt
++
++PRODUCT_COPY_FILES += \
++    device/google/cuttlefish/vsoc_arm64_only/desktop/fstab.zenbook:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.zenbook \
++    device/google/cuttlefish/shared/desktop/services/wifi/desktop-virtwifi-setup.sh:$(TARGET_COPY_OUT_VENDOR)/bin/desktop-virtwifi-setup.sh \
++    device/google/cuttlefish/shared/desktop/services/wifi/desktop-virtwifi-setup.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/desktop-virtwifi-setup.rc
++
++PRODUCT_PACKAGES += \
++    DocumentsUIDesktopCuttlefishOverlay \
++    MediaProviderDesktopCuttlefishOverlay
+--- /dev/null
++++ b/checkout/device/google/cuttlefish/vsoc_arm64_only/desktop/sepolicy/hal_graphics_allocator_default.te
+@@ -0,0 +1,2 @@
++# VKMS has no render node. Minigbm allocates buffers through the DRM card.
++allow hal_graphics_allocator_default graphics_device:chr_file { getattr open read write ioctl map };
+--- /dev/null
++++ b/checkout/device/google/cuttlefish/vsoc_arm64_only/desktop/fstab.zenbook
+@@ -0,0 +1,10 @@
++/dev/block/loop0 /system erofs ro wait,first_stage_mount
++/dev/block/loop1 /vendor erofs ro wait,first_stage_mount
++/dev/block/loop2 /system_ext erofs ro wait,first_stage_mount
++/dev/block/loop3 /product erofs ro wait,first_stage_mount
++/dev/block/loop4 /odm erofs ro wait,first_stage_mount
++/dev/block/loop5 /system_dlkm erofs ro wait,first_stage_mount
++/dev/block/loop6 /vendor_dlkm erofs ro wait,first_stage_mount
++/dev/block/loop7 /odm_dlkm erofs ro wait,first_stage_mount
++tmpfs /metadata tmpfs nosuid,nodev,mode=0755,size=64M first_stage_mount
++tmpfs /data tmpfs nosuid,nodev,mode=0771,size=3G first_stage_mount
+--- a/checkout/packages/modules/Connectivity/bpf/progs/Android.bp
++++ b/checkout/packages/modules/Connectivity/bpf/progs/Android.bp
+@@ -186,7 +186,20 @@
+-bpf {
++soong_config_module_type {
++    name: "graphenebook_netd_bpf",
++    module_type: "bpf",
++    config_namespace: "graphenebook",
++    bool_variables: ["static_bpf_helpers"],
++    properties: ["cflags"],
++}
++
++graphenebook_netd_bpf {
+     name: "netd@funcs.o",
+     srcs: ["netd@funcs.c"],
+     local_include_dirs: ["include"],
+     sub_dir: "mainline",
+     cflags: ["-DBPF_USE_FUNCS"],
++    soong_config_variables: {
++        static_bpf_helpers: {
++            cflags: ["-DBPF_STATIC_HELPERS"],
++        },
++    },
+ }
+--- a/checkout/packages/modules/Connectivity/bpf/progs/include/bpf_helpers.h
++++ b/checkout/packages/modules/Connectivity/bpf/progs/include/bpf_helpers.h
+@@ -288,3 +288,8 @@
+ #ifdef BPF_USE_FUNCS
++  // The Zenbook kernel lacks vmlinux BTF for global function arguments.
++  #ifdef BPF_STATIC_HELPERS
++  #define global procedure
++  #else
+   #define global __attribute__((noinline))
++  #endif
+   #define procedure static __attribute__((noinline))

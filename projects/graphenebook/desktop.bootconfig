@@ -1,0 +1,26 @@
+kernel.rdinit = /ramboot
+kernel.printk.devkmsg = on
+kernel.fbcon = "map:1"
+# The firmware drives eDP without a Linux panel driver to claim its supply.
+kernel.regulator_ignore_unused
+androidboot.hardware = cutf_cvm
+androidboot.fstab_suffix = zenbook
+androidboot.init_rc = /oem/init.zenbook.rc
+androidboot.serialno = graphenebook
+androidboot.hw_timeout_multiplier = 5
+androidboot.lcd_density = 160
+androidboot.hardware.gralloc = minigbm
+androidboot.hardware.hwcomposer = drm
+androidboot.hardware.egl = angle
+androidboot.hardware.vulkan = pastel
+androidboot.hardware.guest_hwui_renderer = skiagl
+androidboot.opengles.version = 196609
+androidboot.cpuvulkan.version = 4202496
+androidboot.vendor.apex.com.android.hardware.keymint = com.android.hardware.keymint.rust_nonsecure
+androidboot.vendor.apex.com.android.hardware.gatekeeper = com.android.hardware.gatekeeper.nonsecure
+androidboot.vendor.apex.com.android.hardware.graphics.composer = com.android.hardware.graphics.composer.drm_hwcomposer
+androidboot.vendor.apex.com.android.hardware.strongbox = none
+androidboot.vendor.apex.com.android.hardware.weaver = none
+androidboot.vendor.apex.com.android.hardware.secure_element = com.android.hardware.secure_element
+androidboot.vendor.apex.com.google.emulated.camera.provider.hal = com.google.emulated.camera.provider.hal
+androidboot.vendor.apex.com.android.hardware.boot = none

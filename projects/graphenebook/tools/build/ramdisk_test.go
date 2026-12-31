@@ -9,6 +9,26 @@ import (
 	"testing"
 )
 
+// TestUSBFileLimit rejects a large initrd before creating the FAT32 volume.
+func TestUSBFileLimit(t *testing.T) {
+	dir := t.TempDir()
+	small := filepath.Join(dir, "kernel")
+	if err := os.WriteFile(small, []byte("EFI"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	large := filepath.Join(dir, "initrd.cpio")
+	if err := os.WriteFile(large, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(large, 1<<32); err != nil {
+		t.Fatal(err)
+	}
+	err := buildUSB(t.Context(), filepath.Join(dir, "usb.img"), "unused", small, small, large)
+	if err == nil || !strings.Contains(err.Error(), "FAT32") {
+		t.Fatalf("expected FAT32 size error, got %v", err)
+	}
+}
+
 // TestAndroidRamdisk checks the archive order and the Linux bootconfig wire format.
 func TestAndroidRamdisk(t *testing.T) {
 	dir := t.TempDir()
