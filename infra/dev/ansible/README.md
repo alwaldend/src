@@ -63,6 +63,12 @@ packaged playbook's `fj` tasks with a local connection and privilege escalation
 disabled, independently of the Vault/SSH deployment wrapper. `-- --list-tasks`
 and `-- --syntax-check` inspect this selection without installing it.
 
+## Bazel account settings
+
+Run `bazel run //infra/dev/ansible -- --tags bazelrc` to update only the
+workstation and Forgejo runner account settings. The `bazel` tag also
+selects tool installation and workstation cache storage.
+
 ## Repository bucket
 
 Provision the [repository bucket](../../repo_bucket/README.md) first.

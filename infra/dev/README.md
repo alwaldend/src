@@ -118,6 +118,9 @@ to the absolute path of `~/.cache/alwaldend/tools`. The [local tools](../../tool
 extension uses this directory for Bazel helpers. The shell installation of
 AL remains independent. The runner omits this setting.
 Run builds and tests with ordinary `bazel` commands.
+Both managed accounts enable `al_android` and supply the SDK and NDK paths.
+The root workspace adds the [Android NDK toolchains](../../tools/android/README.md#native-android-builds)
+to that configuration.
 The [managed user bazelrc](ansible/files/bazelrc) supplies bounded,
 non-interactive output and failure-focused test reporting directly, so these
 defaults also apply in workspaces without a named `agent` profile. Explicit

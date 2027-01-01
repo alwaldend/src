@@ -11,12 +11,8 @@ android_sdk_repository_extension.configure(
 )
 use_repo(android_sdk_repository_extension, "androidsdk")
 
-register_toolchains("@androidsdk//:sdk-toolchain", "@androidsdk//:all")
-
 android_ndk_repository_extension = use_extension("@rules_android_ndk//:extension.bzl", "android_ndk_repository_extension")
 android_ndk_repository_extension.configure(
     api_level = 29,
 )
 use_repo(android_ndk_repository_extension, "androidndk")
-
-register_toolchains("@androidndk//:all")

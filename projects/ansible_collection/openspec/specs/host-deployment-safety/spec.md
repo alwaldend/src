@@ -92,3 +92,13 @@ rules load at boot before subsequent policy updates.
 - **WHEN** an allow entry is removed without a corresponding deletion entry
 - **THEN** the existing rule remains in place
 - **AND** arbitrary comments do not affect rule management
+
+### Requirement: Isolated Bazel configuration updates
+
+The development role SHALL allow selection of only its account Bazel
+configuration with the `bazelrc` tag.
+
+#### Scenario: Update an account configuration
+
+- **WHEN** an operator selects only `bazelrc`
+- **THEN** the role copies the configured file without reinstalling Bazelisk or AL

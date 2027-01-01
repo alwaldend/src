@@ -23,7 +23,7 @@ to Linux x86-64 development hosts.
 The `packages` task entry point exposes package management separately from
 other role tasks. The `bazel` task entry point installs a caller-provided Bazel
 rc, Bazelisk, and the repository's `al` runner for one developer
-account.
+account. Use the `bazelrc` tag to copy just the account configuration.
 
 Import the Bazel entry point with `tasks_from: bazel` and set:
 
