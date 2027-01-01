@@ -1,0 +1,16 @@
+%%{init: {"flowchart": {"diagramPadding": 64}}}%%
+flowchart TB
+    uefi["Zenbook A14 UX3407NA<br/>UEFI firmware"]
+
+    uefi -->|USB EFI partition| loader["systemd-boot<br/>BOOTAA64.EFI"]
+    loader --> uki["nixos.efi (UKI)<br/>Kernel and initrd<br/>DTB and command line"]
+
+    uki -->|systemd-stub| linux["Linux 7.4 · ARM64<br/>Kernel and drivers"]
+    firmware["Device firmware<br/>ASUS BSP and<br/>linux-firmware"] -.-> linux
+    linux --> initrd["systemd in initrd"]
+
+    initrd -->|Mounts by label| iso[("USB · NIXOS_A14<br/>nix-store.squashfs")]
+    initrd -->|Creates| ram["tmpfs in RAM"]
+    iso -->|Read-only layer| store["OverlayFS<br/>/nix/store"]
+    ram -->|Writable layer| store
+    store --> live["NixOS 26.11<br/>Local root console"]
