@@ -10,12 +10,21 @@
       };
       live = nixpkgs.lib.nixosSystem {
         system = "aarch64-linux";
-        modules = [ zenbook ./images/asus_zenbook_a14_ux3407na ];
+        modules = [
+          zenbook
+          self.nixosModules.alwaldend_ca
+          ./images/asus_zenbook_a14_ux3407na
+        ];
       };
     in
     {
+      nixosModules.alwaldend_ca = import ./modules/alwaldend_ca;
       nixosModules.asus_zenbook_a14_ux3407na = zenbook;
 
+      checks.x86_64-linux.alwaldend_ca = import ./modules/alwaldend_ca/test.nix {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        inherit (live) config;
+      };
       checks.aarch64-linux.asus_zenbook_a14_ux3407na = import ./modules/asus_zenbook_a14_ux3407na/test.nix {
         inherit nixpkgs zenbook;
       };

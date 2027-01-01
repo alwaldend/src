@@ -35,6 +35,31 @@ nix eval --no-update-lock-file --json "$flake#packages" --apply builtins.attrNam
 The `repo-nix` skill covers component placement, image builds and
 verification on hosts with a per-user Nix store.
 
+## Alwaldend CA
+
+Add `inputs.shared.nixosModules.alwaldend_ca` to a NixOS system's
+`modules` list when this flake is available as `inputs.shared`.
+The module adds the Alwaldend server CA chain, including the root,
+to the standard system trust store. The Zenbook live image imports
+it separately from the hardware module.
+
+The [public server CA snapshot](../../data/ssl/alwaldend.com/README.md#server-certificate-ca)
+is outside the flake. After a rotation, refresh the copy and check it
+from the repository root.
+
+```sh
+bazel run //projects/nix/modules/alwaldend_ca:update
+bazel test //projects/nix/modules/alwaldend_ca:update_test
+```
+
+On x86-64 Linux with ARM64 emulation, verify the live system's CA bundle.
+
+```sh
+NIX_PATH= nix build --no-update-lock-file --no-link \
+  --option extra-platforms aarch64-linux \
+  "path:$PWD/projects/nix#checks.x86_64-linux.alwaldend_ca"
+```
+
 ## ASUS Zenbook A14 UX3407NA
 
 Import the module in an ARM64 NixOS configuration. For example, when
