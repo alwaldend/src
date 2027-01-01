@@ -32,6 +32,7 @@ PROJECTS = [
     "mlflow_terraform_provider",
     "mlflow_vastai_backend",
     "nexus_security_plugin",
+    "nix",
     "rules_bend",
     "rules_trufflehog",
     "spellcheck",

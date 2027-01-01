@@ -8,6 +8,7 @@ package_group(
         "//projects/comfyui_tools/skills/...",
         "//projects/helm_charts/skills/...",
         "//projects/kustomization/skills/...",
+        "//projects/nix/skills/repo-nix",
         "//projects/x_article_uploader/skills/...",
         "//tools/...",
     ],

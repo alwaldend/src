@@ -1,0 +1,55 @@
+load(
+    "//tools/rules_promptfoo/promptfoo:defs.bzl",
+    "promptfoo_test",
+    "promptfoo_validate_test",
+)
+load("//tools/rules_skills/skill:defs.bzl", "skill_library")
+
+package(transitive_visibility = "//projects:transitive_consumers")
+
+skill_library(
+    name = "skill",
+    srcs = glob(
+        ["**"],
+        exclude = [
+            "BUILD",
+            "BUILD.bazel",
+            "evals/**",
+        ],
+    ),
+    visibility = ["//.agents:skill_discovery"],
+)
+
+_EVAL_ENV = {
+    "PROMPTFOO_EVAL_DESCRIPTION": "Nix image ownership and rootless build guidance",
+    "PROMPTFOO_EVAL_LABEL": "repo-nix-subject",
+}
+
+promptfoo_validate_test(
+    name = "eval_config_test",
+    cases = "evals/cases.yaml",
+    config = "//tools/agents/evals/codex:promptfooconfig.yaml",
+    config_profile = "judged",
+    env = _EVAL_ENV,
+    skills = [":skill"],
+)
+
+promptfoo_test(
+    name = "eval",
+    size = "enormous",
+    timeout = "eternal",
+    cases = "evals/cases.yaml",
+    config = "//tools/agents/evals/codex:promptfooconfig.yaml",
+    config_profile = "judged",
+    env = _EVAL_ENV,
+    env_inherit = [
+        "ALL_PROXY",
+        "CODEX_HOME",
+        "CODEX_PATH_OVERRIDE",
+        "HTTPS_PROXY",
+        "HTTP_PROXY",
+        "NO_PROXY",
+    ],
+    reuse_codex_login = True,
+    skills = [":skill"],
+)
