@@ -131,6 +131,15 @@
       ansible.builtin.import_role:
         name: alwaldend.main.dev_vm
         tasks_from: packages
+    - name: Stage rootless Nix on Silverblue
+      community.general.rpm_ostree_pkg:
+        name:
+          - nix-core
+          - nix-legacy
+        state: present
+        apply_live: false
+      when: dev_vm_install_packages | bool and dev_vm_package_backend == 'rpm_ostree'
+      tags: [install_packages, nix]
     - name: Configure direct repository bucket reads
       ansible.builtin.import_tasks: tasks/repo_bucket.yaml
       tags: [repo_bucket]
