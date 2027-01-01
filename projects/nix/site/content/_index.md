@@ -8,11 +8,12 @@ languages:
   - nix
 # Generated from project README by //tools/repo_quality:inventory_update.
 statuses:
-  - maintenance
+  - active
 ---
 
-This project provides a starting point for sharing NixOS modules across
-images. The flake currently has no modules or images to install.
+The ASUS Zenbook A14 UX3407NA module combines ASUS board firmware with
+Linux firmware for NixOS systems and images. It has been tested under
+ARM64 emulation. Physical hardware support remains unverified.
 
-The [project documentation](/docs/projects/nix/) shows how to inspect
-the flake offline and where to add a module or image.
+The [project documentation](/docs/projects/nix/) shows how to import
+the module and check the firmware in the initial ramdisk.
