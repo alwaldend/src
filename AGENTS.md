@@ -104,6 +104,7 @@ OpenSpec operations through the table in `al-openspec`.
 | Structure-aware search or rewrite by syntax shape                                 | `ast-grep`                                                                 |
 | `infra/**`, `host_bot`, AL configuration, tf/Ansible/DNS, deployment diagnostics  | `repo-infra`                                                               |
 | Kubernetes deployments, Kustomize, vendored manifests and ExternalSecrets         | `repo-kustomize`                                                           |
+| Nix flakes, reusable Nix components, NixOS images or rootless Nix builds          | `repo-nix`                                                                 |
 | Maintaining existing Helm charts, dependencies, packaging and releases            | `repo-helm`                                                                |
 | Credentials, tokens, private keys, Vault policy, secret-bearing config            | `repo-secrets`                                                             |
 | Repository secret scans and all-ref credential audits                             | `repo-secret-scan`                                                         |

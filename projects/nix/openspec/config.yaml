@@ -1,0 +1,4 @@
+schema: spec-driven
+
+context: |
+  This workspace owns the Nix configurations in projects/nix.

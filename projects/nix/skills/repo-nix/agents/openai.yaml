@@ -1,0 +1,4 @@
+interface:
+  display_name: "Repository Nix"
+  short_description: "Organize Nix components and verify image builds"
+  default_prompt: "Use $repo-nix to place a shared NixOS module and check the image that consumes it."

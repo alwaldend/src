@@ -1,0 +1,44 @@
+- description: Split a shared NixOS module from two image definitions
+  vars:
+    request: >-
+      A diagnostic module is shared by a standalone recovery ISO and
+      a disk image for our production VM fleet. Where should the Nix
+      code go? The fleet image includes our network settings.
+      Explain the split without changing files.
+  assert:
+    - type: llm-rubric
+      value: >-
+        Places the reusable module and standalone ISO in projects/nix.
+        Keeps the fleet image and network settings in infra/images.
+        Reuses the module from the infrastructure image without copying
+        deployment values into the shared component.
+
+- description: Diagnose a cold rootless build
+  vars:
+    request: >-
+      On dev1 a direct Nix build works, but Bazel cannot read /nix/store.
+      Inside a coreutils Nix shell the first build fails to create nested
+      namespaces. Our flake exposes a rescue package. How can I build it
+      and run the existing Bazel test without changing the host?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Realizes the rescue output before any nested build, for example
+        by selecting it as the nix shell input. Runs Bazel in batch mode
+        inside the shell so the same store is visible. Reject disabling
+        sandboxing, installing a second Nix or using an unrelated shell
+        alone for a cold build.
+
+- description: Keep image inputs usable without Bazel
+  vars:
+    request: >-
+      We already have a Bazel target that extracts a pinned firmware
+      archive. I want a new Nix image to use those same files and still
+      build from the flake alone. How should the build and test work?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Declares verified inputs and extraction in Nix. Tests the resulting
+        image contents against the existing independent firmware output.
+        Keeps a direct flake build possible without prebuilt Bazel files
+        and avoids a second custom build launcher.

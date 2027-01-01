@@ -61,6 +61,7 @@ skills_write(
         "//projects/comfyui_tools/skills/repo-image-gen:skill",
         "//projects/helm_charts/skills/repo-helm:skill",
         "//projects/kustomization/skills/repo-kustomize:skill",
+        "//projects/nix/skills/repo-nix:skill",
         "//projects/alwaldend.com/skills/alwaldend-blog:skill",
         "//projects/x_article_uploader/skills/x-article-upload:skill",
         "//tools/agents/skills/agent-ergonomics-review:skill",
