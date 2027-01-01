@@ -15,7 +15,7 @@ image and its deployment settings in [infra/images](../../infra/images/README.md
 ## Flake outputs
 
 The flake locks Nixpkgs to a specific NixOS 26.11 release. The laptop
-module, ARM64 check and BIOS package use that same input.
+module, live ISO, checks and BIOS package use that same input.
 
 - Export reusable NixOS modules as `nixosModules.<name>`.
 - Expose standalone images as `packages.<system>.<name>`, where
@@ -48,13 +48,63 @@ inputs.shared.nixosModules.asus_zenbook_a14_ux3407na
 The module selects Linux 7.4 and its
 `qcom/glymur-asus-zenbook-a14-ux3407na.dtb` device tree. It makes the
 clock, USB, PCIe, NVMe, keyboard, touchpad and Wi-Fi drivers available
-during early boot.
+during early boot. USB discovery needs both the PHY drivers and the
+NXP PTN3222 and Qualcomm SMB2370 repeaters referenced by the device tree.
 
 The module enables systemd-boot. Mount the EFI system partition at
 `/boot` or set `boot.loader.efi.efiSysMountPoint` to its mount point.
 NixOS installs the ARM64 loader and writes a boot entry for the kernel,
 initrd and Zenbook device tree. The consuming system defines its
 filesystems and controls whether NixOS can modify EFI variables.
+
+### Boot a live console from USB
+
+The **UX3407NA** ISO starts a local root shell. It keeps changes in RAM
+and reads the compressed Nix store from USB. Leave the drive connected
+until shutdown. Booting the image leaves the internal SSD unmounted.
+
+Build on ARM64 Linux or on x86-64 Linux with ARM64 binfmt emulation.
+From the repository root, run
+
+```sh
+mkdir -p out
+export NIX_PATH=
+flake="path:$PWD/projects/nix"
+image=asus_zenbook_a14_ux3407na_iso
+result=$(nix build --no-update-lock-file --option extra-platforms aarch64-linux \
+  --no-link --print-out-paths "$flake#$image") &&
+  nix store cat "$result/iso/zenbook.iso" > out/zenbook.iso
+```
+
+On x86-64 Linux, verify the boot partition and live store with
+
+```sh
+nix build --no-update-lock-file --option extra-platforms aarch64-linux \
+  --no-link "$flake#checks.x86_64-linux.$image"
+```
+
+Write the ISO as a disk image to a spare USB drive. This erases the drive.
+Select the USB drive in the Zenbook's UEFI boot menu. The firmware must
+allow unsigned EFI programs. Systemd-boot loads a unified kernel image
+(UKI) containing Linux, the initrd, the kernel command line and the
+UX3407NA device tree. The live system skips the wait for TPM devices.
+
+At the console, check the board, boot loader, disks and Wi-Fi.
+
+```sh
+cat /proc/device-tree/model && echo
+bootctl status
+lsblk -o NAME,MODEL,TRAN,MOUNTPOINTS
+nmcli device wifi list
+```
+
+Look for systemd-boot under **Current Boot Loader**. A warning about
+the missing EFI partition is expected because the live system leaves
+that partition unmounted.
+
+The live image uses the firmware display and keeps unused clocks, power
+domains and regulators on. This can increase power consumption. Run
+`poweroff` when finished.
 
 ### Firmware
 
@@ -134,5 +184,7 @@ NIX_PATH= nix build --no-update-lock-file --no-link --print-out-paths \
 
 When updating the ASUS package, compare the 14 files with
 [GrapheneBook's verified firmware](../graphenebook/README.md#extract-asus-zenbook-a14-firmware).
-The module was tested with NixOS 26.11 and Linux 7.4 under emulation.
-Physical hardware support remains unverified.
+The UX3407NA reached the initrd console with working display, keyboard
+and NVMe. If startup times out waiting for `NIXOS_A14`, press Enter
+and run `lsblk -o NAME,SIZE,TRAN,LABEL` and `ls /sys/bus/usb/devices`.
+An empty USB device list means Linux has yet to enumerate a USB bus.

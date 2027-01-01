@@ -39,6 +39,7 @@ pkgs.runCommand "test-ux3407na" {
 
   # Resolve both loadable drivers and those built into this kernel.
   for driver in tcsrcc-glymur phy-qcom-{qmp-usb,m31-eusb2,qmp-combo,qmp-pcie-multiphy} \
+    phy-nxp-ptn3222 phy-qcom-eusb2-repeater \
     nvme i2c-qcom-geni i2c-hid-of gpi hid-generic usbhid ath12k_wifi7 uas; do
     modprobe -d "$early" -S ${kernel.modDirVersion} --show-depends "$driver"
   done

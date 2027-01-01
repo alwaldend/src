@@ -11,6 +11,9 @@ in
     "tcsrcc-glymur"
     "phy-qcom-qmp-usb"
     "phy-qcom-m31-eusb2"
+    # The M31 PHYs reference these repeaters through the device tree.
+    "phy-nxp-ptn3222"
+    "phy-qcom-eusb2-repeater"
     "phy-qcom-qmp-combo"
     "phy-qcom-qmp-pcie-multiphy"
     "nvme"
