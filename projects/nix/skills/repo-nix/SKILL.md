@@ -21,12 +21,20 @@ description: >-
   Check `nix --version` and `nix-build --version` before diagnosing a
   missing CLI. Installing packages and rebooting are separate operations.
 
-## Keep the flake buildable on its own
+## Make builds reproducible
 
 Inspect the owning flake and its callers. Declare sources, verified
 downloads and transformations such as firmware extraction in Nix.
 Reuse approved inputs. Follow `repo-external-dependency` for new inputs
-and pin changes. Generate locks with Nix and review the input diff.
+and pin changes.
+
+Pin Nixpkgs to an exact release or revision. Generate `flake.lock` with
+Nix, review it and commit it. Hardcode the target architecture, kernel
+series and board device tree for hardware-specific builds. Use a
+versioned kernel package instead of `linuxPackages_latest`. Resolve the
+kernel, device tree, firmware and tests from the same locked inputs.
+Avoid host channels, `<nixpkgs>` and implicit caller package sets.
+Verify with `NIX_PATH=` and `--no-update-lock-file`.
 
 If a Bazel consumer needs the image, use the existing
 `rules_nixpkgs_core` flake package extension. Declare the flake, its
@@ -41,8 +49,9 @@ From the repository root, set `flake` to the owning directory. Use
 inputs are tracked before delivery.
 
 ```sh
+export NIX_PATH=
 flake="path:$PWD/projects/nix"
-nix flake check --no-build --no-update-lock-file "$flake"
+nix flake check --all-systems --no-build --no-update-lock-file "$flake"
 nix flake show --no-update-lock-file "$flake"
 ```
 

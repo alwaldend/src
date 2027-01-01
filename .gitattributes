@@ -12,6 +12,7 @@ projects/*/openspec/changes/**/provenance/** whitespace=-blank-at-eof
 tools/*/openspec/changes/**/provenance/** rules-lint-ignored=true
 tools/*/openspec/changes/**/provenance/** whitespace=-blank-at-eof
 **/MODULE.bazel.lock rules-lint-ignored=true
+**/flake.lock rules-lint-ignored=true
 **/pnpm-lock.yaml rules-lint-ignored=true
 **/go.sum rules-lint-ignored=true
 **/go.work.sum rules-lint-ignored=true

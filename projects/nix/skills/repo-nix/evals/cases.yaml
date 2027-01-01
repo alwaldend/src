@@ -42,3 +42,20 @@
         image contents against the existing independent firmware output.
         Keeps a direct flake build possible without prebuilt Bazel files
         and avoids a second custom build launcher.
+
+- description: Reproduce a laptop kernel and device tree across builders
+  vars:
+    request: >-
+      An ARM64 laptop module uses the caller's linuxPackages_latest
+      and the test imports <nixpkgs>. Two builders produce different
+      kernels from the same commit. How should we choose the kernel,
+      board files and test inputs so they change only when reviewed?
+  assert:
+    - type: llm-rubric
+      value: >-
+        Pins Nixpkgs to a specific release or revision with a committed
+        flake lock. Explicitly selects a versioned kernel and its matching
+        board device tree. Uses locked inputs for the module, firmware and
+        tests. Verifies a build without host channels or lock updates.
+        Rejects leaving the kernel on latest or depending on the caller's
+        unpinned package set.
