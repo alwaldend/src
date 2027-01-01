@@ -4,6 +4,7 @@ let
 in
 {
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_4;
+  boot.loader.systemd-boot.enable = true;
   hardware.deviceTree.name = "qcom/glymur-asus-zenbook-a14-ux3407na.dtb";
 
   boot.initrd.availableKernelModules = [

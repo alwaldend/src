@@ -22,12 +22,15 @@ let
   board = "qcom/glymur/ASUSTeK/UX3407NA";
 in
 assert kernel.version == "7.4";
+assert config.system.boot.loader.id == "systemd-boot";
 assert tree.name == "qcom/glymur-asus-zenbook-a14-ux3407na.dtb";
 pkgs.runCommand "test-ux3407na" {
   nativeBuildInputs = [ pkgs.cpio pkgs.kmod pkgs.zstd ];
 } ''
   set -euo pipefail
-  dtb=${tree.package}/${tree.name}
+  test -x ${config.system.build.installBootLoader}
+  test -s ${config.systemd.package}/lib/systemd/boot/efi/systemd-bootaa64.efi
+  dtb=${config.boot.bootspec.extensions."org.nixos.systemd-boot".devicetree}
   cmp "$dtb" ${kernel}/dtbs/${tree.name}
   runtime=${config.hardware.firmware}/lib/firmware
   initrd=${config.system.build.initialRamdisk}/initrd

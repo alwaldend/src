@@ -48,9 +48,13 @@ inputs.shared.nixosModules.asus_zenbook_a14_ux3407na
 The module selects Linux 7.4 and its
 `qcom/glymur-asus-zenbook-a14-ux3407na.dtb` device tree. It makes the
 clock, USB, PCIe, NVMe, keyboard, touchpad and Wi-Fi drivers available
-during early boot. The image or installed system must configure its
-bootloader to load the selected device tree with the kernel and initrd.
-It also owns kernel parameters and display workarounds.
+during early boot.
+
+The module enables systemd-boot. Mount the EFI system partition at
+`/boot` or set `boot.loader.efi.efiSysMountPoint` to its mount point.
+NixOS installs the ARM64 loader and writes a boot entry for the kernel,
+initrd and Zenbook device tree. The consuming system defines its
+filesystems and controls whether NixOS can modify EFI variables.
 
 ### Firmware
 
@@ -72,9 +76,10 @@ The module leaves the laptop's UEFI unchanged.
 ### Verify the boot files
 
 Use an ARM64 builder or an x86-64 host with ARM64 binfmt emulation.
-The check compares the selected device tree with the kernel's copy,
-resolves drivers in the unpacked initrd and compares early firmware
-with the installed files.
+The check verifies the ARM64 systemd-boot binary and compares the
+boot entry's device tree with the kernel's copy. It also resolves
+drivers in the unpacked initrd and compares early firmware with the
+installed files.
 
 ```sh
 NIX_PATH= nix build --no-update-lock-file --no-link --print-out-paths \
