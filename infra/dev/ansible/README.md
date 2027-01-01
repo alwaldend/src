@@ -63,6 +63,22 @@ packaged playbook's `fj` tasks with a local connection and privilege escalation
 disabled, independently of the Vault/SSH deployment wrapper. `-- --list-tasks`
 and `-- --syntax-check` inspect this selection without installing it.
 
+## Nix on dev1
+
+The `nix` tag stages Fedora's [rootless Nix packages](https://fedoraproject.org/wiki/Changes/Nix_package_tool)
+on Silverblue. To select just this task locally on dev1, run:
+
+```sh
+bazel run //infra/dev/ansible:ansible_bin -- --inventory inventory.yaml \
+  playbook_dev1.yaml --limit dev1.dev.alwaldend.com --connection local --tags nix
+```
+
+Inspect the pending deployment with `rpm-ostree status`. After the next
+reboot, check `nix --version` and `nix-build --version`. Use the modern
+`nix` CLI for builds. Fedora supplies legacy command names for tools
+that check for them, but stateful legacy commands require a system
+`/nix` store. The workstation uses a per-user store.
+
 ## Bazel account settings
 
 Run `bazel run //infra/dev/ansible -- --tags bazelrc` to update only the
