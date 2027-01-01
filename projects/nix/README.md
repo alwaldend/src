@@ -14,8 +14,8 @@ image and its deployment settings in [infra/images](../../infra/images/README.md
 
 ## Flake outputs
 
-The flake locks Nixpkgs to a specific NixOS 26.11 release. Its module
-and ARM64 check use that same input. The image package set is empty.
+The flake locks Nixpkgs to a specific NixOS 26.11 release. The laptop
+module, ARM64 check and BIOS package use that same input.
 
 - Export reusable NixOS modules as `nixosModules.<name>`.
 - Expose standalone images as `packages.<system>.<name>`, where
@@ -72,6 +72,51 @@ contents. The module uses both sources.
 
 The initrd includes the ASUS files and QCC2072 runtime and database.
 The module leaves the laptop's UEFI unchanged.
+
+### Update the UX3407NA BIOS from USB
+
+The direct USB update from BIOS 310 to 316 worked on the **UX3407NA**.
+Check the full model before proceeding. Other Zenbook A14 models use
+different firmware.
+
+The [ASUS download page](https://www.asus.com/supportonly/ux3407na/helpdesk_download/)
+lists BIOS 316 in the Qualcomm Board Support Package V1.316.4500.0.
+Nix verifies the package, extracts `BIOS/Cabfile/UX3407NA.316` without
+running the installer and checks the capsule's SHA-256.
+
+From the repository root on x86-64 or ARM64 Linux, build the capsule and
+export it under its original filename. This also works with a rootless
+Nix store.
+
+```sh
+mkdir -p out
+bios=$(NIX_PATH= nix build --no-update-lock-file --no-link --print-out-paths \
+  "path:$PWD/projects/nix#asus_zenbook_a14_ux3407na_bios") &&
+  nix store cat "$bios" > out/UX3407NA.316
+```
+
+Copy the file to the root of a FAT32 USB volume. Set `usb` to its mount
+point. Continue only if the comparison succeeds.
+
+```sh
+usb=/path/to/mounted/usb
+mountpoint -q "$usb" &&
+  cp -i out/UX3407NA.316 "$usb/" &&
+  cmp out/UX3407NA.316 "$usb/UX3407NA.316"
+```
+
+1. Eject the drive and connect it to the Zenbook. Connect AC power and
+   charge the battery above 20%. If Windows uses BitLocker, have the
+   recovery key available.
+2. Hold **F2** while powering on. In UEFI, open the
+   [firmware update utility](https://www.asus.com/support/faq/1008859/)
+   and select `UX3407NA.316` on the USB drive.
+3. Confirm the model and version before starting. Keep power connected
+   through all restarts. Reopen UEFI and check that **Main** shows
+   version **316**.
+
+ASUS also documents the [Windows update procedure for ARM devices](https://www.asus.com/support/faq/1008276/).
+That procedure installs the full board support package, including drivers.
 
 ### Verify the boot files
 

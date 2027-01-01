@@ -11,6 +11,14 @@
       inherit nixpkgs;
       zenbook = self.nixosModules.asus_zenbook_a14_ux3407na;
     };
-    packages = { };
+    packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system:
+      let
+        pkgs = nixpkgs.legacyPackages.${system};
+        asus = import ./modules/asus_zenbook_a14_ux3407na/bsp.nix pkgs;
+      in
+      {
+        asus_zenbook_a14_ux3407na_bios = asus.bios;
+      }
+    );
   };
 }

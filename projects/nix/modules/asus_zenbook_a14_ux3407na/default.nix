@@ -1,6 +1,6 @@
 { pkgs }:
 let
-  asus = pkgs.callPackage ./firmware.nix { };
+  asus = import ./bsp.nix pkgs;
 in
 {
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_4;
@@ -24,12 +24,12 @@ in
 
   # Prefer the board's Bluetooth calibration where Linux firmware overlaps.
   hardware.firmware = [
-    (pkgs.lib.hiPrio asus)
+    (pkgs.lib.hiPrio asus.firmware)
     pkgs.linux-firmware
   ];
 
   # NixOS resolves compressed variants of these firmware paths.
-  boot.initrd.extraFirmwarePaths = asus.paths ++ [
+  boot.initrd.extraFirmwarePaths = asus.firmware.paths ++ [
     "ath12k/QCC2072/hw1.0/board-2.bin"
     "ath12k/QCC2072/hw1.0/firmware-2.bin"
   ];
