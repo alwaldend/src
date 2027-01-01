@@ -11,9 +11,10 @@ statuses:
   - active
 ---
 
-The ASUS Zenbook A14 UX3407NA module combines ASUS board firmware with
-Linux firmware for NixOS systems and images. It has been tested under
-ARM64 emulation. Physical hardware support remains unverified.
+The ASUS Zenbook A14 UX3407NA module selects Linux 7.4, the board
+device tree, early drivers and firmware for NixOS systems and images.
+The boot files have been checked under ARM64 emulation. Physical
+hardware support remains unverified.
 
 The [project documentation](/docs/projects/nix/) shows how to import
-the module and check the firmware in the initial ramdisk.
+the module and verify the boot files.

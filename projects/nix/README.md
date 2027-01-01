@@ -14,20 +14,22 @@ image and its deployment settings in [infra/images](../../infra/images/README.md
 
 ## Flake outputs
 
-The flake uses the consuming system's Nixpkgs. It has no external flake
-inputs. The package set is empty.
+The flake locks Nixpkgs to a specific NixOS 26.11 release. Its module
+and ARM64 check use that same input. The image package set is empty.
 
 - Export reusable NixOS modules as `nixosModules.<name>`.
 - Expose standalone images as `packages.<system>.<name>`, where
   `<system>` identifies the machine that builds the image.
 
 Check the flake from the repository root with Nix and flakes enabled.
+The first run may need to download the locked inputs.
 
 ```sh
+export NIX_PATH=
 flake="path:$PWD/projects/nix"
-nix flake check --offline --no-build "$flake"
-nix eval --offline --json "$flake#nixosModules" --apply builtins.attrNames
-nix eval --offline --json "$flake#packages" --apply builtins.attrNames
+nix flake check --no-update-lock-file --all-systems --no-build "$flake"
+nix eval --no-update-lock-file --json "$flake#nixosModules" --apply builtins.attrNames
+nix eval --no-update-lock-file --json "$flake#packages" --apply builtins.attrNames
 ```
 
 The `repo-nix` skill covers component placement, image builds and
@@ -43,6 +45,15 @@ the system's `modules` list.
 inputs.shared.nixosModules.asus_zenbook_a14_ux3407na
 ```
 
+The module selects Linux 7.4 and its
+`qcom/glymur-asus-zenbook-a14-ux3407na.dtb` device tree. It makes the
+clock, USB, PCIe, NVMe, keyboard, touchpad and Wi-Fi drivers available
+during early boot. The image or installed system must configure its
+bootloader to load the selected device tree with the kernel and initrd.
+It also owns kernel parameters and display workarounds.
+
+### Firmware
+
 The [Linux device tree](https://linux.googlesource.com/linux/kernel/git/torvalds/linux/+/refs/heads/master/arch/arm64/boot/dts/qcom/glymur-asus-zenbook-a14-ux3407na.dts)
 requests four ASUS-specific audio and compute DSP files. Linux firmware
 20261224 has generic Glymur firmware at different paths with different
@@ -56,18 +67,19 @@ contents. The module uses both sources.
   UX3407NA audio topology, GPU and USB4 firmware.
 
 The initrd includes the ASUS files and QCC2072 runtime and database.
-The consumer chooses the kernel, device tree and drivers. This module
-installs Linux firmware files and leaves the laptop's UEFI unchanged.
+The module leaves the laptop's UEFI unchanged.
 
-### Verify the firmware
+### Verify the boot files
 
 Use an ARM64 builder or an x86-64 host with ARM64 binfmt emulation.
-Point `NIXPKGS` at a Nixpkgs source directory. The test builds a NixOS
-firmware tree and unpacks the initrd to compare the early files.
+The check compares the selected device tree with the kernel's copy,
+resolves drivers in the unpacked initrd and compares early firmware
+with the installed files.
 
 ```sh
-nix build --no-link --print-out-paths --option extra-platforms aarch64-linux \
-  -I nixpkgs="$NIXPKGS" --file projects/nix/test/asus_zenbook_a14_ux3407na.nix
+NIX_PATH= nix build --no-update-lock-file --no-link --print-out-paths \
+  --option extra-platforms aarch64-linux \
+  "path:$PWD/projects/nix#checks.aarch64-linux.asus_zenbook_a14_ux3407na"
 ```
 
 When updating the ASUS package, compare the 14 files with

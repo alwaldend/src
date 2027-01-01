@@ -1,11 +1,29 @@
-{ lib, pkgs, ... }:
+{ pkgs }:
 let
   asus = pkgs.callPackage ./firmware.nix { };
 in
 {
+  boot.kernelPackages = pkgs.linuxKernel.packages.linux_7_4;
+  hardware.deviceTree.name = "qcom/glymur-asus-zenbook-a14-ux3407na.dtb";
+
+  boot.initrd.availableKernelModules = [
+    "tcsrcc-glymur"
+    "phy-qcom-qmp-usb"
+    "phy-qcom-m31-eusb2"
+    "phy-qcom-qmp-combo"
+    "phy-qcom-qmp-pcie-multiphy"
+    "nvme"
+    "i2c-qcom-geni"
+    "i2c-hid-of"
+    "gpi"
+    "hid-generic"
+    "usbhid"
+    "ath12k_wifi7"
+  ];
+
   # Prefer the board's Bluetooth calibration where Linux firmware overlaps.
   hardware.firmware = [
-    (lib.hiPrio asus)
+    (pkgs.lib.hiPrio asus)
     pkgs.linux-firmware
   ];
 
