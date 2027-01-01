@@ -88,6 +88,14 @@ The **UX3407NA** ISO starts a local root shell. It keeps changes in RAM
 and reads the compressed Nix store from USB. Leave the drive connected
 until shutdown. Booting the image leaves the internal SSD unmounted.
 
+UEFI reads systemd-boot from the USB drive's EFI partition. The loader
+starts a unified kernel image (UKI) containing Linux, the initrd, the
+kernel command line and the UX3407NA device tree blob (DTB). The initrd
+finds the same drive by its `NIXOS_A14` label. Linux drivers load
+[device firmware](#firmware) without updating UEFI.
+
+![Zenbook UEFI starts systemd-boot and the unified kernel image. The initrd combines the read-only USB store with a writable layer in RAM for the live console.](assets/zenbook-live-boot.svg)
+
 Build on ARM64 Linux or on x86-64 Linux with ARM64 binfmt emulation.
 From the repository root, run
 
@@ -110,9 +118,7 @@ nix build --no-update-lock-file --option extra-platforms aarch64-linux \
 
 Write the ISO as a disk image to a spare USB drive. This erases the drive.
 Select the USB drive in the Zenbook's UEFI boot menu. The firmware must
-allow unsigned EFI programs. Systemd-boot loads a unified kernel image
-(UKI) containing Linux, the initrd, the kernel command line and the
-UX3407NA device tree. The live system skips the wait for TPM devices.
+allow unsigned EFI programs. The live system skips the wait for TPM devices.
 
 At the console, check the board, boot loader, disks and Wi-Fi.
 
@@ -127,9 +133,14 @@ Look for systemd-boot under **Current Boot Loader**. A warning about
 the missing EFI partition is expected because the live system leaves
 that partition unmounted.
 
-The live image uses the firmware display and keeps unused clocks, power
-domains and regulators on. This can increase power consumption. Run
-`poweroff` when finished.
+The live image allows the Qualcomm display driver to take over from
+UEFI without a boot menu edit. Its device tree limits the internal
+panel to 2.7 Gbit/s per lane, following the [UX3407NA project's eDP
+workaround](https://github.com/chrispouliot/linux-zenbook-a14-arm/blob/main/patches/a14-edp-hbr.dtsi).
+External displays keep the kernel's link rates.
+
+The image keeps unused clocks, power domains and regulators on, which
+can increase power consumption. Run `poweroff` when finished.
 
 ### Firmware
 

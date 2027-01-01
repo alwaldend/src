@@ -1,3 +1,4 @@
+load("//projects/alwaldend.com/pkg/mermaid:defs.bzl", "mermaid_diagram")
 load("//tools/rules_docs/docs:defs.bzl", "docs_filegroup")
 
 package(transitive_visibility = "//projects:transitive_consumers")
@@ -6,4 +7,23 @@ docs_filegroup(
     name = "docs",
     srcs = glob(["*.md"]),
     visibility = ["//projects:__pkg__"],
+    deps = [":docs_assets"],
+)
+
+mermaid_diagram(
+    name = "zenbook_live_boot",
+    src = "docs/zenbook-live-boot.mmd",
+    out = "rendered/zenbook-live-boot",
+    # Keep the boot sequence visible in a single-photo X post.
+    webp_aspect_ratio = [
+        4,
+        5,
+    ],
+    webp_scale = 2,
+)
+
+docs_filegroup(
+    name = "docs_assets",
+    srcs = [":zenbook_live_boot_svg"],
+    prefix = "content/docs/projects/nix/assets",
 )
