@@ -1,15 +1,5 @@
 locals {
   nodes = {
-    njalla1 = {
-      address = "njalla1.nodes.threexui.alwaldend.com"
-      mullvad_min = [
-        "nl-ams-wg-008",
-        "us-sjc-wg-003",
-        "sg-sin-wg-003",
-        "de-dus-wg-003",
-        "fr-mrs-wg-002",
-      ]
-    }
     yc1 = {
       address = "yc1.nodes.threexui.alwaldend.com"
       mullvad_min = [
@@ -24,32 +14,10 @@ locals {
 }
 
 provider "threexui" {
-  alias    = "njalla1"
-  endpoint = "https://${local.nodes.njalla1.address}${var.node_xui_base_path}"
-  username = var.node_xui_username
-  password = var.node_xui_password
-}
-
-provider "threexui" {
   alias    = "yc1"
   endpoint = "https://${local.nodes.yc1.address}${var.node_xui_base_path}"
   username = var.node_xui_username
   password = var.node_xui_password
-}
-
-module "node_njalla1" {
-  source = "./node"
-  providers = {
-    threexui = threexui.njalla1
-  }
-  xui_base_path = var.node_xui_base_path
-  xui_address   = local.nodes.njalla1.address
-  xui_url       = "https://${local.nodes.njalla1.address}${var.node_xui_base_path}"
-  xui_username  = var.node_xui_username
-  xui_password  = var.node_xui_password
-  mullvad_key   = var.mullvad_keys["njalla1"]
-  mullvad_min   = local.nodes.njalla1.mullvad_min
-  http_proxies  = var.http_proxies
 }
 
 module "node_yc1" {

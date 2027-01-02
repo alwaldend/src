@@ -18,15 +18,14 @@ in provider groups, with Vault, Let's Encrypt, and Mullvad as external services.
 Overview links attach to the Control Plane and Data plane boundaries.
 The control-plane section expands the 3x-ui VM's Traefik and panel with one simple
 data-plane node. The data-plane section expands one node's Traefik, 3x-ui, and Xray
-with one simple control-plane endpoint. Both njalla1 and yc1 share this implementation.
+with one simple control-plane endpoint.
 
 [![3x-ui architecture](docs/assets/architecture.svg)](docs/assets/architecture.svg)
 
 ## Nodes
 
-The data-plane node `njalla1` is hosted by njal.la. Yandex Cloud hosts `yc1`.
-Terraform configures both through the shared node module, and Ansible
-installs their services.
+Yandex Cloud hosts the data-plane node `yc1`. Terraform configures it through
+the shared node module, and Ansible installs its services.
 
 ## Links
 
@@ -36,7 +35,7 @@ installs their services.
 ## Fetch and fix subs for a particular subscription id
 
 ```sh
-bazel run //infra/threexui:fix_subs -- --hosts njalla1.nodes.threexui.alwaldend.com,yc1.nodes.threexui.alwaldend.com --sub_id subid
+bazel run //infra/threexui:fix_subs -- --hosts yc1.nodes.threexui.alwaldend.com --sub_id subid
 ```
 
 ## Fix subs from a local file
