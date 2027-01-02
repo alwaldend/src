@@ -49,11 +49,13 @@ Talos creates the `flux-deployer` ClusterRoleBinding for that user alone.
 It grants `cluster-admin` on Harbor. Vault administrators keep their own
 binding.
 
-The Flux cluster no longer provisions the deployer ServiceAccount or the
-anonymous issuer discovery binding. Harbor retains its trust in that
-subject. Restrict creation of the account to platform administrators.
+[Flux bootstrap](../../flux/tf/README.md) grants anonymous access to the
+issuer document and public signing keys. Harbor trusts the deployer
+subject even before the ServiceAccount exists. Restrict creation of the
+account to platform administrators.
 
 Before resuming [remote deployment](../README.md#planned-registry-deployment),
-restore issuer discovery and the deployer on the Flux cluster. Verify that
+verify [issuer discovery](../../flux/tf_setup/README.md#service-account-discovery)
+and provision the deployer on the Flux cluster. Verify that
 the deployer authenticates as the expected user and can administer Harbor.
 Tokens for another audience or service account must fail authentication.

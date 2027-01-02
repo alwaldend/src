@@ -6,6 +6,7 @@ filegroup(
     name = "manifests",
     srcs = [
         "instance.yaml",
+        "issuer-discovery.yaml",
         "kustomization.yaml",
         "namespace.yaml",
         "operator-web.yaml",
