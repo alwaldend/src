@@ -51,7 +51,7 @@ for ports 40000 through 40149 and TCP inbound routes for ports 40150 through
 
 ### Requirement: Declare explicit node and outbound routing relationships
 
-Terraform SHALL configure the `njalla1` and `yc1` nodes through the shared node
+Terraform SHALL configure `yc1` alone through the shared node
 module. The node routing declaration SHALL block the advertising category and
 private IP destinations before routing the freedom inbound directly and each
 `mullvad_min` or `http_proxy` inbound through its named WireGuard outbound.
@@ -100,3 +100,14 @@ The yc1 node SHALL provide an authenticated HTTP proxy over TLS on a dedicated p
 
 - **WHEN** an eligible connection authenticates to an existing relay-specific HTTP proxy
 - **THEN** Xray routes the connection through the corresponding WireGuard outbound
+
+### Requirement: Retire Njalla address records
+
+The 3x-ui DNS declaration SHALL omit A and AAAA records for
+`njalla1.nodes.threexui.alwaldend.com` in both public and DC1 DNS.
+
+#### Scenario: Expand the node records
+
+- **WHEN** the DNS module expands the 3x-ui declaration for each view
+- **THEN** neither view includes a Njalla address record
+- **AND** both views retain the yc1 alias
