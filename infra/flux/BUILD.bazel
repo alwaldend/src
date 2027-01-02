@@ -28,12 +28,6 @@ _KUBERNETES_OIDC_CLIENT_ID = "51Bw8vtyWuoZIm45O7ug83SghbLCxwPE"
 _TALOS_CONFIG_PATH = "alwaldend.com/vault1/approles/src_infra_flux/talos"
 
 filegroup(
-    name = "deployment_targets",
-    srcs = ["deployment-targets.json"],
-    visibility = ["//infra/flux:__subpackages__"],
-)
-
-filegroup(
     name = "operator_issuer",
     srcs = ["operator-issuer.json"],
     visibility = ["//infra/flux:__subpackages__"],
@@ -122,7 +116,7 @@ infra_terraform_dns_config(
 
 docs_filegroup(
     name = "docs",
-    srcs = [":deployment_targets"] + glob(["*.md"]),
+    srcs = ["//infra/flux/sync/deployers:targets"] + glob(["*.md"]),
     visibility = ["//infra:__pkg__"],
     deps = subpackages(
         include = ["*"],

@@ -9,6 +9,27 @@ import unittest
 import yaml
 
 
+def stage(test: unittest.TestCase, manifests: list[str]) -> pathlib.Path:
+    """Copy the local Kustomize inputs into a temporary Git tree."""
+    tree: pathlib.Path = pathlib.Path(
+        test.enterContext(tempfile.TemporaryDirectory())
+    )
+    # Bazel runfile symlinks would point outside the staged base.
+    for manifest in manifests:
+        target: pathlib.Path = tree / manifest
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(manifest, target)
+    return tree
+
+
+def build(kubectl: str, path: pathlib.Path) -> list[dict]:
+    """Keep normal load restrictions on the staged manifests."""
+    output: bytes = subprocess.check_output(
+        [kubectl, "kustomize", path], timeout=15
+    )
+    return list(yaml.safe_load_all(output))
+
+
 def local_stages(
     test: unittest.TestCase,
     kubectl: str,
@@ -20,25 +41,10 @@ def local_stages(
     also_requires: tuple[str, ...] = (),
 ) -> tuple[list[dict], list[dict]]:
     """Render two ordered Kustomizations from the platform Git source."""
-    tree: pathlib.Path = pathlib.Path(
-        test.enterContext(tempfile.TemporaryDirectory())
-    )
-    # Bazel runfile symlinks would point outside the staged base.
-    for manifest in manifests:
-        target: pathlib.Path = tree / manifest
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(manifest, target)
-
-    def build(path: str) -> list[dict]:
-        """Keep normal load restrictions on the staged manifests."""
-        output: bytes = subprocess.check_output(
-            [kubectl, "kustomize", tree / path], timeout=15
-        )
-        return list(yaml.safe_load_all(output))
-
+    tree: pathlib.Path = stage(test, manifests)
     sync: dict[str, dict] = {
         obj["metadata"]["name"]: obj["spec"]
-        for obj in build("infra/flux/sync")
+        for obj in build(kubectl, tree / "infra/flux/sync")
         if obj["apiVersion"] == "kustomize.toolkit.fluxcd.io/v1"
         and obj["kind"] == "Kustomization"
         and obj["metadata"]["namespace"] == "flux-system"
@@ -54,4 +60,7 @@ def local_stages(
     for requirement in (prerequisite, *also_requires):
         test.assertIn(requirement, sync)
         test.assertIn({"name": requirement}, sync[dependent]["dependsOn"])
-    return build(sync[prerequisite]["path"]), build(sync[dependent]["path"])
+    return (
+        build(kubectl, tree / sync[prerequisite]["path"]),
+        build(kubectl, tree / sync[dependent]["path"]),
+    )

@@ -50,12 +50,14 @@ It grants `cluster-admin` on Harbor. Vault administrators keep their own
 binding.
 
 [Flux bootstrap](../../flux/tf/README.md) grants anonymous access to the
-issuer document and public signing keys. Harbor trusts the deployer
-subject even before the ServiceAccount exists. Restrict creation of the
-account to platform administrators.
+issuer document and public signing keys. [Platform sync](../../flux/README.md#deployment-accounts)
+creates `harbor/harbor-deployer` on the Flux cluster. Restrict access to
+that namespace to platform administrators.
 
-Before resuming [remote deployment](../README.md#planned-registry-deployment),
+Before enabling [remote deployment](../README.md#planned-registry-deployment),
 verify [issuer discovery](../../flux/tf_setup/README.md#service-account-discovery)
-and provision the deployer on the Flux cluster. Verify that
+and check that the `flux-system` Kustomization has reconciled the
+[Harbor overlay](../../flux/sync/deployers/harbor/kustomization.yaml).
+Confirm that `harbor/harbor-deployer` exists on the Flux cluster and that
 the deployer authenticates as the expected user and can administer Harbor.
 Tokens for another audience or service account must fail authentication.
