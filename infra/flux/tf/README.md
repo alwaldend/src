@@ -10,6 +10,8 @@ and applies it in three stages.
 2. Install the [operator](../../../projects/kustomization/flux-operator/kustomization.yaml)
    with its upstream `cluster-admin` binding, internal Service and the
    [public server CA ConfigMap](../../../projects/kustomization/README.md#server-ca).
+   Apply the [issuer discovery binding](../bootstrap/issuer-discovery.yaml)
+   so target clusters can fetch the public signing keys.
 3. Once the operator Deployment is ready and the CA exists, apply the
    [FluxInstance](../bootstrap/instance.yaml) to start anonymous Git sync over HTTPS.
 
@@ -70,7 +72,11 @@ bazel run //infra/flux/tf:tf.plan
 bazel run //infra/flux/tf:tf.apply
 ```
 
-An empty cluster needs all 15 resources. Enabling Vault login on an existing
+An empty cluster needs all 16 resources. If targets are registered,
+[verify discovery](../tf_setup/README.md#service-account-discovery)
+after applying the binding.
+
+Enabling Vault login on an existing
 bootstrap updates the Operator Deployment. Check the [dashboard](../README.md#operator-network-access)
 separately because reconciliation continues after Terraform finishes.
 

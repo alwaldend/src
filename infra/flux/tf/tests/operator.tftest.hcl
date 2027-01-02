@@ -56,9 +56,28 @@ run "bootstrap_operator" {
   }
 
   assert {
+    condition = [
+      for binding in [for obj in kustomization_resource.operator : jsondecode(obj.manifest)] : (
+        binding.kind == "ClusterRoleBinding" &&
+        binding.roleRef.apiGroup == "rbac.authorization.k8s.io" &&
+        binding.roleRef.kind == "ClusterRole" &&
+        binding.roleRef.name == "system:service-account-issuer-discovery" &&
+        binding.subjects == [{
+          apiGroup = "rbac.authorization.k8s.io"
+          kind     = "User"
+          name     = "system:anonymous"
+        }]
+        ) if anytrue([for subject in try(binding.subjects, []) :
+          contains(["system:anonymous", "system:unauthenticated"], subject.name)
+      ])
+    ] == [true]
+    error_message = "Anonymous clients must receive only the built-in service account issuer discovery role."
+  }
+
+  assert {
     condition = (
       length(kustomization_resource.prerequisites) == 5 &&
-      length(kustomization_resource.operator) == 9 &&
+      length(kustomization_resource.operator) == 10 &&
       setunion(
         toset(keys(kustomization_resource.prerequisites)),
         toset(keys(kustomization_resource.operator)),

@@ -4,6 +4,7 @@ namespace: flux-system
 resources:
   - ../../../projects/kustomization/flux-operator
   - ../../../projects/kustomization/alwaldend-server-ca
+  - issuer-discovery.yaml
   - instance.yaml
 patches:
   - path: namespace.yaml

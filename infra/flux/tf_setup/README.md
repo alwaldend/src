@@ -58,12 +58,13 @@ addition for an already configured mount.
 Setup publishes the API endpoint, node address and public Kubernetes CA in
 a [dedicated Vault record](../../../projects/tf_modules/talos_cluster_xcpng/flux.json).
 While [targets](../deployment-targets.json) are registered, Talos permits
-anonymous authentication for the discovery endpoints. Kubernetes RBAC
-still controls access. Cluster setup grants no discovery role and creates
-no deployment ServiceAccount. The removed deployment supplied both.
+anonymous authentication for the discovery endpoints. [Flux bootstrap](../tf/README.md)
+binds `system:anonymous` to the built-in `system:service-account-issuer-discovery`
+role. This grants read access to the issuer document and public signing
+keys without creating a deployment ServiceAccount.
 
-Before enabling a target, restore the discovery binding and check these
-endpoints over TLS with the Flux Kubernetes CA from the target network.
+After bootstrap, check these endpoints without credentials from the target
+network over TLS using the Flux Kubernetes CA.
 
 - `https://flux.alwaldend.com:6443/.well-known/openid-configuration` must
   report the issuer `https://flux.alwaldend.com:6443`.
