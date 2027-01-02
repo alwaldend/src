@@ -105,11 +105,34 @@ with an explicit target cluster and a path to the workload overlay under
 `infra/<project>/kustomization/`. Never include a remote workload's manifests
 directly in the hub's resource list.
 
-The [target list](deployment-targets.json) still controls API access from
-registered nodes. The [Harbor cluster](../harbor/tf_setup/README.md#flux-access)
-still trusts the `harbor/harbor-deployer` identity. Only platform administrators
-should be able to recreate that namespace and ServiceAccount. Remote deployments
-also require [issuer discovery](tf_setup/README.md#service-account-discovery).
+### Deployment accounts
+
+Platform Git sync builds the [deployer overlays](sync/deployers/kustomization.yaml)
+on the hub. Each overlay imports the [shared base](sync/deployers/base/kustomization.yaml)
+and sets `namespace` and `namePrefix`. The [Harbor overlay](sync/deployers/harbor/kustomization.yaml)
+creates the `harbor` namespace and `harbor-deployer` ServiceAccount.
+Automatic token mounting is disabled. The base grants no hub permissions.
+
+[Harbor](../harbor/tf_setup/README.md#flux-access) trusts
+`harbor/harbor-deployer` as a cluster administrator. Restrict changes to
+the list, pod creation and token requests in these namespaces to platform
+administrators. Revoke the target's trust before removing a name. The
+Kustomize controller prunes the account and retains its namespace.
+
+For a new cluster, copy the Harbor overlay directory, set the namespace to
+the cluster name and use that name followed by a hyphen as the prefix.
+The offline test rejects names longer than 54 characters, `flux-system`,
+`default` and names starting with `kube-`.
+Add the directory name to the parent's `resources` list and its `:manifests`
+target to the [Bazel inputs](sync/deployers/BUILD.bazel).
+[Cluster setup](tf_setup/README.md#service-account-discovery) reads the same
+list for the API allowlist. Verify discovery and the deployer's permissions
+before registering a remote workload.
+
+```sh
+bazel test //infra/flux/sync:deployers_test
+bazel run //tools/kubectl -- kustomize "$PWD/infra/flux/sync/deployers"
+```
 
 ## MetalLB
 

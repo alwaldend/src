@@ -1,0 +1,11 @@
+package(transitive_visibility = "//infra:transitive_consumers")
+
+filegroup(
+    name = "manifests",
+    srcs = [
+        "kustomization.yaml",
+        "namespace.yaml",
+        "service-account.yaml",
+    ],
+    visibility = ["//infra/flux/sync/deployers:__subpackages__"],
+)

@@ -1,6 +1,6 @@
 locals {
   flux_path     = jsondecode(file("${path.module}/../../../projects/tf_modules/talos_cluster_xcpng/flux.json"))
-  targets       = jsondecode(file("${path.module}/../deployment-targets.json"))
+  targets       = yamldecode(file("${path.module}/../sync/deployers/kustomization.yaml")).resources
   ingress_hosts = yamldecode(file("${path.module}/../../ingress/ansible/inventory.yaml")).ingress.hosts
   target_subnets = [
     for target in local.targets :

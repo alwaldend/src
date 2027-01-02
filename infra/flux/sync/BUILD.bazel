@@ -11,6 +11,7 @@ filegroup(
         "metallb.yaml",
         "operator-ingress.yaml",
         "traefik.yaml",
+        "//infra/flux/sync/deployers:manifests",
     ],
     visibility = ["//infra/flux:bootstrap_consumers"],
 )
@@ -20,6 +21,24 @@ py_library(
     testonly = True,
     srcs = ["render.py"],
     deps = ["@com_alwaldend_src_pip//pyyaml"],
+)
+
+py_test(
+    name = "deployers_test",
+    size = "small",
+    srcs = ["deployers_test.py"],
+    args = [
+        "$(rootpath //tools/kubectl)",
+        "$(rootpaths :manifests)",
+    ],
+    data = [
+        ":manifests",
+        "//tools/kubectl",
+    ],
+    deps = [
+        ":render",
+        "@com_alwaldend_src_pip//pyyaml",
+    ],
 )
 
 py_test(

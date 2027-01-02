@@ -37,7 +37,7 @@ The node holds the only etcd member. Back it up before replacing the VM.
    The API trusts the Vault OIDC issuer and binds `vault:src_infra_flux_admins`
    to `cluster-admin`. The API firewall allows the node, pods, dev1, Vault,
    VictoriaMetrics, the public gateway's private WireGuard address and the
-   first control plane of each [deployment target](../deployment-targets.json).
+   first control plane of each [deployment target](../sync/deployers/kustomization.yaml).
 
 ## Vault token review
 
@@ -57,11 +57,16 @@ addition for an already configured mount.
 
 Setup publishes the API endpoint, node address and public Kubernetes CA in
 a [dedicated Vault record](../../../projects/tf_modules/talos_cluster_xcpng/flux.json).
-While [targets](../deployment-targets.json) are registered, Talos permits
+While [targets](../sync/deployers/kustomization.yaml) are registered, Talos permits
 anonymous authentication for the discovery endpoints. [Flux bootstrap](../tf/README.md)
 binds `system:anonymous` to the built-in `system:service-account-issuer-discovery`
 role. This grants read access to the issuer document and public signing
-keys without creating a deployment ServiceAccount.
+keys. [Platform sync](../README.md#deployment-accounts) creates the deployers.
+
+When adding a target, include its `//infra/<cluster>/dns:dnsconfig` in
+[the setup inputs](BUILD.bazel) and check the API allowlist in
+[the setup test](tests/cluster.tftest.hcl). Apply setup to update the
+firewall. Git sync alone changes only the deployment identities.
 
 After bootstrap, check these endpoints without credentials from the target
 network over TLS using the Flux Kubernetes CA.
